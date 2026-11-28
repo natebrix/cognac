@@ -27,6 +27,12 @@ node, fathom, enumerate and Frank-Wolfe totals exactly.
              (needs boto3 and moto: --python VENV/bin/python)
   awstworuns `tworuns` on the AWS backend (moto): each run's SQS queues, and
              none left once both have finished
+  sbkill     (only with --only: it kills mid-run, and the instance gates run the default list)
+             nug18 with strong branching (tests/par/sb.par): the worker is killed
+             (SIGKILL) once a unit has uploaded its strong-branching progress
+             (QAP_SB_PROGRESS, sb_progress.txt beside its checkpoint); the next
+             worker's firings reuse child solves (its QAP_SB_TRACE says so), and the
+             totals match the serial run with the same params
   rootcache  nug18 with the DNN (the nug30 recipe's params) and --frontier-depth 1:
              run b, with run a's data, settings and incumbent, reads a's frontier
              pass from the root cache, its nodes' parent states too, and both
@@ -285,6 +291,53 @@ def root_cache(name, py, base, inst, opt):
             r.cleanup()
 
 
+def sb_kill(name, py, base, inst, opt):
+    """a firing's attempt killed mid-way: the next attempt fetches the unit's strong-branching
+    progress and repeats only the child solves it lacks; the tree is the serial run's"""
+    from coord.backend import open_backend
+    par = "../tests/par/sb.par"
+    inst, opt = "nug18", 1930
+    ref = serial_with(inst, opt, par)
+    be = f"local:{os.path.join(base, name)}"
+    r = Run(py, be, name, inst, opt, ["--params", par, "--budget", "20", "--target-unit-cpu", "20"])
+    store = open_backend(be)
+    problems = []
+    try:
+        r.ctl(*r.init, log=os.path.join(r.tmp, "init.log"))
+        c = r.coordinator()
+        w = r.worker("w1")
+        t_end, seen = time.time() + 180, False
+        while time.time() < t_end and not seen:
+            seen = any(store.exists(f"runs/{r.run_id}/units/{u['uid']}/sb_progress.txt")
+                       for u in store.units_by_status(r.run_id, "leased"))
+            time.sleep(0.2)
+        if not seen:
+            problems.append("no leased unit uploaded strong-branching progress")
+        os.killpg(w.pid, signal.SIGKILL)       # the worker and its solvers, mid-firing
+        w.wait()
+        time.sleep(1)
+        trace = os.path.join(r.tmp, "w2.sb.txt")
+        w = r.worker("w2", env={"QAP_SB_TRACE": trace})
+        try:
+            wait_all([c, w], 600)
+        except subprocess.TimeoutExpired:
+            problems.append("the run did not finish")
+        reused = sum(int(m) for m in re.findall(r"(\d+) reused", open(trace).read())) if os.path.exists(trace) else 0
+        if not reused:
+            problems.append("the second worker's firings reused no child solve")
+        got = totals(r.results())
+        if got[0] != ref[0]:
+            problems.append(f"totals {got} against the serial {ref}")
+        units = store.all_units(r.run_id)
+        r.stats = {"units": len(units), "retried": sum(u["attempt"] > 1 for u in units),
+                   "returned": sum(u.get("outcome") == "returned" for u in units),
+                   "resumed": sum(bool(u.get("resumed_from_ckpt")) for u in units), "reused": reused}
+        r.public = problems
+        return (ref[0], ref[1], float(opt)) if not problems else got, r
+    finally:
+        r.cleanup()
+
+
 def dnn_by_level(text):
     """(level, nodes, iterations) of a report's "DNN bound by level" table"""
     part = text.split("DNN bound by level:")[-1] if "DNN bound by level:" in text else ""
@@ -362,6 +415,8 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
         return stopped_run(name, py, base, inst, opt)
     if name == "rootcache":
         return root_cache(name, py, base, inst, opt)
+    if name == "sbkill":
+        return sb_kill(name, py, base, inst, opt)
     if name == "aws":
         backend = f"aws:qaptest/{name}?region=eu-north-1&name=qt{int(time.time())}&endpoint={aws_endpoint}"
         r = Run(py, backend, name, inst, opt)
@@ -441,8 +496,8 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
             parents = glob.glob(os.path.join(store_dir, "warm", "*"))
             if states or parents:
                 r.public = r.public + [f"{len(states)} unit state files and {len(parents)} parent states left in the store"]
-        if name == "rootcache":
-            ok = True            # against its own serial run (nug18, the DNN params): in r.public
+        if name in ("rootcache", "sbkill"):
+            ok = True            # against its own serial run (nug18, its own params): in r.public
         elif name == "fixes":
             # a -F run's live tree: the -F node is the root, every traced node under it
             import json
@@ -519,8 +574,8 @@ def main():
                 continue
         t0 = time.time()
         got, r = scenario(name, a.python, base, a.instance, a.opt, endpoint)
-        if name == "rootcache":
-            ok = True            # against its own serial run (nug18, the DNN params): in r.public
+        if name in ("rootcache", "sbkill"):
+            ok = True            # against its own serial run (nug18, its own params): in r.public
         elif name == "fixes":
             # the subtree under FIXES against the serial run with the same -F
             # (the bound is the incumbent passed with -u: the subtree may not hold the optimum)

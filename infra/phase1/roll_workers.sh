@@ -3,9 +3,12 @@
 # group starts from now on build HEAD instead of the commit the run was launched at. The
 # coordinating instance and the workers already running keep theirs.
 #
-#   infra/phase1/roll_workers.sh RUN [--dry-run]
+#   infra/phase1/roll_workers.sh RUN [--commit C] [--dry-run]
 #
-# It uploads HEAD's source archive (the same paths launch.sh ships) and writes a new version of
+# --commit C: that commit instead of HEAD (it must be in the local clone: git fetch). For a fix made
+# on top of the run's own commit, so that nothing else changes under a run under way.
+#
+# It uploads the commit's source archive (the same paths launch.sh ships) and writes a new version of
 # the group's launch template, a copy of the latest with only the user data's commit changed
 # (QAP_COMMIT and the archive's name). The group launches $Latest. Then it lists the group's
 # workers with the commit each was started with and prints how to replace the old ones.
@@ -17,8 +20,16 @@
 set -euo pipefail
 D=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$D/../.." && pwd)
-RUN=${1:-}; DRY=0; [ "${2:-}" = --dry-run ] && DRY=1
-[[ $RUN =~ ^[A-Za-z0-9_-]{1,60}$ ]] || { echo "usage: $0 RUN [--dry-run]"; exit 2; }
+RUN=${1:-}; DRY=0; REV=HEAD
+[ $# -gt 0 ] && shift
+while [ $# -gt 0 ]; do
+  case $1 in
+    --dry-run) DRY=1; shift ;;
+    --commit) REV=${2:?--commit needs a commit}; shift 2 ;;
+    *) echo "unknown option $1"; exit 2 ;;
+  esac
+done
+[[ $RUN =~ ^[A-Za-z0-9_-]{1,60}$ ]] || { echo "usage: $0 RUN [--commit C] [--dry-run]"; exit 2; }
 L=$D/runs/$RUN
 REGION=${QAP_REGION:-eu-north-1}; [ -f "$L/region.txt" ] && REGION=$(cat "$L/region.txt")
 export AWS_DEFAULT_REGION=$REGION AWS_PAGER=""
@@ -29,19 +40,21 @@ say() { echo "$(date '+%H:%M:%S') $*" | mask; }
 change() { if [ "$DRY" = 1 ]; then echo "  [dry-run] aws $*" | mask >&2; echo "{}"; else aws "$@"; fi; }
 ASG=qap-$RUN
 
-COMMIT=$(git -C "$R" rev-parse --short HEAD)
-git -C "$R" diff --quiet HEAD -- latest coord bench infra/phase1 \
-  || { echo "uncommitted changes in latest/, coord/, bench/ or infra/phase1/: commit them first (the workers build HEAD)"; exit 1; }
+COMMIT=$(git -C "$R" rev-parse --short "$REV^{commit}") || { echo "no commit $REV here (git fetch?)"; exit 1; }
+if [ "$REV" = HEAD ]; then
+  git -C "$R" diff --quiet HEAD -- latest coord bench infra/phase1 \
+    || { echo "uncommitted changes in latest/, coord/, bench/ or infra/phase1/: commit them first (the workers build HEAD)"; exit 1; }
+fi
 UD=$(aws ec2 describe-launch-template-versions --launch-template-name "$ASG" --versions '$Latest' \
   --query 'LaunchTemplateVersions[0].LaunchTemplateData.UserData' --output text) \
   || { echo "no launch template $ASG: is $RUN a run with a worker group?"; exit 1; }
 OLD=$(echo "$UD" | base64 -d | sed -n 's/.*QAP_COMMIT=\([0-9a-f]*\).*/\1/p' | head -1)
 [ -n "$OLD" ] || { echo "the template's user data names no QAP_COMMIT"; exit 1; }
 if [ "$OLD" = "$COMMIT" ]; then say "the template already starts $COMMIT"; else
-  git -C "$R" diff --quiet "$OLD" HEAD -- latest/settings.C \
+  git -C "$R" diff --quiet "$OLD" "$COMMIT" -- latest/settings.C \
     || { echo "latest/settings.C changed since $OLD: the new workers' settings hash would not match the run's"; exit 1; }
   TAR=$(mktemp -d)/qap-$COMMIT.tar.gz
-  git -C "$R" archive --format=tar.gz -o "$TAR" HEAD Makefile latest qaplib QAPSOLN tests bench coord experiments/dnn_bound infra/phase1 \
+  git -C "$R" archive --format=tar.gz -o "$TAR" "$COMMIT" Makefile latest qaplib QAPSOLN tests bench coord experiments/dnn_bound infra/phase1 \
     'experiments/estimates/*/*.par' experiments/wil50_feasibility/fullrun/fullrun.par
   SRC=src/qap-$COMMIT.tar.gz
   say "uploading $(du -h "$TAR" | cut -f1) to s3://$B/$SRC"
@@ -64,11 +77,10 @@ echo "workers of $ASG (instance, zone, state, template version):"
 aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
   --query 'AutoScalingGroups[0].Instances[].[InstanceId,AvailabilityZone,LifecycleState,LaunchTemplate.Version]' --output text | sed 's/^/  /'
 cat << EOF
-To replace the old workers with new ones (their units come back from their last checkpoints, at
-most 5 minutes old, within the 30-minute lease):
-  aws autoscaling update-auto-scaling-group --auto-scaling-group-name $ASG --max-size 8 --desired-capacity 8 --region $REGION
-then, once the new workers' steps say "worker: 64 slots" (infra/phase1/collect.sh $RUN), each old one:
-  aws autoscaling terminate-instance-in-auto-scaling-group --instance-id INSTANCE --should-decrement-desired-capacity --region $REGION
-and finally
-  aws autoscaling update-auto-scaling-group --auto-scaling-group-name $ASG --max-size 4 --region $REGION
+The workers already running keep their commit; a reclaimed Spot worker's replacement starts the new
+one. To replace a worker now (its units come back from its last checkpoint, at most 5 minutes old,
+within the 30-minute lease), one at a time, the group's size unchanged, waiting for each replacement's
+"worker: 64 slots" (infra/phase1/collect.sh $RUN) before the next:
+  aws autoscaling terminate-instance-in-auto-scaling-group --instance-id INSTANCE --no-should-decrement-desired-capacity --region $REGION
+(Not a larger group first: the Spot vCPU quota held wil50-261126 at four 64-core workers, Nov 27.)
 EOF
