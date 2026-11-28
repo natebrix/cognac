@@ -194,6 +194,19 @@ class Worker:
                 raise
             self.log(f"worker {self.name}: an old message not deleted ({e!r}); a duplicate if it comes back")
 
+    def _fetch_progress(self, unit, path):
+        """the strong-branching progress an earlier attempt left: the unit's own, and its parent unit's
+        (a unit handed back with its open nodes is split into new units, one of which holds the node
+        whose firing it had begun); the solver reads every line and uses those of its nodes"""
+        parts = []
+        for u in (unit["uid"], unit.get("parent")):
+            if u and self.b.get_file(unit_key(self.run_id, u, "sb_progress.txt"), path + ".in"):
+                t = open(path + ".in").read()
+                parts.append(t if t.endswith("\n") else t + "\n")   # a torn last line ends there
+        if parts:
+            with open(path, "w") as f:
+                f.write("".join(parts))
+
     def _run_unit(self, slot, msg, unit):
         """run one unit attempt in a directory of its own, removed once the
         attempt is over: its state files (in.state, the solver's -k checkpoints
@@ -260,6 +273,16 @@ class Worker:
         env.update({"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"})
         # the solver writes each parent's DNN state once, to warm/, and refers to it
         env["QAP_DNN_WARM_DIR"] = os.path.join(wd, "warm")
+        # strong branching's child solves (QAP_SB_PROGRESS, latest/bnb.C), kept in the store beside the
+        # unit's checkpoints, so that a firing whose attempt stops (a Spot reclaim, a lease lost) repeats
+        # only the solves since the last upload (Nov 28, wil50-261126: 21:12's 13.5-hour firing started
+        # from nothing nine times). Not in the settings hash (a run setting).
+        progf = os.path.join(wd, "sb_progress.txt")
+        prog_key = unit_key(self.run_id, uid, "sb_progress.txt")
+        self._fetch_progress(unit, progf)
+        env["QAP_SB_PROGRESS"] = progf
+        prog_mtime = os.stat(progf).st_mtime_ns if os.path.exists(progf) else None
+        last_prog = time.time()
         if trace:
             env["QAP_DNN_TRACE"] = tracef
             env["QAP_NODE_TRACE"] = nodesf
@@ -320,6 +343,13 @@ class Worker:
                                            expect={"status": "leased", "attempt": attempt})
                         ckpt_mtime = m
                     last_ckpt = now
+                if not killed and now - last_prog >= self.cfg.get("ckpt_upload_s", 300) and os.path.exists(progf):
+                    m = os.stat(progf).st_mtime_ns
+                    if m != prog_mtime:   # a copy: the solver appends while it is read
+                        shutil.copyfile(progf, progf + ".up")
+                        self.b.put_file(prog_key, progf + ".up")
+                        prog_mtime = m
+                    last_prog = now
                 data, inc_tag = self.b.get_if_changed(run_key(self.run_id, "incumbent.json"), inc_tag)
                 if data:
                     new = json.loads(data)
@@ -348,6 +378,11 @@ class Worker:
             outcome = "failed"
         if outcome in ("done", "returned") and not have_out:
             outcome = "failed"
+        if outcome != "done" and os.path.exists(progf) and os.stat(progf).st_mtime_ns != prog_mtime:
+            try:                          # the solves since the last upload, for the next attempt
+                self.b.put_file(prog_key, progf)
+            except Exception as e:
+                self.log(f"worker {self.name}: unit {uid}: strong-branching progress not uploaded ({e!r})")
         if killed and self.draining.is_set() and not have_out:
             # nothing saved: give the unit back untouched
             self.b.update_unit(self.run_id, uid, {"status": "queued", "worker": None},
