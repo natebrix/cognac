@@ -16,7 +16,8 @@ Then the estimator resumed from a state file (-e -r, as dives from a saved front
 first step must bound the state's nodes exactly as a plain resume of the same state does (the
 same bounds, strategy and branching line at every depth-1 node). Before Nov 16 it bounded them
 with root bound 0, so with the deepest level's strategy. Last, QAP_EST_SURV's dives from the depth-2
-frontier, three seeds of 1,000 dives each: survivor dives (b = 0 and 0.4), Knuth's in strata (k1.5),
+frontier, three seeds of 1,000 dives each: survivor dives (b = 0 and 0.4, and beta = 0.05 per unit of
+the absolute shortfall, a0.05), Knuth's in strata (k1.5),
 and Knuth's with 30% of the strata sampled by QPB, each within 5% of the count on the three's mean.
 About 40 seconds in all.
 """
@@ -166,7 +167,7 @@ def survivor_check(solver, common, env, d, nodes, full):
     with open(os.path.join(d, "estimate.par"), "w") as f:
         f.write("2 1000 100 100000 1.5 1000\n")
     bad = 0
-    for b, extra in (("0", {}), ("0.4", {}), ("k1.5", {}),
+    for b, extra in (("0", {}), ("0.4", {}), ("a0.05", {}), ("k1.5", {}),
                      ("k1.5", {"QAP_EST_SAMPLE": "0.3", "QAP_EST_SAMPLE_W": "qpb"})):
         ests, fests, locs, elim = [], [], {}, {}
         for seed in (1, 2, 3):

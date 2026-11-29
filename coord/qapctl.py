@@ -144,6 +144,7 @@ def main(argv=None):
     p.add_argument("--as", dest="as_run", help="dives: the new run's name")
     p.add_argument("--dive-b", default="0.4",
                    help="dives: b of the survivor weights exp(b x), x = shortfall / the depth's median (0: uniform); "
+                        "aBETA: survivor weights exp(beta s), s the absolute shortfall (experiments/estimator_replay/dnn_law.py); "
                         "kQ: Knuth's dives, one child a level by g^Q of its QPB bound (bushy trees)")
     p.add_argument("--dive-sample", type=float, default=1.0,
                    help="dives: the share of the open nodes sampled (each weighted 1/pi; 1: all)")

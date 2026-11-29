@@ -67,7 +67,8 @@ void print_dive(std::ostream &outs,
  are. A dive from a stratum takes one of its children that branched (a survivor), with probability
  p = (1 - mix) w / sum w + mix / count, w = exp(b x), x = the survivor's shortfall (incumbent - its
  bound) over the median shortfall of the branched nodes this process has bounded at that depth
- (mix = est.xbar_mix; b = 0: uniform). It processes the survivor again to get its children, bounds
+ (mix = est.xbar_mix; b = 0: uniform), or with QAP_EST_SURV=aBETA w = exp(beta s), s the shortfall
+ itself (Nov 29: the finished trees' law, steady in s across depths, not in x). It processes the survivor again to get its children, bounds
  all of them, counts the ones that do not branch with weight d = 1 / (p1 p2 ...), and goes on into
  one that branches, until none does. Each dive is an unbiased estimate of the stratum's subtree
  below its exact part (Purdom's partial backtracking; the dives never end on a child the search
@@ -173,15 +174,22 @@ static double median_short(int d, const std::vector<Rec> &sib, double inc)
   return std::max(v[v.size() / 2], 1e-9);
 }
 
-static size_t draw_survivor(const std::vector<Rec> &surv, double b, double mix, double inc, double &prob)
+// absolute (QAP_EST_SURV=aBETA): w = exp(beta s), s the survivor's own shortfall in objective units, the
+// law of the finished trees (experiments/estimator_replay/dnn_law.py: log subtree CPU linear in s within
+// siblings, beta steady across depths; in units of the depth's median it falls from about 6 at depth 1
+// to 0.3 at depth 7, so no one b fits every depth)
+static size_t draw_survivor(const std::vector<Rec> &surv, double b, double mix, double inc, double &prob,
+                            bool absolute = false)
 {
   const int d = surv[0].a.depth;
-  const double med = median_short(d, surv, inc);
+  const double med = absolute ? 1.0 : median_short(d, surv, inc);
+  double smax = 0.0;
+  for (const Rec &r : surv) smax = std::max(smax, std::max(inc - r.bound, 0.0));
   std::vector<double> w(surv.size());
   double sw = 0.0;
   for (size_t k = 0; k < surv.size(); k++) {
     const double x = std::max(inc - surv[k].bound, 0.0) / med;
-    w[k] = b == 0.0 ? 1.0 : exp(std::min(b * x, 50.0));
+    w[k] = b == 0.0 ? 1.0 : absolute ? exp(std::max(b * (x - smax), -700.0)) : exp(std::min(b * x, 50.0));
     sw += w[k];
   }
   std::vector<double> pr(surv.size());
@@ -384,11 +392,13 @@ static void spill_drop(Stratum &h)
 static QAPStatistics *estimate_surv(QAP *q, Node *&stack, QAPSolution *s, BNBParameters *params, int nlevel,
                                     EstimateParameters *ep)
 {
-  // QAP_EST_SURV=b: survivor dives, weights exp(b x); =kQ: Knuth's dives inside each stratum (one
-  // child a level, g^Q of its own QPB bound), for bushy trees where bounding every child costs the tree
+  // QAP_EST_SURV=b: survivor dives, weights exp(b x); =aBETA: survivor dives, weights exp(beta s), s the
+  // absolute shortfall; =kQ: Knuth's dives inside each stratum (one child a level, g^Q of its own QPB
+  // bound), for bushy trees where bounding every child costs the tree
   const char *sv = setting_s("QAP_EST_SURV");
   const bool knuth = sv[0] == 'k';
-  const double b = atof(knuth ? sv + 1 : sv);
+  const bool absolute = sv[0] == 'a';
+  const double b = atof(knuth || absolute ? sv + 1 : sv);
   const double mix = setting_d("est.xbar_mix");
   const double sample = setting_d("QAP_EST_SAMPLE");
   const bool sample_qpb = std::string(setting_s("QAP_EST_SAMPLE_W")) == "qpb";
@@ -414,7 +424,8 @@ static QAPStatistics *estimate_surv(QAP *q, Node *&stack, QAPSolution *s, BNBPar
   std::ofstream out;
   if (*dives_file) out.open(dives_file, std::ofstream::app);
   out.precision(10);
-  std::cout << (knuth ? "Knuth dives in strata: q = " : "survivor dives: b = ") << b
+  std::cout << (knuth ? "Knuth dives in strata: q = " : absolute ? "survivor dives: beta = " : "survivor dives: b = ") << b
+            << (absolute ? " per unit of shortfall" : "")
             << (knuth && setting_i("QAP_EST_CHILD_DNN") > 0
                 ? ", children weighted by a " + std::to_string(setting_i("QAP_EST_CHILD_DNN")) + "-iteration warm DNN solve"
                 : std::string()) << ", mix = " << mix
@@ -594,7 +605,7 @@ static QAPStatistics *estimate_surv(QAP *q, Node *&stack, QAPSolution *s, BNBPar
     deepest = h.depth + 1;
     cost = 0.0;
     double pk = 1.0;
-    size_t k = draw_survivor(h.surv, b, mix, inc, pk);
+    size_t k = draw_survivor(h.surv, b, mix, inc, pk, absolute);
     Rec cur = h.surv[k];
     double d = 1.0 / pk;
     while (true) {
@@ -618,7 +629,7 @@ static QAPStatistics *estimate_surv(QAP *q, Node *&stack, QAPSolution *s, BNBPar
       }
       free_list(kids);
       if (surv.empty()) break;
-      k = draw_survivor(surv, b, mix, inc, pk);
+      k = draw_survivor(surv, b, mix, inc, pk, absolute);
       cur = surv[k];
       d /= pk;
     }

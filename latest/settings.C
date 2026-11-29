@@ -116,7 +116,7 @@ static Setting TABLE[] = {
   ENVVAR("DNN_ADMM_WARM_DAMP", 's', "", 0, 0, SET_EXPERIMENT, "D:K: both dual steps scaled by D for the first K iterations of a warm call"),
   // ---- this run (environment, -p)
   ENVVAR("QAP_EST_SEED", 's', "", 0, 0, SET_RUN, "estimator: seed for rand() (unset: the fixed sequence)"),
-  ENVVAR("QAP_EST_SURV", 's', "", 0, 0, SET_RUN, "estimator: b, survivor dives with weights exp(b x); kQ, Knuth's dives inside each start node, g^Q of the child's QPB bound (estimate.C; unset: Knuth's dives from the root)"),
+  ENVVAR("QAP_EST_SURV", 's', "", 0, 0, SET_RUN, "estimator: b, survivor dives with weights exp(b x); aBETA, survivor dives with weights exp(beta s), s the absolute shortfall; kQ, Knuth's dives inside each start node, g^Q of the child's QPB bound (estimate.C; unset: Knuth's dives from the root)"),
   ENVVAR("QAP_EST_SAMPLE", 'd', "1", 0, 1, SET_RUN, "estimator, QAP_EST_SURV: the share of the start nodes sampled as strata (weighted 1/pi)"),
   ENVVAR("QAP_EST_ALLOC", 's', "auto", 0, 0, SET_RUN, "estimator, QAP_EST_SURV: neyman (dives where the variance per CPU s is; reads low with Knuth's heavy tails), equal (round the strata in turn), auto (equal for kQ, neyman for survivor dives)"),
   ENVVAR("QAP_EST_SAMPLE_W", 's', "unif", 0, 0, SET_RUN, "estimator, QAP_EST_SAMPLE: unif, or qpb (each start node weighted g^2 of its own QPB bound)"),

@@ -181,6 +181,7 @@ def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, we
         b.update_unit(new, doc["uid"], {"sent_at": time.time()})
     log(f"dives: run {new} from {src}: {len(units)} units, {sum(u['nodes'] for u in units)} open nodes, "
         f"{cfg['budget']:g} s each, " + (f"Knuth's dives, g^{str(dive_b)[1:]}" if str(dive_b).startswith("k")
+                                         else f"survivor dives, weights exp({str(dive_b)[1:]} s)" if str(dive_b).startswith("a")
                                          else f"survivor dives, weights exp({dive_b} x)") +
         (f", {sample:g} of the open nodes sampled ({weights})" if sample < 1 else "") +
         "".join(f", {k}={v}" for k, v in sorted(env.items())) +
