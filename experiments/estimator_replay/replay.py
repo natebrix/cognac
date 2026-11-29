@@ -135,6 +135,9 @@ class Tree:
                         w = [self.C[j] for j in surv]
                     elif isinstance(q, tuple) and q[0] == "x":    # exp(b x), x = shortfall / the depth's median
                         w = [math.exp(min(q[1] * max(self.cutoff[j] - self.best[j], 0.0) / self.med_short(self.depth[j]), 50.0)) for j in surv]
+                    elif isinstance(q, tuple) and q[0] == "a":    # exp(beta s), s = the absolute DNN shortfall (dnn_law.py)
+                        ss = [max(self.cutoff[j] - self.best[j], 0.0) for j in surv]; m = max(ss)
+                        w = [math.exp(max(q[1] * (x - m), -700.0)) for x in ss]
                     else:
                         w = [max(self.cutoff[j] - self.best[j], 0.0) ** q for j in surv]
                     s = sum(w)
@@ -201,10 +204,16 @@ def run_design(T, design, k, budget_cpu, rng, q):
     if not br: return base_n, base_c, spent, k
     mode = "knuth" if design in ("y2000", "strat") else "surv"
     deep = k
+    exact_d = defaultdict(float)
+    for i in top: exact_d[T.depth[i]] += T.cnt[i]
+    for s in exact: exact_d[T.depth[s]] += T.cnt[s]
+    sd_ = {}; bd = {}
     def one(s, d0):
         nonlocal spent, deep
-        en, ec, c, last = dive(T, s, d0, mode, q, rng, paid)
+        en, ec, c, last = dive(T, s, d0, mode, q, rng, paid, bd)
         spent += c; deep = max(deep, last)
+        acc = sd_.setdefault(s, defaultdict(float))
+        for dd, v in bd.items(): acc[dd] += v * d0
         return en, ec, c
     if design == "y2000":
         w = [T.g(T.qpb[s]) ** q if T.g(T.qpb[s]) > 0 else 0.0 for s in br]; sw = sum(w)
@@ -237,6 +246,10 @@ def run_design(T, design, k, budget_cpu, rng, q):
             if spent >= budget_cpu: break
     en = base_n + sum(st[s][1] / st[s][0] for s in br)
     ec = base_c + sum(st[s][2] / st[s][0] for s in br)
+    global LAST_BYDEPTH
+    LAST_BYDEPTH = dict(exact_d)
+    for s in br:
+        for dd, v in sd_[s].items(): LAST_BYDEPTH[dd] = LAST_BYDEPTH.get(dd, 0.0) + v / st[s][0]
     return en, ec, spent, deep
 
 
@@ -343,7 +356,7 @@ def main():
     for k in map(int, a.k.split(",")):
         for dq in a.designs.split(","):
             design, qs = dq.split(":")
-            q = ("o",) if qs == "o" else (("x", float(qs[1:])) if qs.startswith("x") else float(qs))
+            q = ("o",) if qs == "o" else ((qs[0], float(qs[1:])) if qs[:1] in ("x", "a") else float(qs))
             for b in map(float, a.budget.split(",")):
                 rn, rc, sp, dp = [], [], [], []; bands = defaultdict(list)
                 for _ in range(a.reps):
@@ -355,7 +368,7 @@ def main():
                     else:
                         en, ec, spent, dd = run_design(T, "surv" if design == "survq" else design, k, b * C, rng, q)
                     rn.append(en / N); rc.append(ec / C); sp.append(spent / C); dp.append(dd)
-                    if a.bydepth and LAST_BYDEPTH is not None and design.startswith("split"):
+                    if a.bydepth and LAST_BYDEPTH is not None and design != "y2000" and design != "strat":
                         for lo, hi in BANDS:
                             tru = sum(TRUE_D.get(x, 0) for x in range(lo, hi + 1))
                             if tru: bands[(lo, hi)].append(sum(LAST_BYDEPTH.get(x, 0.0) for x in range(lo, hi + 1)) / tru)

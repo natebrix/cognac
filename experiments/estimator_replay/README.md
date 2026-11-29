@@ -227,3 +227,76 @@ After the fixes, nug15 reads 0.96-1.01 on the mean in every mode (`tests/estimat
 nug17 through the whole flow 0.998 with Knuth's dives and 20% sampling. **First runs**:
 `tai50b-est` (survivor dives, every open node: the machinery's smoke test) and `tho40-est`
 (`1:600:k1.5:0.2:qpb`: the first grid estimate).
+
+## Round 5: the law the DNN bound sets (Nov 29)
+
+After wil50-261126 ran to 1.7 times its k1.5 estimate (`../estimates/README.md`, "Read first"). The
+question: what decides a child's subtree, and do the dives weight by it? Offline, on the 15 finished
+traces in `infra/phase1/runs/`; no new solving.
+
+**What decides the tree.** `dnn_law.py TRACE`: by depth, within siblings, how a child's shortfall
+s = cutoff - its best bound (DNN, or the cut phase's) separates the children that branch from those
+fathomed, and how log(subtree CPU) of the ones that branch depends on s.
+
+| tree | depths in the fit | beta per unit of s (range by depth) | doubling | within-parent R^2 (pooled) | b in median units, by depth |
+|---|---|---|---|---|---|
+| sko42-261124 | 1-7 | 0.028-0.036 | 19-25 | 0.67-0.95 (0.83) | 6.3, 1.6, 0.85, 0.72, 0.64, 0.53, 0.41 |
+| sko42-261120b | 1-7 | 0.026-0.032 (0.042 at 7, 18 survivors) | 21-27 | 0.44-0.94 (0.80) | 6.3, 2.4, 0.93, 0.63, 0.46, 0.37 |
+| wil50-tune-261125 (4 subtrees) | 5-8 | 0.019-0.031 | 23-37 | 0.54-0.91 (0.81-0.84) | 0.9, 0.5-0.6, 0.25 |
+| wil50-261126, depth 2 (unfinished) | 2 | 0.0274 | 25 | 0.98 (across parents) | |
+| sko49 anchors (tune/anchors_Cw, 13 depth-3 subtrees) | 3 | 0.0297 | 23 | 0.90 (across parents) | |
+| nug30-c7a | 1-4 | 0.030-0.052 | 13-23 | 0.72-0.91 (0.78) | 4.4, 0.69, 0.47, 0.46 |
+| tho40ab-0, -32, tho40-tune base | 3-7 | 0.0006-0.0014 | 480-1,250 | 0.28-0.94 (0.56-0.83) | 3.1, 0.7, 0.2 |
+| tai60b-261117 | 1-47 | about 1e-5, no steady value | 10,000-500,000 | 0.00-0.89 (0.21) | |
+
+- **The subtree grows as exp(beta s), and beta is steady across depths in objective units**, not in units
+  of the depth's median: there the slope falls from about 6 at depth 1 to 0.3-0.4 at depth 7, so the b
+  of `QAP_EST_SURV=b` (exp(b s / median)) cannot be right at more than one depth. On the four grid
+  instances (nug30, sko42, sko49, wil50) beta is 0.027-0.031, the subtree doubling every 23-26 units of
+  DNN shortfall; tho40 (objective about 240,000) about 0.001. tai60b is the exception: its chains do not
+  follow the shortfall (as in round 2).
+- **The QPB bound orders siblings right but weights them flat.** Within siblings the QPB shortfall
+  separates the children that branch from the fathomed ones nearly as well as the DNN bound (0.94-0.99
+  of pairs), but g^1.5 of the QPB relative gap barely differs between them (QPB shortfalls of 2,000 and
+  more against differences of a few hundred). So a k1.5 dive steps into a child that branches about as
+  often as uniform choice would, where the subtrees ask for 8 to 15 times more
+  (sko42-261120b and wil50-tune-261125-neither; the ideal is the share of the subtree CPU):
+
+  | depth of the child | 3 | 4 | 5 | 6 | 7 | 8 |
+  |---|---|---|---|---|---|---|
+  | sko42: k1.5's chance of a child that branches | 0.11 | 0.028 | 0.017 | 0.011 | 0.009 | 0.013 |
+  | sko42: their share of the children | 0.10 | 0.025 | 0.015 | 0.010 | 0.007 | 0.010 |
+  | sko42: their share of the children's subtree CPU (the ideal) | 0.43 | 0.19 | 0.16 | 0.13 | 0.12 | 0.22 |
+  | wil50: k1.5's chance / the ideal | | | 0.079 / 0.51 | 0.038 / 0.37 | 0.017 / 0.22 | 0.005 / 0.08 |
+
+  That is wil50-est-261124's tail: 2 dives of 10,264 continued past depth 6.
+
+**The design that follows: survivor dives weighted exp(beta s)** (`QAP_EST_SURV=aBETA`, latest/estimate.C,
+Nov 29; `replay.py` weights `aBETA`). Every child of a dive's node is bounded as the search bounds it,
+so the DNN bound itself decides which are fathomed, and those are counted exactly; the dive goes on into
+a survivor with probability proportional to exp(beta s) (with est.xbar_mix's uniform share). One
+parameter, from the problem's own finished subtrees (the tuning runs) or its family's: 0.03 for the grid
+instances. Unbiased whatever beta is; beta sets only the variance.
+
+**What an estimate costs** (`dive_budget.py`: each stratum's dive spread and cost, no memo, as estimate.C
+runs; the dive CPU under Neyman's allocation for a 25% relative standard error, as a share of the
+tree; beta fitted on another tree where there is one: sko42-261120b's for sko42-261124 and back,
+tho40ab-32's for tho40ab-0 and back):
+
+| tree, strata | k1.5 | survivor, exp(0.4 s / median) | survivor, exp(beta s) | oracle |
+|---|---|---|---|---|
+| sko42-261120b, 12 at depth 1 | 0.95 | 0.13 | 0.023 (beta 0.0296) | 0.002 |
+| sko42-261124, 12 at depth 1 | 2.20 (mean 0.80: the tail unseen) | 0.098 | 0.019 (0.0296) | 0.002 |
+| sko42-261120b, 269 at depth 2 | 0.32 | 0.007 | 0.003 | |
+| tho40ab-0, 31 at depth 3 | 0.12 | 0.029 | 0.021 (0.0009) | 0.001 |
+| tho40ab-32, 31 at depth 3 | 0.26 | 0.018 | 0.007 (0.0009) | |
+| nug30-c7a, 9 at depth 1 | 21 | 0.026 | 0.015 (0.03) | |
+| tai60b-261117, 12 at depth 3 | (tail unseen) | 1.8 | 1.2 (1e-5) | |
+
+With exp(beta s) the dives a 25% error needs are 4-12 on the grid trees: fewer than the strata, so the
+cost is the strata's setup and a pilot of a few dives each, not the variance. A survivor dive costs far
+more than a Knuth dive (on wil50-261126's levels, from a depth-2 node to depth 10, about 2.7 CPU h:
+40-47 children a level at 16-214 CPU s each, against well under a minute for a k1.5 dive), and is worth
+it. `replay.py` agrees (20 replications, k = 1, beta from the other run): sko42-261120b at 10% of the tree
+(the setup included) 0.94 (0.84-1.24), 80% within 20%, all within 2x, where k1.5 read 0.78 (20% within
+20%); at 20% 0.98, all within 20%. tai60b is not helped: there the shortfall does not predict.

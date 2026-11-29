@@ -56,30 +56,32 @@ solve) 6,844 CPU h against tho40-261122's 6,795, 0.99 (`../../docs/next_runs.md`
 0.60 of the truth, 324 CPU h against 539 (`../estimates_nov19/`); wil50 at most 0.57, the run unfinished.
 The wil50 spec read its estimate as "1.0 to 1.7 times" the tree; the run is past 1.7.
 
-**The fix, by principle.** Knuth's estimator is unbiased for any child probabilities, and its variance is
-least when a child's probability is proportional to the cost of its subtree. What decides that cost is the
-child's DNN bound: it is fathomed when the bound reaches the cutoff, and a survivor's subtree grows
-exponentially with its DNN shortfall. wil50-261126 at depth 2 (206 branched nodes, the published tree,
-Nov 29): log(subtree CPU) = 6.58 + 0.0274 x shortfall, R^2 0.98, the subtree doubling every 25 units of
-shortfall (median subtree 0.67 CPU h at 0-100 short, 11.7 at 100-200, 183 at 200-300, 1,108 at 300-400);
-rank correlation 0.97 with the DNN shortfall and 0.74 with the QPB shortfall, and QPB does not separate
-fathomed from branched nodes at all (median QPB shortfall 1,964 against 2,126). So the dive weights must
-come from each child's DNN bound with the exponential form, not from QPB with a power. The estimate stays
-an estimate: a run of its own, thrown away, not the start of a solve.
+**The fix, by principle** (`../estimator_replay/`, round 5; offline, on the 15 finished traces). Knuth's
+estimator is unbiased for any child probabilities, and its variance is least when a child's probability
+is proportional to its subtree. What decides the subtree is the child's DNN bound: fathomed when it
+reaches the cutoff, and otherwise a subtree that grows as exp(beta s), s = cutoff - the child's bound.
+Within siblings, log(subtree CPU) is linear in s (R^2 0.8 pooled), with beta steady across depths in
+objective units: 0.027-0.031 on nug30, sko42, sko49 (its tuning anchors) and wil50 (its run at depth 2,
+its tuning subtrees at 5-8), the subtree doubling every 23-26 units; about 0.001 on tho40. k1.5 weights
+children by g^1.5 of their QPB gaps, which orders siblings right but is nearly flat between them, so its
+dives step into a child that branches about as often as a uniform draw would (sko42 at depth 5: 0.017,
+against the 0.16 the subtrees call for; wil50 at depth 7: 0.017 against 0.22). That is the missing tail.
+The estimate stays an estimate: a run of its own, thrown away, not the start of a solve.
 
 **Before the next long run (sko49 first):**
-1. Weight by the DNN bound. Survivor dives (`QAP_EST_SURV=b`) already do the right thing structurally:
-   every child of a dive node gets the DNN bound the search would give it, the fathomed ones are counted
-   exactly, and the dive goes on into a survivor drawn with probability proportional to exp(b x), x its
-   shortfall over the depth's median. What is missing is b from the tree's own law instead of a guess:
-   b = ln 2 x (median shortfall) / (doubling length), about 2.6 for wil50 at depth 2 (median 95, doubling
-   25); tai50b's estimate used 0.4.
+1. Survivor dives weighted by the law: `QAP_EST_SURV=a0.03` (start.sh's estimate `SOLVE_S:DIVE_S:a0.03`;
+   latest/estimate.C, Nov 29). Every child of a dive's node is bounded as the search bounds it, so the
+   DNN bound decides which are fathomed and those are counted exactly; the dive goes on into a survivor
+   drawn by exp(beta s). The old `QAP_EST_SURV=b` scales s by the depth's median, and in those units the
+   slope falls from 6 at depth 1 to 0.3 at depth 7: no one b fits. Replayed on the finished grid trees,
+   a 25% standard error takes dives costing 0.3-2.3% of the tree, against 12-220% for k1.5; the cost is
+   then the strata's setup and a few dives each, so the strata should be few (shallow: depths 1-2).
 2. Count the tail, not its fraction: report how many dives went on at each depth that holds part of the
    estimated mass, and call any depth with fewer than about 30 continuing dives unmeasured, the total then
    a lower bound, not a range.
-3. Check the design offline, in minutes, on the trees already recorded (`../estimator_replay/replay.py`
-   on tho40-261122, sko42-261124 and wil50-261126's traces: no new solving): within a factor of 2 on all
-   three before it sizes a run. `k1.5` has now failed that on two of three.
+3. Check it on wil50-261126 once it ends (`../estimator_replay/replay.py` and `dive_budget.py` on its
+   collected trace, beta 0.027): within a factor of 2 there before it sizes sko49. sko42 and tho40 are
+   checked (round 5).
 
 Caveats: the run is unfinished, so every ratio above is a floor. Its recipe differs from the estimate's at
 depth 1 (strong branching, r45 in place of c0 at 21:10 and 21:1), which explains depth 1's CPU and may
