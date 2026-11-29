@@ -1,6 +1,9 @@
 # wil50-261126
 
-**RUNNING**: 48800 of 58965 units merged
+**RUNNING**: 52146 of 61564 units merged
+
+- STALE: the coordinator last wrote its status 112 minutes ago (an interrupted coordinator? collect.sh shows the instances and why they stopped)
+- DEAD UNITS: 1 units failed every attempt (the ledger has their errors)
 
 ## The run
 
@@ -17,8 +20,8 @@
 
 | | |
 |---|---|
-| wall | 54 h 43 min |
-| nodes | 1,264,045 (1,264,044 DNN, 1,164,268 DNN-fathomed) |
-| CPU | 13,126.1 h |
-| units | done 2, leased 264, merged 48800, queued 9897, returned 2 |
-| status written | 2026-11-28 21:56 UTC |
+| wall | 58 h 10 min |
+| nodes | 1,366,418 (1,366,417 DNN, 1,259,112 DNN-fathomed) |
+| CPU | 14,012.6 h |
+| units | dead 1, done 53, leased 259, merged 52146, queued 9039, returned 66 |
+| status written | 2026-11-29 01:23 UTC |
