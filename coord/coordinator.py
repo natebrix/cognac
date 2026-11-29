@@ -210,7 +210,10 @@ class Coordinator:
         for k, size in enumerate(sizes):
             chunk = nodes[pos:pos + size]
             pos += size
-            uid = f"{parent}.{k}" if parent else f"u{k}"
+            # tests only (tests/coord_test.py, longuid): QAP_TEST_UID_PAD=N gives the first units
+            # N generations' worth of uid at once, as a run 40-odd hours old has
+            pad = "".join(".0" for _ in range(int(os.environ.get("QAP_TEST_UID_PAD", "0") or 0)))
+            uid = f"{parent}.{k}" if parent else f"u{k}{pad}"
             have = self.b.get_unit(self.run_id, uid)
             if have is None:
                 doc = new_unit(self.run_id, uid, parent, chunk, self.cfg)

@@ -17,6 +17,12 @@ node, fathom, enumerate and Frank-Wolfe totals exactly.
              one replays and finishes
   drain      the worker gets SIGTERM mid-run (spot notice): running units
              return their open nodes; a new worker finishes
+  revive     a unit marked dead stops the coordinator; qapctl revive queues it again
+             and the run finishes with the serial totals
+  longuid    the first units' uids 254 characters long (QAP_TEST_UID_PAD=126 at
+             init, as wil50-261126's after 126 generations of returns), so their
+             children's run past 255: every attempt must still run (its directory
+             is coord/common.py's local_name), no unit dead
   viscap     the queue refuses to keep a message hidden past 0.2 seconds from its
              receipt (QAP_TEST_VISIBILITY_CAP, the stand-in for SQS's 12 hours),
              with 1-second leases and 6-second units: no unit may be taken over
@@ -338,6 +344,45 @@ def sb_kill(name, py, base, inst, opt):
         r.cleanup()
 
 
+def revive_run(name, py, base, inst, opt):
+    """a dead unit (failed max_attempts times) stops the coordinator; qapctl revive re-queues it, and a
+    coordinator and worker started after finish the run with the serial totals"""
+    from coord.backend import open_backend
+    ref = serial(inst, int(opt))
+    r = Run(py, f"local:{os.path.join(base, name)}", name, inst, opt)
+    store = open_backend(r.backend)
+    problems = []
+    try:
+        r.ctl(*r.init, log=os.path.join(r.tmp, "init.log"))
+        u = sorted(store.units_by_status(r.run_id, "queued"), key=lambda x: x["uid"])[0]
+        store.update_unit(r.run_id, u["uid"], {"status": "dead", "attempt": 3, "rc": -1, "error": "test"},
+                          expect={"status": "queued"})
+        c = r.coordinator("coord1")
+        try:
+            rc = c.wait(timeout=60)
+            if rc == 0:
+                problems.append("the coordinator went on with a dead unit")
+        except subprocess.TimeoutExpired:
+            problems.append("the coordinator did not stop on the dead unit")
+        r.ctl("revive", r.run_id, *r.args, log=os.path.join(r.tmp, "revive.log"))
+        if "1 dead unit(s) re-queued" not in open(os.path.join(r.tmp, "revive.log")).read():
+            problems.append("qapctl revive did not re-queue the unit (revive.log)")
+        try:
+            wait_all([r.coordinator("coord2"), r.worker("w1")], 300)
+        except subprocess.TimeoutExpired:
+            problems.append("the run did not finish after the revive")
+        got = totals(r.results())
+        if got[0] != ref[0] or got[1] != ref[1]:
+            problems.append(f"totals {got} against the serial {ref}")
+        units = store.all_units(r.run_id)
+        r.stats = {"units": len(units), "retried": sum(u["attempt"] > 1 for u in units),
+                   "returned": sum(u.get("outcome") == "returned" for u in units), "resumed": 0}
+        r.public = problems
+        return got, r
+    finally:
+        r.cleanup()
+
+
 def dnn_by_level(text):
     """(level, nodes, iterations) of a report's "DNN bound by level" table"""
     part = text.split("DNN bound by level:")[-1] if "DNN bound by level:" in text else ""
@@ -417,6 +462,8 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
         return root_cache(name, py, base, inst, opt)
     if name == "sbkill":
         return sb_kill(name, py, base, inst, opt)
+    if name == "revive":
+        return revive_run(name, py, base, inst, opt)
     if name == "aws":
         backend = f"aws:qaptest/{name}?region=eu-north-1&name=qt{int(time.time())}&endpoint={aws_endpoint}"
         r = Run(py, backend, name, inst, opt)
@@ -431,7 +478,8 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
         r = Run(py, f"local:{os.path.join(base, name)}", name, inst, opt if name != "noub" else None, extra,
                 lease=1 if name == "viscap" else 4)
     try:
-        r.ctl(*r.init, log=os.path.join(r.tmp, "init.log"))
+        r.ctl(*r.init, log=os.path.join(r.tmp, "init.log"),
+              env={"QAP_TEST_UID_PAD": "126"} if name == "longuid" else None)
         crash = name.startswith("crash_")
         # crash_*: the coordinator exits at a chosen point of its 20th merge
         # (its 3rd save for crash_saving: one save per cycle, after several merges)
@@ -478,6 +526,11 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
                    "returned": sum(u.get("outcome") == "returned" for u in units),
                    "resumed": sum(bool(u.get("resumed_from_ckpt")) for u in units)}
         r.public = public_problems(r, private=name == "noub")
+        if name == "longuid":
+            lens = [len(u["uid"]) for u in units]
+            dead = sum(u.get("status") == "dead" for u in units)
+            if not lens or max(lens) < 256 or dead:
+                r.public = r.public + [f"uids up to {max(lens or [0])} characters, {dead} unit(s) dead"]
         if name == "viscap" and r.stats["retried"]:
             r.public = r.public + [f"{r.stats['retried']} unit(s) taken over by another attempt with no worker lost"]
         # a worker removes each unit attempt's directory once it is over (a
@@ -543,7 +596,7 @@ def main():
     ap.add_argument("--instance", default="nug17")
     ap.add_argument("--opt", type=float, default=1732)
     ap.add_argument("--only", default="normal,kill9,kill9ckpt,coordkill,crash_marked,crash_applied,crash_saving,"
-                                      "drain,viscap,noub,fixes,aws,tworuns,awstworuns,stopped,rootcache")
+                                      "drain,viscap,longuid,revive,noub,fixes,aws,tworuns,awstworuns,stopped,rootcache")
     ap.add_argument("--python", default=sys.executable)
     a = ap.parse_args()
     ref = serial(a.instance, int(a.opt))

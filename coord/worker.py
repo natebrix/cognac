@@ -38,7 +38,7 @@ import threading
 import time
 
 from . import warm
-from .common import LANES, ROOT, SOLVER, State, run_key, unit_key
+from .common import LANES, ROOT, SOLVER, State, local_name, run_key, unit_key
 
 
 def traced_nodes(state):
@@ -214,7 +214,7 @@ class Worker:
         by then, and with the DNN state shipped they run to gigabytes (tho40-a
         filled its 32 GB disk in 30 minutes, Nov 14). QAP_KEEP_WORKDIR=1 keeps
         them, for a look at a failure."""
-        wd = os.path.join(self.workdir, f"slot{slot}", f"{unit['uid']}.a{unit['attempt']}")
+        wd = os.path.join(self.workdir, f"slot{slot}", local_name(unit["uid"], f".a{unit['attempt']}"))
         os.makedirs(wd, exist_ok=True)
         try:
             if self.cfg.get("kind") == "dives":

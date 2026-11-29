@@ -44,6 +44,18 @@ def open_backend(spec):
     raise ValueError(f"unknown backend {spec!r} (local:DIR or aws:BUCKET[/PREFIX][?region=R&name=N])")
 
 
+def local_name(uid, suffix=""):
+    """a file or directory name for a unit on a local disk: its uid, or, past 200 characters, the
+    uid's head and a hash of the whole (Nov 28, wil50-261126: a unit's uid grows by ".k" each time
+    it returns and is split, and after 126 generations, about 42 hours of 20-minute units, the
+    attempt directory "<uid>.a1" was 257 characters, past NAME_MAX (255): every attempt failed at
+    once, the unit was marked dead and the coordinator stopped the run)"""
+    if len(uid) + len(suffix) <= 200:
+        return uid + suffix
+    import hashlib
+    return f"{uid[:80]}~{hashlib.sha1(uid.encode()).hexdigest()[:20]}{suffix}"
+
+
 class Message:
     __slots__ = ("handle", "body", "lane", "receive_count")
 
@@ -102,6 +114,8 @@ class LocalBackend:
 
     # store
     def _path(self, key):
+        # a unit's uid is a key component (runs/RUN/units/UID/...); a long one gets a short name on disk
+        key = "/".join(local_name(c) for c in key.split("/"))
         p = os.path.normpath(os.path.join(self.root, "store", key))
         assert p.startswith(os.path.join(self.root, "store")), key
         return p
@@ -164,10 +178,11 @@ class LocalBackend:
         out = []
         top = self._path(prefix) if prefix else base
         d = top if os.path.isdir(top) else os.path.dirname(top)
+        mapped = "/".join(local_name(c) for c in prefix.split("/"))   # as _path names it on disk
         for dirpath, _, files in os.walk(d):
             for f in files:
                 k = os.path.relpath(os.path.join(dirpath, f), base)
-                if k.startswith(prefix) and ".tmp" not in f:
+                if k.startswith(mapped) and ".tmp" not in f:
                     out.append(k)
         return sorted(out)
 

@@ -21,6 +21,9 @@ files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
   python3 -m coord.qapctl aws-setup --backend aws:...        (bucket, queues, tables)
   python3 -m coord.qapctl requeue-leased RUN --backend B     (after every worker died, e.g. a
         machine restart: their units go back to the queue at once)
+  python3 -m coord.qapctl revive RUN --backend B     (a dead unit, failed max_attempts times, back to
+        the queue once its cause is fixed: a dead unit stops the coordinator, so this comes before a
+        relaunch; Nov 28, wil50-261126's unit with a uid past NAME_MAX)
   python3 -m coord.qapctl nodes RUN --backend B --out FILE[.gz]   (a run initialized with --trace:
         its whole node trace, the frontier's and each merged unit's, one line per node)
   python3 -m coord.qapctl export RUN --backend B --out DIR   (a --trace run's whole node and DNN
@@ -92,7 +95,7 @@ def cfg_from(a):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["init", "coordinator", "worker", "status", "pause", "resume", "local",
-                                       "aws-setup", "requeue-leased", "publish", "unpublish", "nodes", "export", "stop",
+                                       "aws-setup", "requeue-leased", "revive", "publish", "unpublish", "nodes", "export", "stop",
                                        "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results"])
     p.add_argument("run", nargs="?")
     p.add_argument("--backend", required=True)
@@ -308,6 +311,17 @@ def main(argv=None):
         return partial_results(b, a.run, log=log)
     if a.command == "requeue-leased":
         Coordinator(b, a.run, log=log).requeue_leased()
+        return 0
+    if a.command == "revive":
+        n = 0
+        for u in b.units_by_status(a.run, "dead"):
+            # queued again with its attempt count kept (the next lease is attempt + 1), and a message
+            if b.update_unit(a.run, u["uid"], {"status": "queued", "worker": None, "sent_at": time.time()},
+                             expect={"status": "dead", "attempt": u["attempt"]}):
+                b.send(a.run, u["lane"], {"run": a.run, "uid": u["uid"]})
+                n += 1
+                log(f"run {a.run}: unit {u['uid']} (attempt {u['attempt']}, rc {u.get('rc')}: {u.get('error', '')}) re-queued")
+        log(f"run {a.run}: {n} dead unit(s) re-queued")
         return 0
     if a.command in ("pause", "resume"):
         b.update_run(a.run, {"status": "paused" if a.command == "pause" else "running"})
