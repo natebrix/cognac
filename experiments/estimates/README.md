@@ -6,6 +6,78 @@ settings file of its own (`../wil50_feasibility/fullrun/fullrun.par`); the
 other four estimates were made under settings that have since changed, and
 sko42 had none.
 
+## Read first: the Knuth estimate against wil50-261126 (Nov 29)
+
+**Do not size a long run from a `k1.5` estimate (Knuth's dives, children weighted g^1.5 by their QPB
+bounds) without the checks below.** `wil50-est-261124` (`infra/phase1/specs/wil50-est.spec`: a 1.5-hour
+solve, then `k1.5` dives from its open nodes at depths 3-4, `QAP_EST_MIN_DIVES=5`,
+`QAP_EST_SAMPLE_DEPTHS=2:1,3:0.6,4:0.2,5:0.03,6:0.03,7:0.03`) said 10,145 CPU h (5-95%: 7,013-14,443) and
+1,023,113 nodes (774,324-1,309,296). wil50-261126, the same recipe plus strong branching at depth 1, had
+used 17,661 CPU h and 1,803,451 nodes by 11:40 am Pacific Nov 29 with the run unfinished: 1.74 and 1.76
+times the estimate, above its 95% bound on both. The estimate's figures as it gave them
+(`infra/phase1/runs/wil50-est-261124/estimate.json`), the run's from its page:
+
+| depth | estimate's nodes | run's so far | ratio | estimate's CPU h | run's so far | ratio |
+|---|---|---|---|---|---|---|
+| 1 | 15 | 14 | 0.93 | 6 | 103 | 17.4 (the firings; not in the estimate's recipe) |
+| 2 | 635 | 586 | 0.92 | 71 | 60 | 0.85 |
+| 3 | 14,172 | 9,727 | 0.69 | 557 | 579 | 1.04 |
+| 4 | 117,158 | 121,678 | 1.04 | 1,797 | 2,727 | 1.52 |
+| 5 | 445,040 | 468,749 | 1.05 | 4,959 | 5,458 | 1.10 |
+| 6 | 382,929 | 598,309 | 1.56 | 2,545 | 4,991 | 1.96 |
+| 7 | 63,164 | 424,836 | 6.73 | 209 | 2,804 | 13.4 |
+| 8-12 | 0 | 179,551 | - | 0 | 938 | - |
+
+**The top of the tree was right and the tail was missed.** Depths 2-5 are within 10% in nodes; depths 6
+and below hold 8,733 CPU h of the run so far against the estimate's 2,754, about 6,000 of the 7,500 CPU h
+overrun. The branching rates show where (branched share of a depth's nodes):
+
+| depth | the run | the estimate's tree | the dives that went on (estimate.json's `continuation`) |
+|---|---|---|---|
+| 5 | 3.06% | 1.91% | 62 of 3,363, 1.8% |
+| 6 | 1.79% | 0.37% | 2 of 153, 1.3% |
+| 7 | 0.92% | 0 | 0 of 2 |
+
+- **The importance sampling did not bias the dives deep.** Knuth's dives are meant to (thesis ch. 4.3:
+  children drawn by g^q so that long paths are taken more often). Here the dives went on at depth 5
+  *less* often than the tree branches there (1.8% against 3.1%): g is computed from the children's QPB
+  bounds, and in a DNN tree, where 93-99% of a depth's nodes are fathomed by the DNN bound, the QPB gaps
+  barely differ between children (`../estimator_replay/`, Nov 17: "Today's estimator is not fit for these
+  trees, at any number of dives"; `latest/estimate.C` says the same). So the weights were about uniform.
+- **The tail rests on two dives.** 153 dives reached depth 6 and 2 went on; none passed depth 7. The
+  estimate's depth-7 total and everything below come from those two. Its 5-95% range is a jackknife over
+  units, which cannot see depths no dive reached, so the range was narrow where the error was.
+- **The estimate's own check did not fire.** It flags DEEP TAIL when more than 5% of the dives at the
+  deepest well-sampled depth go on (`coord/dives.py`); 2 of 153 is 1.3%. A fraction says nothing when the
+  count is 2.
+
+**The design's record on finished trees**, all `k1.5` from a partial solve's frontier: tho40 (est3, 1-hour
+solve) 6,844 CPU h against tho40-261122's 6,795, 0.99 (`../../docs/next_runs.md`); sko42 (0.3-hour solve)
+0.60 of the truth, 324 CPU h against 539 (`../estimates_nov19/`); wil50 at most 0.57, the run unfinished.
+The wil50 spec read its estimate as "1.0 to 1.7 times" the tree; the run is past 1.7.
+
+**Before the next long run (sko49 first):**
+1. Do not use QPB-weighted dives on a DNN tree. Use dives whose bias acts there: survivor dives
+   (`QAP_EST_SURV=b`: every child bounded, the dive goes on into one that branches, so it never ends on a
+   fathomed child; `../estimator_replay/`: they reach the bottom of tai60b's tree, unbiased but heavy-tailed)
+   or Knuth's dives weighted by a short warm DNN solve of each child (`QAP_EST_CHILD_DNN=CAP`;
+   `../estimates_nov19/`, "Predictor-weighted dives": 0.80-0.90 correlation with a child's subtree on
+   tho30, not yet tried on a whole estimate).
+2. Count the tail, not its fraction: the estimate should say how many dives went on at each depth that
+   holds part of the estimated mass, and call any depth with fewer than about 30 continuing dives
+   unmeasured, the total then a lower bound, not a range.
+3. Check the design on the trees we have before trusting it: replay it (`../estimator_replay/replay.py`)
+   from the same kind of partial-solve frontier on tho40-261122, sko42-261124 and, once it ends,
+   wil50-261126, and compare by depth with their traces. A design within a factor of 2 on all three is one
+   to size a run with; `k1.5` has now failed that on two of three.
+4. The replay's own conclusion stands: a trustworthy estimate of these trees costs 20-30% of the tree, so
+   the estimate should be the start of the solve (`split-bfs`: a breadth-first partial solve with survivor
+   dives on its open nodes), not a separate run thrown away.
+
+Caveats: the run is unfinished, so every ratio above is a floor. Its recipe differs from the estimate's at
+depth 1 (strong branching, r45 in place of c0 at 21:10 and 21:1), which explains depth 1's CPU and may
+shift the shares of depths 2-3, but not a tail six times deeper than estimated.
+
 ## Current settings
 
 Each instance has a directory here with `INSTANCE.par` (the rule blocks of
