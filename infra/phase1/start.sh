@@ -103,7 +103,7 @@ if [ -n "$FROM$DIVES$SAMPLE${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ]; then
   if [ -n "$DIVES" ]; then
     [ -z "${S_PARAMS:-}${S_ARMS:-}${S_INCUMBENT:-}${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ] \
       || { echo "$SPECREL: a dives run takes FROM's params and incumbent: no PARAMS, ARMS, INCUMBENT or SAMPLE_*"; exit 2; }
-    [[ $DIVES =~ ^[0-9]+(:k?[0-9.]+(:[0-9.]+(:(unif|qpb))?)?)?$ ]] || { echo "DIVES: DIVE_SECONDS[:B[:SAMPLE[:unif|qpb]]]"; exit 2; }
+    [[ $DIVES =~ ^[0-9]+(:[ka]?[0-9.]+(:[0-9.]+(:(unif|qpb))?)?)?$ ]] || { echo "DIVES: DIVE_SECONDS[:B[:SAMPLE[:unif|qpb]]]"; exit 2; }
   else
     [[ $SAMPLE =~ ^[0-9]+:[0-9]+(,[0-9]+:[0-9]+)*$ ]] || { echo "SAMPLE: DEPTH:COUNT,... (e.g. 3:150,4:150)"; exit 2; }
     [[ ${S_SAMPLE_SEED:-1} =~ ^[0-9]+$ ]] || { echo "SAMPLE_SEED: a whole number"; exit 2; }
@@ -448,9 +448,9 @@ if yesno "Change the other settings (data file, solver flags, disk, units, publi
     # an estimate run (docs/estimates_plan.md): the solve for SOLVE_HOURS of its wall time, then
     # DIVE_SECONDS of survivor dives per open unit; the solve stays paused, resumable
     while :; do
-      ask ESTIMATE "Estimate run: SOLVE_HOURS:DIVE_SECONDS[:B[:SAMPLE[:unif|qpb]]] (e.g. 2:1800, or 1:900:k1.5:0.2:qpb for a bushy tree; none: a solve)" "${ESTIMATE:-none}"
+      ask ESTIMATE "Estimate run: SOLVE_HOURS:DIVE_SECONDS[:B[:SAMPLE[:unif|qpb]]] (B: a0.03 survivor dives weighted exp(0.03 s), kQ Knuth's; none: a solve)" "${ESTIMATE:-none}"
       [ "$ESTIMATE" = none ] && ESTIMATE="" && break
-      [[ $ESTIMATE =~ ^[0-9]+(\.[0-9]+)?:[0-9]+(:k?[0-9.]+(:[0-9.]+(:(unif|qpb))?)?)?$ ]] && break
+      [[ $ESTIMATE =~ ^[0-9]+(\.[0-9]+)?:[0-9]+(:[ka]?[0-9.]+(:[0-9.]+(:(unif|qpb))?)?)?$ ]] && break
       echo "SOLVE_HOURS:DIVE_SECONDS[:B[:SAMPLE[:unif|qpb]]], or none"; [ "$NOASK" = 1 ] && exit 1
     done
   fi

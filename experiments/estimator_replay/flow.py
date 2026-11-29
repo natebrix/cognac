@@ -51,6 +51,9 @@ def run_flow(T, rng, solve, sample, total, order, pi_mode, dive_mode):
         w = [1.0] * len(openn)
     elif pi_mode == "qpb":
         w = [max(T.g(T.qpb[i]), 0.0) ** 2 + 1e-12 for i, _ in openn]
+    elif pi_mode.startswith("pa"):   # paBETA: exp(beta s) of its parent's absolute shortfall (round 5's law)
+        beta = float(pi_mode[2:])
+        w = [math.exp(min(beta * max(T.cutoff[p] - T.best[p], 0.0), 50.0)) for _, p in openn]
     else:   # parent
         w = [math.exp(min(0.4 * max(T.cutoff[p] - T.best[p], 0.0) / T.med_short(T.depth[p]), 50.0)) for _, p in openn]
     m = max(1.0, sample * len(openn))
@@ -77,8 +80,9 @@ def run_flow(T, rng, solve, sample, total, order, pi_mode, dive_mode):
     paid = set()
     est_n, est_c = done_n, done_c
     strata = []
-    q = ("x", 0.4) if dive_mode == "surv" else 1.5
-    mode = "surv" if dive_mode == "surv" else "knuth"
+    # dives: knuth (g^1.5 of the QPB gap), surv (exp(0.4 x)), or aBETA (survivor dives, exp(beta s): round 5)
+    q = ("x", 0.4) if dive_mode == "surv" else ("a", float(dive_mode[1:])) if dive_mode.startswith("a") else 1.5
+    mode = "surv" if dive_mode == "surv" or dive_mode.startswith("a") else "knuth"
     for i, p_i in chosen:
         paid.add(i)
         spent += T.cpu[i]
@@ -158,6 +162,10 @@ def main():
                   for p in ("unif", "qpb") for t in (0.1, 0.2, 0.3)],
         "budget": [(s, o, m, p, d, t) for s in (0.1,) for o in ("best",) for m in (0.02, 0.05, 0.1) for p in ("qpb", "parent")
                    for d in ("knuth", "surv") for t in (0.1, 0.2, 0.3)],
+        # round 5 (Nov 29): the estimate run's flow with survivor dives weighted exp(beta s), beta 0.03 (the grid
+        # instances'), the open nodes sampled uniformly or by exp(beta s) of the parent's shortfall
+        "law": [(s, "bfs", m, p, d, t) for s in (0.05, 0.1) for m in (0.05, 0.1, 0.3, 1.0)
+                for p in ("unif", "pa0.03") for d in ("knuth", "a0.03") for t in (0.15,)],
     }
     for solve, order, sample, pim, dm, total in grids[a.grid]:
         rc, sp, ch = [], [], []

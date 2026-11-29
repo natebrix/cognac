@@ -300,3 +300,11 @@ more than a Knuth dive (on wil50-261126's levels, from a depth-2 node to depth 1
 it. `replay.py` agrees (20 replications, k = 1, beta from the other run): sko42-261120b at 10% of the tree
 (the setup included) 0.94 (0.84-1.24), 80% within 20%, all within 2x, where k1.5 read 0.78 (20% within
 20%); at 20% 0.98, all within 20%. tai60b is not helped: there the shortfall does not predict.
+
+**The whole flow** (`flow.py --grid law`, sko42-261120b, 20 replications: a breadth-first solve to 5 or 10% of
+the tree, its open nodes sampled, dives under a total of 15%): with survivor dives `a0.03` and the open nodes
+sampled uniformly at 5-10%, 0.91-1.02 of the CPU at the median, 50-100% within 20%, all within 2x; k1.5 the same
+way 0.90-1.07, 50-95%. Sampling the open nodes by exp(0.03 s) of the parent's shortfall (`pa0.03`, the same law
+one level up) tightens it to 0.84-1.12 (10-90%) at 5% and 0.92-1.06 at 10%, 90-100% within 20%, but draws more
+nodes with survivors, so it costs more (0.16-0.29 of the tree here); the estimator samples only uniformly or by
+QPB today. `../../infra/phase1/specs/sko49-est.spec` uses `a0.03` with uniform sampling by depth.
