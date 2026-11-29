@@ -33,7 +33,7 @@ import random
 import subprocess
 
 from . import warm
-from .common import State, run_key, unit_key
+from .common import State, local_name, run_key, unit_key
 
 
 def node_key(text, n):
@@ -171,7 +171,7 @@ def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0
         u = units.get(uid)
         if u is None:
             raise SystemExit(f"sample: unit {uid} of {src} is not queued (was {src} resumed?)")
-        path = os.path.join(tmp, f"src-{uid}.state")
+        path = os.path.join(tmp, "src-" + local_name(uid, ".state"))
         if not b.get_file(u["in_key"], path):
             raise SystemExit(f"sample: no {u['in_key']}")
         warm.fetch(b, src, path, log=log)          # its parents into tmp/warm, beside the frontier

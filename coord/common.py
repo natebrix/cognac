@@ -22,6 +22,9 @@ def unit_key(run_id, uid, *parts):
     return run_key(run_id, "units", uid, *parts)
 
 
+from .backend import local_name  # noqa: E402,F401  (a unit's name on a local disk)
+
+
 # ---------------------------------------------------------------- instance
 
 def read_instance(path_or_text):
