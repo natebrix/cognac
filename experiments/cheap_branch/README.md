@@ -26,4 +26,9 @@ git add experiments/cheap_branch/logs && git commit -m "cheap-branch: add laptop
 | `tho30` (`149936`) | Rule 9 `xl=1` (Nov 8 baseline) | 14,822 | 4,683 s | — | 4,733 s | 653 s | `../tho30_solve/tho30_rule9_j8_m2pro.log` |
 | `tho30` (`149936`) | `tho30_r15` (Rule 15 Hybrid `xl=2`) | **10,196** | 3,911 s | — | **3,953 s** | 590 s | `-31.2%` nodes, `-16.5%` CPU vs R9, no cuts |
 | `tho30` (`149936`) | `tho30_r15_sb` (R15 + d1 SB `hybrid/exp=5/early=2/reuse=1`) | **8,436** | **2,882 s** | 1,176 s | 4,091 s | **562 s** | `-43.1%` nodes, `-38.5%` DNN CPU, beats R10 every-line (`8,581`) |
-| `tai35b` (`283315445`) | `tai35b_r15` (pre-gate `8cc39725`, ungated) | 1,669 | 1,638 s | — | 5,941 s | 1,031 s | Regression (`90` cut phases): `U_dB` injected `c5` at d1 (`18:26`) at 42.4% QPB gap; fixed by 28% loose-bound gate |
+| `nug30` (`6124`) | `g5e` Rule 9 record (Nov 16) | 1,302 | — | — | 722 s | 103 s | `../nug30_record/README.md` |
+| `nug30` (`6124`) | `nug30_r15` (`c4a8c08c`, `logs/nug30_r15.log`) | **1,043** | 406 s | — | **626 s** | **90.4 s** | `-19.9%` nodes, `-13.3%` CPU, `-12.2%` wall vs `g5e` record |
+| `kra30b` (`18284`) | Rule 9 baseline (Nov 8) | 1,686 | 644 s | — | 651 s | 110 s | `../kra30_solve/kra30b_rule9_j8_m2pro.log` |
+| `kra30b` (`18284`) | `kra30b_r15` (`c4a8c08c`, `logs/kra30b_r15.log`) | **1,646** | **579 s** | — | **587 s** | **86.2 s** | `-2.4%` nodes, `-9.8%` CPU, `-21.6%` wall vs R9 |
+| `tai35b` (`283315445`) | `tai35b_r15` (pre-gate `8cc39725`, ungated) | 1,669 | 1,638 s | — | 5,941 s | 1,031 s | Regression (`90` cut phases): `U_dB` injected `c5` at d1 (`18:26`) at 42.4% QPB gap |
+| `tai35b` (`283315445`) | `tai35b_r15` (gated `c4a8c08c`, `logs/tai35b_r15.log`) | **857** | **909 s** | — | **3,005 s** | **809 s** | `-48.7%` nodes, `-50.0%` cut phases (`45`), `-49.4%` CPU vs ungated |
