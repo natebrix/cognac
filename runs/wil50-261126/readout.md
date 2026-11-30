@@ -1,6 +1,6 @@
 # wil50-261126
 
-**RUNNING**: 73656 of 77446 units merged
+**RUNNING**: 83397 of 85636 units merged
 
 ## The run
 
@@ -17,8 +17,8 @@
 
 | | |
 |---|---|
-| wall | 83 h 45 min |
-| nodes | 2,021,392 (2,021,391 DNN, 1,864,962 DNN-fathomed) |
-| CPU | 19,571.6 h |
-| units | done 11, leased 267, merged 73656, queued 3473, returned 39 |
-| status written | 2026-11-30 02:58 UTC |
+| wall | 95 h 02 min |
+| nodes | 2,326,458 (2,326,457 DNN, 2,144,481 DNN-fathomed) |
+| CPU | 22,236.3 h |
+| units | done 74, leased 265, merged 83397, queued 1208, returned 692 |
+| status written | 2026-11-30 14:15 UTC |
