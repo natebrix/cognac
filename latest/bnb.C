@@ -1608,7 +1608,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    if (cr.status == DNN_FATHOMED) { dnn_fathomed = true; dnn_fate = 'C'; }
 	  }
 	  const bool xbar_rule = param->rule == BRANCH_DNN_XBAR || param->rule == BRANCH_XBAR_LOOKAHEAD ||
-	    param->rule == BRANCH_SIZE_XBAR_LOOKAHEAD;
+	    param->rule == BRANCH_SIZE_XBAR_LOOKAHEAD || param->rule == BRANCH_HYBRID_LA;
 	  const bool ycov_rule = param->rule == BRANCH_Y_COV || param->rule == BRANCH_HYBRID_LA;
 	  const bool xbar_sb = node.depth >= sb_min_depth && node.depth <= sb_max_depth;   // strong branching shortlists by them
 	  const bool ycov_sb = xbar_sb && (sb_shortlist_mode == 2 || sb_shortlist_mode == 3);

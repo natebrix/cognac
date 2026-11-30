@@ -1955,9 +1955,10 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
   if (xbar_lines) {
     // rule 9: the candidates are the branch.xbar_lines rows and columns with
     // the largest marginal scores (1: rule 8's two lines); the children's
-    // bounds choose among them
+    // bounds choose among them. shortlist_mode == 3 (rule 15 loose-QPB
+    // fallback) fixes kr = kc = 1 so a loose cheap bound cannot widen the set.
     if (dnn_xbar_line_orders(assign, row_order, col_order)) {
-      kr = kc = xbar_lines_per_side();
+      kr = kc = (shortlist_mode == 3) ? 1 : xbar_lines_per_side();
       xbar_used = true;
     }
   }
@@ -2489,14 +2490,22 @@ inline void select(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
   case BRANCH_UDB_LA:
   case BRANCH_HYBRID_LA: {
     const int sm = bp->how == BRANCH_UDB_LA ? 1 : 2;
+    // Rule 15 (hybrid): when the cheap bound is loose (> 28% relative gap) and
+    // DNN marginals are present, QPB/GLB is too far from the cutoff to trust
+    // U_dB shortlist injection or 1-step exp scoring; fall back to rule 9's
+    // xbar 1-per-side shortlist + 2-step lookahead at this node.
+    const double cut = qpbp->inc - DELTA_BRANCH;
+    const bool loose_hybrid = (sm == 2 && dnn_xbar != NULL && dnn_xbar_m == (assign.n - assign.nfix) &&
+                               qpbp->inc < 1e50 && (cut - bound) > 0.28 * std::max(fabs(cut), 1.0));
     if (can_branch_on_cols) {
       select_ind_lookahead(qap, assign, J3, J3_dim, X, U, bound, qpbp,
                            bp->use_best, weighted_branching(), bp->which_bound,
-                           row_in_U, row_in_assign, chose_row, false, false, true, sm);
+                           row_in_U, row_in_assign, chose_row, false,
+                           loose_hybrid, !loose_hybrid, loose_hybrid ? 3 : sm);
     } else {
       select_row_lookahead(qap, assign, J3, J3_dim, X, U, bound, qpbp,
                            bp->use_best, weighted_branching(), bp->which_bound,
-                           row_in_U, row_in_assign, true, sm);
+                           row_in_U, row_in_assign, !loose_hybrid, loose_hybrid ? 0 : sm);
     }
     break;
   }

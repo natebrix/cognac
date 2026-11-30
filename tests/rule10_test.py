@@ -116,6 +116,27 @@ def main():
         best_obj = re.findall(r"New objective value:\s*(\S+)", out)
         check(rc == 0 and n1 is not None and (not best_obj or float(best_obj[-1]) == 1150), f"nug15 QPB-only, rule {rule}: nodes {n1}")
 
+    # Loose-QPB fallback: on tai15b (QPB gap > 28%) with DNN, rule 15 with xl=2
+    # falls back to rule 9 (xbar xl=1 + 2-step lookahead) at loose nodes and
+    # closes cleanly with serial == parallel.
+    tai_dnn = ["ship.bits = 64", "dnn.depths = 0:4", "dnn.giveup = 40", "dnn.warm = 1"]
+    p_t9 = par(tmp, "tai15b_r9.par", 2, tai_dnn + ["branch.xbar_lines = 1"], rule=9)
+    p_t15 = par(tmp, "tai15b_r15.par", 2, tai_dnn + ["branch.xbar_lines = 2"], rule=15)
+    t9, t15 = os.path.join(tmp, "tai15b_r9.tr"), os.path.join(tmp, "tai15b_r15.tr")
+    rc9, _ = run(solver, ["-p", p_t9, "-u", "51765268", "-d", "0", os.path.join(ROOT, "qaplib", "tai15b.dat")], {"QAP_NODE_TRACE": t9})
+    rc15, _ = run(solver, ["-p", p_t15, "-u", "51765268", "-d", "0", os.path.join(ROOT, "qaplib", "tai15b.dat")], {"QAP_NODE_TRACE": t15})
+    l9 = open(t9).read().split()[9] if os.path.exists(t9) and len(open(t9).read().split()) > 9 else None
+    l15 = open(t15).read().split()[9] if os.path.exists(t15) and len(open(t15).read().split()) > 9 else None
+    check(rc9 == 0 and rc15 == 0 and l9 is not None and l15 == l9,
+          f"tai15b root (loose QPB): rule 15 xl=2 picks {l15} (matches rule 9 xl=1 {l9})")
+    rc_s, out_s = run(solver, ["-p", p_t15, "-u", "51765268", os.path.join(ROOT, "qaplib", "tai15b.dat")])
+    n_s = nodes(out_s)
+    r_p = subprocess.run([sys.executable, PAR, os.path.join(ROOT, "qaplib", "tai15b.dat"), "--solver", solver,
+                          "--jobs", str(args.jobs), "--ub", "51765268", "--params", p_t15],
+                         capture_output=True, text=True, env=ENV)
+    check(rc_s == 0 and r_p.returncode == 0 and n_s is not None and nodes(r_p.stdout) == n_s,
+          f"tai15b, rule 15 loose-QPB fallback, serial == parallel: nodes {n_s} vs {nodes(r_p.stdout)}")
+
     print(f"\n{'all rule 10 checks passed' if not fails else f'{fails} rule 10 check(s) FAILED'}")
     return 1 if fails else 0
 

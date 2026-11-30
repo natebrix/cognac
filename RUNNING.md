@@ -565,7 +565,10 @@ did not run.
 - **Rule 15** (`BRANCH_HYBRID_LA`) is rule 14 with a rank-interleaved union of
   rule 13 (`y_cov`) and rule 12 (`U_dB`) as the shortlist (`branch.xbar_lines`
   per side; with 2, top-1 `y_cov` + top-1 `U_dB`), falling back to `U_dB`
-  where no DNN bound ran and using `use_best` rows under symmetry.
+  where no DNN bound ran and using `use_best` rows under symmetry. When the
+  cheap bound is loose (relative gap above 28%) and DNN marginals are present,
+  it falls back at that node to rule 9's 1-per-side `xbar` shortlist with
+  2-step lookahead so a weak cheap bound cannot override the DNN lines.
 
 ### The DNN bound (-x)
 
