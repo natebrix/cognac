@@ -213,10 +213,11 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `pool.cp` | par key | integer | `0` | 0..1 | policy | 1: a pooled child's first solve in CP form |
 | `branch.weighted` | par key | integer | `1` | 0..1 | policy | rules 1, 3 and 4: weight the U sums by the row's gap fraction |
 | `branch.weight` | par key | number | `0.5` | 0..1 | policy | the weight of that fraction |
-| `branch.xbar_lines` | par key | integer | `1` | 1..64 | policy | rule 9: candidate rows and columns per side from the DNN marginals |
-| `branch.la_exp` | par key | number | `0` | 0..500 | policy | rules 10 and 11: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); the rules need it set (32 in the runs measured); 0: unset |
+| `branch.xbar_lines` | par key | integer | `1` | 1..64 | policy | rules 9, 11 and 15: candidate rows and columns per side from the DNN shortlist |
+| `branch.la_exp` | par key | number | `0` | 0..500 | policy | rules 10, 11, 14 and 15: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); rules 10 and 11 need it set (32 in the runs measured); 0: unset (self-calibrating ln(m)/median(dQPB) for rules 14 and 15) |
 | `sb.depths` | par key | text | unset | text | policy | DNN strong branching: dmin:dmax, the depths at which a branching node bounds the children of its candidate lines and branches on the line whose children predict the smallest tree (unset: off; needs dnn.depths over them and dnn.warm = 1) |
-| `sb.k` | par key | integer | `4` | 1..1000 | policy | sb: the candidate rows, and the candidate columns where no symmetry is left, by marginal score |
+| `sb.k` | par key | integer | `4` | 1..1000 | policy | sb: the candidate rows, and the candidate columns where no symmetry is left, by sb.shortlist |
+| `sb.shortlist` | par key | text | `xbar` | text | policy | sb: how candidate lines are shortlisted: xbar (marginal sum x_ij^2), udb (parent U_dB), ycov (full-Y covariance), or hybrid (interleaved ycov and udb) |
 | `sb.all` | par key | integer | `-1` | -1..inf | policy | sb: through this depth every free line is a candidate (-1: none) |
 | `sb.iters` | par key | integer | `150` | 1..1000000 | policy | sb: warm ADMM iterations per child |
 | `sb.power` | par key | text | `0:8,1:1` | text | policy | sb: P, or D:P[,D:P...]: from depth D on a line's score is the sum over its children of shortfall^P (1: the sum of shortfalls; the default: the 8th power at the root, the sum below) |
@@ -455,7 +456,7 @@ Example from `PARAM/default.par`:
 --- repeated L times; the last level omits the first two lines ---
 0.20  use this level when the relative gap (opt-bnd)/opt is worse than...
 2     ...and depth is at most this
-4     branching rule: 1 U-sum, 2 U-fathom, 3 strong, 4 lookahead, 5 learned (BUFF), 6 eccentric, 7 eccentric lookahead, 8 DNN marginals, 9 lookahead between the two marginal lines (8 and 9 need -x; lookahead where no DNN bound ran), 10 lookahead with the size score, 11 rule 9's lines with the size score (10 and 11 need branch.la_exp)
+4     branching rule: 1 U-sum, 2 U-fathom, 3 strong, 4 lookahead, 5 learned (BUFF), 6 eccentric, 7 eccentric lookahead, 8 DNN marginals, 9 lookahead between the two marginal lines (8 and 9 need -x; lookahead where no DNN bound ran), 10 lookahead with the size score, 11 rule 9's lines with the size score (10 and 11 need branch.la_exp), 12 zero-cost smooth exponential U (U_dB), 13 zero-cost full-Y covariance (y_cov), 14 U_dB shortlist + exponential QPB lookahead, 15 interleaved y_cov+U_dB shortlist + exponential QPB lookahead (14 and 15 self-calibrate when branch.la_exp = 0)
 150   Frank-Wolfe iterations for the bound
 100   Frank-Wolfe iterations when we know we can't fathom
 25    Frank-Wolfe iterations for row selection (lookahead children; each starts from the parent's X)
@@ -548,6 +549,23 @@ did not run.
     1,862 under rule 10 with every line, 1,818 under rule 9; tho30 14,303
     under rule 11 (one line a side: the marginal lines hold nothing there),
     8,581 under rule 10 with every line, 14,815 under rule 9.
+- **Rule 12** (`BRANCH_U_DB`) is a zero-cost parent-U rule (no child QPB
+  lookahead, works with or without DNN): each line's score is the sum over its
+  non-fathomed cells of `exp(-k_U * U_ij)` with `k_U = 0.5 * ln(m) / median(U_open)`.
+  The least score wins (ties by largest U sum).
+- **Rule 13** (`BRANCH_Y_COV`) is a zero-cost DNN rule: each line's score is
+  the full-Y squared covariance sum `sum_(i,j) ||Y_(ij),: - x_ij x||_2^2`
+  (falling back to rule 12 when no DNN bound ran). The largest score wins.
+- **Rule 14** (`BRANCH_UDB_LA`) is 2-stage shortlisted QPB lookahead using
+  rule 12 (`U_dB`) to pick `use_best` rows and columns per side (typically 2
+  below the root, 99 at the root), scored by rule 10's exponential QPB size
+  score. When `branch.la_exp = 0` (the default), the exponent self-calibrates
+  as `k = ln(m) / median(dQPB)` over the evaluated cells; a positive
+  `branch.la_exp` uses fixed `L / G`. Works with or without DNN.
+- **Rule 15** (`BRANCH_HYBRID_LA`) is rule 14 with a rank-interleaved union of
+  rule 13 (`y_cov`) and rule 12 (`U_dB`) as the shortlist (`branch.xbar_lines`
+  per side; with 2, top-1 `y_cov` + top-1 `U_dB`), falling back to `U_dB`
+  where no DNN bound ran and using `use_best` rows under symmetry.
 
 ### The DNN bound (-x)
 

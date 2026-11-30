@@ -90,6 +90,16 @@ const int BRANCH_SIZE_LOOKAHEAD = 10; // QPB strong branching with the size scor
 const int BRANCH_SIZE_XBAR_LOOKAHEAD = 11; // rule 9's candidates (the branch.xbar_lines rows and columns
                                   // with the largest DNN marginal scores; rule 4's where no DNN
                                   // bound ran or symmetry is left) chosen by rule 10's score
+const int BRANCH_U_DB = 12;       // zero-cost smooth exponential U score: sum over non-fathomed
+                                  // cells of exp(-k_U * U_ij), k_U = 0.5 ln(m) / median(U_open)
+const int BRANCH_Y_COV = 13;      // zero-cost full-Y DNN covariance coupling energy:
+                                  // sum_(i,j) ||Y_(ij),: - x_ij x||_2^2; falls back to rule 12
+const int BRANCH_UDB_LA = 14;     // 2-stage lookahead: use_best rows and columns by U_dB (rule 12),
+                                  // scored by rule 10's exponential QPB size score (self-calibrating
+                                  // k = ln(m) / median(dQPB) when branch.la_exp = 0, else L = la_exp)
+const int BRANCH_HYBRID_LA = 15;  // 2-stage lookahead: interleaved union of y_cov (rule 13) and
+                                  // U_dB (rule 12), branch.xbar_lines per side (use_best rows under
+                                  // symmetry or without DNN), scored as rule 14
 const int BRANCH_FIXED = -1;
 
 

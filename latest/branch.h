@@ -190,6 +190,10 @@ void find_best_match(MAT *X, int *p);
 // increasing original order), or NULL when none. Set by bnb() before branch()
 // and cleared after; branch() keeps only the pointer.
 void branch_set_dnn_marginals(const double *x, int m);
+// Rule 13 (BRANCH_Y_COV) and rule 15 (BRANCH_HYBRID_LA): full-Y covariance
+// line sums ||Y_(ij),: - x_ij x||_2^2 by local row and column, or NULL when
+// none. Set by bnb() before branch() and cleared after.
+void branch_set_dnn_ycov(const double *row, const double *col, int m);
 // The line the last branch() call branched on: a row (facility) when row is
 // true, else a column (location), by its original index. For bnb.C's node
 // trace (QAP_NODE_TRACE): with no children left the kids cannot tell.

@@ -149,6 +149,7 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
 // node takes the pair with the largest depth that is at most its own.
 int sb_min_depth = 0, sb_max_depth = -1;
 static std::vector<std::pair<int, double>> sb_gap, sb_power, sb_exp;
+static int sb_shortlist_mode = 0;   // 0: xbar, 1: udb, 2: ycov, 3: hybrid
 
 // "D:V[,D:V...]" with increasing depths D and V >= lo into pairs; false when it does not parse
 static bool sb_depth_list(const char *text, double lo, std::vector<std::pair<int, double>> &out)
@@ -212,10 +213,19 @@ void sb_apply_settings()
     std::cerr << "sb.exp needs L or D:L[,D:L...] with increasing depths D and L >= 0, not '" << expo << "'" << std::endl;
     exit(2);
   }
+  const char *sl = setting_s("sb.shortlist");
+  if (strcmp(sl, "xbar") == 0) sb_shortlist_mode = 0;
+  else if (strcmp(sl, "udb") == 0) sb_shortlist_mode = 1;
+  else if (strcmp(sl, "ycov") == 0) sb_shortlist_mode = 2;
+  else if (strcmp(sl, "hybrid") == 0) sb_shortlist_mode = 3;
+  else {
+    std::cerr << "sb.shortlist needs xbar, udb, ycov, or hybrid, not '" << sl << "'" << std::endl;
+    exit(2);
+  }
   sb_min_depth = dmin;
   sb_max_depth = dmax;
   std::cout << "DNN strong branching at depths " << dmin << "-" << dmax << ": " << setting_s("sb.k")
-	    << " rows and columns by marginal score";
+	    << " rows and columns by " << (sb_shortlist_mode == 0 ? "marginal score" : sl);
   if (setting_i("sb.all") >= 0) std::cout << " (every line through depth " << setting_s("sb.all") << ")";
   std::cout << ", " << setting_s("sb.iters") << " iterations a child, score sum of shortfall^P with P " << power
 	    << " (from depth D: P)";
@@ -282,8 +292,36 @@ static void sb_progress_load(const char *file)
 // QPB bound) is at least G.
 // Returns whether it set bp to a line (BRANCH_FIXED). Its CPU is in the node's time (t_level) and in
 // stats' sb_*_level; QAP_SB_TRACE=file gets a line per node with every candidate's score.
+// Compute full-Y squared covariance line sums ||Y_(ij),: - x_ij x||_2^2 in one pass over Y.
+static void compute_dnn_ycov(const DNNWarm &xs, int m, std::vector<double> &r_out, std::vector<double> &c_out)
+{
+  const int n1 = m * m + 1;
+  if ((int)xs.Y.size() < n1 * n1) { r_out.clear(); c_out.clear(); return; }
+  const int M = m * m;
+  const double *Y = xs.Y.data();
+  const double *x = Y + 1;
+  double xnorm2 = 0.0;
+  for (int q = 0; q < M; q++) xnorm2 += x[q] * x[q];
+  r_out.assign(m, 0.0);
+  c_out.assign(m, 0.0);
+  for (int p = 0; p < M; p++) {
+    const double *row = Y + (size_t)(p + 1) * n1 + 1;
+    const double xp = x[p];
+    double s2 = 0.0, sx = 0.0;
+    for (int q = 0; q < M; q++) {
+      const double ypq = row[q];
+      s2 += ypq * ypq;
+      sx += ypq * x[q];
+    }
+    const double cov2 = std::max(0.0, s2 - 2.0 * xp * sx + xp * xp * xnorm2);
+    r_out[p / m] += cov2;
+    c_out[p % m] += cov2;
+  }
+}
+
 static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, const MAT *U, double qpb,
 			      double inc, double node_lb, const DNNWarm &pw, const std::vector<double> &xbar,
+			      const std::vector<double> &ycov_r, const std::vector<double> &ycov_c,
 			      const std::string &pool_out, BranchParameters *bp, QAPStatistics *stats,
 			      std::map<std::pair<int, int>, SBChild> *line_out)
 {
@@ -327,18 +365,88 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       const double v = xbar[a * m + b] * xbar[a * m + b];
       rs[a] += v;  cs[b] += v;
     }
-  struct Cand { bool row; int k; double marg; double score; int open; bool cut; };   // cut: left early (sb.early)
+  struct Cand { bool row; int k; double marg; double prio; double score; int open; bool cut; };   // cut: left early (sb.early)
   std::vector<Cand> cand;
   const int take = node.depth <= sb_all ? m : std::min(sb_k, m);
-  std::vector<int> by(m);
-  for (int a = 0; a < m; a++) by[a] = a;
-  std::sort(by.begin(), by.end(), [&](int a, int b) { return rs[a] != rs[b] ? rs[a] > rs[b] : a < b; });
-  for (int t = 0; t < take; t++) cand.push_back({true, by[t], rs[by[t]], 0.0, 0, false});
-  if (cols_ok) {
-    for (int a = 0; a < m; a++) by[a] = a;
-    std::sort(by.begin(), by.end(), [&](int a, int b) { return cs[a] != cs[b] ? cs[a] > cs[b] : a < b; });
-    for (int t = 0; t < take; t++) cand.push_back({false, by[t], cs[by[t]], 0.0, 0, false});
+  std::vector<int> by_r(m), by_c(m);
+  for (int a = 0; a < m; a++) by_r[a] = by_c[a] = a;
+  std::vector<double> r_prio = rs, c_prio = cs;
+  if (sb_shortlist_mode == 0) {
+    std::sort(by_r.begin(), by_r.end(), [&](int a, int b) { return rs[a] != rs[b] ? rs[a] > rs[b] : a < b; });
+    std::sort(by_c.begin(), by_c.end(), [&](int a, int b) { return cs[a] != cs[b] ? cs[a] > cs[b] : a < b; });
+  } else {
+    // Compute U_dB over active cells (respecting symmetry mask col_child)
+    std::vector<double> udb_r(m, 0.0), udb_c(m, 0.0), us_r(m, 0.0), us_c(m, 0.0);
+    if (sb_shortlist_mode == 1 || sb_shortlist_mode == 3) {
+      const double cut = inc - DELTA;
+      std::vector<double> uvals;
+      uvals.reserve((size_t)m * m);
+      for (int a = 0; a < m; a++)
+        for (int b = 0; b < m; b++) {
+          if (!col_child[fcol[b]]) continue;
+          if (U->me[a][b] + qpb < cut) uvals.push_back(std::max(0.0, (double)U->me[a][b]));
+        }
+      double medU = 1e-6;
+      if (!uvals.empty()) {
+        std::nth_element(uvals.begin(), uvals.begin() + uvals.size() / 2, uvals.end());
+        medU = std::max(uvals[uvals.size() / 2], 1e-6);
+      }
+      const double kU = 0.5 * log((double)std::max(m, 2)) / medU;
+      for (int a = 0; a < m; a++)
+        for (int b = 0; b < m; b++) {
+          if (!col_child[fcol[b]]) continue;
+          const double u = std::max(0.0, (double)U->me[a][b]);
+          us_r[a] += u; us_c[b] += u;
+          if (u + qpb < cut) {
+            const double e = exp(std::max(-700.0, -kU * u));
+            udb_r[a] += e; udb_c[b] += e;
+          }
+        }
+    }
+    const bool have_yc = ((int)ycov_r.size() == m && (int)ycov_c.size() == m);
+    if (sb_shortlist_mode == 1 || !have_yc) {
+      std::sort(by_r.begin(), by_r.end(), [&](int a, int b) {
+        if (udb_r[a] != udb_r[b]) return udb_r[a] < udb_r[b];
+        return us_r[a] != us_r[b] ? us_r[a] > us_r[b] : a < b;
+      });
+      std::sort(by_c.begin(), by_c.end(), [&](int a, int b) {
+        if (udb_c[a] != udb_c[b]) return udb_c[a] < udb_c[b];
+        return us_c[a] != us_c[b] ? us_c[a] > us_c[b] : a < b;
+      });
+      for (int a = 0; a < m; a++) { r_prio[a] = -udb_r[a]; c_prio[a] = -udb_c[a]; }
+    } else if (sb_shortlist_mode == 2) {
+      std::sort(by_r.begin(), by_r.end(), [&](int a, int b) { return ycov_r[a] != ycov_r[b] ? ycov_r[a] > ycov_r[b] : a < b; });
+      std::sort(by_c.begin(), by_c.end(), [&](int a, int b) { return ycov_c[a] != ycov_c[b] ? ycov_c[a] > ycov_c[b] : a < b; });
+      r_prio = ycov_r; c_prio = ycov_c;
+    } else {
+      // hybrid: interleave y_cov_l2 and U_dB
+      std::vector<int> yr(m), yc(m), ur(m), uc(m);
+      for (int a = 0; a < m; a++) yr[a] = yc[a] = ur[a] = uc[a] = a;
+      std::sort(yr.begin(), yr.end(), [&](int a, int b) { return ycov_r[a] != ycov_r[b] ? ycov_r[a] > ycov_r[b] : a < b; });
+      std::sort(yc.begin(), yc.end(), [&](int a, int b) { return ycov_c[a] != ycov_c[b] ? ycov_c[a] > ycov_c[b] : a < b; });
+      std::sort(ur.begin(), ur.end(), [&](int a, int b) {
+        if (udb_r[a] != udb_r[b]) return udb_r[a] < udb_r[b];
+        return us_r[a] != us_r[b] ? us_r[a] > us_r[b] : a < b;
+      });
+      std::sort(uc.begin(), uc.end(), [&](int a, int b) {
+        if (udb_c[a] != udb_c[b]) return udb_c[a] < udb_c[b];
+        return us_c[a] != us_c[b] ? us_c[a] > us_c[b] : a < b;
+      });
+      auto merge_vec = [&](const std::vector<int> &a, const std::vector<int> &b, std::vector<int> &out, std::vector<double> &pr) {
+        std::vector<char> seen(m, 0);
+        out.clear();
+        for (int t = 0; t < m && (int)out.size() < m; t++) {
+          if (!seen[a[t]]) { seen[a[t]] = 1; pr[a[t]] = -(double)out.size(); out.push_back(a[t]); }
+          if ((int)out.size() < m && !seen[b[t]]) { seen[b[t]] = 1; pr[b[t]] = -(double)out.size(); out.push_back(b[t]); }
+        }
+      };
+      merge_vec(yr, ur, by_r, r_prio);
+      merge_vec(yc, uc, by_c, c_prio);
+    }
   }
+  for (int t = 0; t < take; t++) cand.push_back({true, by_r[t], rs[by_r[t]], r_prio[by_r[t]], 0.0, 0, false});
+  if (cols_ok)
+    for (int t = 0; t < take; t++) cand.push_back({false, by_c[t], cs[by_c[t]], c_prio[by_c[t]], 0.0, 0, false});
 
   std::string fixes;   // the node's key in the progress file and the trace: its fixes, sorted
   {
@@ -491,7 +599,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
     // the children nearest the node's bound, the largest shortfalls) or by increasing QPB bound (2).
     std::vector<int> order(cand.size());
     for (size_t t = 0; t < order.size(); t++) order[t] = (int)t;
-    std::stable_sort(order.begin(), order.end(), [&](int x, int y) { return cand[x].marg > cand[y].marg; });
+    std::stable_sort(order.begin(), order.end(), [&](int x, int y) { return cand[x].prio > cand[y].prio; });
     double best_score = HUGE_VAL;
     for (size_t o = 0; o < order.size(); o++) {
       Cand &c = cand[order[o]];
@@ -515,7 +623,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
   }
   const Cand *best = NULL;
   for (const Cand &c : cand)
-    if (!c.cut && (!best || c.score < best->score || (c.score == best->score && c.marg > best->marg))) best = &c;
+    if (!c.cut && (!best || c.score < best->score || (c.score == best->score && c.prio > best->prio))) best = &c;
   // sb.reuse: the chosen line's children as bounded here, for the caller (a child fathomed here is not
   // created; the others start from their bound here)
   long line_fath = 0, line_have = 0;
@@ -1160,7 +1268,9 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       char dnn_fate = 0;                   // 'D' or 'C' when one of them fathomed
       void *dnn_keep = NULL;   // this node's DNN state, for its children
       std::vector<double> dnn_xbar;   // its primal marginals, for rule 8
+      std::vector<double> dnn_ycov_r, dnn_ycov_c;   // full-Y covariance line sums, for rules 13 and 15
       std::vector<double> sb_xbar;    // the same for strong branching's shortlist: dnn_xbar keeps its rule 8/9 meaning (est.xbar reads it)
+      std::vector<double> sb_ycov_r, sb_ycov_c;
       std::string dnn_pool_out;       // its cut pool for its children (QAP_DNN_POOL)
       // QAP_DNN_EXT=k: below dnn_max_depth a node whose parent's DNN bound ran
       // and did not fathom keeps the DNN bound, up to k levels down; under a
@@ -1219,7 +1329,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  static const int cut_max_depth = (int)setting_i("cut.maxdepth");
 	  // warm start from the parent's final multiplier, when the parent's
 	  // DNN bound ran and missed and this node fixes one more facility
-	  DNNWarm start, *save = (dnn_warm || param->rule == BRANCH_DNN_XBAR || param->rule == BRANCH_XBAR_LOOKAHEAD || param->rule == BRANCH_SIZE_XBAR_LOOKAHEAD || cut_zone > 0) ? new DNNWarm : NULL;
+	  DNNWarm start, *save = (dnn_warm || param->rule == BRANCH_DNN_XBAR || param->rule == BRANCH_XBAR_LOOKAHEAD || param->rule == BRANCH_SIZE_XBAR_LOOKAHEAD || param->rule == BRANCH_Y_COV || param->rule == BRANCH_HYBRID_LA || cut_zone > 0) ? new DNNWarm : NULL;
 	  const DNNWarm *sp = NULL;
 	  int di, dj;
 	  // QAP_DNN_WARM_Y=2 (default; experiments/wil50_feasibility/warm_y): the
@@ -1499,8 +1609,10 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  }
 	  const bool xbar_rule = param->rule == BRANCH_DNN_XBAR || param->rule == BRANCH_XBAR_LOOKAHEAD ||
 	    param->rule == BRANCH_SIZE_XBAR_LOOKAHEAD;
+	  const bool ycov_rule = param->rule == BRANCH_Y_COV || param->rule == BRANCH_HYBRID_LA;
 	  const bool xbar_sb = node.depth >= sb_min_depth && node.depth <= sb_max_depth;   // strong branching shortlists by them
-	  if (save && !dnn_fathomed && save->m == m && (xbar_rule || xbar_sb)) {
+	  const bool ycov_sb = xbar_sb && (sb_shortlist_mode == 2 || sb_shortlist_mode == 3);
+	  if (save && !dnn_fathomed && save->m == m && (xbar_rule || ycov_rule || xbar_sb)) {
 	    // x_ij = Y_0,(ij) of the final primal iterate (row 0 of the lifted
 	    // matrix, after the leading 1), m x m row-major in local indices;
 	    // cut.xbar = 1: the cut phase's final iterate when a phase ran
@@ -1509,6 +1621,12 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    const int n1 = m * m + 1;
 	    if (xbar_rule) dnn_xbar.assign(xs->Y.begin() + 1, xs->Y.begin() + n1);
 	    if (xbar_sb) sb_xbar.assign(xs->Y.begin() + 1, xs->Y.begin() + n1);
+	    if (ycov_rule || ycov_sb) {
+	      std::vector<double> yr, yc;
+	      compute_dnn_ycov(*xs, m, yr, yc);
+	      if (ycov_rule) { dnn_ycov_r = yr; dnn_ycov_c = yc; }
+	      if (ycov_sb) { sb_ycov_r = std::move(yr); sb_ycov_c = std::move(yc); }
+	    }
 	  }
 	  if (have_pool && dnn_pool_out.empty() && !dnn_fathomed && !pool_mid.cuts.empty())
 	    dnn_pool_out = dnn_pool_encode(pool_mid);   // no cut phase: hand on the inherited pool
@@ -1571,8 +1689,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	bool sb_chose = false;
 	if (sb_max_depth >= 0 && dnn_keep)
 	  sb_chose = dnn_strong_branch(q, node, n, m, U, bound + qpbp->lapU, s->getObjective(),
-				       std::isnan(cut_lb) ? dnn_lb : cut_lb, *(DNNWarm *)dnn_keep, sb_xbar, dnn_pool_out, bp, stats,
-				       &sb_line);
+				       std::isnan(cut_lb) ? dnn_lb : cut_lb, *(DNNWarm *)dnn_keep, sb_xbar, sb_ycov_r, sb_ycov_c,
+				       dnn_pool_out, bp, stats, &sb_line);
 	const bool sb_row = bp->choose_row;
 	const int sb_index = bp->fixed_index_in_assign;
 #endif
@@ -1595,12 +1713,14 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 #endif
 #ifdef HAVE_DNN
 	branch_set_dnn_marginals(dnn_xbar.empty() ? NULL : dnn_xbar.data(), m);
+	branch_set_dnn_ycov(dnn_ycov_r.empty() ? NULL : dnn_ycov_r.data(), dnn_ycov_c.empty() ? NULL : dnn_ycov_c.data(), m);
 #endif
 	branch(q, node, X, U, kid, kids, bound + qpbp->lapU,
 	       qpbp, bp, loc_in_row, loc_kept);
 	fate = 'B';
 #ifdef HAVE_DNN
 	branch_set_dnn_marginals(NULL, 0);
+	branch_set_dnn_ycov(NULL, NULL, 0);
 	if (sb_chose && !sb_line.empty()) {
 	  // sb.reuse: strong branching bounded these children already. One it fathomed (a certified bound
 	  // at the cutoff, which the incumbent can only lower) is not created, and counts with the children
@@ -1629,7 +1749,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	warm_start_release(warm);
 
 	if (params->log_file && (bp->how == BRANCH_LOOKAHEAD || bp->how == BRANCH_LOOKAHEAD_ECC ||
-				 bp->how == BRANCH_SIZE_LOOKAHEAD || bp->how == BRANCH_SIZE_XBAR_LOOKAHEAD)) {
+				 bp->how == BRANCH_SIZE_LOOKAHEAD || bp->how == BRANCH_SIZE_XBAR_LOOKAHEAD ||
+				 bp->how == BRANCH_UDB_LA || bp->how == BRANCH_HYBRID_LA)) {
 	  log_matrix(params, "B|_", U);
 	}
 	

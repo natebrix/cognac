@@ -52,16 +52,28 @@ static int xbar_lines_per_side() { static const int v = (int)setting_i("branch.x
 // score) cannot see. experiments/branching_lab/ucheap: with every line a candidate, nug30 closes in
 // 3,420 nodes against rule 9's 4,285 to 4,365 and tho30 in 8,581 against 14,815.
 static double la_exp() { static const double v = setting_d("branch.la_exp"); return v; }
-struct LaCell { int di, dj; double s; };
+struct LaCell { int di, dj; double s; double gain; };
 static void la_size_scores(const std::vector<LaCell> &cells, double gap, int m, std::vector<double> &row, std::vector<double> &col)
 {
   double smax = 0.0;
   for (const LaCell &c : cells) smax = std::max(smax, c.s);
   const double G = std::max(gap, 1e-9), L = la_exp();
+  double k = L / G;
+  if (!(L > 0.0)) {
+    std::vector<double> gs;
+    gs.reserve(cells.size());
+    for (const LaCell &c : cells) gs.push_back(std::max(0.0, c.gain));
+    double med = 1e-6;
+    if (!gs.empty()) {
+      std::nth_element(gs.begin(), gs.begin() + gs.size() / 2, gs.end());
+      med = std::max(gs[gs.size() / 2], 1e-6);
+    }
+    k = log((double)std::max(m, 2)) / med;
+  }
   row.assign(m, 0.0);  col.assign(m, 0.0);
   for (const LaCell &c : cells) {
     if (c.s <= 0.0) continue;
-    const double v = exp(L * (c.s - smax) / G);
+    const double v = exp(std::max(-700.0, k * (c.s - smax)));
     row[c.di] += v;  col[c.dj] += v;
   }
 }
@@ -1174,6 +1186,109 @@ void branch_set_dnn_marginals(const double *x, int m)
   dnn_xbar_m = m;
 }
 
+static const double *dnn_ycov_row = NULL;
+static const double *dnn_ycov_col = NULL;
+static int dnn_ycov_m = 0;
+
+void branch_set_dnn_ycov(const double *row, const double *col, int m)
+{
+  dnn_ycov_row = row;
+  dnn_ycov_col = col;
+  dnn_ycov_m = m;
+}
+
+// Smooth exponential parent-U line scores (rule 12, lower = better) and U sums
+// (higher = better, tie-break) over non-disallowed cells in J3.
+static void u_db_scores(const QAPAssignment &assign, int *J3, int J3_dim, MAT *U,
+                        double bound, QPBParameters *qpbp, int m,
+                        std::vector<double> &r_sc, std::vector<double> &c_sc,
+                        std::vector<double> &r_us, std::vector<double> &c_us)
+{
+  const double cut = qpbp->inc - DELTA_BRANCH;
+  std::vector<double> uvals;
+  uvals.reserve((size_t)m * m);
+  int di = -1;
+  for (int i = 0; i < assign.n; i++) {
+    if (assign.p[i] > NONE) continue;
+    di++;
+    int dj = -1, J3_c = 0;
+    for (int j = 0; j < assign.n && J3_c < J3_dim; j++) {
+      if (assign.pinv[j] <= NONE) dj++;
+      if (j != J3[J3_c]) continue;
+      J3_c++;
+      if (assign.pinv[j] > NONE || assign.disallowed(i, j)) continue;
+      if (U->me[di][dj] + bound < cut) uvals.push_back(std::max(0.0, U->me[di][dj]));
+    }
+  }
+  double medU = 1e-6;
+  if (!uvals.empty()) {
+    std::nth_element(uvals.begin(), uvals.begin() + uvals.size() / 2, uvals.end());
+    medU = std::max(uvals[uvals.size() / 2], 1e-6);
+  }
+  const double k = 0.5 * log((double)std::max(m, 2)) / medU;
+  r_sc.assign(m, 0.0); c_sc.assign(m, 0.0);
+  r_us.assign(m, 0.0); c_us.assign(m, 0.0);
+  di = -1;
+  for (int i = 0; i < assign.n; i++) {
+    if (assign.p[i] > NONE) continue;
+    di++;
+    int dj = -1, J3_c = 0;
+    for (int j = 0; j < assign.n && J3_c < J3_dim; j++) {
+      if (assign.pinv[j] <= NONE) dj++;
+      if (j != J3[J3_c]) continue;
+      J3_c++;
+      if (assign.pinv[j] > NONE || assign.disallowed(i, j)) continue;
+      const double u = std::max(0.0, U->me[di][dj]);
+      r_us[di] += u; c_us[dj] += u;
+      if (u + bound < cut) {
+        const double e = exp(std::max(-700.0, -k * u));
+        r_sc[di] += e; c_sc[dj] += e;
+      }
+    }
+  }
+}
+
+static void select_u_db(const QAPAssignment &assign, bool can_cols, int *J3, int J3_dim,
+                        MAT *U, double bound, QPBParameters *qpbp,
+                        int &ind_in_U, int &ind_in_assign, bool &chose_row)
+{
+  const int m = U->n;
+  std::vector<double> rs, cs, rus, cus;
+  u_db_scores(assign, J3, J3_dim, U, bound, qpbp, m, rs, cs, rus, cus);
+  int br = 0;
+  for (int d = 1; d < m; d++)
+    if (rs[d] < rs[br] || (rs[d] == rs[br] && rus[d] > rus[br])) br = d;
+  chose_row = true; ind_in_U = br;
+  if (can_cols) {
+    int bc = 0;
+    for (int d = 1; d < m; d++)
+      if (cs[d] < cs[bc] || (cs[d] == cs[bc] && cus[d] > cus[bc])) bc = d;
+    if (cs[bc] < rs[br] || (cs[bc] == rs[br] && cus[bc] > rus[br])) {
+      chose_row = false; ind_in_U = bc;
+    }
+  }
+  if (chose_row) get_row_in_assign(assign, ind_in_U, ind_in_assign);
+  else get_col_in_assign(assign, ind_in_U, ind_in_assign);
+}
+
+static bool select_y_cov(const QAPAssignment &assign, bool can_cols,
+                         int &ind_in_U, int &ind_in_assign, bool &chose_row)
+{
+  const int m = assign.n - assign.nfix;
+  if (dnn_ycov_row == NULL || dnn_ycov_m != m) return false;
+  int br = 0;
+  for (int d = 1; d < m; d++) if (dnn_ycov_row[d] > dnn_ycov_row[br]) br = d;
+  chose_row = true; ind_in_U = br;
+  if (can_cols) {
+    int bc = 0;
+    for (int d = 1; d < m; d++) if (dnn_ycov_col[d] > dnn_ycov_col[bc]) bc = d;
+    if (dnn_ycov_col[bc] > dnn_ycov_row[br]) { chose_row = false; ind_in_U = bc; }
+  }
+  if (chose_row) get_row_in_assign(assign, ind_in_U, ind_in_assign);
+  else get_col_in_assign(assign, ind_in_U, ind_in_assign);
+  return true;
+}
+
 // The free row and column (local indices) with the largest sum of squared
 // DNN marginals, and their scores; false when no marginals are set for a
 // node of this size.
@@ -1578,7 +1693,7 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 			  int *J3, int J3_dim,MAT *X,MAT *U,
 			  double bound,QPBParameters *qpbp,int use_best, 
 			  bool weighted, int which_bound,
-			  int &row_in_U,int &row_in_assign, bool size_score = false)
+			  int &row_in_U,int &row_in_assign, bool size_score = false, int shortlist_mode = 0)
 {
   int n = assign.n;
   int i,j,di,dj,k,l,bi;
@@ -1602,6 +1717,31 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 
   // rank row sums
   row_rank_sum(assign,qpbp,J3,J3_dim,U,weighted,u_sum,order,m);
+  if (shortlist_mode == 1 || shortlist_mode == 2) {
+    std::vector<double> rs, cs, rus, cus;
+    u_db_scores(assign, J3, J3_dim, U, bound, qpbp, m, rs, cs, rus, cus);
+    std::vector<int> ur(m);
+    for (int d = 0; d < m; d++) ur[d] = d;
+    std::sort(ur.begin(), ur.end(), [&](int a, int b) {
+      if (rs[a] != rs[b]) return rs[a] < rs[b];
+      return rus[a] != rus[b] ? rus[a] > rus[b] : a < b;
+    });
+    if (shortlist_mode == 2 && dnn_ycov_row != NULL && dnn_ycov_m == m) {
+      std::vector<int> yr(m);
+      for (int d = 0; d < m; d++) yr[d] = d;
+      std::sort(yr.begin(), yr.end(), [&](int a, int b) {
+        return dnn_ycov_row[a] != dnn_ycov_row[b] ? dnn_ycov_row[a] > dnn_ycov_row[b] : a < b;
+      });
+      std::vector<char> seen(m, 0);
+      int rk = 0;
+      for (int t = 0; t < m && rk < m; t++) {
+        if (!seen[yr[t]]) { seen[yr[t]] = 1; order[yr[t]] = rk++; }
+        if (rk < m && !seen[ur[t]]) { seen[ur[t]] = 1; order[ur[t]] = rk++; }
+      }
+    } else {
+      for (int t = 0; t < m; t++) order[ur[t]] = t;
+    }
+  }
 
   MAT *X1 = MNULL, *U1 = MNULL;
   int *J3_child, J3_child_dim,J3_child_count;
@@ -1702,7 +1842,7 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 	double u_di = J3_child_dim * (U->me[di][dj] + bound) + best_u1_sum;
 	u_sum[di] += u_di;
 	if (size_score)
-	  la_cells.push_back({di, dj, std::max(0.0, qpbp->inc - DELTA_BRANCH - (U->me[di][dj] + bound))});
+	  la_cells.push_back({di, dj, std::max(0.0, qpbp->inc - DELTA_BRANCH - (U->me[di][dj] + bound)), std::max(0.0, U->me[di][dj])});
 	// lgb_U->me[di][dj] += u_di;
 	assign.unfix(i, j);
       }
@@ -1769,7 +1909,7 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
 			  bool weighted, int which_bound,
 			  int &ind_in_U,int &ind_in_assign,
 			  bool &chose_row, bool eccentric_cols = false,
-			  bool xbar_lines = false, bool size_score = false)
+			  bool xbar_lines = false, bool size_score = false, int shortlist_mode = 0)
 {
   int i,j,di,dj,k,l,bi;
   int m = U->n;
@@ -1819,6 +1959,43 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
     if (dnn_xbar_line_orders(assign, row_order, col_order)) {
       kr = kc = xbar_lines_per_side();
       xbar_used = true;
+    }
+  }
+  if (shortlist_mode == 1 || shortlist_mode == 2) {
+    std::vector<double> rs, cs, rus, cus;
+    u_db_scores(assign, J3, J3_dim, U, bound, qpbp, m, rs, cs, rus, cus);
+    std::vector<int> ur(m), uc(m);
+    for (int d = 0; d < m; d++) ur[d] = uc[d] = d;
+    std::sort(ur.begin(), ur.end(), [&](int a, int b) {
+      if (rs[a] != rs[b]) return rs[a] < rs[b];
+      return rus[a] != rus[b] ? rus[a] > rus[b] : a < b;
+    });
+    std::sort(uc.begin(), uc.end(), [&](int a, int b) {
+      if (cs[a] != cs[b]) return cs[a] < cs[b];
+      return cus[a] != cus[b] ? cus[a] > cus[b] : a < b;
+    });
+    if (shortlist_mode == 2 && dnn_ycov_row != NULL && dnn_ycov_m == m) {
+      std::vector<int> yr(m), yc(m);
+      for (int d = 0; d < m; d++) yr[d] = yc[d] = d;
+      std::sort(yr.begin(), yr.end(), [&](int a, int b) {
+        return dnn_ycov_row[a] != dnn_ycov_row[b] ? dnn_ycov_row[a] > dnn_ycov_row[b] : a < b;
+      });
+      std::sort(yc.begin(), yc.end(), [&](int a, int b) {
+        return dnn_ycov_col[a] != dnn_ycov_col[b] ? dnn_ycov_col[a] > dnn_ycov_col[b] : a < b;
+      });
+      auto merge_order = [&](const std::vector<int> &a, const std::vector<int> &b, int *ord) {
+        std::vector<char> seen(m, 0);
+        int rk = 0;
+        for (int t = 0; t < m && rk < m; t++) {
+          if (!seen[a[t]]) { seen[a[t]] = 1; ord[a[t]] = rk++; }
+          if (rk < m && !seen[b[t]]) { seen[b[t]] = 1; ord[b[t]] = rk++; }
+        }
+      };
+      merge_order(yr, ur, row_order);
+      merge_order(yc, uc, col_order);
+      kr = kc = xbar_lines_per_side();
+    } else {
+      for (int t = 0; t < m; t++) { row_order[ur[t]] = t; col_order[uc[t]] = t; }
     }
   }
   std::vector<LaCell> la_cells;   // rule 10: each bounded child's shortfall
@@ -1922,7 +2099,7 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
       u_row_sum[di] += J3_child_dim*(U->me[di][dj]+bound) + best_u1_sum;
       u_col_sum[dj] += J3_child_dim*(U->me[di][dj]+bound) + best_u1_sum;
       if (size_score)
-	la_cells.push_back({di, dj, std::max(0.0, qpbp->inc - DELTA_BRANCH - (U->me[di][dj] + bound))});
+	la_cells.push_back({di, dj, std::max(0.0, qpbp->inc - DELTA_BRANCH - (U->me[di][dj] + bound)), std::max(0.0, U->me[di][dj])});
       
       assign.unfix(i,j);
     }
@@ -2297,6 +2474,32 @@ inline void select(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 		     U, bound, qpbp, row_in_assign, row_in_U, chose_row);
 
     break;
+
+  case BRANCH_U_DB:
+    select_u_db(assign, can_branch_on_cols, J3, J3_dim, U, bound, qpbp,
+                row_in_U, row_in_assign, chose_row);
+    break;
+
+  case BRANCH_Y_COV:
+    if (!select_y_cov(assign, can_branch_on_cols, row_in_U, row_in_assign, chose_row))
+      select_u_db(assign, can_branch_on_cols, J3, J3_dim, U, bound, qpbp,
+                  row_in_U, row_in_assign, chose_row);
+    break;
+
+  case BRANCH_UDB_LA:
+  case BRANCH_HYBRID_LA: {
+    const int sm = bp->how == BRANCH_UDB_LA ? 1 : 2;
+    if (can_branch_on_cols) {
+      select_ind_lookahead(qap, assign, J3, J3_dim, X, U, bound, qpbp,
+                           bp->use_best, weighted_branching(), bp->which_bound,
+                           row_in_U, row_in_assign, chose_row, false, false, true, sm);
+    } else {
+      select_row_lookahead(qap, assign, J3, J3_dim, X, U, bound, qpbp,
+                           bp->use_best, weighted_branching(), bp->which_bound,
+                           row_in_U, row_in_assign, true, sm);
+    }
+    break;
+  }
     
   default:
     std::cout << "branch::Unrecognized branching rule, aborting." << std::endl;

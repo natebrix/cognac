@@ -188,6 +188,18 @@ def main():
               f"{name} with sb.reuse = 1 and sb.early = 1: nodes {nr} ({n1} without), "
               f"{sum(int(h.group(1)) for h in handed if h)} children handed on, {sum(int(h.group(2)) for h in handed if h)} of them fathomed")
 
+        # sb.shortlist: udb, ycov, hybrid close at the optimum and sb.early = 1 chooses the same lines
+        for sl in (("udb", "ycov", "hybrid") if name == "tai15b" else ()):
+            tsl = os.path.join(tmp, f"{name}.sl_{sl}.txt")
+            tsle = os.path.join(tmp, f"{name}.sl_{sl}_e.txt")
+            rsl, osl = solve(solver, variant(par, tmp, f"{name}.sl_{sl}.par", add=(f"sb.shortlist = {sl}",)), opt, name, {"QAP_SB_TRACE": tsl})
+            rsle, osle = solve(solver, variant(par, tmp, f"{name}.sl_{sl}_e.par", add=(f"sb.shortlist = {sl}", "sb.early = 1")), opt, name, {"QAP_SB_TRACE": tsle})
+            ssl, ssle = sb_line(osl), sb_line(osle)
+            bsl = re.findall(r"New objective value:\s*(\S+)", osl)
+            check(rsl == 0 and rsle == 0 and ssl is not None and ssle is not None and nodes(osle) == nodes(osl)
+                  and ssle[0] == ssl[0] and ssle[1] <= ssl[1] and lines(tsle) == lines(tsl) and (not bsl or float(bsl[-1]) == opt),
+                  f"{name} with sb.shortlist = {sl}: nodes {nodes(osl)}, sb {ssl}; sb.early = 1 {ssle}, the same lines")
+
     # values the solver refuses
     par = os.path.join(ROOT, "tests", "par", "sb.par")
     for what, kw in (("sb.depths above dnn.depths", dict(drop=("sb.depths",), add=("sb.depths = 0:2",))),
@@ -198,6 +210,7 @@ def main():
                      ("sb.gap without sb.depths", dict(drop=("sb.depths",), add=("sb.gap = 1:0.1",))),
                      ("a bad sb.power", dict(add=("sb.power = 0:x",))),
                      ("a bad sb.exp", dict(add=("sb.exp = 1:-2",))),
+                     ("a bad sb.shortlist", dict(add=("sb.shortlist = bogus",))),
                      ("sb.power starting below sb.depths", dict(add=("sb.power = 2:8",)))):
         rc, out = solve(solver, variant(par, tmp, "bad.par", **kw), 1930, "nug18")
         check(rc == 2 and "sb." in out, f"{what}: exit code {rc}")

@@ -86,6 +86,36 @@ def main():
                             "--ub", "1930", "--params", pf], capture_output=True, text=True, env=ENV)
         check(r.returncode == 0 and nodes(r.stdout) == n1, f"nug18, {label}, bench/parallel.py: nodes {nodes(r.stdout)}")
 
+    # Rules 12-15: zero-cost U_dB (12) and y_cov (13), and 2-stage shortlisted lookahead (14, 15)
+    # with self-calibrating exponent (branch.la_exp = 0).
+    for rule in (14, 15):
+        p_root = par(tmp, f"r{rule}_root.par", 99, ["ship.bits = 64"], rule=rule)
+        trace = os.path.join(tmp, f"nug30_r{rule}.root.txt")
+        rc, out = run(solver, ["-p", p_root, "-s", "SYM/nug30.sym", "-u", "6126", "-d", "0",
+                               os.path.join(ROOT, "qaplib", "nug30.dat")], {"QAP_NODE_TRACE": trace})
+        f = open(trace).read().split() if os.path.exists(trace) else []
+        check(rc == 0 and len(f) > 9 and f[9] == "r23", f"nug30's root, rule {rule} (auto la_exp): branches on {f[9] if len(f) > 9 else None} (expected r23)")
+
+    dnn_auto = ["ship.bits = 64", "dnn.depths = 1:4", "dnn.giveup = 20", "dnn.warm = 1", "branch.xbar_lines = 2"]
+    for label, best, rule in (("rule 12 (U_dB zero-cost)", 2, 12), ("rule 13 (y_cov zero-cost)", 2, 13),
+                              ("rule 14 (U_dB shortlist + auto LA)", 2, 14), ("rule 15 (hybrid shortlist + auto LA)", 2, 15)):
+        pf = par(tmp, f"dnn_r{rule}.par", best, dnn_auto, rule=rule)
+        rc, out = run(solver, ["-p", pf, "-u", "1930", os.path.join(ROOT, "qaplib", "nug18.dat")])
+        n1 = nodes(out)
+        best_obj = re.findall(r"New objective value:\s*(\S+)", out)
+        check(rc == 0 and n1 is not None and (not best_obj or float(best_obj[-1]) == 1930), f"nug18, {label}: nodes {n1}")
+        r = subprocess.run([sys.executable, PAR, os.path.join(ROOT, "qaplib", "nug18.dat"), "--solver", solver, "--jobs", str(args.jobs),
+                            "--ub", "1930", "--params", pf], capture_output=True, text=True, env=ENV)
+        check(r.returncode == 0 and nodes(r.stdout) == n1, f"nug18, {label}, bench/parallel.py: nodes {nodes(r.stdout)}")
+
+    # Pure QPB-only (no DNN): rules 12 and 14 close nug15 cleanly
+    for rule in (12, 14):
+        pf = par(tmp, f"qpb_r{rule}.par", 2, ["ship.bits = 64"], rule=rule)
+        rc, out = run(solver, ["-p", pf, "-u", "1150", os.path.join(ROOT, "qaplib", "nug15.dat")])
+        n1 = nodes(out)
+        best_obj = re.findall(r"New objective value:\s*(\S+)", out)
+        check(rc == 0 and n1 is not None and (not best_obj or float(best_obj[-1]) == 1150), f"nug15 QPB-only, rule {rule}: nodes {n1}")
+
     print(f"\n{'all rule 10 checks passed' if not fails else f'{fails} rule 10 check(s) FAILED'}")
     return 1 if fails else 0
 
