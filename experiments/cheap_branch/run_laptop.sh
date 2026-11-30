@@ -26,9 +26,11 @@ Available run tags (logs written to experiments/cheap_branch/logs/<tag>.log):
   tai35b_r13     tai35b (ub=283315445, CP cuts)      — ~10 min on M2 Pro  (zero-cost y_cov)
   tai35b_r9      tai35b (ub=283315445, CP cuts)      — ~10 min on M2 Pro  (exact R9 control)
   tai40b_r15     tai40b (ub=637250948, CP cuts)      — ~15 min on M2 Pro  (vs 731-733 R9)
+  tai50b_r15     tai50b (ub=458821518, CP cuts)      — ~7-11 h on M2 Pro  (vs 8,206 nodes / 68.8h Nov 16; auto-checkpoints)
 
 Example:
   ./experiments/cheap_branch/run_laptop.sh nug30_r15 kra30b_r15 tai35b_r15
+  caffeinate -i ./experiments/cheap_branch/run_laptop.sh tai50b_r15
 EOF
 }
 
@@ -43,7 +45,7 @@ make -C latest -j"$JOBS" bnb
 
 run_tag() {
   local tag="$1"
-  local dat="" ub="" par="" extra=""
+  local dat="" ub="" par="" extra="" use_ckpt=0
   case "$tag" in
     nug30_r15)
       dat="qaplib/nug30.dat"; ub="6124"
@@ -81,6 +83,11 @@ run_tag() {
       dat="qaplib/tai40b.dat"; ub="637250948"
       par="experiments/cheap_branch/par/tai40b_r15.par"
       ;;
+    tai50b_r15)
+      dat="qaplib/tai50b.dat"; ub="458821518"
+      par="experiments/cheap_branch/par/tai50b_r15.par"
+      use_ckpt=1
+      ;;
     *)
       echo "Unknown tag: $tag" >&2
       usage
@@ -89,20 +96,42 @@ run_tag() {
   esac
 
   local log="$LOGDIR/${tag}.log"
-  echo ""
-  echo "==> Running $tag ($dat, ub=$ub, jobs=$JOBS) -> $log"
-  {
-    echo "# tag: $tag"
-    echo "# commit: $(git rev-parse --short HEAD) ($(git rev-parse --abbrev-ref HEAD))"
-    echo "# date: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-    echo "# cmd: python3 bench/parallel.py $dat --jobs $JOBS --ub $ub --params $par${extra:+ --extra \"$extra\"}"
-  } > "$log"
-
+  local cmd=(python3 bench/parallel.py "$dat" --jobs "$JOBS" --ub "$ub" --params "$par")
   if [[ -n "$extra" ]]; then
-    python3 bench/parallel.py "$dat" --jobs "$JOBS" --ub "$ub" --params "$par" --extra "$extra" 2>&1 | tee -a "$log"
-  else
-    python3 bench/parallel.py "$dat" --jobs "$JOBS" --ub "$ub" --params "$par" 2>&1 | tee -a "$log"
+    cmd+=(--extra "$extra")
   fi
+
+  local resuming=0
+  if [[ "$use_ckpt" -eq 1 ]]; then
+    local ckdir="/tmp/qap-ckpt-${tag}"
+    local ckpt="$ckdir/ckpt.state"
+    mkdir -p "$ckdir"
+    cmd+=(--checkpoint "$ckpt" --checkpoint-every 300)
+    if [[ -f "$ckpt" ]] && grep -q "^node " "$ckpt"; then
+      resuming=1
+      cmd+=(--resume "$ckpt")
+      echo ""
+      echo "==> Resuming $tag from $ckpt -> $log"
+    fi
+  fi
+
+  if [[ "$resuming" -eq 0 ]]; then
+    echo ""
+    echo "==> Running $tag ($dat, ub=$ub, jobs=$JOBS) -> $log"
+    {
+      echo "# tag: $tag"
+      echo "# commit: $(git rev-parse --short HEAD) ($(git rev-parse --abbrev-ref HEAD))"
+      echo "# date: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+      echo "# cmd: ${cmd[*]}"
+    } > "$log"
+  else
+    {
+      echo ""
+      echo "# resumed: $(date -u '+%Y-%m-%dT%H:%M:%SZ') commit $(git rev-parse --short HEAD)"
+    } >> "$log"
+  fi
+
+  "${cmd[@]}" 2>&1 | tee -a "$log"
 }
 
 for tag in "$@"; do
