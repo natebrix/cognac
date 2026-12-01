@@ -32,3 +32,5 @@ git add experiments/cheap_branch/logs && git commit -m "cheap-branch: add laptop
 | `kra30b` (`18284`) | `kra30b_r15` (`c4a8c08c`, `logs/kra30b_r15.log`) | **1,646** | **579 s** | — | **587 s** | **86.2 s** | `-2.4%` nodes, `-9.8%` CPU, `-21.6%` wall vs R9 |
 | `tai35b` (`283315445`) | `tai35b_r15` (pre-gate `8cc39725`, ungated) | 1,669 | 1,638 s | — | 5,941 s | 1,031 s | Regression (`90` cut phases): `U_dB` injected `c5` at d1 (`18:26`) at 42.4% QPB gap |
 | `tai35b` (`283315445`) | `tai35b_r15` (gated `c4a8c08c`, `logs/tai35b_r15.log`) | **857** | **909 s** | — | **3,005 s** | **809 s** | `-48.7%` nodes, `-50.0%` cut phases (`45`), `-49.4%` CPU vs ungated |
+| `tai50b` (`458821518`) | Nov 16 M2 Pro solve (`runs_tai50b`, R9 d0–6 / R2 d7+) | 8,206 | 89,890 s | — | 247,515 s (`68.8 h`) | 11.0 h (10w) | `571` cut phases (`154,893 s`), found & proved `458,821,517` |
+| `tai50b` (`458821518`) | `tai50b_r15` (gated `6e90f417`, `logs/tai50b_r15.log`) | **7,167** | **77,049 s** | — | **204,378 s (`56.8 h`)** | — (8w, resumed) | **`-12.7%` nodes, `-17.4%` CPU (`-12.0` core-h), `-19.4%` cut CPU (`516` phases)**; found & proved `458,821,517` |
