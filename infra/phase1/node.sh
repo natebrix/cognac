@@ -247,8 +247,31 @@ worker_loop() {
   done
   return 1
 }
+# a coordinator whose log has been silent for QAP_COORD_SILENT_S seconds (3600) is hung: it is stopped,
+# and coord_loop restarts it (it replays what it merged). A healthy one logs a status line every few
+# minutes (its merge rounds stop at --merge-budget, docs/coordinator_throughput.md), its replay a line
+# a unit, and its first tree publish after a restart a line every 20,000 units read
+coord_watch() {   # coord_watch PID
+  local limit=${QAP_COORD_SILENT_S:-3600} every=${QAP_COORD_WATCH_S:-60} age last start
+  start=$(date +%s)   # silence counts from its start at the earliest: the log may be old (the one before it)
+  while kill -0 "$1" 2> /dev/null; do
+    sleep "$every"
+    last=$(stat -c %Y "$OUT/coordinator.log" 2> /dev/null || echo "$start")
+    [ "$last" -ge "$start" ] || last=$start
+    age=$(( $(date +%s) - last ))
+    if [ "$age" -ge "$limit" ] && kill -0 "$1" 2> /dev/null; then
+      step "coordinator silent for $((age / 60)) minutes (out/coordinator.log): stopping it, to restart it"
+      kill -TERM "$1" 2> /dev/null; sleep "$every"; kill -KILL "$1" 2> /dev/null
+      return 0
+    fi
+  done
+}
 coord_loop() {
-  local n=0 rc cmd=(coordinator "$RUN")
+  local n=0 all=0 rc t0 pid wpid cmd=(coordinator "$RUN")
+  # the restarts: a coordinator that ran QAP_COORD_RAPID_S seconds (1800) or more before it exited
+  # starts the count of exits in a row afresh, so only a crash loop stops the run (5 in a row, or 20 in
+  # all); wil50-261126 (Nov 30) used 1 of its 5 on one DynamoDB error after days of running
+  local rapid=${QAP_COORD_RAPID_S:-1800} pause=${QAP_COORD_PAUSE_S:-10}
   [ -n "$EST" ] && cmd=(estimate-flow "$RUN" --solve-wall "$EST_SOLVE" --dive-budget "$EST_DIVE" --dive-b "$EST_B"
                         --dive-sample "$EST_SAMPLE" --dive-weights "$EST_W")
   [ -n "$EST" ] && [ -n "${QAP_ESTIMATE_DECIDE:-}" ] && cmd+=(--decide "$QAP_ESTIMATE_DECIDE")
@@ -260,23 +283,30 @@ coord_loop() {
     done
   fi
   while :; do
+    t0=$(date +%s)
     $PY -m coord.qapctl "${cmd[@]}" --backend "$BK" >> "$OUT/coordinator.log" 2>&1 &
-    echo $! > "$OUT/coordinator.pid"
-    wait $!; rc=$?
+    pid=$!
+    echo $pid > "$OUT/coordinator.pid"
+    coord_watch "$pid" &
+    wpid=$!
+    wait $pid; rc=$?
+    kill "$wpid" 2> /dev/null; wait "$wpid" 2> /dev/null
     rm -f "$OUT/coordinator.pid"
     [ $rc = 0 ] && return 0
     [ -f "$OUT/draining" ] && return 1
-    n=$((n + 1)); step "coordinator exited ($rc); restart $n of 5 (it replays what was merged)"
-    if [ $n -ge 5 ]; then   # nothing would merge: stop the worker too (its units go back)
+    [ $(( $(date +%s) - t0 )) -ge "$rapid" ] && n=0
+    n=$((n + 1)); all=$((all + 1))
+    step "coordinator exited ($rc) after $(( ($(date +%s) - t0) / 60 )) minutes; restart $n of 5 in a row, $all of 20 in all (it replays what was merged)"
+    if [ $n -ge 5 ] || [ $all -ge 20 ]; then   # a crash loop, nothing would merge: stop the worker too (its units go back)
       touch "$OUT/stopping"
       [ -f "$OUT/worker.pid" ] && kill -TERM "$(cat "$OUT/worker.pid")" 2> /dev/null
       # and the instance: the marker above needs a disk with room, and tho40-a's
       # was full (Nov 14), so its worker loop never saw it and the instance idled
       # for hours; finish (out/ uploaded, then shutdown) needs none
-      [ "$LOCAL" = 1 ] || finish "the coordinator failed 5 times"
+      [ "$LOCAL" = 1 ] || finish "the coordinator failed $n times in a row ($all in all)"
       return 1
     fi
-    sleep 10
+    sleep $((pause * n))
   done
 }
 
@@ -354,7 +384,7 @@ if [ -f "$OUT/draining" ]; then
   exit 0
 fi
 wait $CL; CR=$?
-[ -f "$OUT/stopping" ] && { step "stopped: the coordinator failed 5 times (out/coordinator.log)"; exit 1; }
+[ -f "$OUT/stopping" ] && { step "stopped: the coordinator failed 5 times in a row or 20 in all (out/coordinator.log)"; exit 1; }
 if [ -n "$EST" ] && [ "$(bk status "$RUN")" != finished ]; then
   # an estimate run: its dives run's results.txt is the estimate (coord/dives.py)
   if [ $WR != 0 ] || [ $CR != 0 ] || ! bk get "runs/$RUN-dives/results.txt" "$OUT/estimate.txt"; then

@@ -21,7 +21,8 @@
 #       never reclaimed) and a worker group, EC2 Auto Scaling, of N workers (with the vCPU quota
 #       left) of the type (c7a.16xlarge, or the problem's in recipes/defaults.txt) and its siblings
 #       on the same CPU (m7a, r7a), Spot or on-demand, slots per worker (its cores, or the
-#       problem's slots= where a process needs more memory), and the time limit (72 hours);
+#       problem's slots= where a process needs more memory), and the time limit (240 hours; a
+#       relaunch, the run's own);
 #     - if you ask for them: the data file, the solver flags (the grid's symmetry
 #       file), the disk, the unit sizing and the public status;
 #  3. shows the whole launch and asks before making it;
@@ -433,10 +434,12 @@ while :; do
   echo "a whole number from 1 to $CCORES"; [ "$NOASK" = 1 ] && exit 1
 done
 TOTAL=$((CSLOTS + N * SLOTS))
-# the time limit: 72 hours for a new run; a relaunch of a run takes the limit it was first launched with
-# (its spec.txt), since the limit only caps the cost of a run nobody watches, and a short one forces
-# another relaunch (Dec 1: wil50-261126's 200 h, taken by hand)
-HDEF=72
+# the time limit: 240 hours for a new run (as wil50-261126 was launched, Nov 26); a relaunch of a run takes
+# the limit it was first launched with (its spec.txt). The limit caps only the cost of a fleet whose run
+# has stopped getting anywhere unseen: a finished run ends its own group, a coordinator crashing in a loop
+# stops the run, and a silent one is restarted (node.sh); a short limit forces a relaunch, the riskiest
+# thing done to a run (docs/coordinator_throughput.md). A spec sets its own (an estimate's 36 h)
+HDEF=240
 if [ "$MODE" != new ]; then
   h=$(grep -o 'limit [0-9]* h' "infra/phase1/runs/$RUN/spec.txt" 2> /dev/null | head -1 | awk '{print $2}' || true)
   [[ ${h:-} =~ ^[1-9][0-9]*$ ]] && HDEF=$h

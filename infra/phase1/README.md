@@ -26,10 +26,14 @@ instance: everything goes through the store.
    between Accelerate and OpenBLAS rounding, `experiments/nug30_solve`). The
    recipe as used, with `--no-ub` applied, goes to `runs/RUN/recipe.sh`.
 4. The coordinator and one worker with a slot per physical core, until the
-   run is finished. Either is restarted (up to 5 times) if it dies first; the
-   coordinator replays what was merged. If the coordinator fails a fifth
-   time, the worker is drained and the instance stops, rather than idling
-   until `--limit`.
+   run is finished. Either is restarted if it dies first; the coordinator
+   replays what was merged. A worker is restarted up to 5 times. The
+   coordinator counts only exits in a row, each within 30 minutes of its start
+   (`QAP_COORD_RAPID_S`): after 5 such, or 20 in all, the worker is drained and
+   the instance stops, rather than idling until `--limit`; one that ran longer
+   starts the count afresh (wil50-261126 spent 1 of its 5 on one DynamoDB
+   error after days). A coordinator whose log is silent for an hour
+   (`QAP_COORD_SILENT_S`, 3600) is hung: node.sh stops it and restarts it.
 5. The check: `bench/parallel.py` with the same recipe on the same cores, then
    `compare.py`, which writes `compare.txt`: with an incumbent, totals equal and
    the optimum; without one, the optimum only (the totals then depend on when
@@ -176,7 +180,7 @@ launching:
 | worker instances | 1 (it shows how many the quota has room for) |
 | slots per worker | the type's cores, or as many as its memory holds at the problem's `mem=` GiB a solver process, less 4 GiB (tai60b: 3 GiB, so 64 on an m7a.16xlarge's 256 GiB, 41 on a c7a.16xlarge's 128); `slots=` fixes it. Sized by the first type, which has the least memory of the three |
 | coordinator | `c7a.2xlarge` on demand (8 cores, 16 GiB): its cores but one run units, by the same memory rule |
-| time limit | 72 hours: the coordinator shuts down, and the group goes to 0 |
+| time limit | 240 hours (a relaunch: the limit the run was launched with): the coordinator shuts down, and the group goes to 0. It caps only a fleet whose run stopped getting anywhere unseen: a finished run ends its group, a coordinator crashing in a loop stops the run, a silent one is restarted (`node.sh`) |
 | on request | the data file and solver flags (`qaplib/PROBLEMt.dat` and `-s SYM/PROBLEMt.sym` where the grid's symmetry file exists, else `qaplib/PROBLEM.dat`), the disk (100 GB), the unit sizing (tho40-b's 20-minute units, `--trace`), public or private status |
 
 Then it writes the run's recipe to `runs/RUN/recipe.sh` and calls `launch.sh` once per
@@ -326,8 +330,8 @@ git add infra/phase1/runs && git commit -m 'phase 1: ...' && git push
   100). Unit attempts and parent states are deleted as soon as nothing needs
   them (`coord/README.md`, Parent states and disk); a worker takes no unit
   while the work disk has under `QAP_MIN_FREE_GB` (default 2) free; and when
-  the coordinator has failed 5 times the instance uploads `out/` and shuts
-  down instead of idling. A run given up for good: `qapctl stop RUN`, then
+  the coordinator has failed 5 times in a row (or 20 in all) the instance
+  uploads `out/` and shuts down instead of idling. A run given up for good: `qapctl stop RUN`, then
   `qapctl purge-states RUN`.
 - **Without an incumbent** (`--no-ub`): a better solution found inside a unit
   reaches the other units when that unit returns and is merged (the

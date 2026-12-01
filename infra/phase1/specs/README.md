@@ -32,7 +32,7 @@ A key it leaves out takes `start.sh`'s default, as Enter would.
 | `WORKER_TYPE`, `WORKER_TYPES` | the worker type; the group's types | `c7a.16xlarge`; it and `m7a`, `r7a` |
 | `MARKET` | the workers: `spot` or `on-demand` | `spot` |
 | `WORKER_SLOTS`, `COORD_TYPE`, `COORD_SLOTS` | slots per worker; the coordinator (on demand) and its slots | the cores (by memory); `c7a.2xlarge`, 7 |
-| `HOURS`, `DISK` | the time limit; GB per instance | 72; 100 |
+| `HOURS`, `DISK` | the time limit; GB per instance | 240; 100 |
 
 Before a spec launches anything: `start.sh --spec F --dry-run --yes` prints every AWS call it would
 make. `collect.sh RUN` (or `RUN-ARM`) then shows the run, and its readout once it is done.
