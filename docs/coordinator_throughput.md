@@ -119,17 +119,43 @@ A slower coordinator is never a reason to relax one of them.
   counts only new ones; on Dec 1 it offered 0 and warned the quota had no room for the 4 already running), the default limit is the one the
   run was launched with, and the record (`launches.tsv`) is committed and pushed.
 
-## Still open
+## The open items, closed (Dec 1)
 
-- **Profile a merge.** With the full read gone a merge's time is unmeasured. The pace in the status
-  gives units a minute; the log's capped rounds say when it is not enough.
-- **The parent-state cleanup** reads every unit every 10 minutes (40 to 60 s a round on Nov 30). It
-  needs the merged units' parents: keep them in a run-level index or derive them from the units still
-  open.
-- **The restart policy.** After 5 coordinator exits node.sh stops the worker and the instance, and
-  the exit handler sets the group to 0. That stops the run (its results stay in the store), unattended
-  if it happens at night.
-- **Fewer or no solver slots on the coordinator** (7 of its 8 vCPUs ran units on Nov 30), and
-  **bigger units in the tail**, where units at 1,200 CPU s on 263 slots ask for merges fastest.
-- **The time limit's default.** It caps only the cost of a run nobody watches; for a long run, a
-  short one forces a relaunch. A resume now takes the run's own; a new run still defaults to 72 h.
+Measured on the relaunched coordinator's log (`infra/phase1/runs/wil50-261126/hosts/i-0230fc0b9031aa779/`,
+2b81342a, 10 pm Nov 30 to 12:26 pm Dec 1):
+
+| | measured |
+|---|---|
+| replay at its start | 13,557 units in 11.1 minutes, 20 a second |
+| the backlog's round (11:35 to 11:45 pm) | 3,494 units in 10.4 minutes at most: 336 a minute, 0.18 s a merge |
+| units merged, the rest of the run | 30,337 in 12.6 hours, 40 a minute (the workers' rate; merging kept up) |
+| a tick (status lines) | every 40 s at the median, 45 s at the 90th percentile: the full read of the counts |
+| the parent-state cleanup | 76 times, a median 30 s, at most 265 s |
+| the tree publish | 149 times, a median 2.8 s; 386 s for the first after the restart (every shard) |
+
+- **Profile a merge: done, and kept.** A merge took 0.18 s once the full read was gone, so the
+  coordinator merged about 8 times what the workers finished in the tail (336 against 40 a minute),
+  and about 20 times what they finished on Nov 30 (15 to 18). The status line now gives the last
+  merge round by part (marking units merged, fetching their output, adding it, writing new units,
+  saving the totals) and the last tick by part (merge, repair, counts, status, cleanup, publish), and
+  `status.json` carries both, so the next run says where its time goes.
+- **The parent-state cleanup: fixed.** It skipped merged units but read them all: it reads the units
+  not yet merged now, a status at a time on the index. The `scale` test runs it too, against the copies
+  (the code before read all 20,000).
+- **The restart policy: fixed.** node.sh counts only exits in a row, each within 30 minutes of the
+  coordinator's start: 5 such, or 20 in all, stop the run as before (a crash loop merges nothing),
+  while a coordinator that ran longer starts the count afresh. A watchdog stops a coordinator whose
+  log has been silent for an hour, measured from its own start at the earliest, and the loop restarts
+  it. A healthy one logs every few minutes (rounds stop at the merge budget), and a restarted one's
+  tree rebuild now logs every 20,000 units read. `tests/node_restart_test.sh` (`make node-restart`)
+  runs the loop against a stand-in coordinator: a crash loop, spaced exits, a silent one, an old log.
+- **Fewer solver slots on the coordinator, bigger units in the tail: not needed.** The coordinator
+  ran 7 solver slots on its 8 cores throughout, and merged at 336 a minute against the workers' 15 to
+  40. Freeing its slots would cost 7 of 263 (2.7%) for headroom it does not use. Bigger units would
+  cut merges the coordinator has room for. The pace on the run page (behind, waiting, merged and
+  finished a minute) and the tick's profile in the log are the signal to revisit both.
+- **The time limit: 240 hours for a new run** (wil50-261126 was launched with 240), and a relaunch
+  takes the run's own. The limit caps only a fleet whose run stopped getting anywhere unseen. A
+  finished run ends its own group, a crash loop stops the run, and a silent coordinator is restarted.
+  What is left is a run that goes on but gets nowhere, which the tripwires above catch within hours.
+  A spec sets its own (sko49-est: 36).
