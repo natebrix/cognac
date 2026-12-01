@@ -31,8 +31,9 @@ node, fathom, enumerate and Frank-Wolfe totals exactly.
              returned ones first, and leaves the rest to the next tick (the
              coordinator's log says capped)
   scale      finished units wait (the coordinator killed, the worker drained),
-             20,000 copies of a merged unit join the table, and one tick merges
-             the waiting units without reading any copy: a tick's reads must not
+             20,000 copies of a merged unit join the table, and one tick (and a
+             parent-state cleanup) merges the waiting units without reading any
+             copy: a tick's reads must not
              grow with the run's table of units (wil50-261126 read all 90,000 at
              each returned merge); then the run finishes
   awsscale   `scale` on the AWS backend (moto), 2,000 copies, and the items
@@ -540,6 +541,7 @@ def scale_run(name, py, base, inst, opt, aws_endpoint=None):
         before = coord.units_merged
         t0 = time.time()
         coord.tick()
+        coord._warm_gc(force=True)                # the parent-state cleanup too, every 10 minutes in a run
         tick_s = time.time() - t0
         merged = coord.units_merged - before
         if not waiting or merged < waiting:
@@ -548,7 +550,8 @@ def scale_run(name, py, base, inst, opt, aws_endpoint=None):
             problems.append(f"a tick read {cb.read} of the {copies} copies: {'; '.join(cb.calls[:4])}")
         if aws and scanned[0] >= copies:
             problems.append(f"DynamoDB evaluated {scanned[0]} items in the tick, with {copies} copies in the table")
-        print(f"  {name}: one tick merged {merged} units in {tick_s:.2f} s, read {cb.read} of {copies} copies"
+        print(f"  {name}: one tick and a parent-state cleanup merged {merged} units in {tick_s:.2f} s, "
+              f"read {cb.read} of {copies} copies"
               + (f", DynamoDB evaluated {scanned[0]} items" if aws else ""))
         if aws:
             for i in range(copies):

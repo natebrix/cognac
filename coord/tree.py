@@ -311,12 +311,16 @@ class TreePublisher:
             self.tree = LiveTree(self.prefix)
             self.tree.ingest(frontier)
         units = sorted(self.b.units_merged_after(self.run_id, self.seq), key=lambda u: u["merged_seq"])
-        for u, data in zip(units, pool.map(self._fetch, units)):
+        for i, (u, data) in enumerate(zip(units, pool.map(self._fetch, units))):
             if data is None:
                 self.missing += 1
             else:
                 self.tree.ingest(data)
             self.seq = u["merged_seq"]
+            if i and i % 20000 == 0:
+                # a restarted coordinator reads every merged unit's trace (wil50-261126: 123,000, 6 minutes):
+                # its log says it is at work (node.sh's watchdog restarts a coordinator silent for an hour)
+                self.log(f"tree: read {i} of {len(units)} units' node traces")
         return True
 
     def publish(self, final=False, now=None):

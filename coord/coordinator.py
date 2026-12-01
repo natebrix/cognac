@@ -57,6 +57,7 @@ class Coordinator:
         self.last_status = 0
         self.last_merge = None     # the last tick's merge round: {"s", "units", "capped"}
         self.last_tick_s = None    # the last tick's whole wall time
+        self.last_tick_parts = {}  # and by part: merge, repair, counts, status, cleanup, publish
         self.last_warm_gc = time.time()
         self.t0 = self.run.get("started_at") or time.time()
         self.publisher = Publisher(self)
@@ -138,7 +139,10 @@ class Coordinator:
         if not force and time.time() - self.last_warm_gc < every:
             return
         self.last_warm_gc = time.time()
-        kept, deleted = warm.gc(self.b, self.run_id, self.b.all_units(self.run_id))
+        # the units not yet merged, each status on the status index: gc skips merged units, and reading every
+        # unit of the run took a median 30 s (up to 265 s) every 10 minutes on wil50-261126 (123,000 units)
+        units = [u for s in UNMERGED for u in self.b.units_by_status(self.run_id, s)]
+        kept, deleted = warm.gc(self.b, self.run_id, units)
         if deleted:
             self.log(f"coordinator: parent states: {deleted} deleted, {kept} kept")
 
@@ -165,6 +169,9 @@ class Coordinator:
         budget = self.cfg.get("merge_budget_s", 60) if budget is None else budget
         t0 = time.time()
         n, capped, left = 0, False, 0
+        # where a round's time goes (docs/coordinator_throughput.md, "profile a merge"): marking units merged,
+        # fetching their output, adding it to the totals, writing the units made from their open nodes, saving
+        self.prof = {"mark": 0.0, "fetch": 0.0, "apply": 0.0, "new_units": 0.0, "save": 0.0}
         for status in ("returned", "done"):
             units = self.b.units_by_status(self.run_id, status)
             for i, u in enumerate(units):
@@ -172,10 +179,12 @@ class Coordinator:
                 if budget and n and time.time() - t0 >= budget:
                     capped, left = True, left + len(units) - i
                     break
+                tm = time.time()
                 seq = self.b.next_seq(self.run_id)
                 doc = self.b.update_unit(self.run_id, u["uid"], {"status": "merged", "outcome": status,
                                                                   "merged_seq": seq},
                                          expect={"status": status, "attempt": u["attempt"]})
+                self.prof["mark"] += time.time() - tm
                 if doc is None:
                     continue           # changed under us; next tick
                 self._crash_point("marked")
@@ -186,8 +195,11 @@ class Coordinator:
                 left += self.b.count_status(self.run_id, "done")
                 break
         if n:
+            ts = time.time()
             self._save_totals()
-        self.last_merge = {"s": time.time() - t0, "units": n, "capped": capped}
+            self.prof["save"] = time.time() - ts
+        self.last_merge = {"s": time.time() - t0, "units": n, "capped": capped,
+                           "parts": {k: round(v, 2) for k, v in self.prof.items()}}
         if capped:
             self.log(f"coordinator: merge round capped at {budget:g} s: {n} units merged in {time.time() - t0:.1f} s, "
                      f"{left} left for the next tick")
@@ -215,17 +227,25 @@ class Coordinator:
             self.last_seq = max(self.last_seq, u["merged_seq"])
             self.dirty = True
             return
+        prof = getattr(self, "prof", None) or {}
+        t0 = time.time()
         p = self._path("out.state")
         key = unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")
         if not self.b.get_file(key, p):
             raise RuntimeError(f"unit {u['uid']} merged without {key}")
+        t1 = time.time()
         st = warm.rebase(State(p), self.tmp)
         self.totals.add_stats(st)
         self.busy_wall += u.get("wall", 0.0)
         self.units_merged += 1
         self._candidate(st, u["uid"])
+        t2 = time.time()
         if u.get("outcome") == "returned" and st.nodes:
             self._make_units(st.nodes, parent=u["uid"])
+        if prof:
+            prof["fetch"] += t1 - t0
+            prof["apply"] += t2 - t1
+            prof["new_units"] += time.time() - t2
         self.last_seq = max(self.last_seq, u["merged_seq"])
         self.spent.append(u)
         self.dirty = True
@@ -374,10 +394,13 @@ class Coordinator:
                "incumbent": self.run.get("incumbent", {}).get("obj"), "coordinator": self.pace(counts)}
         self.b.put_bytes(run_key(self.run_id, "status.json"), json.dumps(doc, indent=1).encode())
         m = self.last_merge
+        parts = lambda d: ", ".join(f"{k} {v:.1f}" for k, v in d.items() if v >= 0.05)
         self.log(f"coordinator: {fmt_secs(wall)} units {counts} nodes {t.counters[0]} "
                  f"(DNN {dc[0]}, fathomed {dc[1]}) CPU {t.times[0]:.0f} s"
                  + (f"; last merge round {m['units']} units in {m['s']:.1f} s" + (" (capped)" if m["capped"] else "")
-                    if m else ""))
+                    + (f" ({parts(m['parts'])})" if parts(m.get("parts", {})) else "") if m else "")
+                 + (f"; last tick {self.last_tick_s:.1f} s ({parts(self.last_tick_parts)})"
+                    if self.last_tick_s is not None and parts(self.last_tick_parts) else ""))
 
     def pace(self, counts):
         """the coordinator's own pace: the finished units waiting to be merged, the last tick's merge
@@ -386,7 +409,8 @@ class Coordinator:
         return {"waiting": counts.get("done", 0) + counts.get("returned", 0),
                 "merge_round_units": m["units"] if m else None, "merge_round_s": round(m["s"], 1) if m else None,
                 "capped": bool(m and m["capped"]), "merge_budget_s": self.cfg.get("merge_budget_s", 60),
-                "tick_s": round(self.last_tick_s, 1) if self.last_tick_s is not None else None}
+                "tick_s": round(self.last_tick_s, 1) if self.last_tick_s is not None else None,
+                "merge_round_parts": m.get("parts") if m else None, "tick_parts": self.last_tick_parts or None}
 
     def _solver_tables(self, state_path):
         """the solver's per-level tables for the merged statistics (the
@@ -497,24 +521,37 @@ class Coordinator:
     # ------------------------------------------------------------ loop
     def tick(self):
         t0 = time.time()
+        parts, t = {}, [t0]
+
+        def lap(name):                  # the tick's time by part, for the status line (the last tick's)
+            now = time.time()
+            parts[name] = round(now - t[0], 2)
+            t[0] = now
         self.run = self.b.get_run(self.run_id)
         if self.run.get("status") == "stopped":
             return self.counts()   # loop returns at its next look
         merged = self.merge_ready()
+        lap("merge")
         self.repair()
+        lap("repair")
         counts = self.counts()
+        lap("counts")
         self.balance(counts)
         self.status(counts, force=merged > 0 and self.cfg.get("status_on_merge", False))
+        lap("status")
         try:
             self._warm_gc()
         except Exception as e:          # the store must never stop a run
             self.log(f"coordinator: the parent-state cleanup failed: {e!r}")
+        lap("cleanup")
         if self.publisher.due():
             try:
                 self.publisher.publish(counts)
             except Exception as e:      # the public status must never stop a run
                 self.log(f"coordinator: publishing the status failed: {e!r}")
+        lap("publish")
         self.last_tick_s = time.time() - t0
+        self.last_tick_parts = parts
         return counts
 
     def loop(self, poll=2.0, max_wall=None, check=None):

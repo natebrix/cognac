@@ -130,7 +130,9 @@ the second run from the cache, both runs equal to the serial run, DNN iterations
   30, did at each returned merge, and slowed to 4.7 s a merge;
   `docs/coordinator_throughput.md`). Its status line and the public status
   carry its pace: units waiting to merge, merged and finished a minute, the
-  last merge round and whether the budget cut it short. It keeps
+  last merge round and whether the budget cut it short; the status line gives
+  that round and the last tick by part. The parent-state cleanup reads only
+  the units not yet merged. It keeps
   about `--reserve` x slots units queued, asks the longest-running unit to
   return when slots sit idle with nothing queued (the steal, without a
   barrier), re-queues failed units, verifies an incumbent a unit found (the
@@ -232,7 +234,7 @@ about 90 units a run):
 | crash_marked, crash_applied, crash_saving | the coordinator stops (`QAP_COORD_CRASH`) in its 20th merge: after marking a unit merged, after applying it, between writing the totals and `totals.json`; a new one replays | = serial |
 | drain | SIGTERM to the worker's process group mid-run | = serial |
 | capped | `--merge-budget 0.001`: each tick merges one unit, the returned first, and leaves the rest to the next | = serial |
-| scale, awsscale | finished units wait, 20,000 copies of a merged unit join the table (2,000 on moto), and one tick merges what waits without reading a copy (on moto, DynamoDB evaluates fewer items than the copies); the old tick read them all | = serial |
+| scale, awsscale | finished units wait, 20,000 copies of a merged unit join the table (2,000 on moto), and one tick and a parent-state cleanup merge what waits without reading a copy (on moto, DynamoDB evaluates fewer items than the copies); the old tick and cleanup read them all | = serial |
 | noub | no incumbent: the run finds the optimum and publishes it verified | optimum |
 | aws | normal, on S3/SQS/DynamoDB (a local moto server, region eu-north-1, where a new bucket must name its region) | = serial |
 | tworuns | two runs on one backend at once, each on its own queues: run a paused partway with units queued (its worker drained), run b finishes meanwhile, then a resumed with a new worker | both = serial |
