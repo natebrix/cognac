@@ -59,7 +59,9 @@ new unit when splitting returned nodes, default 1800), --reserve (keep this
 many x slots units queued, default 2), --steal-after (s a unit must have run
 before an idle slot may ask it to return, default 30), --checkpoint-every
 (the solver's -k, default 60), --lease (s, default 1800), --heartbeat (s,
-default 60). The public status (coord/publish.py): --publish-every (s, default
+default 60), --merge-budget (s a coordinator's tick may spend merging finished
+units, the returned ones first; the rest wait for the next tick, default 60;
+0: no limit). The public status (coord/publish.py): --publish-every (s, default
 300; 0: only at the end), --visibility public|private (private: never).
 """
 import argparse
@@ -89,7 +91,7 @@ def cfg_from(a):
             "steal_after": a.steal_after, "checkpoint_every": a.checkpoint_every, "lease_s": a.lease,
             "heartbeat_s": a.heartbeat, "max_attempts": a.max_attempts, "trace": a.trace,
             "large_depth": a.large_depth, "status_every": a.status_every, "poll_s": a.poll,
-            "ckpt_upload_s": a.ckpt_upload, "publish_every": a.publish_every}
+            "ckpt_upload_s": a.ckpt_upload, "publish_every": a.publish_every, "merge_budget_s": a.merge_budget}
 
 
 def main(argv=None):
@@ -130,6 +132,9 @@ def main(argv=None):
     p.add_argument("--ckpt-upload", type=float, default=300, help="s between uploads of a running unit's checkpoint")
     p.add_argument("--large-depth", type=int, default=4)
     p.add_argument("--status-every", type=float, default=30)
+    p.add_argument("--merge-budget", type=float, default=60,
+                   help="s a coordinator's tick may spend merging, the returned units first (0: no limit); a run "
+                        "created before Dec 1 has 60 too")
     p.add_argument("--publish-every", type=float, default=300,
                    help="s between public status bundles (coord/publish.py); 0: only at the end")
     p.add_argument("--visibility", choices=["public", "private"], default="public",

@@ -3,7 +3,9 @@ process per run, holding no state that is not in the ledger or the store, so
 it can be killed and restarted at any time.
 
 Each tick:
-  1. merge finished units exactly once, in merge-sequence order: a unit is
+  1. merge finished units exactly once, in merge-sequence order, the returned
+     ones first and for at most merge_budget_s seconds (the rest wait for the
+     next tick, so steps 2-5 keep their cadence however many wait): a unit is
      first marked merged with the next sequence number (a conditional update),
      then its result is added to the run totals and the open nodes it
      returned are split into new units (ids derived from the parent's, so
@@ -33,6 +35,8 @@ from .backend import check_queue_name
 from .publish import Publisher
 
 PENDING = ("queued", "leased", "done", "returned", "failed")
+# every status a unit can have but merged (counted by the coordinator's own units_merged)
+UNMERGED = PENDING + ("dead", "cancelled")
 
 
 class Coordinator:
@@ -51,6 +55,8 @@ class Coordinator:
         self.spent = []   # units merged since the totals were last saved: their state files go after the save
         self._load_totals()
         self.last_status = 0
+        self.last_merge = None     # the last tick's merge round: {"s", "units", "capped"}
+        self.last_tick_s = None    # the last tick's whole wall time
         self.last_warm_gc = time.time()
         self.t0 = self.run.get("started_at") or time.time()
         self.publisher = Publisher(self)
@@ -150,10 +156,22 @@ class Coordinator:
             os._exit(9)
 
     # ------------------------------------------------------------ merging
-    def merge_ready(self):
-        n = 0
-        for status in ("done", "returned"):
-            for u in self.b.units_by_status(self.run_id, status):
+    def merge_ready(self, budget=None):
+        """merge the finished units, the returned ones first: their open nodes are the queue's next work,
+        while a done unit only adds to the totals. For at most budget seconds (cfg merge_budget_s, 60 by
+        default; 0: no limit); the units left wait for the next tick, so the status, the lease repair and
+        the public status keep their cadence however many units wait (wil50-261126, Nov 30: rounds of
+        2,000 units ran three hours and published nothing, done units first while the queue ran down)."""
+        budget = self.cfg.get("merge_budget_s", 60) if budget is None else budget
+        t0 = time.time()
+        n, capped, left = 0, False, 0
+        for status in ("returned", "done"):
+            units = self.b.units_by_status(self.run_id, status)
+            for i, u in enumerate(units):
+                # one unit at least a round, whatever reading the lists cost: progress every tick
+                if budget and n and time.time() - t0 >= budget:
+                    capped, left = True, left + len(units) - i
+                    break
                 seq = self.b.next_seq(self.run_id)
                 doc = self.b.update_unit(self.run_id, u["uid"], {"status": "merged", "outcome": status,
                                                                   "merged_seq": seq},
@@ -164,9 +182,28 @@ class Coordinator:
                 self._apply(doc)
                 self._crash_point("applied")
                 n += 1
+            if capped and status == "returned":
+                left += self.b.count_status(self.run_id, "done")
+                break
         if n:
             self._save_totals()
+        self.last_merge = {"s": time.time() - t0, "units": n, "capped": capped}
+        if capped:
+            self.log(f"coordinator: merge round capped at {budget:g} s: {n} units merged in {time.time() - t0:.1f} s, "
+                     f"{left} left for the next tick")
         return n
+
+    def counts(self):
+        """the run's units by status: each status but merged counted on the status index, merged as
+        the totals count them. count_by_status reads every unit of the run (wil50-261126: 100,000 and
+        more, seconds a read and the query DynamoDB once failed on), which a tick must not."""
+        out = {}
+        for s in UNMERGED:
+            k = self.b.count_status(self.run_id, s)
+            if k:
+                out[s] = k
+        out["merged"] = self.units_merged
+        return out
 
     def _apply(self, u):
         """add a merged unit's result to the totals and queue its open nodes"""
@@ -282,6 +319,11 @@ class Coordinator:
             for u in self.b.units_by_status(self.run_id, "leased"):
                 self._ask_return(u)
             return
+        if self.last_merge and self.last_merge["capped"]:
+            # the merge round ran out of time: finished units wait, the returned ones first, whose open nodes
+            # are the queue's next work, and a steal now would only add to what waits (stealing must never
+            # outrun merging: early returns can come at up to slots per steal_after)
+            return
         leased = self.b.units_by_status(self.run_id, "leased")
         idle = self.cfg["slots"] - len(leased)
         queued = sum(self.b.depth(self.run_id, l) for l in LANES)
@@ -329,10 +371,22 @@ class Coordinator:
                "nodes": t.counters[0], "fathomed": t.counters[1], "dnn_nodes": dc[0], "dnn_fathomed": dc[1],
                "cpu_s": t.times[0], "busy_wall_s": self.busy_wall, "units_merged": self.units_merged,
                "busy_fraction_merged": self.busy_wall / (self.cfg["slots"] * wall) if wall > 0 else 0,
-               "incumbent": self.run.get("incumbent", {}).get("obj")}
+               "incumbent": self.run.get("incumbent", {}).get("obj"), "coordinator": self.pace(counts)}
         self.b.put_bytes(run_key(self.run_id, "status.json"), json.dumps(doc, indent=1).encode())
+        m = self.last_merge
         self.log(f"coordinator: {fmt_secs(wall)} units {counts} nodes {t.counters[0]} "
-                 f"(DNN {dc[0]}, fathomed {dc[1]}) CPU {t.times[0]:.0f} s")
+                 f"(DNN {dc[0]}, fathomed {dc[1]}) CPU {t.times[0]:.0f} s"
+                 + (f"; last merge round {m['units']} units in {m['s']:.1f} s" + (" (capped)" if m["capped"] else "")
+                    if m else ""))
+
+    def pace(self, counts):
+        """the coordinator's own pace: the finished units waiting to be merged, the last tick's merge
+        round (units, seconds, whether merge_budget_s cut it short) and the last tick's whole wall"""
+        m = self.last_merge
+        return {"waiting": counts.get("done", 0) + counts.get("returned", 0),
+                "merge_round_units": m["units"] if m else None, "merge_round_s": round(m["s"], 1) if m else None,
+                "capped": bool(m and m["capped"]), "merge_budget_s": self.cfg.get("merge_budget_s", 60),
+                "tick_s": round(self.last_tick_s, 1) if self.last_tick_s is not None else None}
 
     def _solver_tables(self, state_path):
         """the solver's per-level tables for the merged statistics (the
@@ -442,12 +496,13 @@ class Coordinator:
 
     # ------------------------------------------------------------ loop
     def tick(self):
+        t0 = time.time()
         self.run = self.b.get_run(self.run_id)
         if self.run.get("status") == "stopped":
-            return self.b.count_by_status(self.run_id)   # loop returns at its next look
+            return self.counts()   # loop returns at its next look
         merged = self.merge_ready()
         self.repair()
-        counts = self.b.count_by_status(self.run_id)
+        counts = self.counts()
         self.balance(counts)
         self.status(counts, force=merged > 0 and self.cfg.get("status_on_merge", False))
         try:
@@ -459,6 +514,7 @@ class Coordinator:
                 self.publisher.publish(counts)
             except Exception as e:      # the public status must never stop a run
                 self.log(f"coordinator: publishing the status failed: {e!r}")
+        self.last_tick_s = time.time() - t0
         return counts
 
     def loop(self, poll=2.0, max_wall=None, check=None):

@@ -7,7 +7,10 @@ the store:
                  the open nodes by depth (as handed out in queued and running
                  units); for a --trace run, the branched nodes by depth and
                  how many of them have closed subtrees (every child bounded
-                 and closed, coord/tree.py); the names of the other files
+                 and closed, coord/tree.py); the coordinator's pace (the
+                 finished units waiting to be merged, units merged and
+                 finished a minute, its last merge round and whether
+                 merge_budget_s cut it short); the names of the other files
   totals.state   the merged statistics (QAP-STATE 7, no open nodes): every
                  per-level table of the solver's report, the DNN ones too
   report.txt     the solver's report for them: the RESULTS head, the
@@ -96,6 +99,22 @@ class Publisher:
     def private(self):
         return self.c.run.get("visibility", "public") == "private"
 
+    def pace(self, counts, wall):
+        """the coordinator's pace (Coordinator.pace), with, since the last sample of history.json (this
+        coordinator's or the one before it), the units merged a minute and the units finished a minute
+        (merged, plus the change in those waiting): a coordinator that merges slower than the workers
+        finish falls behind, and the backlog grows (wil50-261126, Nov 30)"""
+        p = self.c.pace(counts)
+        last = self.history[-1] if self.history else None
+        dt = wall - last["wall_s"] if last else 0
+        p["merged_per_min"] = p["finished_per_min"] = None
+        if last and dt > 0:
+            merged = self.c.units_merged - last.get("units_merged", 0)
+            p["merged_per_min"] = round(merged * 60 / dt, 1)
+            if last.get("waiting") is not None:
+                p["finished_per_min"] = round((merged + p["waiting"] - last["waiting"]) * 60 / dt, 1)
+        return p
+
     def publish(self, counts, final=False):
         """write the bundle; False (and nothing written) for a private run"""
         c, b, run_id = self.c, self.c.b, self.c.run_id
@@ -146,6 +165,7 @@ class Publisher:
             "units": counts,
             "slots": c.cfg["slots"],
             "busy_fraction": round(c.busy_wall / (c.cfg["slots"] * wall), 4) if wall > 0 else 0,
+            "coordinator": None if final else self.pace(counts, wall),
             "files": {"totals": "totals.state", "report": "report.txt", "history": "history.json"},
             "host": host_health(),
         }
@@ -165,7 +185,8 @@ class Publisher:
         sample = {"t": iso(now), "wall_s": round(wall, 1), "nodes": node, "fathomed": fathom,
                   "open": sum(open_d), "cpu_s": round(t.times[0], 1),
                   "dnn_nodes": dc[0], "dnn_fathomed": dc[1],
-                  "incumbent": status["incumbent"]["objective"], "units_merged": c.units_merged}
+                  "incumbent": status["incumbent"]["objective"], "units_merged": c.units_merged,
+                  "waiting": counts.get("done", 0) + counts.get("returned", 0)}
         if final:
             # a re-publish of a finished run: nothing after the finish (an
             # earlier re-publish counted the time since), and the final sample once

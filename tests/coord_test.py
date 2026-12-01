@@ -27,6 +27,16 @@ node, fathom, enumerate and Frank-Wolfe totals exactly.
              receipt (QAP_TEST_VISIBILITY_CAP, the stand-in for SQS's 12 hours),
              with 1-second leases and 6-second units: no unit may be taken over
              (retried 0), as wil50-261126's depth-1 firings were every 12 hours
+  capped     --merge-budget 0.001: every tick merges one finished unit, the
+             returned ones first, and leaves the rest to the next tick (the
+             coordinator's log says capped)
+  scale      finished units wait (the coordinator killed, the worker drained),
+             20,000 copies of a merged unit join the table, and one tick merges
+             the waiting units without reading any copy: a tick's reads must not
+             grow with the run's table of units (wil50-261126 read all 90,000 at
+             each returned merge); then the run finishes
+  awsscale   `scale` on the AWS backend (moto), 2,000 copies, and the items
+             DynamoDB evaluated in the tick (ScannedCount) fewer than the copies
   noub       no incumbent given: the run finds the optimum and publishes it
              (totals then depend on timing; only the objective is checked)
   aws        `normal` on the AWS backend against a local moto server
@@ -453,7 +463,115 @@ def stopped_run(name, py, base, inst, opt):
             r.cleanup()
 
 
+BLOAT = "zbloat"
+
+
+class CountingBackend:
+    """a backend that counts the bloat units (uids BLOAT...) each read hands back; count_by_status, and a
+    count of the merged units, read every unit of the run, and count as reading every copy"""
+    def __init__(self, b, copies):
+        self.b, self.copies, self.read, self.calls = b, copies, 0, []
+
+    def __getattr__(self, k):
+        f = getattr(self.b, k)
+        if k in ("all_units", "units_by_status", "units_merged_after"):
+            def reads(*a, **kw):
+                out = f(*a, **kw)
+                n = sum(1 for u in out if u["uid"].startswith(BLOAT))
+                self.read += n
+                if n:
+                    self.calls.append(f"{k}{a[1:]}: {n}")
+                return out
+            return reads
+        if k == "count_by_status" or k == "count_status":
+            def counts(*a, **kw):
+                if k == "count_by_status" or a[1] == "merged":
+                    self.read += self.copies
+                    self.calls.append(f"{k}{a[1:]}")
+                return f(*a, **kw)
+            return counts
+        return f
+
+
+def scale_run(name, py, base, inst, opt, aws_endpoint=None):
+    """one tick's reads against a table of units grown by copies of a merged unit (docs/coordinator_throughput.md):
+    the coordinator must merge what waits without reading the copies; on the AWS backend the items DynamoDB
+    evaluated during the tick (ScannedCount, through botocore's after-call events) must be fewer than the
+    copies too. Then the copies go and the run finishes with the serial totals."""
+    import json
+    from coord.backend import open_backend
+    from coord.coordinator import Coordinator
+    aws = name == "awsscale"
+    copies = 2000 if aws else 20000
+    if aws:
+        r = Run(py, f"aws:qaptest/{name}?region=eu-north-1&name=qs{int(time.time())}&endpoint={aws_endpoint}",
+                name, inst, opt)
+        r.ctl("aws-setup", *r.args)
+    else:
+        r = Run(py, f"local:{os.path.join(base, name)}", name, inst, opt)
+    problems = []
+    try:
+        r.ctl(*r.init, log=os.path.join(r.tmp, "init.log"))
+        store = open_backend(r.backend)
+        c, w = r.coordinator(), r.worker("w1")
+        t_end = time.time() + 60
+        while time.time() < t_end and store.count_status(r.run_id, "merged") < 5:
+            time.sleep(0.05)
+        os.killpg(c.pid, signal.SIGKILL)          # finished units now wait
+        c.wait()
+        time.sleep(2)
+        os.killpg(w.pid, signal.SIGTERM)          # the worker returns what it holds
+        w.wait(timeout=60)
+        waiting = sum(store.count_status(r.run_id, s) for s in ("done", "returned"))
+        tmpl = dict(store.units_by_status(r.run_id, "merged")[0])
+        tmpl.pop("merged_seq", None)              # outside the replay's index
+        for i in range(copies):
+            store.put_unit(r.run_id, dict(tmpl, uid=f"{BLOAT}{i:05d}", status="merged"))
+        scanned = [0]
+        if aws:
+            def after(**kw):
+                parsed = kw.get("parsed") or {}
+                scanned[0] += parsed.get("ScannedCount", len(parsed.get("Items", [])))
+            for op in ("Query", "Scan"):
+                store.ddb.meta.events.register(f"after-call.dynamodb.{op}", after)
+        cb = CountingBackend(store, copies)
+        coord = Coordinator(cb, r.run_id, log=lambda *a: None)
+        cb.read, cb.calls, scanned[0] = 0, [], 0
+        before = coord.units_merged
+        t0 = time.time()
+        coord.tick()
+        tick_s = time.time() - t0
+        merged = coord.units_merged - before
+        if not waiting or merged < waiting:
+            problems.append(f"the tick merged {merged} of the {waiting} units waiting")
+        if cb.read:
+            problems.append(f"a tick read {cb.read} of the {copies} copies: {'; '.join(cb.calls[:4])}")
+        if aws and scanned[0] >= copies:
+            problems.append(f"DynamoDB evaluated {scanned[0]} items in the tick, with {copies} copies in the table")
+        print(f"  {name}: one tick merged {merged} units in {tick_s:.2f} s, read {cb.read} of {copies} copies"
+              + (f", DynamoDB evaluated {scanned[0]} items" if aws else ""))
+        if aws:
+            for i in range(copies):
+                store.ddb.delete_item(TableName=f"{store.name}-units",
+                                      Key={"run_id": {"S": r.run_id}, "uid": {"S": f"{BLOAT}{i:05d}"}})
+        else:
+            con = store._tx()
+            con.execute("DELETE FROM units WHERE run_id = ? AND uid LIKE ?", (r.run_id, BLOAT + "%"))
+            con.execute("COMMIT")
+        wait_all([r.coordinator("coord2"), r.worker("w2")], 400)
+        units = store.all_units(r.run_id)
+        r.stats = {"units": len(units), "retried": sum(u["attempt"] > 1 for u in units),
+                   "returned": sum(u.get("outcome") == "returned" for u in units),
+                   "resumed": sum(bool(u.get("resumed_from_ckpt")) for u in units)}
+        r.public = problems + public_problems(r)
+        return totals(r.results()), r
+    finally:
+        r.cleanup()
+
+
 def scenario(name, py, base, inst, opt, aws_endpoint=None):
+    if name in ("scale", "awsscale"):
+        return scale_run(name, py, base, inst, opt, aws_endpoint)
     if name in ("tworuns", "awstworuns"):
         return two_runs(name, py, base, inst, opt, aws_endpoint if name == "awstworuns" else None)
     if name == "stopped":
@@ -472,6 +590,7 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
         extra = ["--budget", "4", "--target-unit-cpu", "4", "--steal-after", "3"] if name == "kill9ckpt" else []
         extra += ["--budget", "6", "--target-unit-cpu", "6", "--steal-after", "3"] if name == "viscap" else []
         extra += ["--visibility", "private"] if name == "noub" else []
+        extra += ["--merge-budget", "0.001"] if name == "capped" else []
         # fixes: a subtree run, -F in the solver flags (the units resume state
         # files, which the solver does not take together with -F)
         extra += ["--extra", " ".join(FIXES), "--trace"] if name == "fixes" else []
@@ -531,6 +650,10 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
             dead = sum(u.get("status") == "dead" for u in units)
             if not lens or max(lens) < 256 or dead:
                 r.public = r.public + [f"uids up to {max(lens or [0])} characters, {dead} unit(s) dead"]
+        if name == "capped":
+            log = open(os.path.join(r.tmp, "coord.log")).read()
+            if "(capped)" not in log:
+                r.public = r.public + ["no merge round was capped at --merge-budget 0.001"]
         if name == "viscap" and r.stats["retried"]:
             r.public = r.public + [f"{r.stats['retried']} unit(s) taken over by another attempt with no worker lost"]
         # a worker removes each unit attempt's directory once it is over (a
@@ -596,7 +719,8 @@ def main():
     ap.add_argument("--instance", default="nug17")
     ap.add_argument("--opt", type=float, default=1732)
     ap.add_argument("--only", default="normal,kill9,kill9ckpt,coordkill,crash_marked,crash_applied,crash_saving,"
-                                      "drain,viscap,longuid,revive,noub,fixes,aws,tworuns,awstworuns,stopped,rootcache")
+                                      "drain,viscap,longuid,revive,noub,fixes,capped,scale,aws,awsscale,tworuns,awstworuns,stopped,"
+                                      "rootcache")
     ap.add_argument("--python", default=sys.executable)
     a = ap.parse_args()
     ref = serial(a.instance, int(a.opt))
@@ -606,7 +730,7 @@ def main():
     endpoint = None
     bad = 0
     for name in a.only.split(","):
-        if name in ("aws", "awstworuns") and server is None:
+        if name in ("aws", "awstworuns", "awsscale") and server is None:
             try:
                 import importlib
                 subprocess.run([a.python, "-c", "import boto3, moto"], check=True)
