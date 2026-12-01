@@ -1,0 +1,9 @@
+2026-11-29T05:22:27Z start: run wil50-261126, role worker, host i-0480a68d24035c139
+2026-11-29T05:22:28Z machine: instance_type c7a.16xlarge az eu-north-1b lifecycle spot host i-0480a68d24035c139 physical_cores 64 slots 64 run_slots 64 vcpus 64 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 123 kernel 6.18.62-127.181.amzn2023.x86_64 
+2026-11-29T05:23:00Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.44.13 
+2026-11-29T05:23:25Z build ok: 125ff0f7 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f0fdd800000) 
+2026-11-29T05:30:07Z gates: bruteforce pass 49s resume pass 12s parallel pass 16s regression pass 7s dnncheck pass 68s coord pass 250s 
+2026-11-29T05:30:08Z worker: 64 slots on run wil50-261126 (running)
+2026-11-29T12:33:39Z Spot interruption notice {"action":"terminate","time":"2026-11-29T12:35:37Z"}: draining the worker
+2026-11-29T12:35:12Z worker: stopped (1858 units)
+2026-11-29T12:35:12Z end (exit)
