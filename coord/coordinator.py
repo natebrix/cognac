@@ -202,7 +202,9 @@ class Coordinator:
         if plan is not None:
             sizes = json.loads(plan)["sizes"]
         else:
-            queued = self.b.count_by_status(self.run_id).get("queued", 0)
+            # the queued units alone, counted on the status index: count_by_status here read every unit of the
+            # run at each returned unit's merge, which on wil50-261126 (90,000 units) was most of a merge's 4.7 s
+            queued = self.b.count_status(self.run_id, "queued")
             sizes = [len(c) for c in plan_split(nodes, self.totals, self.cfg, queued)]
             self.b.put_bytes(plan_key, json.dumps({"sizes": sizes}).encode())
         assert sum(sizes) == len(nodes), (parent, sizes, len(nodes))

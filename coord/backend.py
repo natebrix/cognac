@@ -340,6 +340,11 @@ class LocalBackend:
         rows = self._conn().execute("SELECT status, COUNT(*) FROM units WHERE run_id = ? GROUP BY status", (run_id,))
         return {s: n for s, n in rows}
 
+    def count_status(self, run_id, status):
+        """the number of a run's units in one status (count_by_status reads every unit)"""
+        return self._conn().execute("SELECT COUNT(*) FROM units WHERE run_id = ? AND status = ?",
+                                    (run_id, status)).fetchone()[0]
+
     def units_merged_after(self, run_id, seq):
         rows = self._conn().execute("SELECT doc FROM units WHERE run_id = ? AND merged_seq > ? ORDER BY merged_seq",
                                     (run_id, seq))
@@ -710,6 +715,17 @@ class AwsBackend:
         for d in self.all_units(run_id):
             out[d.get("status")] = out.get(d.get("status"), 0) + 1
         return out
+
+    def count_status(self, run_id, status):
+        """the number of a run's units in one status, a COUNT query on the by_status index: count_by_status
+        reads every unit of the run (wil50-261126, Nov 30: about 90,000 at each merge of a returned unit, most
+        of the coordinator's 4.7 s a merge, and a DynamoDB InternalServerError that stopped it once)"""
+        n = 0
+        for page in self.ddb.get_paginator("query").paginate(
+                TableName=f"{self.name}-units", IndexName="by_status", Select="COUNT",
+                KeyConditionExpression="run_status = :s", ExpressionAttributeValues={":s": {"S": f"{run_id}#{status}"}}):
+            n += page.get("Count", 0)
+        return n
 
     def units_merged_after(self, run_id, seq):
         return self._query(IndexName="by_seq", KeyConditionExpression="run_id = :r AND merged_seq > :q",
