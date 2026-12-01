@@ -314,12 +314,13 @@ def main():
     solver = os.path.abspath(args.solver)
     sdir = os.path.dirname(solver)
     inst = os.path.abspath(args.instance)
+    params = os.path.abspath(args.params) if os.path.exists(args.params) else args.params
     work = args.workdir or tempfile.mkdtemp(prefix="qap-par-")
     warm_dir = os.path.abspath(args.warm_dir) if args.warm_dir else ("" if args.warm_dir == "" else os.path.join(os.path.abspath(work), "warm"))
     if warm_dir:
         os.makedirs(warm_dir, exist_ok=True)
     os.makedirs(work, exist_ok=True)
-    base_cmd = [solver, "-p", args.params] + args.extra.split()
+    base_cmd = [solver, "-p", params] + args.extra.split()
     # a worker resumes a state file whose nodes already carry the -F fixes, and
     # the solver rejects -F together with -r: the run's -F is the frontier pass's
     worker_base = list(base_cmd)

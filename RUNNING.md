@@ -213,14 +213,16 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `pool.cp` | par key | integer | `0` | 0..1 | policy | 1: a pooled child's first solve in CP form |
 | `branch.weighted` | par key | integer | `1` | 0..1 | policy | rules 1, 3 and 4: weight the U sums by the row's gap fraction |
 | `branch.weight` | par key | number | `0.5` | 0..1 | policy | the weight of that fraction |
-| `branch.xbar_lines` | par key | integer | `1` | 1..64 | policy | rule 9: candidate rows and columns per side from the DNN marginals |
-| `branch.la_exp` | par key | number | `0` | 0..500 | policy | rules 10 and 11: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); the rules need it set (32 in the runs measured); 0: unset |
+| `branch.xbar_lines` | par key | integer | `1` | 1..64 | policy | rules 9, 11 and 12: candidate rows and columns per side from the DNN shortlist |
+| `branch.la_exp` | par key | number | `0` | 0..500 | policy | rules 10, 11 and 12: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); rules 10 and 11 need it set (32 in the runs measured); 0: unset (self-calibrating ln(m)/median(dQPB) for rule 12) |
 | `sb.depths` | par key | text | unset | text | policy | DNN strong branching: dmin:dmax, the depths at which a branching node bounds the children of its candidate lines and branches on the line whose children predict the smallest tree (unset: off; needs dnn.depths over them and dnn.warm = 1) |
-| `sb.k` | par key | integer | `4` | 1..1000 | policy | sb: the candidate rows, and the candidate columns where no symmetry is left, by marginal score |
+| `sb.k` | par key | integer | `4` | 1..1000 | policy | sb: the candidate rows, and the candidate columns where no symmetry is left, by sb.shortlist |
+| `sb.shortlist` | par key | text | `xbar` | text | policy | sb: how candidate lines are shortlisted: xbar (marginal sum x_ij^2), udb (parent U_dB), ycov (full-Y covariance), or hybrid (interleaved ycov and udb, falling back to ycov when QPB gap exceeds 28%) |
 | `sb.all` | par key | integer | `-1` | -1..inf | policy | sb: through this depth every free line is a candidate (-1: none) |
 | `sb.iters` | par key | integer | `150` | 1..1000000 | policy | sb: warm ADMM iterations per child |
+| `sb.screen` | par key | text | unset | text | policy | sb: I:K: two-stage strong branching; stage 1 screens candidate lines at I (< sb.iters) warm ADMM iterations and keeps the best K, stage 2 runs sb.iters on those K (reusing children already fathomed in stage 1). Unset: single stage |
 | `sb.power` | par key | text | `0:8,1:1` | text | policy | sb: P, or D:P[,D:P...]: from depth D on a line's score is the sum over its children of shortfall^P (1: the sum of shortfalls; the default: the 8th power at the root, the sum below) |
-| `sb.exp` | par key | text | unset | text | policy | sb: L, or D:L[,D:L...]: from depth D on a line's score is the sum over its children of exp(L x shortfall / the node's gap) - 1 in place of the power, the node's gap being the cutoff less the node's bound (L = 0 from a depth: the power again). Unset: the power at every depth |
+| `sb.exp` | par key | text | unset | text | policy | sb: V, or D:V[,D:V...]: from depth D on a line's score is the sum of exp(L x shortfall / the node's gap) - 1 (V = L > 0), or the Bellman characteristic root L solving exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1 (V = auto or auto:eps, default eps = 0.10), or the power again (V = 0). Unset: the power at every depth |
 | `sb.early` | par key | integer | `0` | 0..2 | policy | sb: 1 or 2: a candidate line is left as soon as its partial score passes the best complete line's, and its other children are not solved; the line chosen is the same. A line's children by decreasing marginal x_ij (1) or by increasing QPB bound (2). 0: every child of every candidate is solved |
 | `sb.reuse` | par key | integer | `0` | 0..1 | policy | sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there |
 | `sb.gap` | par key | text | unset | text | policy | sb: D:G[,D:G...]: from depth D on only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least G (unset: every node in sb.depths) |
@@ -233,7 +235,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `DNN_ADMM_WARM_BETA` | environment | text | unset | text | experiment | F1:T:F2[:force]: a warm call's own penalty schedule |
 | `DNN_ADMM_WARM_DAMP` | environment | text | unset | text | experiment | D:K: both dual steps scaled by D for the first K iterations of a warm call |
 | `QAP_EST_SEED` | environment | text | unset | text | run | estimator: seed for rand() (unset: the fixed sequence) |
-| `QAP_EST_SURV` | environment | text | unset | text | run | estimator: b, survivor dives with weights exp(b x); kQ, Knuth's dives inside each start node, g^Q of the child's QPB bound (estimate.C; unset: Knuth's dives from the root) |
+| `QAP_EST_SURV` | environment | text | unset | text | run | estimator: b, survivor dives with weights exp(b x); aBETA, survivor dives with weights exp(beta s), s the absolute shortfall; kQ, Knuth's dives inside each start node, g^Q of the child's QPB bound (estimate.C; unset: Knuth's dives from the root) |
 | `QAP_EST_SAMPLE` | environment | number | `1` | 0..1 | run | estimator, QAP_EST_SURV: the share of the start nodes sampled as strata (weighted 1/pi) |
 | `QAP_EST_ALLOC` | environment | text | `auto` | text | run | estimator, QAP_EST_SURV: neyman (dives where the variance per CPU s is; reads low with Knuth's heavy tails), equal (round the strata in turn), auto (equal for kQ, neyman for survivor dives) |
 | `QAP_EST_SAMPLE_W` | environment | text | `unif` | text | run | estimator, QAP_EST_SAMPLE: unif, or qpb (each start node weighted g^2 of its own QPB bound) |
@@ -548,6 +550,19 @@ did not run.
     1,862 under rule 10 with every line, 1,818 under rule 9; tho30 14,303
     under rule 11 (one line a side: the marginal lines hold nothing there),
     8,581 under rule 10 with every line, 14,815 under rule 9.
+- **Rule 12** (`BRANCH_HYBRID_LA`, Dec 1) is a two-stage hybrid lookahead rule:
+  at each node it forms the rank-interleaved union of full-`Y` DNN covariance
+  coupling energy (`sum ||Y_(ij),: - x_ij x||_2^2`) and smooth exponential
+  parent-`U` score (`U_dB`, `sum exp(-k_U U_ij)` over open cells with
+  `k_U = 0.5 ln(m) / median(U_open)`), taking `branch.xbar_lines` candidates
+  per side (or `use_best` rows by `U_dB` under symmetry or without DNN), and
+  scores them by rule 10's exponential QPB lookahead. When `branch.la_exp = 0`
+  (the default), the lookahead exponent self-calibrates per node as
+  `k = ln(m) / median(dQPB)`. When the cheap bound's relative gap exceeds 28%
+  and DNN marginals are present (such as `tai*b`), the node falls back to rule
+  9's 1-per-side `xbar` shortlist and 2-step lookahead so a loose QPB bound
+  cannot override the DNN lines. `PARAM/rule12.par` is the rule alone, for the
+  brute-force check. See `docs/strong_branching_findings.md`.
 
 ### The DNN bound (-x)
 
@@ -794,8 +809,10 @@ place of the level's rule; everything else about the node is unchanged. Off by
 default: without `sb.depths` the search is node for node what it was.
 
 - **What it does at a node.** The candidates are the `sb.k` rows and the `sb.k`
-  columns with the largest marginal scores (rule 9's score), or every free line
-  through depth `sb.all`. With symmetry left only rows are candidates and a row's
+  columns chosen by `sb.shortlist` (`xbar` default: marginal sum `x_ij^2`; `udb`:
+  smooth exponential parent-`U` score `U_dB`; `ycov`: full-`Y` covariance energy;
+  `hybrid`: interleaved `ycov` and `udb`, falling back to `ycov` when the QPB
+  relative gap exceeds 28%), or every free line through depth `sb.all`. With symmetry left only rows are candidates and a row's
   children are the columns the node would create. Every child of a candidate that
   QPB does not already drop is bounded with `sb.iters` ADMM iterations, started
   as its own first solve would be (warm from the node, under the node's cut pool
@@ -811,7 +828,7 @@ default: without `sb.depths` the search is node for node what it was.
   itself does. A line's score is the
   sum over its children of shortfall^P, the shortfall being the cutoff less the
   child's bound (0 when it fathoms); the node branches on the line with the
-  least, ties to the larger marginal score.
+  least, ties to the larger shortlist score.
 - **The exponent, by depth.** `sb.power = D:P[,D:P...]`: from depth D on, P (a
   bare P: every depth). The
   default `0:8,1:1` is the 8th power at the root and the plain sum below. At a
@@ -821,11 +838,16 @@ default: without `sb.depths` the search is node for node what it was.
   at tho40 row 2 for every power from 2 to 12. Below the root many children
   fathom or nearly and their number counts: on nug30 the 8th power at depths 1
   and 2 gave 3,374 nodes where the sum gave 3,020.
-- **The exponential score.** `sb.exp = D:L[,D:L...]` (a bare L: every depth): from
-  depth D on a child's term is exp(L x shortfall / gap) - 1 in place of the power,
+- **The exponential score and Bellman characteristic root.** `sb.exp = D:V[,D:V...]`
+  (a bare V: every depth): from depth D on, `V = L > 0` scores a line by the sum
+  over its children of exp(L x shortfall / gap) - 1 in place of the power,
   the gap being the cutoff less the node's own bound (the most a child can fall
   short; known before any child is solved, so `sb.early` works as with a power).
-  L = 0 from a depth is the power again; unset, the power everywhere. A subtree's
+  `V = auto` (or `auto:eps`, default `eps = 0.10`) solves the self-consistent
+  Bellman characteristic equation `exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1`
+  for `L >= 0` (lower `L` wins; exact `sb.early` pruning fires as soon as the
+  evaluated prefix sum plus `exp(-L*)` exceeds 1). `V = 0` from a depth is the
+  power again; unset, the power everywhere. A subtree's
   work is close to exponential in its root's shortfall, and this is that law as a
   score: at wil50's depth-2 nodes it takes column 9 where the plain sum takes
   column 49 or a row, at about half the work under row 31 by that law; at four
@@ -836,9 +858,18 @@ default: without `sb.depths` the search is node for node what it was.
   children alone cost 0.59 of row 31's). Any L from 4.5 to 8 takes the cheap
   line at all 24 nodes fired at wil50 and sko42, and L up to 5 the best line at
   the six truth nodes (`experiments/line_truth` on `claude/cool-babbage-ilnogj`).
+  `sb.exp = auto` removes depth tuning and gave 7,935 nodes on full `tho30`
+  against 8,436 for fixed `L = 5` (`docs/strong_branching_findings.md`).
   A power's choice does not depend on the unit of the shortfall; this form's
   does, which is why the unit is the node's gap in both paths. An experiment: no
   recipe sets it.
+- **Two-stage progressive screening.** `sb.screen = I:K` (`1 <= I < sb.iters`,
+  `K >= 1`): when a node has at least `2 x K` candidate lines, stage 1 screens
+  all candidates at `I` warm ADMM iterations per child with exact top-`K`
+  `sb.early` pruning and keeps the best `K`; stage 2 runs full `sb.iters` on
+  those `K`, skipping children already certified fathomed in stage 1, ordering
+  remaining children by decreasing stage-1 shortfall, and preserving full
+  `sb.iters` bounds for `sb.reuse = 1`. Unset: single stage.
 - **Where it needs the DNN bound.** A node needs its own DNN state: `dnn.depths`
   must cover `sb.depths` with `dnn.warm = 1`, or the run stops at startup. For the
   root that means `dnn.depths` from 0 (the grids' recipes start at 1).
