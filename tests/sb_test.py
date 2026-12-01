@@ -188,6 +188,88 @@ def main():
               f"{name} with sb.reuse = 1 and sb.early = 1: nodes {nr} ({n1} without), "
               f"{sum(int(h.group(1)) for h in handed if h)} children handed on, {sum(int(h.group(2)) for h in handed if h)} of them fathomed")
 
+        # sb.exp = auto (Bellman characteristic root) & sb.screen = 15:2 (2-stage screening):
+        # full equivalence matrix on tai15b, plus core auto + screen + early=2 on nug18
+        if name == "tai15b":
+            ta = os.path.join(tmp, f"{name}.exp_auto.txt")
+            rca, oa = solve(solver, variant(par, tmp, f"{name}.exp_auto.par", add=("sb.exp = auto",)), opt, name,
+                            {"QAP_SB_TRACE": ta})
+            sa = sb_line(oa)
+            ba = re.findall(r"New objective value:\s*(\S+)", oa)
+            for em in (1, 2):
+                tae = os.path.join(tmp, f"{name}.exp_auto_e{em}.txt")
+                rcae, oae = solve(solver, variant(par, tmp, f"{name}.exp_auto_e{em}.par",
+                                                  add=("sb.exp = auto", f"sb.early = {em}")), opt, name,
+                                  {"QAP_SB_TRACE": tae})
+                sae = sb_line(oae)
+                check(rca == 0 and rcae == 0 and sa is not None and sae is not None and nodes(oae) == nodes(oa)
+                      and sae[0] == sa[0] and sae[1] <= sa[1] and lines(tae) == lines(ta)
+                      and (not ba or float(ba[-1]) == opt),
+                      f"{name} with sb.exp = auto: nodes {nodes(oa)}, sb {sa}; sb.early = {em} {sae}, the same lines")
+            ta8 = os.path.join(tmp, f"{name}.exp_auto08.txt")
+            rca8, oa8 = solve(solver, variant(par, tmp, f"{name}.exp_auto08.par",
+                                              add=("sb.exp = 0:auto,1:auto:0.08", "sb.early = 2")), opt, name,
+                              {"QAP_SB_TRACE": ta8})
+            ba8 = re.findall(r"New objective value:\s*(\S+)", oa8)
+            check(rca8 == 0 and sb_line(oa8) is not None and (not ba8 or float(ba8[-1]) == opt),
+                  f"{name} with sb.exp = 0:auto,1:auto:0.08, sb.early = 2: nodes {nodes(oa8)}, sb {sb_line(oa8)}")
+
+            ts0 = os.path.join(tmp, f"{name}.scr0.txt")
+            ps0 = os.path.join(tmp, f"{name}.scr0.prog")
+            rcs0, os0 = solve(solver, variant(par, tmp, f"{name}.scr0.par", add=("sb.exp = auto", "sb.screen = 15:2")),
+                              opt, name, {"QAP_SB_TRACE": ts0, "QAP_SB_PROGRESS": ps0})
+            ss0 = sb_line(os0)
+            bs0 = re.findall(r"New objective value:\s*(\S+)", os0)
+            check(rcs0 == 0 and ss0 is not None and ss0[0] > 0 and (not bs0 or float(bs0[-1]) == opt),
+                  f"{name} with sb.exp = auto, sb.screen = 15:2: nodes {nodes(os0)}, sb {ss0}")
+            tse = os.path.join(tmp, f"{name}.scre2.txt")
+            rcse, ose = solve(solver, variant(par, tmp, f"{name}.scre2.par",
+                                              add=("sb.exp = auto", "sb.screen = 15:2", "sb.early = 2")),
+                              opt, name, {"QAP_SB_TRACE": tse})
+            sse = sb_line(ose)
+            check(rcse == 0 and sse is not None and nodes(ose) == nodes(os0) and sse[0] == ss0[0]
+                  and sse[1] <= ss0[1] and lines(tse) == lines(ts0),
+                  f"{name} with sb.screen = 15:2, sb.early = 2: nodes {nodes(ose)}, sb {sse} ({ss0[1]} without), the same lines")
+            tsr = os.path.join(tmp, f"{name}.scr_rep.txt")
+            rcsr, osr = solve(solver, variant(par, tmp, f"{name}.scr0.par", add=("sb.exp = auto", "sb.screen = 15:2")),
+                              opt, name, {"QAP_SB_TRACE": tsr, "QAP_SB_PROGRESS": ps0})
+            ssr = sb_line(osr)
+            check(rcsr == 0 and nodes(osr) == nodes(os0) and ssr is not None and ssr[0] == ss0[0] and ssr[1] == 0
+                  and lines(tsr) == lines(ts0),
+                  f"{name} sb.screen progress replay: nodes {nodes(osr)}, sb {ssr}, the same lines")
+            rcsu, osu = solve(solver, variant(par, tmp, f"{name}.scr_reuse.par",
+                                              add=("sb.exp = auto", "sb.screen = 15:2", "sb.early = 2",
+                                                   "sb.reuse = 1", "sb.shortlist = hybrid")), opt, name)
+            bsu = re.findall(r"New objective value:\s*(\S+)", osu)
+            check(rcsu == 0 and nodes(osu) is not None and (not bsu or float(bsu[-1]) == opt),
+                  f"{name} with sb.exp = auto, sb.screen = 15:2, sb.early = 2, sb.reuse = 1, hybrid: nodes {nodes(osu)}, sb {sb_line(osu)}")
+        else:
+            ts0 = os.path.join(tmp, f"{name}.scr0.txt")
+            ts2 = os.path.join(tmp, f"{name}.scr2.txt")
+            rcs0, os0 = solve(solver, variant(par, tmp, f"{name}.scr0.par", add=("sb.exp = auto", "sb.screen = 15:2")),
+                              opt, name, {"QAP_SB_TRACE": ts0})
+            rcs2, os2 = solve(solver, variant(par, tmp, f"{name}.scr2.par",
+                                              add=("sb.exp = auto", "sb.screen = 15:2", "sb.early = 2")),
+                              opt, name, {"QAP_SB_TRACE": ts2})
+            ss0, ss2 = sb_line(os0), sb_line(os2)
+            bs0 = re.findall(r"New objective value:\s*(\S+)", os0)
+            check(rcs0 == 0 and rcs2 == 0 and ss0 is not None and ss2 is not None and nodes(os2) == nodes(os0)
+                  and ss2[0] == ss0[0] and ss2[1] <= ss0[1] and lines(ts2) == lines(ts0)
+                  and (not bs0 or float(bs0[-1]) == opt),
+                  f"{name} with sb.exp = auto, sb.screen = 15:2: nodes {nodes(os0)}, sb {ss0}; sb.early = 2 {ss2}, the same lines")
+
+        # sb.shortlist: udb, ycov, hybrid close at the optimum and sb.early = 1 chooses the same lines
+        for sl in (("udb", "ycov", "hybrid") if name == "tai15b" else ()):
+            tsl = os.path.join(tmp, f"{name}.sl_{sl}.txt")
+            tsle = os.path.join(tmp, f"{name}.sl_{sl}_e.txt")
+            rsl, osl = solve(solver, variant(par, tmp, f"{name}.sl_{sl}.par", add=(f"sb.shortlist = {sl}",)), opt, name, {"QAP_SB_TRACE": tsl})
+            rsle, osle = solve(solver, variant(par, tmp, f"{name}.sl_{sl}_e.par", add=(f"sb.shortlist = {sl}", "sb.early = 1")), opt, name, {"QAP_SB_TRACE": tsle})
+            ssl, ssle = sb_line(osl), sb_line(osle)
+            bsl = re.findall(r"New objective value:\s*(\S+)", osl)
+            check(rsl == 0 and rsle == 0 and ssl is not None and ssle is not None and nodes(osle) == nodes(osl)
+                  and ssle[0] == ssl[0] and ssle[1] <= ssl[1] and lines(tsle) == lines(tsl) and (not bsl or float(bsl[-1]) == opt),
+                  f"{name} with sb.shortlist = {sl}: nodes {nodes(osl)}, sb {ssl}; sb.early = 1 {ssle}, the same lines")
+
     # values the solver refuses
     par = os.path.join(ROOT, "tests", "par", "sb.par")
     for what, kw in (("sb.depths above dnn.depths", dict(drop=("sb.depths",), add=("sb.depths = 0:2",))),
@@ -198,6 +280,12 @@ def main():
                      ("sb.gap without sb.depths", dict(drop=("sb.depths",), add=("sb.gap = 1:0.1",))),
                      ("a bad sb.power", dict(add=("sb.power = 0:x",))),
                      ("a bad sb.exp", dict(add=("sb.exp = 1:-2",))),
+                     ("sb.exp auto with eps=0", dict(add=("sb.exp = auto:0",))),
+                     ("sb.exp with decreasing depths", dict(add=("sb.exp = 2:auto,1:auto",))),
+                     ("sb.screen with I >= sb.iters", dict(add=("sb.screen = 40:2",))),
+                     ("sb.screen with K = 0", dict(add=("sb.screen = 10:0",))),
+                     ("a bad sb.screen", dict(add=("sb.screen = bogus",))),
+                     ("a bad sb.shortlist", dict(add=("sb.shortlist = bogus",))),
                      ("sb.power starting below sb.depths", dict(add=("sb.power = 2:8",)))):
         rc, out = solve(solver, variant(par, tmp, "bad.par", **kw), 1930, "nug18")
         check(rc == 2 and "sb." in out, f"{what}: exit code {rc}")

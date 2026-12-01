@@ -86,6 +86,62 @@ def main():
                             "--ub", "1930", "--params", pf], capture_output=True, text=True, env=ENV)
         check(r.returncode == 0 and nodes(r.stdout) == n1, f"nug18, {label}, bench/parallel.py: nodes {nodes(r.stdout)}")
 
+    # Rule 12 (BRANCH_HYBRID_LA): 2-stage hybrid (y_cov + U_dB) lookahead with
+    # self-calibrating exponent (branch.la_exp = 0) and 28% loose-QPB fallback.
+    p_root = par(tmp, "r12_root.par", 99, ["ship.bits = 64"], rule=12)
+    trace = os.path.join(tmp, "nug30_r12.root.txt")
+    rc, out = run(solver, ["-p", p_root, "-s", "SYM/nug30.sym", "-u", "6126", "-d", "0",
+                           os.path.join(ROOT, "qaplib", "nug30.dat")], {"QAP_NODE_TRACE": trace})
+    f = open(trace).read().split() if os.path.exists(trace) else []
+    check(rc == 0 and len(f) > 9 and f[9] == "r23",
+          f"nug30's root, rule 12 (auto la_exp): branches on {f[9] if len(f) > 9 else None} (expected r23)")
+
+    dnn_auto = ["ship.bits = 64", "dnn.depths = 1:4", "dnn.giveup = 20", "dnn.warm = 1", "branch.xbar_lines = 2"]
+    pf = par(tmp, "dnn_r12.par", 2, dnn_auto, rule=12)
+    rc, out = run(solver, ["-p", pf, "-u", "1930", os.path.join(ROOT, "qaplib", "nug18.dat")])
+    n1 = nodes(out)
+    best_obj = re.findall(r"New objective value:\s*(\S+)", out)
+    check(rc == 0 and n1 is not None and (not best_obj or float(best_obj[-1]) == 1930),
+          f"nug18, rule 12 (hybrid shortlist + auto LA): nodes {n1}")
+    r = subprocess.run([sys.executable, PAR, os.path.join(ROOT, "qaplib", "nug18.dat"), "--solver", solver, "--jobs", str(args.jobs),
+                        "--ub", "1930", "--params", pf], capture_output=True, text=True, env=ENV)
+    check(r.returncode == 0 and nodes(r.stdout) == n1,
+          f"nug18, rule 12 (hybrid shortlist + auto LA), bench/parallel.py: nodes {nodes(r.stdout)}")
+
+    # Pure QPB-only (no DNN): rule 12 closes nug15 cleanly via U_dB shortlist
+    pf_qpb = par(tmp, "qpb_r12.par", 2, ["ship.bits = 64"], rule=12)
+    rc, out = run(solver, ["-p", pf_qpb, "-u", "1150", os.path.join(ROOT, "qaplib", "nug15.dat")])
+    n1 = nodes(out)
+    best_obj = re.findall(r"New objective value:\s*(\S+)", out)
+    check(rc == 0 and n1 is not None and (not best_obj or float(best_obj[-1]) == 1150),
+          f"nug15 QPB-only, rule 12: nodes {n1}")
+
+    # Loose-QPB fallback: on tai15b (QPB gap > 28%) with DNN, rule 12 with xl=2
+    # falls back to rule 9 (xbar xl=1 + 2-step lookahead) at loose nodes and
+    # closes cleanly with serial == parallel.
+    tai_dnn = ["ship.bits = 64", "dnn.depths = 0:4", "dnn.giveup = 40", "dnn.warm = 1"]
+    p_t9 = par(tmp, "tai15b_r9.par", 2, tai_dnn + ["branch.xbar_lines = 1"], rule=9)
+    p_t12 = par(tmp, "tai15b_r12.par", 2, tai_dnn + ["branch.xbar_lines = 2"], rule=12)
+    t9, t12 = os.path.join(tmp, "tai15b_r9.tr"), os.path.join(tmp, "tai15b_r12.tr")
+    rc9, _ = run(solver, ["-p", p_t9, "-u", "51765268", "-d", "0", os.path.join(ROOT, "qaplib", "tai15b.dat")], {"QAP_NODE_TRACE": t9})
+    rc12, _ = run(solver, ["-p", p_t12, "-u", "51765268", "-d", "0", os.path.join(ROOT, "qaplib", "tai15b.dat")], {"QAP_NODE_TRACE": t12})
+    l9 = open(t9).read().split()[9] if os.path.exists(t9) and len(open(t9).read().split()) > 9 else None
+    l12 = open(t12).read().split()[9] if os.path.exists(t12) and len(open(t12).read().split()) > 9 else None
+    check(rc9 == 0 and rc12 == 0 and l9 is not None and l12 == l9,
+          f"tai15b root (loose QPB): rule 12 xl=2 picks {l12} (matches rule 9 xl=1 {l9})")
+    rc_s, out_s = run(solver, ["-p", p_t12, "-u", "51765268", os.path.join(ROOT, "qaplib", "tai15b.dat")])
+    n_s = nodes(out_s)
+    r_p = subprocess.run([sys.executable, PAR, os.path.join(ROOT, "qaplib", "tai15b.dat"), "--solver", solver,
+                          "--jobs", str(args.jobs), "--ub", "51765268", "--params", p_t12],
+                         capture_output=True, text=True, env=ENV)
+    check(rc_s == 0 and r_p.returncode == 0 and n_s is not None and nodes(r_p.stdout) == n_s,
+          f"tai15b, rule 12 loose-QPB fallback, serial == parallel: nodes {n_s} vs {nodes(r_p.stdout)}")
+
+    # Unknown rule (> 12) is rejected at startup
+    p_bad = par(tmp, "bad_r13.par", 2, ["ship.bits = 64"], rule=13)
+    rc_bad, out_bad = run(solver, ["-p", p_bad, "-u", "1150", os.path.join(ROOT, "qaplib", "nug15.dat")])
+    check(rc_bad != 0, f"rule 13 rejected: exit code {rc_bad}")
+
     print(f"\n{'all rule 10 checks passed' if not fails else f'{fails} rule 10 check(s) FAILED'}")
     return 1 if fails else 0
 
