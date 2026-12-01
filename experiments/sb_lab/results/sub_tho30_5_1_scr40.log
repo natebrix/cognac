@@ -1,0 +1,265 @@
+[Jan 1, 2023]
+devbox
+parameters file: /home/antigravity/natebrix/qap/experiments/sb_lab/par/tho30_sb_auto_scr40.par
+symmetry file: SYM/tho30.sym
+root fixes: 5:1
+incumbent: 149936
+max_depth has been set to 1
+state file: /tmp/qap-par-utyhc0e6/frontier.state
+input file: /home/antigravity/natebrix/qap/qaplib/tho30.dat
+objective values are even integers: fathoming tolerance 1.95
+
+gap	depth	rule 	    FW   	best	update
+0.2	0	15	150/100/25	99	30	
+0.2	2	15	150/100/25	2	30	
+0.12	4	15	150/100/12	2	30	
+-1	1000	15	100/ 50/25	2	30	
+
+DNN bound at depths 1-28, relative gap <= 1, give up after 200 iterations (0 = never), warm-started from the parent, extended 20 levels below a last-level miss, give-ups within 0.003 of the cutoff confirmed, OpenBLAS (prefix 'scipy_')
+DNN strong branching at depths 1-1: 3 rows and columns by hybrid, 150 iterations a child (2-stage screen: 40 iters -> top 2), score sum of shortfall^P with P 0:8,1:1 (from depth D: P), or sb.exp auto (from depth D: L, auto[:eps], or 0 for power)
+Rules 14 and 15: self-calibrating QPB lookahead exponent k = ln(m) / median(dQPB)
+settings 108 hash 273d7e926302255e
+setting dnn.depths 1:28 par policy
+setting dnn.maxgap 1 par policy
+setting dnn.giveup 200 par policy
+setting dnn.warm 1 par policy
+setting dnn.giveup_warm 0 default policy
+setting dnn.ext 20 par policy
+setting dnn.gamma1 1.0 par policy
+setting dnn.gamma 1.0 par policy
+setting dnn.cheb 3 par policy
+setting dnn.tight_lam 2 par policy
+setting dnn.gap_ratio 0 default policy
+setting dnn.gu_zone 0.003 par policy
+setting dnn.momentum 0 default policy
+setting dnn.beta 0.21 par policy
+setting dnn.refresh 120 par policy
+setting dnn.warm_y 2 par policy
+setting dnn.beta_sched w=0.36 par policy
+setting dnn.dscale 0 default policy
+setting dnn.dscale0 1 default policy
+setting dnn.dscale_until 0 default policy
+setting dnn.cross 2 par policy
+setting dnn.cross_first 0 default policy
+setting dnn.lazycert 1 par policy
+setting dnn.amx 0 default policy
+setting ship.bits 64 par policy
+setting cut.zone 0 default policy
+setting cut.maxdepth 1073741824 default policy
+setting cut.side 0 default policy
+setting cut.grid "" default policy
+setting cut.regions "" default policy
+setting cut.regions.hash "" default policy
+setting cut.rounds 12 default policy
+setting cut.iters 300 default policy
+setting cut.k 1000 default policy
+setting cut.k5 0 default policy
+setting cut.k7 0 default policy
+setting cut.sub7 1000 default policy
+setting cut.kbox "" default policy
+setting cut.delta 50 default policy
+setting cut.stall 3 default policy
+setting cut.pgate "" default policy
+setting cut.nocap 1 default policy
+setting cut.freeze 600 default policy
+setting cut.warmy 0 default policy
+setting cut.damp1 "" default policy
+setting cut.equip "" default policy
+setting cut.cp "" default policy
+setting cut.giveup "" default policy
+setting cut.giveup_depth 0 default policy
+setting cut.cp_iters 0 default policy
+setting cut.handover "" default policy
+setting cut.cp_sweeps 1:1 default policy
+setting cut.cp_extrap "" default policy
+setting cut.cp_wc_gap 0 default policy
+setting cut.cp_wc_deficit 0 default policy
+setting cut.cp_lazycert 0 default policy
+setting cut.xbar 0 default policy
+setting pool.on 0 default policy
+setting dnn.retry 1 par policy
+setting pool.cp 0 default policy
+setting branch.weighted 1 default policy
+setting branch.weight 0.5 default policy
+setting branch.xbar_lines 2 par policy
+setting branch.la_exp 0 default policy
+setting sb.depths 1:1 par policy
+setting sb.k 3 par policy
+setting sb.shortlist hybrid par policy
+setting sb.all -1 default policy
+setting sb.iters 150 par policy
+setting sb.screen 40:2 par policy
+setting sb.power 0:8,1:1 default policy
+setting sb.exp auto par policy
+setting sb.early 2 par policy
+setting sb.reuse 1 par policy
+setting sb.gap "" default policy
+setting fw.patience 0 default policy
+setting est.xbar 0 default policy
+setting est.xbar_mix 0.1 default policy
+setting par.hash 40dc1d5099e5c762 par policy
+setting DNN_R32 0 default experiment
+setting DNN_FUSE 0 default experiment
+setting DNN_ADMM_WARM_BETA "" default experiment
+setting DNN_ADMM_WARM_DAMP "" default experiment
+setting QAP_EST_SEED "" default run
+setting QAP_EST_SURV "" default run
+setting QAP_EST_SAMPLE 1 default run
+setting QAP_EST_ALLOC auto default run
+setting QAP_EST_SAMPLE_W unif default run
+setting QAP_EST_BUDGET 0 default run
+setting QAP_EST_MIN_DIVES 1 default run
+setting QAP_EST_SAMPLE_DEPTHS "" default run
+setting QAP_EST_WARM_KEEP 8 default run
+setting QAP_EST_SPILL_MB 1000 default run
+setting QAP_EST_DIVES "" default run
+setting QAP_EST_DNN_TRACE 0 default run
+setting QAP_SB_PROGRESS "" default run
+setting QAP_DNN_WARM_DIR /tmp/sblab-ckpt-51-scr40/warm env run
+setting QAP_ALLOW_UNKNOWN 0 default run
+setting par.file /home/antigravity/natebrix/qap/experiments/sb_lab/par/tho30_sb_auto_scr40.par flag run
+setting QAP_DNN_TRACE "" default diagnostic
+setting QAP_DNN_TRACE_HIST 0 default diagnostic
+setting QAP_NODE_TRACE "" default diagnostic
+setting QAP_SB_TRACE "" default diagnostic
+setting QAP_DNN_POOL_CHECK 0 default diagnostic
+setting QAP_EST_HIST dive_history_nug25_2.txt default diagnostic
+setting QAP_EST_CHILD_DNN 0 default run
+setting QAP_EST_CHILD_QPB 0 default diagnostic
+setting QAP_XBAR_DEBUG 0 default diagnostic
+root bound 123922 (for the relative gaps of a -F run)
+branching_weight() = 0.5
+read symmetry info from SYM/tho30.sym
+parallel: frontier at depth 1 has 13 open nodes; 2 workers
+parallel: wall limit 420 s reached; stopping 0 workers at their next node
+parallel: checkpoint (wall limit) with 13 open nodes (0 tasks in flight), 1 nodes so far -> /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: resuming from /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: frontier at depth 1 has 13 open nodes; 2 workers
+parallel: 1 tasks done, 2 nodes (2 DNN, 1 DNN-fathomed), 11 open, 1 running, CPU 508 s
+parallel: 2 tasks done, 31 nodes (31 DNN, 29 DNN-fathomed), 10 open, 1 running, CPU 543 s
+parallel: 3 tasks done, 87 nodes (87 DNN, 83 DNN-fathomed), 9 open, 1 running, CPU 621 s
+parallel: checkpoint (periodic) with 10 open nodes (2 tasks in flight), 87 nodes so far -> /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: 4 tasks done, 197 nodes (197 DNN, 189 DNN-fathomed), 8 open, 1 running, CPU 751 s
+parallel: 5 tasks done, 306 nodes (306 DNN, 294 DNN-fathomed), 7 open, 1 running, CPU 862 s
+parallel: checkpoint (periodic) with 8 open nodes (2 tasks in flight), 306 nodes so far -> /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: wall limit 420 s reached; stopping 2 workers at their next node
+parallel: 6 tasks done, 675 nodes (675 DNN, 648 DNN-fathomed), 37 open, 1 running, CPU 1250 s
+parallel: 7 tasks done, 716 nodes (716 DNN, 686 DNN-fathomed), 79 open, 0 running, CPU 1314 s
+parallel: checkpoint (wall limit) with 79 open nodes (0 tasks in flight), 716 nodes so far -> /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: resuming from /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: frontier at depth 1 has 79 open nodes; 2 workers
+parallel: 1 tasks done, 724 nodes (724 DNN, 694 DNN-fathomed), 62 open, 1 running, CPU 1321 s
+parallel: 2 tasks done, 731 nodes (731 DNN, 701 DNN-fathomed), 55 open, 1 running, CPU 1326 s
+parallel: 3 tasks done, 737 nodes (737 DNN, 707 DNN-fathomed), 49 open, 1 running, CPU 1329 s
+parallel: 4 tasks done, 743 nodes (743 DNN, 713 DNN-fathomed), 43 open, 1 running, CPU 1344 s
+parallel: 5 tasks done, 774 nodes (774 DNN, 743 DNN-fathomed), 38 open, 1 running, CPU 1369 s
+parallel: 6 tasks done, 778 nodes (778 DNN, 747 DNN-fathomed), 34 open, 1 running, CPU 1371 s
+parallel: 7 tasks done, 808 nodes (808 DNN, 776 DNN-fathomed), 30 open, 1 running, CPU 1400 s
+parallel: 8 tasks done, 811 nodes (811 DNN, 779 DNN-fathomed), 27 open, 1 running, CPU 1402 s
+parallel: 9 tasks done, 814 nodes (814 DNN, 782 DNN-fathomed), 24 open, 1 running, CPU 1404 s
+parallel: 10 tasks done, 817 nodes (817 DNN, 785 DNN-fathomed), 21 open, 1 running, CPU 1406 s
+parallel: 11 tasks done, 819 nodes (819 DNN, 787 DNN-fathomed), 19 open, 1 running, CPU 1408 s
+parallel: 12 tasks done, 821 nodes (821 DNN, 789 DNN-fathomed), 17 open, 1 running, CPU 1410 s
+parallel: 13 tasks done, 823 nodes (823 DNN, 791 DNN-fathomed), 15 open, 1 running, CPU 1412 s
+parallel: 14 tasks done, 824 nodes (824 DNN, 792 DNN-fathomed), 14 open, 1 running, CPU 1413 s
+parallel: 15 tasks done, 825 nodes (825 DNN, 793 DNN-fathomed), 13 open, 1 running, CPU 1414 s
+parallel: 16 tasks done, 826 nodes (826 DNN, 794 DNN-fathomed), 12 open, 1 running, CPU 1414 s
+parallel: 17 tasks done, 880 nodes (880 DNN, 846 DNN-fathomed), 11 open, 1 running, CPU 1466 s
+parallel: 18 tasks done, 881 nodes (881 DNN, 847 DNN-fathomed), 10 open, 1 running, CPU 1469 s
+parallel: 19 tasks done, 882 nodes (882 DNN, 848 DNN-fathomed), 9 open, 1 running, CPU 1471 s
+parallel: 20 tasks done, 883 nodes (883 DNN, 849 DNN-fathomed), 8 open, 1 running, CPU 1474 s
+parallel: checkpoint (periodic) with 17 open nodes (2 tasks in flight), 883 nodes so far -> /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: 21 tasks done, 937 nodes (937 DNN, 901 DNN-fathomed), 7 open, 1 running, CPU 1518 s
+parallel: 22 tasks done, 938 nodes (938 DNN, 902 DNN-fathomed), 6 open, 1 running, CPU 1518 s
+parallel: 23 tasks done, 939 nodes (939 DNN, 903 DNN-fathomed), 5 open, 1 running, CPU 1519 s
+parallel: 24 tasks done, 940 nodes (940 DNN, 904 DNN-fathomed), 4 open, 1 running, CPU 1520 s
+parallel: 25 tasks done, 941 nodes (941 DNN, 905 DNN-fathomed), 3 open, 1 running, CPU 1521 s
+parallel: 26 tasks done, 942 nodes (942 DNN, 906 DNN-fathomed), 2 open, 1 running, CPU 1524 s
+parallel: 27 tasks done, 943 nodes (943 DNN, 907 DNN-fathomed), 1 open, 1 running, CPU 1526 s
+parallel: 28 tasks done, 944 nodes (944 DNN, 908 DNN-fathomed), 0 open, 1 running, CPU 1527 s
+parallel: 29 tasks done, 1126 nodes (1126 DNN, 1082 DNN-fathomed), 40 open, 0 running, CPU 1744 s
+parallel: 30 tasks done, 1131 nodes (1131 DNN, 1087 DNN-fathomed), 31 open, 1 running, CPU 1749 s
+parallel: 31 tasks done, 1135 nodes (1135 DNN, 1091 DNN-fathomed), 28 open, 1 running, CPU 1755 s
+parallel: 32 tasks done, 1138 nodes (1138 DNN, 1094 DNN-fathomed), 25 open, 1 running, CPU 1760 s
+parallel: 33 tasks done, 1141 nodes (1141 DNN, 1097 DNN-fathomed), 22 open, 1 running, CPU 1766 s
+parallel: 34 tasks done, 1143 nodes (1143 DNN, 1099 DNN-fathomed), 20 open, 1 running, CPU 1769 s
+parallel: 35 tasks done, 1145 nodes (1145 DNN, 1101 DNN-fathomed), 18 open, 1 running, CPU 1771 s
+parallel: 36 tasks done, 1148 nodes (1148 DNN, 1104 DNN-fathomed), 16 open, 1 running, CPU 1778 s
+parallel: 37 tasks done, 1150 nodes (1150 DNN, 1106 DNN-fathomed), 14 open, 1 running, CPU 1781 s
+parallel: 38 tasks done, 1151 nodes (1151 DNN, 1107 DNN-fathomed), 13 open, 1 running, CPU 1792 s
+parallel: 39 tasks done, 1152 nodes (1152 DNN, 1108 DNN-fathomed), 12 open, 1 running, CPU 1798 s
+parallel: 40 tasks done, 1153 nodes (1153 DNN, 1109 DNN-fathomed), 11 open, 1 running, CPU 1800 s
+parallel: 41 tasks done, 1182 nodes (1182 DNN, 1137 DNN-fathomed), 10 open, 1 running, CPU 1833 s
+parallel: 42 tasks done, 1183 nodes (1183 DNN, 1138 DNN-fathomed), 9 open, 1 running, CPU 1835 s
+parallel: 43 tasks done, 1184 nodes (1184 DNN, 1139 DNN-fathomed), 8 open, 1 running, CPU 1836 s
+parallel: 44 tasks done, 1185 nodes (1185 DNN, 1140 DNN-fathomed), 7 open, 1 running, CPU 1844 s
+parallel: checkpoint (periodic) with 8 open nodes (2 tasks in flight), 1185 nodes so far -> /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: 45 tasks done, 1315 nodes (1314 DNN, 1264 DNN-fathomed), 6 open, 1 running, CPU 1968 s
+parallel: wall limit 420 s reached; stopping 2 workers at their next node
+parallel: 46 tasks done, 1337 nodes (1336 DNN, 1285 DNN-fathomed), 12 open, 1 running, CPU 2003 s
+parallel: 47 tasks done, 1445 nodes (1444 DNN, 1389 DNN-fathomed), 14 open, 0 running, CPU 2142 s
+parallel: checkpoint (wall limit) with 14 open nodes (0 tasks in flight), 1445 nodes so far -> /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: resuming from /tmp/sblab-ckpt-51-scr40/ckpt.state
+parallel: frontier at depth 1 has 14 open nodes; 2 workers
+parallel: 1 tasks done, 1474 nodes (1473 DNN, 1417 DNN-fathomed), 12 open, 1 running, CPU 2176 s
+parallel: 2 tasks done, 1475 nodes (1474 DNN, 1418 DNN-fathomed), 11 open, 1 running, CPU 2177 s
+parallel: 3 tasks done, 1476 nodes (1475 DNN, 1419 DNN-fathomed), 10 open, 1 running, CPU 2178 s
+parallel: 4 tasks done, 1505 nodes (1504 DNN, 1447 DNN-fathomed), 9 open, 1 running, CPU 2215 s
+parallel: 5 tasks done, 1506 nodes (1505 DNN, 1448 DNN-fathomed), 8 open, 1 running, CPU 2216 s
+parallel: 6 tasks done, 1507 nodes (1506 DNN, 1449 DNN-fathomed), 7 open, 1 running, CPU 2217 s
+parallel: 7 tasks done, 1508 nodes (1507 DNN, 1450 DNN-fathomed), 6 open, 1 running, CPU 2217 s
+parallel: 8 tasks done, 1509 nodes (1508 DNN, 1451 DNN-fathomed), 5 open, 1 running, CPU 2218 s
+parallel: 9 tasks done, 1510 nodes (1509 DNN, 1452 DNN-fathomed), 4 open, 1 running, CPU 2219 s
+parallel: 10 tasks done, 1511 nodes (1510 DNN, 1453 DNN-fathomed), 3 open, 1 running, CPU 2220 s
+parallel: 11 tasks done, 1512 nodes (1511 DNN, 1454 DNN-fathomed), 2 open, 1 running, CPU 2220 s
+parallel: 12 tasks done, 1513 nodes (1512 DNN, 1455 DNN-fathomed), 1 open, 1 running, CPU 2221 s
+parallel: 13 tasks done, 1514 nodes (1513 DNN, 1456 DNN-fathomed), 0 open, 1 running, CPU 2222 s
+parallel: 14 tasks done, 1515 nodes (1514 DNN, 1457 DNN-fathomed), 0 open, 0 running, CPU 2226 s
+  ---- RESULTS ----
+
+    Total Time: 2225.830070 seconds 
+         Nodes: 1515 / 1458 / 0
+    root bound: 123921.66092719341
+ fw iterations: 220302
+     DNN bound: 1514 nodes, 1457 fathomed, 1743.03 s
+ strong branch: 1 nodes, 155 child solves, 8592 iterations, 467.47 s
+
+level    nodes	%fathom	%c.elim	    time
+ 1           1	0.0000	0.5517	  479.13
+ 2          13	0.1538	0.0000	  161.71
+ 3         308	0.9188	0.0000	  618.04
+ 4         675	0.9733	0.0000	  664.13
+ 5         468	0.9957	0.0000	  277.70
+ 6          50	1.0000	N/A	   24.12
+
+Strategy breakdown:
+nodes       0        1        0     1514 
+time     0.00   479.13     0.00  1745.69 
+
+Relative gap information:
+      mean  	std. dev
+
+DNN bound by level:
+level    nodes	%fathom	%gaveup	      iters	 it/node	    time
+ 1           1	0.0000	1.0000	        200	   200.0	   11.65
+ 2          13	0.1538	0.8462	       3141	   241.6	  160.47
+ 3         308	0.9188	0.0812	      14277	    46.4	  613.42
+ 4         675	0.9733	0.0267	      18238	    27.0	  658.41
+ 5         468	0.9957	0.0043	       9254	    19.8	  275.19
+ 6          49	1.0000	0.0000	        960	    19.6	   23.89
+
+Fathoms by cause:
+level  fathoms	     qpb	     dnn	    cuts	  popped
+ 1           0	       0	       0	       0	       0
+ 2           2	       0	       2	       0	       0
+ 3         283	       0	     283	       0	       0
+ 4         657	       0	     657	       0	       0
+ 5         466	       0	     466	       0	       0
+ 6          50	       1	      49	       0	       0
+
+Strong branching by level:
+level    nodes	  solves	      iters	    time
+ 1           1	     155	       8592	  467.47
+
+parallel: 2 workers, 14 tasks, 1 steals, wall 44.72 s, CPU 84.27 s (x1.88), 2225.83 s including before the resume, best objective 149936
+parallel: final statistics -> /tmp/sblab-ckpt-51-scr40/ckpt.state

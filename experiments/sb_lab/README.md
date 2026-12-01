@@ -1,0 +1,92 @@
+# Strong Branching Lab (`sb.exp = auto` + `sb.screen = I:K`)
+
+Investigation on branch `cheap-branch` (Part (a)): scoring forms and 2-stage progressive screening for DNN strong branching (`latest/bnb.C`). `[m]` = measured, `[e]` = estimate.
+
+## Features Implemented (`latest/bnb.C`, `latest/settings.C`)
+
+1. **Bellman Characteristic Root (`sb.exp = auto` or `auto:<eps>`, default `eps = 0.10`):**
+   - Self-consistent with exponential subtree growth $T(g) = 1 + \sum_{s_i > 0} T(s_i)$ where $T(s) = e^{L(s/g - \epsilon)}$: solves
+     $$e^{-L} + \sum_{i : s_i > 0} e^{-L(1 - s_i / g + \epsilon)} = 1$$
+     for $L \ge 0$ (lowest $L$ wins). Handles $k = 0$ ($L = 0$) and $k = 1$ ($L > 0$, strictly increasing in $s_1/g$) smoothly with zero depth tuning.
+   - **100% `sb.early`-exact:** since the LHS is strictly decreasing in $L$ and every term is positive, a candidate line is pruned immediately once $e^{-L^*} + \sum_{i \text{ eval}} e^{-L^*(1 - s_i/g + \epsilon)} > 1$.
+2. **Two-Stage Progressive Screening (`sb.screen = I:K`, `1 <= I < sb.iters`, `K >= 1`):**
+   - Fires automatically when `cand.size() >= 2 * K` (skipping degenerate small symmetric shortlists like `3 -> 2` where single-stage is faster).
+   - **Stage 1 (`I` ADMM iterations/child):** screens all candidate lines with exact top-`K` `sb.early` pruning and keeps the top `K`.
+   - **Stage 2 (`sb.iters` on the top `K`):** skips any child already certified fathomed in Stage 1, orders remaining cells by decreasing Stage-1 shortfall for fast `sb.early` cutoff, and preserves full `sb.iters` certified bounds for `sb.reuse = 1`.
+3. **Loose-QPB Gate on `sb.shortlist = hybrid`:**
+   - Matches Rule 15's 28% loose-bound gate (`latest/branch.C`): when QPB relative gap exceeds `28%` and `ycov` is available, `sb.shortlist = hybrid` falls back to pure `ycov` so noisy QPB bounds on `tai*b` / `ste36*` do not pollute the shortlist.
+
+## Offline & C++ Replay Results `[m]`
+
+### 1. Scoring Forms Across 31 Frontier Nodes (`tho30` d1, `tho40` d3, `wil50` d1/d2, `sko42` d2, `tai60b` d2)
+
+| Form | `tho30` | `tho40` | `w50` d2 | `s42` d2 | `w50` d1 | `t60` d2 | GeoAll | Worst | Mean Sp | `tho30+40` CPU Sp |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `power P=1` | 1.000× | 1.000× | 1.137× | 1.127× | 1.108× | 1.000× | 1.095× | 1.34× | +0.675 | +0.742 |
+| `power P=4` | 1.165× | 1.226× | 1.000× | 1.000× | 1.108× | 1.168× | 1.068× | 1.84× | +0.862 | +0.663 |
+| `expm1 L=5` | 1.000× | 1.000× | 1.000× | 1.006× | 1.108× | 1.168× | 1.034× | 1.26× | +0.869 | +0.730 |
+| `expm1 L=8` | 1.000× | 1.000× | 1.000× | 1.000× | 1.069× | 1.168× | 1.023× | 1.23× | +0.893 | +0.702 |
+| **`char_root e=0.10` (`auto`)** | **1.000×** | **1.000×** | **1.000×** | **1.006×** | **1.050×** | **1.168×** | **1.019×** | **1.22×** | **+0.915** | **+0.810** |
+| **`char_root e=0.05`** | **1.000×** | **1.000×** | **1.000×** | **1.000×** | **1.007×** | **1.168×** | **1.007×** | **1.17×** | **+0.925** | **+0.813** |
+
+- Equilibrium $L$ automatically spans `1.79` (`tho40` d3) → `3.53` (`tho30` d1) → `6.19` (`sko42` d2) → `7.52` (`wil50` d2) → `8.38` (`wil50` d1) → `8.59` (`tai60b` d2).
+- Real closed trees (`tho40` `comb`/`cut06`): `char_root e=0.10` beats both `expm1 L=5` and `L=8` on `R²(ln work, score)` (`0.832/0.863` vs `0.800/0.830` and `0.756/0.754`).
+- Caveat: at `e=0.05`, `tai60b 43:58`'s single `0.982g` child pushes `r1` behind `c26`; `e=0.10` (default) avoids this cleanly.
+
+### 2. Two-Stage Screening (`sb.screen = I:K`) on `warm_tho30` Trajectories (3 d1 nodes × 8 lines, exact subtree truth)
+
+| Config | Solves | ADMM CPU | Rel CPU | Node Regret | CPU Regret | Picks |
+|---|---:|---:|---:|---:|---:|---|
+| `P=1 cap=150 e=0` | 649 | 2,200 s | 100.0% | 1.000× | 1.017× | `c9 c9 c9` |
+| `exp5 cap=150 e=1` | 455 | 1,457 s | 66.2% | 1.000× | 1.017× | `c9 c9 c9` |
+| `auto cap=150 e=1` | 458 | 1,463 s | 66.5% | 1.011× | 1.009× | `c29 c9 c29` |
+| **`auto scr 30:2 e=1`** | 639 | **916 s** | **41.6%** | **1.011×** | **1.009×** | `c29 c9 c29` |
+| **`auto scr 40:2 e=1`** | 628 | **1,025 s** | **46.6%** | **1.011×** | **1.009×** | `c29 c9 c29` |
+| **`auto scr 50:2 e=1`** | 631 | **1,145 s** | **52.0%** | **1.011×** | **1.009×** | `c29 c9 c29` |
+| `auto cap=50 e=1` | 447 | 651 s | 29.6% | 1.022× | 1.007× | `c29 c29 c29` |
+
+### 3. Live C++ `latest/bnbdrv` Frontier Checks `[m]`
+
+- **`wil50` root exact C++ replay (`750` cells, `-d 0`, `ub = 48818`):**
+  - `p8_xbar_e2`: `194 / 750` (`25.9%`), `r45`
+  - `exp5_hyb_e2`: `356 / 750` (`47.5%`), `r45`
+  - `auto_xbar_e2`: `344 / 750` (`45.9%`), `r45`
+  - `auto_hyb_e2`: `336 / 750` (`44.8%`), `r45`
+- **`tho30` depth-1 non-symmetric `5:0` (`C = 6` lines, `165` possible solves, `sb.early = 2`, `hybrid`):**
+  - `auto_hyb_150`: `> 600 s` (still running at 10 min)
+  - **`auto_scr40_2`**: **`408.6 s`** (`150` solves, `7,462` iters), chose `c9` (`open = 9`, 20/29 fathomed for `sb.reuse`)
+  - **`auto_it50`**: **`275.5 s`** (`117` solves, `4,766` iters), chose `c9` (`open = 13`, 16/29 fathomed)
+- **`tho30` depth-1 symmetric `5:14` (`C = 3` lines, `51` possible solves):**
+  - `auto_hyb_150`: `351.1 s` (`48` solves, `6,526` iters), chose `r18` (`open = 13`)
+  - `auto_it50`: `149.3 s` (`51` solves, `2,540` iters), chose `r18` (`open = 19`)
+  - Pre-guard `auto_scr30_2` (`3 -> 2`): `383.6 s` (`81` solves) — motivated the `cand.size() >= 2 * K` guard in `latest/bnb.C`.
+
+### 4. End-to-End Complete Hard Subtree Comparisons on `tho30` (2-core VM, `ub = 149936`) `[m]`
+
+#### `tho30 -F 5:0` (small non-symmetric subtree, `710` nodes under Rule 15)
+
+| Arm | Nodes | DNN CPU | SB Solves / Iters / CPU | Total CPU |
+|---|---:|---:|---:|---:|
+| `r15` (Rule 15 control, no SB) | 710 | 941.6 s | — | **949.1 s** |
+| `auto_scr40` (d1 SB, `40:2 -> 150`, `reuse = 1`) | **656** (`-7.6%`) | **847.7 s** (`-10.0%`) | 150 / 7,462 / 401.1 s | 1,255.7 s |
+| `auto_it50` (d1 SB, single-stage `50`, `reuse = 1`) | 660 (`-7.0%`) | 868.1 s (`-7.8%`) | 117 / 4,766 / 256.2 s | 1,132.2 s |
+
+#### `tho30 -F 5:1` (larger non-symmetric subtree, `1,794` nodes under Rule 15)
+
+| Arm | Nodes | DNN CPU | SB Nodes / Iters / CPU | Total CPU |
+|---|---:|---:|---:|---:|
+| `r15` (Rule 15 control, no SB) | 1,794 | 2,011.9 s | — | **2,030.0 s** |
+| **`auto_scr40` (d1 SB, `40:2 -> 150`, `reuse = 1`)** | **1,515** (`-15.6%`) | **1,743.0 s** (`-13.4%`) | `1` / `8,592` / `467.5 s` | **2,225.8 s** |
+| `auto_it50` (d1 SB, single-stage `50`, `reuse = 1`) | 1,806 (`+0.7%`) | 2,008.9 s (`-0.1%`) | `1` / `4,881` / `267.5 s` | 2,294.9 s |
+| `auto_d12_scr40` (d1–2 SB, `gap 2:0.06`, `40:2`) | **1,315** (`-26.7%`) | **1,509.5 s** (`-25.0%`) | `6` / `35,361` / `1,615.4 s` | 3,138.7 s |
+
+**Takeaway:** On `5:1`, single-stage `50` iters (`auto_it50`) flipped the close top-2 line race and regressed to `1,806` nodes / `2,294.9 s` total CPU, whereas 2-stage `sb.screen = 40:2` screened out losers cheaply and resolved the top-2 race at full 150 iters — beating `auto_it50` on nodes (`-16.1%`), DNN CPU (`-13.2%`), and total CPU (`-69 s`), while cutting SB cost by ~`1.5–2×` vs single-stage 150 iters. Break-even for net total CPU occurs when the subtree below a node costs $\gtrsim 6\text{–}8\times$ a single firing (larger `tho30` subtrees, `tho40` d1–2, `sko42` d1, `wil50`/`sko49` d1–2).
+
+## Laptop Runner
+
+```sh
+./experiments/sb_lab/run_laptop.sh --list
+./experiments/sb_lab/run_laptop.sh tho30_sb_auto_scr40 tho30_sb_auto_it50 tho30_sb_auto_d12_scr40
+./experiments/sb_lab/run_laptop.sh tho40_d2_r15 tho40_d2_sb_scr40
+./experiments/sb_lab/run_laptop.sh wil50_d2_fire_scr50 wil50_d2_fire_auto150
+```
