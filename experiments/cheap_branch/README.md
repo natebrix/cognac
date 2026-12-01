@@ -34,3 +34,14 @@ git add experiments/cheap_branch/logs && git commit -m "cheap-branch: add laptop
 | `tai35b` (`283315445`) | `tai35b_r15` (gated `c4a8c08c`, `logs/tai35b_r15.log`) | **857** | **909 s** | — | **3,005 s** | **809 s** | `-48.7%` nodes, `-50.0%` cut phases (`45`), `-49.4%` CPU vs ungated |
 | `tai50b` (`458821518`) | Nov 16 M2 Pro solve (`runs_tai50b`, R9 d0–6 / R2 d7+) | 8,206 | 89,890 s | — | 247,515 s (`68.8 h`) | 11.0 h (10w) | `571` cut phases (`154,893 s`), found & proved `458,821,517` |
 | `tai50b` (`458821518`) | `tai50b_r15` (gated `6e90f417`, `logs/tai50b_r15.log`) | **7,167** | **77,049 s** | — | **204,378 s (`56.8 h`)** | — (8w, resumed) | **`-12.7%` nodes, `-17.4%` CPU (`-12.0` core-h), `-19.4%` cut CPU (`516` phases)**; found & proved `458,821,517` |
+| `tho40` d2 (`26:10,8:0`) | Nov 16 `comb` (Rule 9, ref) | 877 | — | — | 3,894 s | — | `tho40c` cuts baseline |
+| `tho40` d2 (`26:10,8:0`) | `tho40_d2_r15` (`../sb_lab/logs/tho40_d2_r15.log`) | **809** | **1,863 s** | — | **3,372 s** | 598 s | **`-7.8%` nodes, `-13.4%` CPU** vs Rule 9 (`63` cut phases) |
+| `sko42` d1 (`36:0`) | Rule 9 (`sko42-261120b`, ref) | 242 | — | — | — | — | `sko42` cuts baseline |
+| `sko42` d1 (`36:0`) | `sko42_36_0_r15` (`../sb_lab/logs/sko42_36_0_r15.log`) | **202** | **919 s** | — | **1,693 s** | 361 s | **`-16.5%` nodes** vs Rule 9 (`13` cut phases) |
+
+## Porting Recommendation for `cognac`
+
+- **Rule 15 (`BRANCH_HYBRID_LA`) is 7 for 7** across every tested family (`tho30`, `nug30`, `kra30b`, `tai35b`, `tai50b`, `tho40` d2, `sko42` d1) and is the **only** cheap branching rule recommended for porting to `cognac`.
+- Rules 12 (`BRANCH_U_DB`), 13 (`BRANCH_Y_COV`), and 14 (`BRANCH_UDB_LA`) were experimental stepping stones that Rule 15 supersedes; when porting cleanly to `cognac` (which currently ends at Rule 11, `BRANCH_SIZE_XBAR_LOOKAHEAD`), drop public Rules 12–14, keep their `u_db`/`y_cov` scoring helpers `static` inside `latest/branch.C`, and number `BRANCH_HYBRID_LA` as **Rule 12**.
+- See [`docs/strong_branching_findings.md`](../../docs/strong_branching_findings.md) for the full porting plan and strong-branching review.
+

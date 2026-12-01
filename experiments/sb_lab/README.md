@@ -90,3 +90,22 @@ Investigation on branch `cheap-branch` (Part (a)): scoring forms and 2-stage pro
 ./experiments/sb_lab/run_laptop.sh tho40_d2_r15 tho40_d2_sb_scr40
 ./experiments/sb_lab/run_laptop.sh wil50_d2_fire_scr50 wil50_d2_fire_auto150
 ```
+
+## 5. Measured M2 Pro Hard-Instance Runs (8 workers, `6112e3ba`) `[m]`
+
+All logs and `.sb.txt` traces live in `experiments/sb_lab/logs/`.
+
+| Instance / Subtree | Run | Nodes | DNN CPU | SB Solves / Iters / CPU | Total CPU | Wall | Choice / Notes |
+|---|---|---:|---:|---|---:|---:|---|
+| `wil50` d2 `-F 21:1,45:0 -d 2` | `wil50_d2_fire_auto150` | 1 | 29.7 s | `183` / `26,983` / **3,555.5 s** | 3,794.8 s | — | `c9` (`7.25488`, open `43`), `0/0` retried/failed |
+| `wil50` d2 `-F 21:1,45:0 -d 2` | `wil50_d2_fire_scr50` (`50:2`) | 1 | 29.1 s | `276` / **22,933** (`-15.0%`) / **3,147.5 s** (`-11.5%`) | 3,391.8 s | — | `c9` (exact match), `+93` duplicate Stage-2 solves |
+| `sko42` d1 `-F 36:0` | `sko42_36_0_r15` | 202 | 918.7 s | — | **1,692.5 s** | 361.5 s | `-16.5%` nodes vs Rule 9 (`242`) |
+| `sko42` d1 `-F 36:0` | `sko42_36_0_sb_scr40` (`40:2`) | **175** (`-13.4%`) | **722.6 s** (`-21.3%`) | `246` / `12,952` / **900.7 s** | 2,395.6 s | 1,081.2 s | `c6` (`27/41` fathomed free); `5.4×` faster SB than Nov 23 (`4,887 s`) |
+| `tho40` d2 `-F 26:10,8:0` | `tho40_d2_r15` | **809** | **1,862.5 s** | — | **3,371.8 s** | 597.7 s | `-7.8%` nodes, `-13.4%` CPU vs Nov 16 R9 (`877` / `3,894 s`) |
+| `tho40` d2 `-F 26:10,8:0` | `tho40_d2_sb_scr40` (`40:2`) | 905 (`+11.9%`) | 2,110.0 s | `228` / `12,864` / 512.2 s | 4,505.3 s | 1,134.1 s | Regression: `r2` (`5.0542`) vs `c39` (`>5.0573`, 0.06% tie) |
+| `tho40` d2 `-F 26:10,8:0` | `tho40_d2_sb_d23_scr40` (`40:2`) | 905 | 2,019.1 s | `228` / `12,864` / 500.5 s | 4,315.5 s | 1,050.0 s | Identical tree (`sb.gap = 3:0.06` gated off all d3 nodes) |
+| `tho30` full (`149936`) | `tho30_sb_auto150` (`auto`, 150) | **7,935** | **2,980.6 s** | `782` / `95,163` / 1,475.3 s | 4,490.2 s | 722.0 s | New lowest node count (`-5.9%` vs `exp=5`'s `8,436`, `-22.2%` vs R15) |
+| `tho30` full (`149936`) | `tho30_sb_auto_scr40` (`auto`, `40:2`) | 7,962 | 3,242.1 s | `1,083` / **79,906** (`-16.0%`) / **1,339.7 s** (`-9.2%`) | 4,618.5 s | 769.9 s | On non-sym `5:0..4`: `-25.4%` iters, `-18.2%` SB CPU (`+301` duplicate Stage-2 solves) |
+
+See [`docs/strong_branching_findings.md`](../../docs/strong_branching_findings.md) for full analysis, the Stage 1 → Stage 2 ADMM continuation opportunity, and the clean porting plan to `cognac`.
+
