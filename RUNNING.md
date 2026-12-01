@@ -220,8 +220,9 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `sb.shortlist` | par key | text | `xbar` | text | policy | sb: how candidate lines are shortlisted: xbar (marginal sum x_ij^2), udb (parent U_dB), ycov (full-Y covariance), or hybrid (interleaved ycov and udb) |
 | `sb.all` | par key | integer | `-1` | -1..inf | policy | sb: through this depth every free line is a candidate (-1: none) |
 | `sb.iters` | par key | integer | `150` | 1..1000000 | policy | sb: warm ADMM iterations per child |
+| `sb.screen` | par key | text | unset | text | policy | sb: I:K: two-stage strong branching; stage 1 screens candidate lines at I (< sb.iters) warm ADMM iterations and keeps the best K, stage 2 runs sb.iters on those K (reusing children already fathomed in stage 1). Unset: single stage |
 | `sb.power` | par key | text | `0:8,1:1` | text | policy | sb: P, or D:P[,D:P...]: from depth D on a line's score is the sum over its children of shortfall^P (1: the sum of shortfalls; the default: the 8th power at the root, the sum below) |
-| `sb.exp` | par key | text | unset | text | policy | sb: L, or D:L[,D:L...]: from depth D on a line's score is the sum over its children of exp(L x shortfall / the node's gap) - 1 in place of the power, the node's gap being the cutoff less the node's bound (L = 0 from a depth: the power again). Unset: the power at every depth |
+| `sb.exp` | par key | text | unset | text | policy | sb: V, or D:V[,D:V...]: from depth D on a line's score is the sum of exp(L x shortfall / the node's gap) - 1 (V = L > 0), or the Bellman characteristic root L solving exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1 (V = auto or auto:eps, default eps = 0.10), or the power again (V = 0). Unset: the power at every depth |
 | `sb.early` | par key | integer | `0` | 0..2 | policy | sb: 1 or 2: a candidate line is left as soon as its partial score passes the best complete line's, and its other children are not solved; the line chosen is the same. A line's children by decreasing marginal x_ij (1) or by increasing QPB bound (2). 0: every child of every candidate is solved |
 | `sb.reuse` | par key | integer | `0` | 0..1 | policy | sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there |
 | `sb.gap` | par key | text | unset | text | policy | sb: D:G[,D:G...]: from depth D on only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least G (unset: every node in sb.depths) |
@@ -842,22 +843,23 @@ default: without `sb.depths` the search is node for node what it was.
   at tho40 row 2 for every power from 2 to 12. Below the root many children
   fathom or nearly and their number counts: on nug30 the 8th power at depths 1
   and 2 gave 3,374 nodes where the sum gave 3,020.
-- **The exponential score.** `sb.exp = D:L[,D:L...]` (a bare L: every depth): from
-  depth D on a child's term is exp(L x shortfall / gap) - 1 in place of the power,
-  the gap being the cutoff less the node's own bound (the most a child can fall
-  short; known before any child is solved, so `sb.early` works as with a power).
-  L = 0 from a depth is the power again; unset, the power everywhere. A subtree's
-  work is close to exponential in its root's shortfall, and this is that law as a
-  score: at wil50's depth-2 nodes it takes column 9 where the plain sum takes
-  column 49 or a row, at about half the work under row 31 by that law; at four
-  such nodes column 9's children, solved to the end from a cold start, cost 0.29
-  to 0.42 of what `wil50-261126` spent under row 31 (0.42 to 0.59 with the start
-  and the whole firing counted against it). Any L from 4.5 to 8 takes the cheap
-  line at all 24 nodes fired at wil50 and sko42, and L up to 5 the best line at
-  the six truth nodes (`experiments/line_truth` on `claude/cool-babbage-ilnogj`).
-  A power's choice does not depend on the unit of the shortfall; this form's
-  does, which is why the unit is the node's gap in both paths. An experiment: no
-  recipe sets it.
+- **The exponential and characteristic-root scores.** `sb.exp = D:V[,D:V...]` (a bare V:
+  every depth): from depth D on, `V = L > 0` scores a line by the sum of
+  `exp(L x shortfall / gap) - 1` in place of the power, where `gap` is the cutoff
+  less the node's own bound (known before any child is solved, so `sb.early` works as
+  with a power). `V = auto` (or `auto:<eps>`, default `eps = 0.10`) replaces the fixed
+  exponent `L` with the line's Bellman characteristic root `L >= 0` solving
+  `exp(-L) + sum_{s_i > 0} exp(-L x (1 - s_i / gap + eps)) = 1`: self-consistent with
+  exponential subtree work `T(g) = 1 + sum T(s_i)` and zero depth tuning. Because the
+  left-hand side is strictly decreasing in `L`, `sb.early` remains mathematically exact
+  (aborting a line once its partial sum at the incumbent best `L*` exceeds `1`).
+  `V = 0` from a depth is the power again; unset, the power everywhere.
+- **Two-stage screening.** `sb.screen = I:K` (with `1 <= I < sb.iters`, `K >= 1`):
+  stage 1 screens all candidate lines at `I` warm ADMM iterations per child and keeps
+  the best `K`; stage 2 runs full `sb.iters` only on those `K` survivors (skipping any
+  child already certified fathomed in stage 1). With `sb.early > 0`, stage 1 uses exact
+  top-`K` early pruning and stage 2 orders cells by decreasing stage-1 shortfall, so
+  the chosen line is identical to `sb.early = 0` while cutting child iterations sharply.
 - **Where it needs the DNN bound.** A node needs its own DNN state: `dnn.depths`
   must cover `sb.depths` with `dnn.warm = 1`, or the run stops at startup. For the
   root that means `dnn.depths` from 0 (the grids' recipes start at 1).
@@ -868,15 +870,16 @@ default: without `sb.depths` the search is node for node what it was.
   the node is bounded. For example `sb.depths = 0:2`, `sb.all = 0`,
   `sb.gap = 2:0.06`: every row at the root, the shortlist at every depth-1 node,
   and at the depth-2 nodes at least 6% of the root gap short.
-- **Leaving a losing line early.** `sb.early = 1` (or 2): a line's score is a sum of
-  nonnegative terms, so once its partial sum passes the best complete line's it cannot
-  win, and its remaining children are not solved. Lines are taken in decreasing
-  marginal score; within a line the cells already known come first, then the children
-  by decreasing x_ij of the node's marginals (1) or by increasing QPB bound (2). The
-  line chosen is the one every solve would choose (to the rounding of the sums). The
-  trace marks a line left early with `>` before its partial score, and scores are
-  then over the largest shortfall a child of the node can have, not over the largest
-  found. Default 0: every child is solved, and the trace has every line's full score.
+- **Leaving a losing line early.** `sb.early = 1` (or 2): a line's score is monotone
+  in its children, so once its partial score strictly passes the best complete line's
+  (or the `K`-th best in stage 1 of `sb.screen`) it cannot win, and its remaining
+  children are not solved. Lines are taken in decreasing shortlist priority (or stage-1
+  score in stage 2); within a line the cells already known come first, then stage-1
+  shortfall in stage 2, then decreasing x_ij of the node's marginals (1) or increasing
+  QPB bound (2). The line chosen is the one every solve would choose (to floating-point
+  rounding). The trace marks a line left early with `>` before its partial score, and
+  scores are then over the largest shortfall a child of the node can have, not over the
+  largest found. Default 0: every child is solved, and the trace has every line's full score.
 - **Using the chosen line's solves.** `sb.reuse = 1`: a child of the chosen line that
   strong branching fathomed is not created (it counts with the children eliminated
   at branching), and the others start from the bound they reached there. Both are

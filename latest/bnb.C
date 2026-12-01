@@ -148,12 +148,16 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
 // sb_gap, sb_power, sb_exp: (depth, value) pairs by increasing depth, from sb.gap, sb.power and sb.exp: a
 // node takes the pair with the largest depth that is at most its own.
 int sb_min_depth = 0, sb_max_depth = -1;
-static std::vector<std::pair<int, double>> sb_gap, sb_power, sb_exp;
+static std::vector<std::pair<int, double>> sb_gap, sb_power;
+struct SBExpSpec { int depth; bool is_auto; double val; };   // !is_auto: L >= 0; is_auto: eps > 0
+static std::vector<SBExpSpec> sb_exp;
 static int sb_shortlist_mode = 0;   // 0: xbar, 1: udb, 2: ycov, 3: hybrid
+static int sb_screen_iters = 0, sb_screen_keep = 0;   // sb.screen = I:K (0: off)
 
 // "D:V[,D:V...]" with increasing depths D and V >= lo into pairs; false when it does not parse
 static bool sb_depth_list(const char *text, double lo, std::vector<std::pair<int, double>> &out)
 {
+  out.clear();
   for (const char *f = text; *f; ) {
     int d, used = 0;
     double v;
@@ -166,11 +170,88 @@ static bool sb_depth_list(const char *text, double lo, std::vector<std::pair<int
   }
   return true;
 }
+// Parse a single sb.exp value: L >= 0, "auto" (eps = 0.10), or "auto:<eps>" (0 < eps <= 10)
+static bool sb_parse_exp_val(const char *s, bool &is_auto, double &val)
+{
+  if (!*s) return false;
+  if (strcmp(s, "auto") == 0) { is_auto = true;  val = 0.10;  return true; }
+  char tail;
+  if (strncmp(s, "auto:", 5) == 0) {
+    double eps = 0.0;
+    if (sscanf(s + 5, "%lf%c", &eps, &tail) != 1 || !(eps > 0.0 && eps <= 10.0)) return false;
+    is_auto = true;  val = eps;  return true;
+  }
+  double L = 0.0;
+  if (sscanf(s, "%lf%c", &L, &tail) != 1 || !(L >= 0.0)) return false;
+  is_auto = false;  val = L;  return true;
+}
+// Parse sb.exp: bare V, or D:V[,D:V...] with strictly increasing depths D >= 0
+static bool sb_parse_exp_list(const char *text, std::vector<SBExpSpec> &out)
+{
+  out.clear();
+  if (!*text) return true;
+  bool ia = false;
+  double v = 0.0;
+  if (!strchr(text, ',') && sb_parse_exp_val(text, ia, v)) {
+    out.push_back({0, ia, v});
+    return true;
+  }
+  const char *f = text;
+  while (*f) {
+    const char *comma = strchr(f, ',');
+    std::string tok = comma ? std::string(f, (size_t)(comma - f)) : std::string(f);
+    if (tok.empty()) return false;
+    size_t col = tok.find(':');
+    if (col == std::string::npos || col == 0) return false;
+    int d = -1;
+    char tail;
+    std::string dstr = tok.substr(0, col);
+    if (sscanf(dstr.c_str(), "%d%c", &d, &tail) != 1 || d < 0 || (!out.empty() && d <= out.back().depth))
+      return false;
+    if (!sb_parse_exp_val(tok.c_str() + col + 1, ia, v)) return false;
+    out.push_back({d, ia, v});
+    if (!comma) break;
+    f = comma + 1;
+    if (!*f) return false;
+  }
+  return true;
+}
+// Unique L >= 0 solving G(L) = exp(-L) + sum_i exp(-L * deltas[i]) = 1,
+// where deltas[i] = 1 - s_i / dmax + eps >= eps > 0.
+static double sb_char_root(const std::vector<double> &deltas, double eps)
+{
+  if (deltas.empty()) return 0.0;
+  const double dmin = std::min(eps, 1.0);
+  double lo = 0.0, hi = log((double)(deltas.size() + 1)) / dmin + 1e-9;
+  double L = 0.5 * (lo + hi);
+  for (int it = 0; it < 60; it++) {
+    const double e0 = exp(-L);
+    double g = e0 - 1.0, dg = -e0;
+    for (double d : deltas) {
+      const double e = exp(-L * d);
+      g += e;
+      dg -= d * e;
+    }
+    if (fabs(g) <= 1e-13) return L;
+    if (g > 0.0) lo = L; else hi = L;
+    if (hi - lo <= 1e-13 * (1.0 + hi)) break;
+    double next = L - g / dg;
+    if (!(next > lo && next < hi)) next = 0.5 * (lo + hi);
+    L = next;
+  }
+  return 0.5 * (lo + hi);
+}
 // the value of the last pair whose depth is at most this one; false when there is none
 static bool sb_at_depth(const std::vector<std::pair<int, double>> &list, int depth, double &v)
 {
   for (size_t k = list.size(); k-- > 0; )
     if (depth >= list[k].first) { v = list[k].second;  return true; }
+  return false;
+}
+static bool sb_exp_at_depth(const std::vector<SBExpSpec> &list, int depth, bool &is_auto, double &v)
+{
+  for (size_t k = list.size(); k-- > 0; )
+    if (depth >= list[k].depth) { is_auto = list[k].is_auto;  v = list[k].val;  return true; }
   return false;
 }
 
@@ -208,10 +289,20 @@ void sb_apply_settings()
     exit(2);
   }
   const char *expo = setting_s("sb.exp");
-  const std::string elist = !*expo || strchr(expo, ':') ? std::string(expo) : std::string("0:") + expo;   // a bare L: every depth
-  if (!sb_depth_list(elist.c_str(), 0.0, sb_exp)) {
-    std::cerr << "sb.exp needs L or D:L[,D:L...] with increasing depths D and L >= 0, not '" << expo << "'" << std::endl;
+  if (!sb_parse_exp_list(expo, sb_exp)) {
+    std::cerr << "sb.exp needs V or D:V[,D:V...] with increasing depths D and V = L >= 0, auto, or auto:eps (0 < eps <= 10), not '" << expo << "'" << std::endl;
     exit(2);
+  }
+  const char *scr = setting_s("sb.screen");
+  sb_screen_iters = sb_screen_keep = 0;
+  if (*scr) {
+    int si = 0, sk = 0;
+    const int sb_it = (int)setting_i("sb.iters");
+    if (sscanf(scr, "%d:%d%c", &si, &sk, &tail) != 2 || si < 1 || si >= sb_it || sk < 1) {
+      std::cerr << "sb.screen needs I:K with 1 <= I < sb.iters (" << sb_it << ") and K >= 1, not '" << scr << "'" << std::endl;
+      exit(2);
+    }
+    sb_screen_iters = si;  sb_screen_keep = sk;
   }
   const char *sl = setting_s("sb.shortlist");
   if (strcmp(sl, "xbar") == 0) sb_shortlist_mode = 0;
@@ -227,9 +318,10 @@ void sb_apply_settings()
   std::cout << "DNN strong branching at depths " << dmin << "-" << dmax << ": " << setting_s("sb.k")
 	    << " rows and columns by " << (sb_shortlist_mode == 0 ? "marginal score" : sl);
   if (setting_i("sb.all") >= 0) std::cout << " (every line through depth " << setting_s("sb.all") << ")";
-  std::cout << ", " << setting_s("sb.iters") << " iterations a child, score sum of shortfall^P with P " << power
-	    << " (from depth D: P)";
-  if (*expo) std::cout << ", or of exp(L shortfall / the node's gap) - 1 with L " << expo << " (from depth D: L; 0: the power)";
+  std::cout << ", " << setting_s("sb.iters") << " iterations a child";
+  if (sb_screen_iters > 0) std::cout << " (2-stage screen: " << sb_screen_iters << " iters -> top " << sb_screen_keep << ")";
+  std::cout << ", score sum of shortfall^P with P " << power << " (from depth D: P)";
+  if (*expo) std::cout << ", or sb.exp " << expo << " (from depth D: L, auto[:eps], or 0 for power)";
   if (*gap) std::cout << ", relative gap at least " << gap << " (from depth D: G)";
   std::cout << std::endl;
 #else
@@ -332,8 +424,9 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
   double min_gap = 0.0, power = 1.0;
   if (sb_at_depth(sb_gap, node.depth, min_gap) && rel_gap < min_gap) return false;
   sb_at_depth(sb_power, node.depth, power);
-  double exp_l = 0.0;   // sb.exp at this depth (0: the power)
-  sb_at_depth(sb_exp, node.depth, exp_l);
+  bool exp_auto = false;
+  double exp_val = 0.0;   // !exp_auto: L (0: the power); exp_auto: eps > 0
+  sb_exp_at_depth(sb_exp, node.depth, exp_auto, exp_val);
   static const int sb_k = (int)setting_i("sb.k"), sb_all = (int)setting_i("sb.all"), sb_iters = (int)setting_i("sb.iters");
   static const int warm_y = (int)setting_i("dnn.warm_y");
   static const int pool_on = (int)setting_i("pool.on"), cut_side = (int)setting_i("cut.side");
@@ -404,6 +497,8 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
         }
     }
     const bool have_yc = ((int)ycov_r.size() == m && (int)ycov_c.size() == m);
+    const double cut_br = inc - DELTA_BRANCH;
+    const bool loose_qpb = (inc < 1e50 && (cut_br - qpb) > 0.28 * std::max(fabs(cut_br), 1.0));
     if (sb_shortlist_mode == 1 || !have_yc) {
       std::sort(by_r.begin(), by_r.end(), [&](int a, int b) {
         if (udb_r[a] != udb_r[b]) return udb_r[a] < udb_r[b];
@@ -414,7 +509,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
         return us_c[a] != us_c[b] ? us_c[a] > us_c[b] : a < b;
       });
       for (int a = 0; a < m; a++) { r_prio[a] = -udb_r[a]; c_prio[a] = -udb_c[a]; }
-    } else if (sb_shortlist_mode == 2) {
+    } else if (sb_shortlist_mode == 2 || (sb_shortlist_mode == 3 && loose_qpb)) {
       std::sort(by_r.begin(), by_r.end(), [&](int a, int b) { return ycov_r[a] != ycov_r[b] ? ycov_r[a] > ycov_r[b] : a < b; });
       std::sort(by_c.begin(), by_c.end(), [&](int a, int b) { return ycov_c[a] != ycov_c[b] ? ycov_c[a] > ycov_c[b] : a < b; });
       r_prio = ycov_r; c_prio = ycov_c;
@@ -461,15 +556,24 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
   DNNPool pool;
   const bool pooled = pool_on && !pool_out.empty() && dnn_pool_decode(pool_out, pool) &&
     pool.side == cut_side && !pool.cuts.empty();
-  std::vector<double> memo((size_t)m * m, NAN);
-  std::vector<SBChild> cell_res((size_t)m * m, SBChild{-HUGE_VAL, false});   // a cell's DNN result, solved here or reused
+  std::vector<SBChild> cell_res((size_t)m * m, SBChild{-HUGE_VAL, false});   // tightest certified DNN result per cell
   std::vector<char> cell_have((size_t)m * m, 0);
+  std::vector<char> fath_known((size_t)m * m, 0);   // cells already certified fathomed (e.g. in stage 1)
   long solves = 0, iters = 0, reused = 0, retried = 0, failed = 0;
   static const int dnn_retry = (int)setting_i("dnn.retry");
-  // the shortfall of the child at cell (a, b), local indices, found once: QPB's drop, the cache, or its DNN solve
-  auto eval = [&](const int a, const int b) -> double {
-      double &sh = memo[(size_t)a * m + b];
+  auto record_cell = [&](size_t idx, const SBChild &res) {
+    if (!cell_have[idx] || res.fathomed || (!cell_res[idx].fathomed && res.lb > cell_res[idx].lb)) {
+      cell_res[idx] = res;
+      cell_have[idx] = 1;
+    }
+    if (res.fathomed) fath_known[idx] = 1;
+  };
+  // the shortfall of the child at cell (a, b) at iteration cap `limit`: QPB's drop, stage-1 fathom, cache, or DNN solve
+  auto eval_at = [&](const int a, const int b, const int limit, std::vector<double> &memo_stage) -> double {
+      const size_t idx = (size_t)a * m + b;
+      double &sh = memo_stage[idx];
       if (!std::isnan(sh)) return sh;
+      if (fath_known[idx]) { sh = 0.0;  return sh; }   // already certified fathomed in stage 1
       const double qpb_child = U->me[a][b] + qpb;   // QPB's bound for the child
       if (qpb_child >= inc - DELTA_BRANCH) { sh = 0.0;  return sh; }   // QPB drops this child
       // the child's bound before its solve: QPB's for it, or the node's (node.bound, what branch() hands a
@@ -477,7 +581,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       const double inherited = std::max(qpb_child, std::max(node_lb, (double)node.bound));
       // a solve that failed: unfathomed and below QPB's bound for the child, or no certificate (-inf, NaN).
       // Not dnn.retry's test at a node (1% of |incumbent| below the inherited bound): a child solve stops at
-      // sb.iters, and one that is only short of converged ends between QPB's bound and the inherited one
+      // limit, and one that is only short of converged ends between QPB's bound and the inherited one
       // (tai15b's root: 52 to 196 of 222 children are 1% below at 150 to 1 iterations, none below QPB's),
       // while the failures dnn.retry is for end far below QPB's (sko42 -36,269, tai35b -3.1e11, -inf)
       auto fails = [&](double lb, bool fath) { return !fath && !(lb >= qpb_child); };
@@ -488,12 +592,12 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 	if (lb > best) best = lb;
 	return fath ? 0.0 : std::max(0.0, cutoff - best);
       };
-      const std::string key = sb_child_key(run_key, fixes, frow[a], fcol[b], sb_iters, cutoff);
+      const std::string key = sb_child_key(run_key, fixes, frow[a], fcol[b], limit, cutoff);
       {
 	auto it = sb_done.find(key);
 	if (it != sb_done.end()) {
 	  sh = shortfall(it->second.lb, it->second.fathomed);
-	  cell_res[(size_t)a * m + b] = it->second;  cell_have[(size_t)a * m + b] = 1;
+	  record_cell(idx, it->second);
 	  reused++;
 	  return sh;
 	}
@@ -508,7 +612,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       lp.cheb_degree = (int)setting_i("dnn.cheb");  lp.tight_lam = (int)setting_i("dnn.tight_lam");
       lp.momentum = setting_d("dnn.momentum");
       lp.beta = setting_d("dnn.beta");  lp.refresh = (int)setting_i("dnn.refresh");
-      lp.hopeless_after = 0;  lp.hopeless_after_warm = 0;  lp.max_iter = sb_iters;
+      lp.hopeless_after = 0;  lp.hopeless_after_warm = 0;  lp.max_iter = limit;
       DNNWarm cw;
       const DNNWarm *sp = NULL;
       if (warm_y > 0 && dnn_warm_child(pw, a, b, cw, warm_y) && !cw.Y.empty()) { sp = &cw;  lp.warm_primal = 1; }
@@ -529,7 +633,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       } else
 	rr = dnn_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, sp, NULL);
       // dnn.retry = 1, the two retries of a node's own first solve: a pooled solve that failed again without the
-      // pool, and a solve from the node's state that failed again cold (each with sb.iters); the best certified
+      // pool, and a solve from the node's state that failed again cold (each with limit); the best certified
       // bound counts
       int retry = 0;
       auto again = [&](const DNNWarm *from) {
@@ -545,12 +649,13 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       const bool fath = rr.status == DNN_FATHOMED;
       sh = shortfall(rr.lb, fath);
       solves++;  iters += rr.iterations;
-      sb_done[key] = {rr.lb, fath};
-      cell_res[(size_t)a * m + b] = {rr.lb, fath};  cell_have[(size_t)a * m + b] = 1;
+      const SBChild res{rr.lb, fath};
+      sb_done[key] = res;
+      record_cell(idx, res);
       if (progress_file)
 	if (FILE *f = fopen(progress_file, "a")) {   // one fprintf per line: processes share the file
 	  fprintf(f, "sb-child %s %s %d:%d iters %d cutoff %.4f lb %.4f fathomed %d it %d cpu %.2f retry %d\n", run_key.c_str(),
-		  fixes.c_str(), frow[a], fcol[b], sb_iters, cutoff, rr.lb, fath ? 1 : 0, rr.iterations,
+		  fixes.c_str(), frow[a], fcol[b], limit, cutoff, rr.lb, fath ? 1 : 0, rr.iterations,
 		  (double)(clock() - tc) / CLOCKS_PER_SEC, retry);
 	  fclose(f);
 	}
@@ -571,59 +676,130 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
   // the largest shortfall a child of this node can have (the cutoff less the node's bound), known before any
   // solve: the unit of sb.early's scores and of sb.exp's
   const double dmax = std::max(cutoff - std::max(node_lb, (double)node.bound), 1e-9);
-  // a child's term in its line's score: a power of its shortfall over unit, or with sb.exp the exponential
-  // form, whose choice depends on the unit (a power's does not) and so takes the node's gap in both paths
-  auto term = [&](double sh, double unit) { return exp_l > 0.0 ? expm1(exp_l * sh / dmax) : pow(sh / unit, power); };
-  if (sb_early <= 0) {
-  for (const Cand &c : cand) {
-    cells(c);
-    for (size_t t = 0; t < cl.size(); t++) eval(cl[t].first, cl[t].second);
-  }
+  // a child's term in its line's score (for power or fixed sb.exp = L > 0)
+  auto term = [&](double sh, double unit) { return (!exp_auto && exp_val > 0.0) ? expm1(exp_val * sh / dmax) : pow(sh / unit, power); };
 
-  // the scores: shortfalls over the largest at the node, so that the power stays in range
-  for (double v : memo) if (!std::isnan(v)) smax = std::max(smax, v);
-  for (Cand &c : cand)
-    for (int t = 0; t < m; t++) {
-      const double sh = memo[c.row ? (size_t)c.k * m + t : (size_t)t * m + c.k];
-      if (std::isnan(sh) || sh <= 0.0) continue;
-      c.score += term(sh, smax);
-      c.open++;
-    }
-  } else {
-    // sb.early: a line's score is a sum of nonnegative terms, so a line is out as soon as its partial sum
-    // passes the best complete line's, and its other children are not solved. The line chosen is the one
-    // every child's solve would choose (to the rounding of the sums). Scores are over smax's bound, the
-    // largest shortfall a child of this node can have (the cutoff less the node's bound), known before
-    // any solve. Lines in decreasing marginal score, the likeliest winner first; a line's cells: those
-    // already known (they cost nothing), then by decreasing x_ij of the node's marginals (sb.early = 1:
-    // the children nearest the node's bound, the largest shortfalls) or by increasing QPB bound (2).
-    std::vector<int> order(cand.size());
-    for (size_t t = 0; t < order.size(); t++) order[t] = (int)t;
-    std::stable_sort(order.begin(), order.end(), [&](int x, int y) { return cand[x].prio > cand[y].prio; });
-    double best_score = HUGE_VAL;
-    for (size_t o = 0; o < order.size(); o++) {
-      Cand &c = cand[order[o]];
-      cells(c);
-      auto known = [&](const std::pair<int, int> &ab) { return !std::isnan(memo[(size_t)ab.first * m + ab.second]); };
-      auto key = [&](const std::pair<int, int> &ab) {
-	return sb_early == 2 ? -(double)U->me[ab.first][ab.second] : xbar[(size_t)ab.first * m + ab.second];
-      };
-      std::stable_sort(cl.begin(), cl.end(), [&](const std::pair<int, int> &x, const std::pair<int, int> &y) {
-	const bool kx = known(x), ky = known(y);
-	return kx != ky ? kx : key(x) > key(y);
-      });
-      for (size_t t = 0; t < cl.size(); t++) {
-	const double sh = eval(cl[t].first, cl[t].second);
-	if (sh > 0.0) { c.score += term(sh, dmax);  c.open++; }
-	if (c.score > best_score) { c.cut = true;  break; }
+  // Score candidate lines in `order` at iteration cap `limit`, returning the best `keep_k` indices
+  // ordered by (score asc, prio desc, cand index asc). With sb.early > 0, uses exact top-K pruning
+  // (for power, fixed expm1, and Bellman characteristic root) so the returned set is identical to sb.early = 0.
+  auto run_stage = [&](const std::vector<int> &order, int limit, int keep_k,
+		       const std::vector<double> *prev_memo, std::vector<double> &memo_stage) -> std::vector<int> {
+    for (int idx : order) { cand[idx].score = 0.0;  cand[idx].open = 0;  cand[idx].cut = false; }
+    if (sb_early <= 0) {
+      for (int idx : order) {
+	cells(cand[idx]);
+	for (size_t t = 0; t < cl.size(); t++) eval_at(cl[t].first, cl[t].second, limit, memo_stage);
       }
-      if (!c.cut && c.score < best_score) best_score = c.score;
+      double stage_smax = 0.0;
+      for (double v : memo_stage) if (!std::isnan(v)) stage_smax = std::max(stage_smax, v);
+      for (int idx : order) {
+	Cand &c = cand[idx];
+	cells(c);
+	if (exp_auto) {
+	  std::vector<double> deltas;
+	  for (size_t t = 0; t < cl.size(); t++) {
+	    const double sh = memo_stage[(size_t)cl[t].first * m + cl[t].second];
+	    if (std::isnan(sh) || sh <= 0.0) continue;
+	    deltas.push_back(1.0 - std::min(sh / dmax, 1.0) + exp_val);
+	  }
+	  c.open = (int)deltas.size();
+	  c.score = sb_char_root(deltas, exp_val);
+	} else {
+	  for (size_t t = 0; t < cl.size(); t++) {
+	    const double sh = memo_stage[(size_t)cl[t].first * m + cl[t].second];
+	    if (std::isnan(sh) || sh <= 0.0) continue;
+	    c.score += term(sh, stage_smax);
+	    c.open++;
+	  }
+	}
+      }
+    } else {
+      // Exact top-K early pruning: a line is out once its partial score strictly passes the K-th best
+      // complete line's score (or for char_root, once G(thresh) = exp(-thresh) + sum exp(-thresh * d_i) > 1).
+      std::vector<double> top_scores;
+      double thresh = HUGE_VAL;
+      for (int idx : order) {
+	Cand &c = cand[idx];
+	cells(c);
+	auto known = [&](const std::pair<int, int> &ab) {
+	  const size_t at = (size_t)ab.first * m + ab.second;
+	  return !std::isnan(memo_stage[at]) || fath_known[at] != 0;
+	};
+	auto base_key = [&](const std::pair<int, int> &ab) {
+	  return sb_early == 2 ? -(double)U->me[ab.first][ab.second] : xbar[(size_t)ab.first * m + ab.second];
+	};
+	std::stable_sort(cl.begin(), cl.end(), [&](const std::pair<int, int> &x, const std::pair<int, int> &y) {
+	  const bool kx = known(x), ky = known(y);
+	  if (kx != ky) return kx;
+	  if (prev_memo) {
+	    const double vx = (*prev_memo)[(size_t)x.first * m + x.second];
+	    const double vy = (*prev_memo)[(size_t)y.first * m + y.second];
+	    const double px = std::isnan(vx) ? -1.0 : vx, py = std::isnan(vy) ? -1.0 : vy;
+	    if (px != py) return px > py;
+	  }
+	  return base_key(x) > base_key(y);
+	});
+	if (exp_auto) {
+	  std::vector<double> deltas;
+	  double partial = (thresh < HUGE_VAL) ? exp(-thresh) : 0.0;
+	  for (size_t t = 0; t < cl.size(); t++) {
+	    const double sh = eval_at(cl[t].first, cl[t].second, limit, memo_stage);
+	    if (sh > 0.0) {
+	      const double d = 1.0 - std::min(sh / dmax, 1.0) + exp_val;
+	      deltas.push_back(d);
+	      c.open++;
+	      if (thresh < HUGE_VAL) {
+		partial += exp(-thresh * d);
+		if (partial > 1.0 + 1e-12) { c.cut = true;  c.score = sb_char_root(deltas, exp_val);  break; }
+	      }
+	    }
+	  }
+	  if (!c.cut) c.score = sb_char_root(deltas, exp_val);
+	} else {
+	  for (size_t t = 0; t < cl.size(); t++) {
+	    const double sh = eval_at(cl[t].first, cl[t].second, limit, memo_stage);
+	    if (sh > 0.0) { c.score += term(sh, dmax);  c.open++; }
+	    if (c.score > thresh) { c.cut = true;  break; }
+	  }
+	}
+	if (!c.cut) {
+	  top_scores.push_back(c.score);
+	  std::sort(top_scores.begin(), top_scores.end());
+	  if ((int)top_scores.size() > keep_k) top_scores.resize((size_t)keep_k);
+	  if ((int)top_scores.size() >= keep_k) thresh = top_scores[(size_t)(keep_k - 1)];
+	}
+      }
     }
+    std::vector<int> surv;
+    for (int idx : order) if (!cand[idx].cut) surv.push_back(idx);
+    std::sort(surv.begin(), surv.end(), [&](int x, int y) {
+      if (cand[x].score != cand[y].score) return cand[x].score < cand[y].score;
+      if (cand[x].prio != cand[y].prio) return cand[x].prio > cand[y].prio;
+      return x < y;
+    });
+    if ((int)surv.size() > keep_k) surv.resize((size_t)keep_k);
+    return surv;
+  };
+
+  std::vector<int> all_order(cand.size());
+  for (size_t t = 0; t < all_order.size(); t++) all_order[t] = (int)t;
+  if (sb_early > 0)
+    std::stable_sort(all_order.begin(), all_order.end(), [&](int x, int y) { return cand[x].prio > cand[y].prio; });
+
+  std::vector<int> final_surv;
+  if (sb_screen_iters > 0 && (int)cand.size() >= 2 * sb_screen_keep) {
+    std::vector<double> memo1((size_t)m * m, NAN);
+    std::vector<int> surv = run_stage(all_order, sb_screen_iters, sb_screen_keep, NULL, memo1);
+    std::vector<double> memo2((size_t)m * m, NAN);
+    final_surv = run_stage(surv, sb_iters, 1, &memo1, memo2);
+    for (double v : memo2) if (!std::isnan(v)) smax = std::max(smax, v);
+    if (smax == 0.0) for (double v : memo1) if (!std::isnan(v)) smax = std::max(smax, v);
+  } else {
+    std::vector<double> memo((size_t)m * m, NAN);
+    final_surv = run_stage(all_order, sb_iters, 1, NULL, memo);
     for (double v : memo) if (!std::isnan(v)) smax = std::max(smax, v);
   }
-  const Cand *best = NULL;
-  for (const Cand &c : cand)
-    if (!c.cut && (!best || c.score < best->score || (c.score == best->score && c.prio > best->prio))) best = &c;
+  const Cand *best = &cand[final_surv[0]];
   // sb.reuse: the chosen line's children as bounded here, for the caller (a child fathomed here is not
   // created; the others start from their bound here)
   long line_fath = 0, line_have = 0;
