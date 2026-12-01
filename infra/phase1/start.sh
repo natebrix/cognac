@@ -36,6 +36,7 @@
 #   --spec F    every answer from a committed spec file (infra/phase1/specs/README.md): no
 #               questions but the last ("Launch?", which --yes answers). ARMS in it makes an
 #               A/B: one run per arm, RUN-ARM, identical but for the params file
+#   --run NAME  the run's name as the default (relaunch.sh: an existing run, resumed)
 #   --no-commit leave the run's record (runs/RUN/: recipe.sh, launches.tsv, spec.txt)
 #               uncommitted; by default it is committed and pushed once launched
 #   --dry-run   launch.sh --dry-run for the first instance: the AWS calls that change
@@ -45,12 +46,13 @@
 set -euo pipefail
 D=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$D/../.." && pwd)
-P=""; DRY=0; YES=0; REGION=eu-north-1; SPEC=""; COMMIT_RECORD=1
+P=""; DRY=0; YES=0; REGION=eu-north-1; SPEC=""; COMMIT_RECORD=1; RUN_ARG=""
 while [ $# -gt 0 ]; do
   case $1 in
     --dry-run) DRY=1; shift ;;
     --spec) SPEC=$2; shift 2 ;;
     --no-commit) COMMIT_RECORD=0; shift ;;
+    --run) RUN_ARG=$2; shift 2 ;;
     --yes) YES=1; shift ;;
     --profile) export AWS_PROFILE=$2; shift 2 ;;
     --region) REGION=$2; shift 2 ;;
@@ -240,7 +242,7 @@ fi
 
 # --- the run's name; an existing run takes instances with its own settings
 MODE=new
-RUN=$P-$(date -u +%y%m%d)
+RUN=${RUN_ARG:-$P-$(date -u +%y%m%d)}
 while :; do
   ask RUN "Run name (the website shows it)" "$RUN"
   if ! [[ $RUN =~ ^[A-Za-z0-9_-]{1,60}$ ]]; then echo "letters, digits, - and _ only"; [ "$NOASK" = 1 ] && exit 1; continue; fi
@@ -371,10 +373,19 @@ if [ "$MARKET" = spot ]; then
   [ -n "$PRICE" ] && note "Spot price now: \$$PRICE an hour for $TYPE (the cheapest zone)"
 fi
 NDEF=1; [ -n "$ROOM" ] && [ "$ROOM" -lt 1 ] && NDEF=0
+HAVE=0
+if [ "$MODE" = resume ]; then
+  # a relaunch (relaunch.sh): the workers still in the run's group are the default, and need no room in the
+  # quota; asking for fewer than the group has would end the rest once their scale-in protection is off
+  HAVE=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "qap-$RUN" \
+    --query 'length(AutoScalingGroups[0].Instances)' --output text 2> /dev/null || echo 0)
+  [[ $HAVE =~ ^[0-9]+$ ]] || HAVE=0
+  [ "$HAVE" -gt 0 ] && { NDEF=$HAVE; note "the group qap-$RUN has $HAVE instances: keep them with $HAVE (fewer would end the rest)"; }
+fi
 while :; do
   ask N "Worker instances (the group keeps this many; a reclaimed one is replaced)" "$NDEF"
   if ! [[ $N =~ ^[1-9][0-9]*$ ]]; then echo "a whole number, 1 or more"; [ "$NOASK" = 1 ] && exit 1; continue; fi
-  [ -z "$ROOM" ] || [ "$N" -le "$ROOM" ] && break
+  [ -z "$ROOM" ] || [ "$((N - HAVE))" -le "$ROOM" ] && break
   echo "the quota has room for $ROOM: the group would launch only those"
   [ -n "$SPEC" ] && { note "the spec's $N: the group launches what the quota allows, and the rest when it has room"; break; }
   yesno "Ask for $N anyway?" n && break
@@ -422,8 +433,16 @@ while :; do
   echo "a whole number from 1 to $CCORES"; [ "$NOASK" = 1 ] && exit 1
 done
 TOTAL=$((CSLOTS + N * SLOTS))
+# the time limit: 72 hours for a new run; a relaunch of a run takes the limit it was first launched with
+# (its spec.txt), since the limit only caps the cost of a run nobody watches, and a short one forces
+# another relaunch (Dec 1: wil50-261126's 200 h, taken by hand)
+HDEF=72
+if [ "$MODE" != new ]; then
+  h=$(grep -o 'limit [0-9]* h' "infra/phase1/runs/$RUN/spec.txt" 2> /dev/null | head -1 | awk '{print $2}' || true)
+  [[ ${h:-} =~ ^[1-9][0-9]*$ ]] && HDEF=$h
+fi
 while :; do
-  ask HOURS "Time limit in hours (the coordinator shuts down and the group goes to 0 then; a relaunch resumes the run)" 72
+  ask HOURS "Time limit in hours (the coordinator shuts down and the group goes to 0 then; a relaunch resumes the run)" "$HDEF"
   [[ $HOURS =~ ^[1-9][0-9]*$ ]] && break
   echo "whole hours"; [ "$NOASK" = 1 ] && exit 1
 done
@@ -586,7 +605,9 @@ case $MODE in
     done ;;
   resume)
     echo "--- the coordinator (resuming $RUN) and the worker group"
-    "$D/launch.sh" "$RUN" --type "$CTYPE" --on-demand "${GROUP[@]}" "${COMMON[@]}" --node-env "$CENV" ;;
+    # its launch goes into the run's record (launches.tsv), committed below with the rest
+    "$D/launch.sh" "$RUN" --type "$CTYPE" --on-demand "${GROUP[@]}" "${COMMON[@]}" --node-env "$CENV" \
+      && LAUNCHED=$RUN || echo "the coordinator was not launched (see above)" ;;
   add)
     # a coordinator runs it: its worker group grows by N, or (a run from before worker groups) N workers
     if [ "$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "qap-$RUN" --query 'length(AutoScalingGroups)' --output text 2> /dev/null)" = 1 ]; then
@@ -611,7 +632,8 @@ esac
 if [ -n "${LAUNCHED:-}" ] && [ "$DRY" != 1 ]; then
   PATHS=""; for R1 in $LAUNCHED; do PATHS="$PATHS infra/phase1/runs/$R1"; done
   if [ "$COMMIT_RECORD" = 1 ]; then
-    git add -- $PATHS && git commit -q -m "phase 1 runs/$(echo $LAUNCHED | sed 's/ /, /g'): launched${SPECREL:+ from $SPECREL} at $COMMIT" -- $PATHS \
+    WHAT=launched; [ "$MODE" = resume ] && WHAT="coordinator relaunched"
+    git add -- $PATHS && git commit -q -m "phase 1 runs/$(echo $LAUNCHED | sed 's/ /, /g'): $WHAT${SPECREL:+ from $SPECREL} at $COMMIT" -- $PATHS \
       && echo "record: committed $(git rev-parse --short HEAD)" || echo "record: not committed (git add/commit failed); commit $PATHS yourself"
     git push -q origin HEAD 2> /dev/null && echo "record: pushed to origin/$BRANCH" \
       || echo "record: not pushed (git pull --no-rebase origin $BRANCH && git push)"

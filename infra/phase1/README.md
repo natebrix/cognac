@@ -117,6 +117,15 @@ the file must be on `master` too.
     and decrementing it), so the group does not start another.
   - The coordinator sets the group to 0 when the run ends, and a scheduled action does so at the
     time limit whatever happens.
+  - The coordinating instance's exit handler sets the group to 0 whenever it ends, terminated
+    included (only a draining one leaves the group for its relaunch). So to relaunch the
+    coordinator of a run under way (a fix to `coord/`, Dec 1 for wil50-261126), use
+    `relaunch.sh RUN` (`docs/coordinator_throughput.md`): it protects every worker from scale-in
+    (EC2 Auto Scaling never terminates a protected instance when the group's size drops),
+    terminates the coordinating instance, runs `start.sh PROBLEM --run RUN` (a resume: its
+    defaults keep the group's instances and the limit the run was launched with, and its record
+    is committed), watches the new coordinator's steps until it runs, and removes the protection.
+    Whatever is not as expected stops it with the workers protected and running.
   - No capacity rebalancing: it would terminate a worker without the notice the worker drains on.
     No Availability Zone rebalancing either (`AZRebalance` suspended, Nov 27): it launches a worker in
     an emptier zone, then terminates one elsewhere, also without the notice (wil50-261126 had it
