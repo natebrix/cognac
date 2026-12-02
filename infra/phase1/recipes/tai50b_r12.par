@@ -97,6 +97,7 @@ dnn.retry = 1
 # tai50b_r15.par renumbered (rule 15 there): on the M2 Pro it solved tai50b in 7,167 nodes and 56.8 CPU h
 # (experiments/cheap_branch on cheap-branch, logs/tai50b_r15.log), against 8,206 nodes and 68.8 CPU h for
 # a rule 9 / rule 2 solve; tai50b-r9 (rule 9 at every level, AWS, Nov 18) took 6,629 nodes and 116.5 CPU h.
-# Run against tai50b_r9.par side by side (specs/tai50b-ab.spec). branch.la_exp unset: the rule's exponent
+# Run against tai50b_r9.par side by side (specs/tai50b-ab.spec, Dec 2: 7,135 nodes and 409,952 CPU s against rule 9's
+# 6,629 and 374,220; experiments/tai50b_ab). branch.la_exp unset: the rule's exponent
 # sets itself at each node, ln(m) / the median QPB increase of its candidates' children.
 branch.xbar_lines = 2
