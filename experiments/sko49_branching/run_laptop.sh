@@ -108,7 +108,7 @@ EOF
       echo "Resuming $tag from existing checkpoint $ckptfile"
       resume_args=(--resume "$ckptfile")
     else
-      rm -f "$sbtrace"
+      rm -f "$sbtrace" "$logfile"
     fi
     QAP_SB_TRACE="$sbtrace" python3 "$ROOT/bench/parallel.py" "$ROOT/$dat" \
       --solver "$ROOT/latest/bnbdrv" \
@@ -119,7 +119,7 @@ EOF
       --checkpoint "$ckptfile" \
       --checkpoint-every 300 \
       --extra "-s $sym -F $fixes" \
-      "${resume_args[@]}" 2>&1 | tee -a "$logfile"
+      ${resume_args[@]+"${resume_args[@]}"} 2>&1 | tee -a "$logfile"
     rm -f "$ckptfile"
     return 0
   done
