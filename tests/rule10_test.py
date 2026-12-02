@@ -115,6 +115,11 @@ def main():
     best_obj = re.findall(r"New objective value:\s*(\S+)", out)
     check(rc == 0 and n1 is not None and (not best_obj or float(best_obj[-1]) == 1150),
           f"nug15 QPB-only, rule 12: nodes {n1}")
+    # rule 12 sets its own exponent whatever branch.la_exp (set for rule 10 in the same file, as sko42's): the same tree
+    pf_qpb32 = par(tmp, "qpb_r12_la32.par", 2, ["ship.bits = 64", "branch.la_exp = 32"], rule=12)
+    rc32, out32 = run(solver, ["-p", pf_qpb32, "-u", "1150", os.path.join(ROOT, "qaplib", "nug15.dat")])
+    check(rc32 == 0 and n1 is not None and nodes(out32) == n1,
+          f"nug15 QPB-only, rule 12 with branch.la_exp = 32: nodes {nodes(out32)}, as without it ({n1})")
 
     # Loose-QPB fallback: on tai15b (QPB gap > 28%) with DNN, rule 12 with xl=2
     # falls back to rule 9 (xbar xl=1 + 2-step lookahead) at loose nodes and

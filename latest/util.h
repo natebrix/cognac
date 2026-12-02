@@ -94,7 +94,7 @@ const int BRANCH_HYBRID_LA = 12;  // 2-stage lookahead: interleaved union of ful
                                   // energy (||Y_(ij),: - x_ij x||_2^2) and smooth exponential U_dB,
                                   // branch.xbar_lines per side (U_dB use_best under symmetry or
                                   // without DNN), scored by exponential QPB size score (self-calibrating
-                                  // k = ln(m)/median(dQPB) when branch.la_exp = 0); falls back to
+                                  // k = ln(m)/median(dQPB), whatever branch.la_exp); falls back to
                                   // rule 9 (xl=1) when the cheap bound relative gap exceeds 28%
 const int BRANCH_FIXED = -1;
 

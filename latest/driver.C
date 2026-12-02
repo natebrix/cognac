@@ -659,9 +659,9 @@ int main(int argc, char *argv[])
     if (params[lv].rule == BRANCH_HYBRID_LA) has_auto_la = true;
   }
   if (setting_d("branch.la_exp") > 0)
-    cout << "Rules 10, 11 and 12: a line's score is the sum over the children QPB does not drop of exp(" << setting_d("branch.la_exp")
+    cout << "Rules 10 and 11: a line's score is the sum over the children QPB does not drop of exp(" << setting_d("branch.la_exp")
 	 << " x QPB shortfall / the node's QPB gap)" << std::endl;
-  else if (has_auto_la)
+  if (has_auto_la)
     cout << "Rule 12: self-calibrating QPB lookahead exponent k = ln(m) / median(dQPB)" << std::endl;
   settings_dump(cout);   // every setting with its value and source (settings.h)
 
