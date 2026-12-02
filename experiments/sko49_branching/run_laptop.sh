@@ -107,6 +107,9 @@ EOF
     if [[ -f "$ckptfile" ]]; then
       echo "Resuming $tag from existing checkpoint $ckptfile"
       resume_args=(--resume "$ckptfile")
+    elif [[ -f "$logfile" ]] && grep -qE "^(parallel: .* workers,|    Total Time:)" "$logfile"; then
+      echo "Skipping $tag (already complete in $logfile)"
+      return 0
     else
       rm -f "$sbtrace" "$logfile"
     fi
