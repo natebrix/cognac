@@ -12,7 +12,7 @@ name: phase1-readouts
 
 on:
   schedule:
-    - cron: "41 * * * *"      # hourly, off the hour
+    - cron: "41 * * * *"      # hourly, off the hour (natebrix/cognac)
   workflow_dispatch:
 
 permissions:
