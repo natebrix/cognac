@@ -98,8 +98,8 @@ unit a second time (`docs/review_nov18_runs.md`, item 4). With no one collecting
 `.github/workflows/phase1-readouts.yml` writes every run's readout and a board of the runs to the
 branch `phase1-readouts` hourly (`infra/phase1/readouts.py`; `git show
 origin/phase1-readouts:board.md`), with a role that only reads (`gha_setup.sh`: `qap-gha-readouts`,
-environment `aws-phase1-read`, no reviewer). A scheduled workflow runs from the default branch, so
-the file must be on `master` too.
+environment `aws-phase1-read`, no reviewer). A scheduled workflow runs from the default branch,
+`main` (in `natebrix/qap` it was `master`, so the file had to be there too).
 
 **Since Nov 19 a run is a coordinator and a worker group** (`docs/review_nov18_runs.md`, item 3):
 

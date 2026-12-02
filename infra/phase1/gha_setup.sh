@@ -146,7 +146,7 @@ if ! command -v gh > /dev/null || ! gh auth status > /dev/null 2>&1; then
   echo "  in that environment, Environment secrets > AWS_ROLE_ARN = the ARN of role $ROLE (aws iam get-role --role-name $ROLE)"
   echo "  Settings > Actions > General > Artifact and log retention = 14 days"
   echo "  Settings > Environments > New environment '$RENV': no reviewers; Deployment branches = Selected"
-  echo "    branches, add 'master' (the scheduled readouts run on the default branch)"
+  echo "    branches, add '$BRANCH' (the default branch, where the scheduled readouts run)"
   echo "  in that environment, Environment secrets > AWS_READ_ROLE_ARN = the ARN of role $RROLE"
   exit 0
 fi
@@ -165,14 +165,14 @@ change gh api -X PUT "repos/$REPO/actions/permissions/artifact-and-log-retention
   || echo "set the log retention by hand: Settings > Actions > General > Artifact and log retention = 14 days"
 # the readouts' environment: no reviewer (the role only reads), the default branch only (a scheduled
 # workflow runs there), and the read role's ARN
-say "GitHub: environment $RENV on $REPO, no reviewer, branch master"
+say "GitHub: environment $RENV on $REPO, no reviewer, branch $BRANCH (the default branch)"
 change gh api -X PUT "repos/$REPO/environments/$RENV" --input - > /dev/null << EOF
 {"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}
 EOF
-if ! gh api "repos/$REPO/environments/$RENV/deployment-branch-policies" --jq '.branch_policies[].name' 2> /dev/null | grep -qx master; then
-  change gh api -X POST "repos/$REPO/environments/$RENV/deployment-branch-policies" -f name=master -f type=branch > /dev/null
+if ! gh api "repos/$REPO/environments/$RENV/deployment-branch-policies" --jq '.branch_policies[].name' 2> /dev/null | grep -qx "$BRANCH"; then
+  change gh api -X POST "repos/$REPO/environments/$RENV/deployment-branch-policies" -f name="$BRANCH" -f type=branch > /dev/null
 fi
 if [ "$DRY" = 1 ]; then echo "  [dry-run] gh secret set AWS_READ_ROLE_ARN --env $RENV --repo $REPO" >&2
 else printf '%s' "$RARN" | gh secret set AWS_READ_ROLE_ARN --env "$RENV" --repo "$REPO"; fi
 say "ready: gh workflow run phase1 --repo $REPO --ref $BRANCH -f action=collect -f run=nug30-live (then approve it)"
-say "ready: gh workflow run phase1-readouts --repo $REPO (hourly by itself; needs the workflow on master)"
+say "ready: gh workflow run phase1-readouts --repo $REPO (hourly by itself, from the default branch $BRANCH)"
