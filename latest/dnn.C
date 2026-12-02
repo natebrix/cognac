@@ -1645,6 +1645,75 @@ bool dnn_warm_child(const DNNWarm &par, int i, int j, DNNWarm &child, int ymode)
   return true;
 }
 
+bool dnn_warm_write_bin(const char *path, const DNNWarm &d, int bits)
+{
+  const size_t n1 = (size_t)d.m * d.m + 1;
+  if (!path || d.m < 1 || d.Z.size() != n1 * n1 || !(d.scale > 0)) return false;
+  if (bits != 32 && bits != 64) bits = 32;
+  const int hasY = (d.Y.size() == n1 * n1) ? 1 : 0;
+  FILE *f = fopen(path, "wb");
+  if (!f) return false;
+  struct { unsigned int magic; int bits, m, hasY; double scale; } hdr = { 0x44575331u, bits, d.m, hasY, d.scale };
+  bool ok = (fwrite(&hdr, sizeof hdr, 1, f) == 1);
+  const int nm = hasY ? 2 : 1;
+  if (ok && bits == 64) {
+    for (int pass = 0; pass < nm && ok; pass++) {
+      const std::vector<double> &M = pass == 0 ? d.Z : d.Y;
+      ok = (fwrite(M.data(), sizeof(double), n1 * n1, f) == n1 * n1);
+    }
+  } else if (ok) {
+    std::vector<float> row(n1);
+    for (int pass = 0; pass < nm && ok; pass++) {
+      const std::vector<double> &M = pass == 0 ? d.Z : d.Y;
+      for (size_t i = 0; i < n1 && ok; i++) {
+        const size_t cnt = n1 - i;
+        for (size_t k = 0; k < cnt; k++) row[k] = (float)M[i * n1 + i + k];
+        ok = (fwrite(row.data(), sizeof(float), cnt, f) == cnt);
+      }
+    }
+  }
+  if (fclose(f) != 0) ok = false;
+  if (!ok) remove(path);
+  return ok;
+}
+
+bool dnn_warm_read_bin(const char *path, DNNWarm &d)
+{
+  if (!path) return false;
+  FILE *f = fopen(path, "rb");
+  if (!f) return false;
+  struct { unsigned int magic; int bits, m, hasY; double scale; } hdr;
+  bool ok = (fread(&hdr, sizeof hdr, 1, f) == 1) &&
+            hdr.magic == 0x44575331u && (hdr.bits == 32 || hdr.bits == 64) &&
+            hdr.m >= 1 && hdr.m <= 1000 && (hdr.hasY == 0 || hdr.hasY == 1) && hdr.scale > 0;
+  if (ok) {
+    const size_t n1 = (size_t)hdr.m * hdr.m + 1;
+    d.m = hdr.m;
+    d.scale = hdr.scale;
+    d.Z.assign(n1 * n1, 0.0);
+    if (hdr.hasY) d.Y.assign(n1 * n1, 0.0); else d.Y.clear();
+    const int nm = hdr.hasY ? 2 : 1;
+    if (hdr.bits == 64) {
+      for (int pass = 0; pass < nm && ok; pass++) {
+        std::vector<double> &M = pass == 0 ? d.Z : d.Y;
+        ok = (fread(M.data(), sizeof(double), n1 * n1, f) == n1 * n1);
+      }
+    } else {
+      std::vector<float> row(n1);
+      for (int pass = 0; pass < nm && ok; pass++) {
+        std::vector<double> &M = pass == 0 ? d.Z : d.Y;
+        for (size_t i = 0; i < n1 && ok; i++) {
+          const size_t cnt = n1 - i;
+          ok = (fread(row.data(), sizeof(float), cnt, f) == cnt);
+          for (size_t k = 0; k < cnt; k++) M[i * n1 + i + k] = M[(i + k) * n1 + i] = (double)row[k];
+        }
+      }
+    }
+  }
+  fclose(f);
+  return ok;
+}
+
 /*
  DNN_BETA_SCHED (experiments/wil50_feasibility/speed/beta_sched): opt-in
  schedules of the ADMM penalty. Unset, beta is par.beta * m/3 for the whole

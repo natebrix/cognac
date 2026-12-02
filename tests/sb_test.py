@@ -243,6 +243,21 @@ def main():
             bsu = re.findall(r"New objective value:\s*(\S+)", osu)
             check(rcsu == 0 and nodes(osu) is not None and (not bsu or float(bsu[-1]) == opt),
                   f"{name} with sb.exp = auto, sb.screen = 15:2, sb.early = 2, sb.reuse = 1, hybrid: nodes {nodes(osu)}, sb {sb_line(osu)}")
+            tr2 = os.path.join(tmp, f"{name}.scr_reuse2.txt")
+            pr2 = variant(par, tmp, f"{name}.scr_reuse2.par",
+                          add=("sb.exp = auto", "sb.screen = 15:2", "sb.early = 2",
+                               "sb.reuse = 2", "sb.shortlist = hybrid"))
+            rcsu2, osu2 = solve(solver, pr2, opt, name, {"QAP_SB_TRACE": tr2})
+            bsu2 = re.findall(r"New objective value:\s*(\S+)", osu2)
+            st2 = [re.search(r"(\d+) states", l) for l in open(tr2)] if os.path.exists(tr2) else []
+            rp2 = subprocess.run([sys.executable, PAR, os.path.join(ROOT, "qaplib", name + ".dat"), "--solver", solver,
+                                  "--jobs", str(args.jobs), "--ub", str(opt), "--params", pr2],
+                                 capture_output=True, text=True, env=ENV)
+            check(rcsu2 == 0 and rp2.returncode == 0 and nodes(osu2) is not None
+                  and nodes(rp2.stdout + rp2.stderr) == nodes(osu2)
+                  and sum(int(m.group(1)) for m in st2 if m) > 0
+                  and (not bsu2 or float(bsu2[-1]) == opt),
+                  f"{name} with sb.reuse = 2 (screen + hybrid): serial == parallel nodes {nodes(osu2)}, {sum(int(m.group(1)) for m in st2 if m)} states handed on")
         else:
             ts0 = os.path.join(tmp, f"{name}.scr0.txt")
             ts2 = os.path.join(tmp, f"{name}.scr2.txt")
@@ -286,6 +301,7 @@ def main():
                      ("sb.screen with K = 0", dict(add=("sb.screen = 10:0",))),
                      ("a bad sb.screen", dict(add=("sb.screen = bogus",))),
                      ("a bad sb.shortlist", dict(add=("sb.shortlist = bogus",))),
+                     ("a bad sb.reuse", dict(add=("sb.reuse = 3",))),
                      ("sb.power starting below sb.depths", dict(add=("sb.power = 2:8",)))):
         rc, out = solve(solver, variant(par, tmp, "bad.par", **kw), 1930, "nug18")
         check(rc == 2 and "sb." in out, f"{what}: exit code {rc}")
