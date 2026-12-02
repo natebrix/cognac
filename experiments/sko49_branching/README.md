@@ -62,3 +62,20 @@ git fetch origin && git checkout sb-continuation-reuse
 ```
 
 All parallel tags checkpoint every 5 min and resume cleanly after `Ctrl-C`. Push `experiments/sko49_branching/logs/` when done.
+
+## 4. Measured Wave 1 Results (`sko42 -F 22:0,16:41`, `ub = 15812`, M2 Pro 8w, `bdee8af0`) `[m]`
+
+| Tag | Policy | Nodes | Cut Phases | DNN CPU | Cuts CPU | SB CPU | Total CPU | Wall | vs Control |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `d2_16_ctrl` | Current `sko42`/`sko49` (`R10` d2, `R9` d3+) | 1,635 | 109 | 5,394 s | 4,723 s | — | 10,253 s | 1,751 s | `1.000×` |
+| **`d2_16_r10_r12`** | `R10` d2 + `Rule 12` d3+ | **1,149** | **74** | **3,372 s** | **2,889 s** | — | **6,353 s** | **1,053 s** | **`0.620×` (`-38.0%`)** |
+| **`d2_16_r12`** | Pure `Rule 12` (`xl=2`, auto `la_exp`) | **1,149** | **74** | **3,378 s** | **2,922 s** | — | **6,400 s** | **1,109 s** | **`0.624×` (`-37.6%`)** |
+| `d2_16_sb_r12_r1` | d2 SB (`reuse=1`) + `Rule 12` d3+ | 1,133 | 74 | 3,320 s | 3,027 s | 693 s | 7,133 s | 1,621 s | `0.696×` |
+| `d2_16_sb_r12` | d2 SB (**`reuse=2`**) + `Rule 12` d3+ | 1,133 | **72** | 3,297 s | **2,774 s** | **675 s** | 6,841 s | 1,671 s | `0.667×` (`-293 s` vs `reuse=1`) |
+| `d2_16_d23_sb` | d2 + d3 (`gap>=0.04`) SB (`reuse=2`) + `R12` | **990** (`-39.4%`) | **70** | **2,895 s** | **2,565 s** | 1,394 s | 6,934 s | 1,607 s | `0.676×` |
+
+**Takeaways:**
+- **Rule 12 at depths 3+ cut `-29.7%` nodes, `-32.1%` cut phases, and `-38.0%` total CPU** vs. Rule 9, and picked the exact same depth-2 line (`c35`) as both Rule 10 (every line) and Depth-2 SB.
+- **`sb.reuse = 2` vs. `sb.reuse = 1`:** Handing off the `24` surviving depth-3 ADMM states fathomed 2 additional depth-3 children at the DNN bound (`3/24` vs. `1/24`, saving 2 full cut phases) and cut total CPU by **`-293 s`** — recouping **43%** of the `675 s` SB firing cost on a line SB agreed on.
+- **Depth-3 SB (`d2_16_d23_sb`):** Fired once at depth 3 (`15:35,16:41,22:0`, `gap = 0.0428`), rejected `c6` (`score 8.75`, `16` open) in favor of **`r12`** (`score 2.65`, `10` open, `29/39` fathomed), cutting an additional **`-143` nodes (`-12.6%` below Rule 12)** and recouping `611 s / 726 s` (`84%`) of its own firing cost even on a ~2-hour subtree (strong positive ROI signal for `10–30×` larger depth-3 nodes on `sko49`).
+
