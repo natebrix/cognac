@@ -1,8 +1,6 @@
 # wil50-261126
 
-**RUNNING**: 105840 of 117266 units merged
-
-- STALE: the coordinator last wrote its status 258 minutes ago (an interrupted coordinator? collect.sh shows the instances and why they stopped)
+**COMPLETE**: solved, best objective 48816
 
 ## The run
 
@@ -13,14 +11,23 @@
 | incumbent | 48818.0 |
 | slots | 263; units of 1200.0 CPU s, traced |
 | created | 2026-11-26 15:12 UTC |
-| status | running |
+| finished | 2026-12-01 20:26 UTC |
 
 ## The work
 
 | | |
 |---|---|
-| wall | 105 h 32 min |
-| nodes | 2,590,148 (2,590,147 DNN, 2,384,876 DNN-fathomed) |
-| CPU | 24,519.4 h |
-| units | done 9081, leased 261, merged 105840, queued 438, returned 1646 |
-| status written | 2026-12-01 00:45 UTC |
+| wall | 125 h 13 min |
+| nodes | 3,269,588 (3,269,579 DNN, 3,000,003 DNN-fathomed) |
+| CPU | 30,117.7 h |
+| units | merged 157418 |
+| status written | 2026-12-01 20:26 UTC |
+
+## Results
+
+```
+Nodes: 3269588 / 3195908 / 1
+DNN bound: 3269579 nodes, 3000003 fathomed, 58489254.09 s
+coordinator: 263 slots, 157418 units, wall 450812.74 s, CPU 108423880.37 s (x240.51), slots busy 91.6%, best objective 48816
+Total Time: 108423880.367581 seconds
+```
