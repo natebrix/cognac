@@ -60,6 +60,7 @@ class Coordinator:
         self.last_tick_parts = {}  # and by part: merge, repair, counts, status, cleanup, publish
         self.last_warm_gc = time.time()
         self.t0 = self.run.get("started_at") or time.time()
+        self.up_since = time.time()   # this coordinator's own start: a later one in status.json is a restart
         self.publisher = Publisher(self)
 
     def _path(self, name):

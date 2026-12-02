@@ -130,7 +130,9 @@ the second run from the cache, both runs equal to the serial run, DNN iterations
   30, did at each returned merge, and slowed to 4.7 s a merge;
   `docs/coordinator_throughput.md`). Its status line and the public status
   carry its pace: units waiting to merge, merged and finished a minute, the
-  last merge round and whether the budget cut it short; the status line gives
+  last merge round and whether the budget cut it short, and when this coordinator
+  started (`up_since`: the run monitor, `infra/monitor/`, reads a new one as a
+  restart); the status line gives
   that round and the last tick by part. The parent-state cleanup reads only
   the units not yet merged. It keeps
   about `--reserve` x slots units queued, asks the longest-running unit to

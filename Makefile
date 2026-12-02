@@ -15,14 +15,14 @@
 
 PYTHON ?= python3
 
-.PHONY: all solver test bruteforce resume parallel coord node-restart settings-doc regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace
+.PHONY: all solver test bruteforce resume parallel coord node-restart monitor settings-doc regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace
 
 all: solver
 
 solver:
 	$(MAKE) -C latest
 
-test: bruteforce resume parallel coord node-restart settings-doc regression estimate sb rule10
+test: bruteforce resume parallel coord node-restart monitor settings-doc regression estimate sb rule10
 
 bruteforce: solver
 	$(PYTHON) tests/brute_force.py
@@ -42,6 +42,10 @@ coord: solver
 # infra/phase1/node.sh's coordinator restarts and its watchdog, against a stand-in coordinator
 node-restart:
 	bash tests/node_restart_test.sh
+
+# the run monitor (infra/monitor/): its tripwires, on made-up statuses; the Lambda handler on moto when importable
+monitor:
+	$(PYTHON) tests/monitor_test.py
 
 # RUNNING.md's settings table is the solver's (tests/settings_doc.py --update rewrites it)
 settings-doc: solver
