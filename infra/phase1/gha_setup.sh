@@ -19,7 +19,7 @@
 #     and only those terminated.
 # GitHub (gh):
 #   - the environment aws-phase1: you as required reviewer, so every run waits for your
-#     approval, and only the cognac branch may deploy to it;
+#     approval, and only $BRANCH (main) may deploy to it;
 #   - the environment secret AWS_ROLE_ARN (it holds the account number, so it is a secret);
 #   - Actions logs and artifacts kept 14 days.
 set -euo pipefail
@@ -40,6 +40,14 @@ aws() { command aws --region "$REGION" "$@"; }
 change() { if [ "$DRY" = 1 ]; then echo "  [dry-run] $*" >&2; else "$@"; fi; }
 say() { echo "$(date '+%H:%M:%S') $*"; }
 ACCT=$(aws sts get-caller-identity --query Account --output text) || { echo "not signed in: aws sso login"; exit 1; }
+# the subject a job's OIDC token carries, up to ":environment:NAME". A repository created after July 15,
+# 2026 (natebrix/cognac: Dec 1) gets the immutable form, repo:OWNER@OWNER_ID/NAME@REPO_ID, and the
+# name-only form (repo:OWNER/NAME, natebrix/qap's) no longer matches its tokens (github.blog changelog,
+# 2026-04-23, "Immutable subject claims for GitHub Actions OIDC tokens"; Dec 2: the readouts role was
+# refused under the name-only trust). From the API; QAP_GHA_SUBJECT sets it by hand
+SUBJ=${QAP_GHA_SUBJECT:-$(gh api "repos/$REPO" --jq '"repo:\(.owner.login)@\(.owner.id)/\(.name)@\(.id)"' 2> /dev/null || true)}
+[[ $SUBJ == repo:* ]] || { echo "cannot read $REPO's IDs with gh (gh auth login), or set QAP_GHA_SUBJECT=repo:OWNER@ID/NAME@ID"; exit 1; }
+say "GitHub OIDC subject: $SUBJ:environment:..."
 
 # --- the identity provider (AWS checks GitHub's certificate itself; the thumbprint is a formality)
 PROV=arn:aws:iam::$ACCT:oidc-provider/token.actions.githubusercontent.com
@@ -55,7 +63,7 @@ fi
 TRUST="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",
  \"Principal\":{\"Federated\":\"$PROV\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",
  \"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",
-  \"token.actions.githubusercontent.com:sub\":\"repo:$REPO:environment:$ENVNAME\"}}}]}"
+  \"token.actions.githubusercontent.com:sub\":\"$SUBJ:environment:$ENVNAME\"}}}]}"
 if aws iam get-role --role-name $ROLE > /dev/null 2>&1; then
   say "role $ROLE: present; trust policy rewritten"
   change aws iam update-assume-role-policy --role-name $ROLE --policy-document "$TRUST"
@@ -117,7 +125,7 @@ RROLE=qap-gha-readouts; RENV=aws-phase1-read
 RTRUST="{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",
  \"Principal\":{\"Federated\":\"$PROV\"},\"Action\":\"sts:AssumeRoleWithWebIdentity\",
  \"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\",
-  \"token.actions.githubusercontent.com:sub\":\"repo:$REPO:environment:$RENV\"}}}]}"
+  \"token.actions.githubusercontent.com:sub\":\"$SUBJ:environment:$RENV\"}}}]}"
 RPOLICY="{\"Version\":\"2012-10-17\",\"Statement\":[
  {\"Sid\":\"Bucket\",\"Effect\":\"Allow\",\"Action\":\"s3:ListBucket\",\"Resource\":\"$B\"},
  {\"Sid\":\"ReadRuns\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":\"$B/runs/*\"},
@@ -126,6 +134,7 @@ RPOLICY="{\"Version\":\"2012-10-17\",\"Statement\":[
    \"arn:aws:dynamodb:*:$ACCT:table/qap-units/index/*\"]}]}"
 python3 -c 'import json, sys; json.loads(sys.argv[1]); json.loads(sys.argv[2])' "$RTRUST" "$RPOLICY" || { echo "bad readouts policy JSON"; exit 1; }
 if aws iam get-role --role-name $RROLE > /dev/null 2>&1; then
+  say "role $RROLE: present; trust policy rewritten"
   change aws iam update-assume-role-policy --role-name $RROLE --policy-document "$RTRUST"
 else
   say "creating role $RROLE"
