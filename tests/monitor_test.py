@@ -182,20 +182,43 @@ def main():
     expect("behind: the third", r[2], ["PROBLEM", "150 finished units waiting to merge", "ran out of time",
                                         "4.0 merged a minute"])
 
-    # merged CPU: low with the slots all running, two checks; not when it is near the slots, nor early
+    # merged CPU: judged once the slots have all been running 90 minutes (CPU_FULL_S), on two checks
+    def checks(s, state, start, n, rate, **kw):
+        """n checks 5 minutes apart from start, the status fresh at each: the times that emailed, and the emails"""
+        out = []
+        for k in range(n):
+            t = start + k * 300
+            s.put(status(t, **kw), history(t, kw.get("wall", 10 * 3600), rate))
+            got = M.check(s.get, state, t)
+            if got:
+                out.append((round((t - start) / 60), got))
+        return out
+    s = Store()
+    state = watched(s)                       # full since T0 - 300
+    got = checks(s, state, T0, 20, 0.5)
+    ok("merged CPU at half the slots: emailed on the second check after 90 minutes full",
+       [m for m, _ in got] == [90] and "36 CPU h merged in the last hour, with the 71 slots all running for 95 minutes"
+       in got[0][1][1], [(m, e[0]) for m, e in got])
     s = Store()
     state = watched(s)
-    s.put(status(T0), history(T0, 10 * 3600, 0.5))
-    r = [M.check(s.get, state, T0 + k * 300) for k in range(2)]
-    expect("merged CPU at half the slots: nothing on the first check", r[0], None)
-    expect("  the second", r[1], ["PROBLEM", "36 CPU h merged in the last hour, on 71 slots"])
-    for name, st, hist in (("in the first two hours", status(T0, wall=5400), history(T0, 5400, 0.5)),
-                           ("at 85% of the slots", status(T0), history(T0, 10 * 3600, 0.85))):
-        s = Store()
-        state = watched(s)
-        s.put(st, hist)
-        r = [M.check(s.get, state, T0 + k * 300) for k in range(3)]
-        expect(f"merged CPU: nothing {name}", next((x for x in r if x), None), None)
+    got = checks(s, state, T0, 20, 0.85)
+    ok("merged CPU at 85% of the slots: nothing", not got, [(m, e[0]) for m, e in got])
+    # Dec 2, sko42: two hours of 12 units, one long depth-1 node each, nothing queued and little merged;
+    # then the slots fill, the last hour's merged CPU still low: nothing, the check not yet judging it
+    s = Store()
+    state = watched(s)
+    got = checks(s, state, T0, 24, 0.0, leased=12, queued=0, wall=2 * 3600)
+    got += checks(s, state, T0 + 24 * 300, 12, 0.3, wall=4 * 3600)
+    ok("merged CPU: nothing while the first long units fill the slots (sko42, Dec 2)", not got,
+       [(m, e[0]) for m, e in got])
+    # a spell of slots not all running starts the 90 minutes again
+    s = Store()
+    state = watched(s)
+    got = checks(s, state, T0, 12, 0.5)
+    got += checks(s, state, T0 + 3600, 1, 0.5, leased=40, queued=0)
+    got += checks(s, state, T0 + 3900, 20, 0.5)
+    ok("  slots not all running start the 90 minutes again", [m for m, _ in got] == [95],
+       [(m, e[0]) for m, e in got])
 
     # a restart, dead units, the disk: the first check
     s = Store()

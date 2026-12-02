@@ -16,13 +16,20 @@ GitHub ran its 15-minute schedule 2 to 4 times a day, a median 8 hours apart.
 | dead | dead units (failed every attempt): the coordinator exits on them, so they also show as restarts | 1 / 1 |
 | idle | fewer units running than slots (less a margin of max(2, slots/20) for the moment between one unit and the next) while units are queued | 3 / 2 |
 | behind | more finished units waiting to merge than slots | 3 / 2 |
-| cpu | merged CPU in the last hour under 80% of the slots, with the slots all running | 2 / 2 |
+| cpu | merged CPU in the last hour under 80% of the slots, after the slots have all been running for 90 minutes | 2 / 2 |
 | restart | the coordinator started since the last check (`status.json`'s `coordinator.up_since`) | emailed once |
 | unreadable | a run's `status.json`, or the catalog, cannot be read | 2 / 1 |
 
 While a status is stale, idle, behind and cpu are held as they were: the numbers are old. A paused run
 is checked for stale, disk and dead only. Idle and cpu wait 30 minutes after a run or a coordinator
-starts (workers booting), cpu 2 hours into a run, and idle never trips with nothing queued (the tail).
+starts (workers booting), and idle never trips with nothing queued (the start of a run whose first
+units are few and long, and the tail).
+
+Merged CPU lags the work by a unit's length: a unit's CPU counts when it is merged. So cpu is judged
+only once the slots have all been running for 90 minutes, check after check (the monitor keeps the
+time, `full_since`): the hour, and a 20-minute unit with room. On Dec 2 it tripped without it: each
+sko42 arm began with 12 units of one depth-1 node each, which strong branching made 0.5 to 2.2 CPU
+hours long; the slots filled only as they returned, and the hour before was mostly their merges.
 
 It also sends a notice when it first sees a run, and when a run it watched finishes or is stopped
 (with the numbers, and the collect command). A problem is emailed once when it opens and once when it

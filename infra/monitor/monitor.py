@@ -8,7 +8,7 @@ of CLAUDE.md's tripwires ("Watching a run") trips or clears:
   dead     dead units (failed every attempt): the coordinator exits on them, so they show as restarts
   idle     fewer units running than slots while units wait in the queue
   behind   more finished units waiting to merge than slots (the coordinator falls behind)
-  cpu      merged CPU in the last hour under 80% of the slots, with the slots all running
+  cpu      merged CPU in the last hour under 80% of the slots, the slots all running for 90 minutes
   restart  a coordinator that started since the last check (status.json's coordinator.up_since)
 
 and once each when it first sees a run, and when a run it watched finishes or is stopped. A
@@ -32,6 +32,11 @@ STALE_S = 1200            # CLAUDE.md: the newest status more than 20 minutes ol
 LOW_DISK_GB = 5
 CPU_FRACTION = 0.8        # merged CPU an hour "well below" the slots
 SETTLE_S = 1800           # a run, or a coordinator, younger than this: workers still starting
+# merged CPU lags the work by a unit's length (a unit's CPU counts when it is merged), so it is judged
+# only once the slots have all been running this long, by the monitor's own checks: the hour, and the
+# unit's 20 minutes with room. sko42-261202's first units, one depth-1 node each with strong branching,
+# ran 0.5 to 2.2 CPU hours, and the slots filled only as they returned (Dec 2).
+CPU_FULL_S = 5400
 SUMMARY_HOUR = 7          # Pacific
 # checks in a row a condition must hold before it is emailed, and clean checks before it clears
 NEED = {"idle": 3, "behind": 3, "cpu": 2, "unreadable": 2, "catalog": 2}
@@ -105,9 +110,10 @@ def cpu_rate(history, span=3600):
     return None
 
 
-def conditions(st, history, now):
+def conditions(st, history, now, ent=None):
     """the tripwires a run's status.json and history.json trip now: {key: text}, and the keys whose
-    numbers are too old to judge (held as they were)"""
+    numbers are too old to judge (held as they were). ent, the run's monitor state, keeps full_since:
+    since when the slots have all been running, check after check."""
     c, hold = {}, set()
     age = now - (parse(st.get("generated_at")) or 0)
     if age > STALE_S:
@@ -122,6 +128,8 @@ def conditions(st, history, now):
     if "stale" in c:
         return c, {"idle", "behind", "cpu"}       # the numbers are old: judge them when it publishes again
     if st.get("status") != "running":
+        if ent is not None:
+            ent.pop("full_since", None)
         return c, hold                            # paused: idle slots are expected
     slots = st.get("slots") or 0
     leased, queued = units.get("leased", 0), units.get("queued", 0)
@@ -129,6 +137,12 @@ def conditions(st, history, now):
     up = parse(co.get("up_since"))
     settled = (st.get("wall_s") or 0) > SETTLE_S and (up is None or now - up > SETTLE_S)
     room = max(2, slots // 20)                    # slots between one unit and the next at any moment
+    if ent is not None:
+        if leased + room >= slots:
+            ent.setdefault("full_since", now)
+        else:
+            ent.pop("full_since", None)
+    full_for = now - ent["full_since"] if ent is not None and "full_since" in ent else 0
     if settled and queued > 0 and leased + room < slots:
         c["idle"] = f"{leased} units running on {slots} slots, with {queued} queued"
     waiting = co.get("waiting")
@@ -138,9 +152,9 @@ def conditions(st, history, now):
         c["behind"] = (f"{waiting} finished units waiting to merge, more than the {slots} slots"
                        + (f" ({pace})" if pace else "") + ("; the last merge round ran out of time" if co.get("capped") else ""))
     rate = cpu_rate(history)
-    if settled and (st.get("wall_s") or 0) > 2 * 3600 and leased + room >= slots and rate is not None \
-            and slots and rate < CPU_FRACTION * slots:
-        c["cpu"] = f"{rate:.0f} CPU h merged in the last hour, on {slots} slots running"
+    if settled and full_for >= CPU_FULL_S and rate is not None and slots and rate < CPU_FRACTION * slots:
+        c["cpu"] = (f"{rate:.0f} CPU h merged in the last hour, with the {slots} slots all running for "
+                    f"{ago(full_for)}")
     return c, hold
 
 
@@ -216,7 +230,7 @@ def check(get, state, now, summary=False):
                 hold = set(ent.get("open", {})) | set(ent.get("streak", {}))    # judged again once it reads
             else:
                 statuses[run] = st
-                conds, hold = conditions(st, hist, now)
+                conds, hold = conditions(st, hist, now, ent)
                 up = (st.get("coordinator") or {}).get("up_since")
                 if up and ent.get("up_since") and up != ent["up_since"]:
                     out.append(("open", run, "restart", f"the coordinator restarted at {pt(parse(up))} "
