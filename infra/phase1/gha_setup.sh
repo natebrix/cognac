@@ -11,7 +11,7 @@
 #
 # AWS:
 #   - the OIDC identity provider token.actions.githubusercontent.com (one per account);
-#   - a role qap-gha-phase1 that only a job of natebrix/qap running in the GitHub
+#   - a role qap-gha-phase1 that only a job of natebrix/cognac running in the GitHub
 #     environment aws-phase1 may assume, with the calls launch.sh, collect.sh and
 #     cleanup.sh RUN make and nothing else: no IAM writes (launch.sh rewrites the
 #     instance role's policy only when it changed, which then needs a launch from the
@@ -24,7 +24,7 @@
 #   - Actions logs and artifacts kept 14 days.
 set -euo pipefail
 REGION=eu-north-1; DRY=0
-REPO=natebrix/qap; ENVNAME=aws-phase1; ROLE=qap-gha-phase1; BRANCH=cognac
+REPO=natebrix/cognac; ENVNAME=aws-phase1; ROLE=qap-gha-phase1; BRANCH=main
 FAMILIES='"c6g.*","c6i.*","c7a.*","c7g.*","c7gd.*","c7i.*","c8g.*"'
 while [ $# -gt 0 ]; do
   case $1 in

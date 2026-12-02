@@ -160,7 +160,7 @@ the file must be on `master` too.
 One command on the laptop starts a run of a QAPLIB problem:
 
 ```
-cd ~/dev/qap && git pull origin cognac
+cd ~/dev/qap && git pull origin main
 infra/phase1/start.sh tho40 --dry-run
 infra/phase1/start.sh tho40
 ```
@@ -289,7 +289,7 @@ for a c7g.4xlarge; Spot quota `L-34B43A08`, on-demand `L-1216C47A`). The
 launcher checks it first.
 
 ```
-git pull origin cognac
+git pull origin main
 infra/phase1/launch.sh nug17-a --recipe nug17 --dry-run    # the AWS calls it would make
 infra/phase1/launch.sh nug17-a --recipe nug17               # the smoke test
 infra/phase1/collect.sh nug17-a                             # any time: instances, status, steps, results
@@ -369,9 +369,9 @@ the repository. AWS gives each job short-lived credentials through OpenID
 Connect, so no AWS key is stored anywhere.
 
 ```
-gh workflow run phase1 --ref cognac -f action=launch -f run=tho40-b -f args="--recipe tho40 --on-demand --type c7a.16xlarge --no-reference --limit 4320 --disk 100"
-gh workflow run phase1 --ref cognac -f action=collect -f run=tho40-b
-gh workflow run phase1 --ref cognac -f action=stop -f run=tho40-b
+gh workflow run phase1 --ref main -f action=launch -f run=tho40-b -f args="--recipe tho40 --on-demand --type c7a.16xlarge --no-reference --limit 4320 --disk 100"
+gh workflow run phase1 --ref main -f action=collect -f run=tho40-b
+gh workflow run phase1 --ref main -f action=stop -f run=tho40-b
 ```
 
 - **Once, on the laptop:** `infra/phase1/gha_setup.sh` (`--dry-run` first),

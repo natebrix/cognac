@@ -1,14 +1,14 @@
 # Phase 1 runs from GitHub (infra/phase1/README.md, "From GitHub"): launch, collect or stop
 # a run with short-lived AWS credentials (OpenID Connect; no AWS key is stored). Every job
 # waits for approval in the environment aws-phase1 (you are its required reviewer), only
-# the cognac branch may use it, and the AWS role it assumes (infra/phase1/gha_setup.sh)
+# the main branch may use it, and the AWS role it assumes (infra/phase1/gha_setup.sh)
 # can do what launch.sh, collect.sh and cleanup.sh RUN do and nothing else. The account
 # number is masked in the log, and nothing that holds it is committed.
 #
-#   gh workflow run phase1 --ref cognac -f action=launch -f run=tho40-a \
+#   gh workflow run phase1 --ref main -f action=launch -f run=tho40-a \
 #     -f args="--recipe tho40 --on-demand --type c7g.16xlarge --no-reference --limit 4320"
-#   gh workflow run phase1 --ref cognac -f action=collect -f run=tho40-a
-#   gh workflow run phase1 --ref cognac -f action=stop -f run=tho40-a
+#   gh workflow run phase1 --ref main -f action=collect -f run=tho40-a
+#   gh workflow run phase1 --ref main -f action=stop -f run=tho40-a
 name: phase1
 on:
   workflow_dispatch:
@@ -35,7 +35,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   phase1:
-    if: github.ref == 'refs/heads/cognac'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: aws-phase1
     timeout-minutes: 30
@@ -55,7 +55,7 @@ jobs:
           done
       - uses: actions/checkout@v4
         with:
-          ref: cognac
+          ref: main
           fetch-depth: 50
       - uses: actions/setup-python@v5
         with:
@@ -108,7 +108,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "phase 1 runs/$RUN: $ACTION from GitHub Actions (run ${{ github.run_id }})"
           for i in 1 2 3; do
-            git pull -q --no-rebase --no-edit origin cognac && git push -q origin HEAD:cognac && exit 0
+            git pull -q --no-rebase --no-edit origin main && git push -q origin HEAD:main && exit 0
             sleep 5
           done
           echo "::error::could not push the records"; exit 1

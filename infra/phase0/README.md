@@ -48,7 +48,7 @@ Once: the AWS CLI (`brew install awscli`) and a login (`aws configure sso`;
 `aws sso login` when it expires).
 
 ```
-git pull origin cognac
+git pull origin main
 infra/phase0/launch.sh --dry-run                  # the AWS calls it would make, none made
 infra/phase0/launch.sh                            # eu-north-1; c7i c7a c7g c8g, 4xlarge Spot
 infra/phase0/collect.sh                           # any time: instance states, results so far, the table
