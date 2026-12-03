@@ -10,7 +10,8 @@ the store:
                  and closed, coord/tree.py); the coordinator's pace (the
                  finished units waiting to be merged, units merged and
                  finished a minute, its last merge round and whether
-                 merge_budget_s cut it short); the names of the other files
+                 merge_budget_s cut it short, and when this coordinator
+                 started, so a restart shows); the names of the other files
   totals.state   the merged statistics (QAP-STATE 7, no open nodes): every
                  per-level table of the solver's report, the DNN ones too
   report.txt     the solver's report for them: the RESULTS head, the
@@ -105,6 +106,7 @@ class Publisher:
         (merged, plus the change in those waiting): a coordinator that merges slower than the workers
         finish falls behind, and the backlog grows (wil50-261126, Nov 30)"""
         p = self.c.pace(counts)
+        p["up_since"] = iso(self.c.up_since)     # this coordinator's start (infra/monitor: a new one is a restart)
         last = self.history[-1] if self.history else None
         dt = wall - last["wall_s"] if last else 0
         p["merged_per_min"] = p["finished_per_min"] = None

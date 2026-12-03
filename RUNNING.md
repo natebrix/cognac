@@ -214,7 +214,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `branch.weighted` | par key | integer | `1` | 0..1 | policy | rules 1, 3 and 4: weight the U sums by the row's gap fraction |
 | `branch.weight` | par key | number | `0.5` | 0..1 | policy | the weight of that fraction |
 | `branch.xbar_lines` | par key | integer | `1` | 1..64 | policy | rules 9, 11 and 12: candidate rows and columns per side from the DNN shortlist |
-| `branch.la_exp` | par key | number | `0` | 0..500 | policy | rules 10, 11 and 12: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); rules 10 and 11 need it set (32 in the runs measured); 0: unset (self-calibrating ln(m)/median(dQPB) for rule 12) |
+| `branch.la_exp` | par key | number | `0` | 0..500 | policy | rules 10 and 11: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); they need it set (32 in the runs measured); 0: unset. Rule 12 sets its own exponent at each node, ln(m) / the median QPB increase, whatever this is |
 | `sb.depths` | par key | text | unset | text | policy | DNN strong branching: dmin:dmax, the depths at which a branching node bounds the children of its candidate lines and branches on the line whose children predict the smallest tree (unset: off; needs dnn.depths over them and dnn.warm = 1) |
 | `sb.k` | par key | integer | `4` | 1..1000 | policy | sb: the candidate rows, and the candidate columns where no symmetry is left, by sb.shortlist |
 | `sb.shortlist` | par key | text | `xbar` | text | policy | sb: how candidate lines are shortlisted: xbar (marginal sum x_ij^2), udb (parent U_dB), ycov (full-Y covariance), or hybrid (interleaved ycov and udb, falling back to ycov when QPB gap exceeds 28%) |
@@ -556,9 +556,10 @@ did not run.
   parent-`U` score (`U_dB`, `sum exp(-k_U U_ij)` over open cells with
   `k_U = 0.5 ln(m) / median(U_open)`), taking `branch.xbar_lines` candidates
   per side (or `use_best` rows by `U_dB` under symmetry or without DNN), and
-  scores them by rule 10's exponential QPB lookahead. When `branch.la_exp = 0`
-  (the default), the lookahead exponent self-calibrates per node as
-  `k = ln(m) / median(dQPB)`. When the cheap bound's relative gap exceeds 28%
+  scores them by rule 10's exponential QPB lookahead, whose exponent sets
+  itself at each node, `k = ln(m) / median(dQPB)`, whatever `branch.la_exp`
+  (rules 10 and 11's) says: every rule 12 result was measured so, and a file
+  that has rule 10 at some depth needs `branch.la_exp` set (Dec 2). When the cheap bound's relative gap exceeds 28%
   and DNN marginals are present (such as `tai*b`), the node falls back to rule
   9's 1-per-side `xbar` shortlist and 2-step lookahead so a loose QPB bound
   cannot override the DNN lines. `PARAM/rule12.par` is the rule alone, for the

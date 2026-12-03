@@ -95,7 +95,7 @@ static Setting TABLE[] = {
   POLICY("branch.weighted", NULL, 'i', "1", 0, 1, "rules 1, 3 and 4: weight the U sums by the row's gap fraction"),
   POLICY("branch.weight", NULL, 'd', "0.5", 0, 1, "the weight of that fraction"),
   POLICY("branch.xbar_lines", NULL, 'i', "1", 1, 64, "rules 9, 11 and 12: candidate rows and columns per side from the DNN shortlist"),
-  POLICY("branch.la_exp", NULL, 'd', "0", 0, 500, "rules 10, 11 and 12: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); rules 10 and 11 need it set (32 in the runs measured); 0: unset (self-calibrating ln(m)/median(dQPB) for rule 12)"),
+  POLICY("branch.la_exp", NULL, 'd', "0", 0, 500, "rules 10 and 11: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); they need it set (32 in the runs measured); 0: unset. Rule 12 sets its own exponent at each node, ln(m) / the median QPB increase, whatever this is"),
   POLICY("sb.depths", NULL, 's', "", 0, 0, "DNN strong branching: dmin:dmax, the depths at which a branching node bounds the children of its candidate lines and branches on the line whose children predict the smallest tree (unset: off; needs dnn.depths over them and dnn.warm = 1)"),
   POLICY("sb.k", NULL, 'i', "4", 1, 1000, "sb: the candidate rows, and the candidate columns where no symmetry is left, by sb.shortlist"),
   POLICY("sb.shortlist", NULL, 's', "xbar", 0, 0, "sb: how candidate lines are shortlisted: xbar (marginal sum x_ij^2), udb (parent U_dB), ycov (full-Y covariance), or hybrid (interleaved ycov and udb, falling back to ycov when QPB gap exceeds 28%)"),

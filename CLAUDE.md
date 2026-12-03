@@ -17,7 +17,9 @@ Nov 30). Any of these on a live run means finding the cause the same day, in the
 coordinator's log: the newest status more than 20 minutes old, fewer units running than slots,
 merged CPU an hour well below the slots, the units waiting to merge growing, a coordinator restart.
 A slower coordinator is the finding, never a reason to relax a check. Relaunch a coordinator only
-with `infra/phase1/relaunch.sh RUN` (its exit handler sets the worker group to 0).
+with `infra/phase1/relaunch.sh RUN` (its exit handler sets the worker group to 0). The run monitor
+(`infra/monitor/`, an AWS Lambda every 5 minutes, Dec 2) emails Nathan when one of these trips or
+clears; it cannot see a run before its first status (the init).
 
 ## Primary sources
 

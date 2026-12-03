@@ -6,13 +6,19 @@ Summary of all results from branch `cheap-branch` (through `6112e3ba`), evaluati
 
 Conventions: `[m]` = measured from committed logs or tests; `[e]` = estimate. All laptop runs were executed on Nathan's M2 Pro (8 workers unless noted).
 
+**Update, Dec 2 (AWS, `experiments/tai50b_ab`):** rule 12 against rule 9 at every level on tai50b, side by side
+from scratch on the same commit and CPU, cost **9.5% more CPU and 7.6% more nodes** (409,952 against 374,220
+CPU s; 7,135 against 6,629 nodes). The tai50b gain below was against a rule 9 / rule 2 solve, and rule 9 below
+depth 6 had already taken it. The trees differ only at 13 nodes at depths 5 and 6 just under the 28% gate;
+rule 12 chose worse at 10. The other results below were against rule 9 and stand.
+
 ---
 
 ## Executive Summary
 
 | Component | Status on `cheap-branch` | Measured Verdict `[m]` | Port to `cognac`? |
 |---|---|---|---|
-| **Cheap rule: `BRANCH_HYBRID_LA`** (Rule 15 on `cheap-branch`) | Implemented & validated | **7 for 7** across `tho30`, `nug30`, `kra30b`, `tai35b`, `tai50b`, `tho40` d2, `sko42` d1 (`-8%` to `-31%` nodes, `-10%` to `-17%` CPU vs Rule 9) | **Yes — port cleanly as Rule 12** (drop experimental Rules 12–14) |
+| **Cheap rule: `BRANCH_HYBRID_LA`** (Rule 15 on `cheap-branch`) | Implemented & validated | **7 for 7** across `tho30`, `nug30`, `kra30b`, `tai35b`, `tai50b`, `tho40` d2, `sko42` d1 (tai50b against rule 9 / rule 2; against rule 9 everywhere +9.5% CPU on AWS, Dec 2) (`-8%` to `-31%` nodes, `-10%` to `-17%` CPU vs Rule 9) | **Yes — port cleanly as Rule 12** (drop experimental Rules 12–14) |
 | **SB scoring: `sb.exp = auto[:eps]`** (Bellman characteristic root) | Implemented & tested | Best scoring form offline (31 frontier nodes) and online (`tho30`: **7,935** nodes vs 8,436 for `exp=5` / 10,196 for Rule 15); nails `wil50` d2 `c9` and `sko42` `c6` with 0 retries/failures | **Yes — ready now** (strictly dominates fixed `sb.power` / `sb.exp`, zero tuning, preserves hashes) |
 | **SB shortlist: `sb.shortlist = hybrid`** (with 28% loose-QPB gate) | Implemented & tested | Fewer solves than `xbar` on `wil50` root (`336` vs `344`) and aligns SB's candidate pool with Rule 15 while preventing loose-QPB pollution on `tai*b` | **Yes — ready now** (pairs naturally with `BRANCH_HYBRID_LA`) |
 | **SB screening: `sb.screen = I:K`** (2-stage progressive) | Implemented & tested | Beats single-stage 50 iters on quality (`tho30 5:1`: 1,515 vs 1,806 nodes) and saves `11.5%–18.2%` SB CPU on top of `sb.early = 2`, **but** currently restarts Stage-2 cells from iter 0 | **Consider holding until Stage 1 → 2 ADMM continuation is added** (or port now for the 11–18% gain and upgrade later) |

@@ -53,11 +53,15 @@ static int xbar_lines_per_side() { static const int v = (int)setting_i("branch.x
 // 3,420 nodes against rule 9's 4,285 to 4,365 and tho30 in 8,581 against 14,815.
 static double la_exp() { static const double v = setting_d("branch.la_exp"); return v; }
 struct LaCell { int di, dj; double s; double gain; };
-static void la_size_scores(const std::vector<LaCell> &cells, double gap, int m, std::vector<double> &row, std::vector<double> &col)
+// self_cal (rule 12): the exponent sets itself at the node, ln(m) / the median QPB increase of the children,
+// whatever branch.la_exp says: that is the form every rule 12 result was measured with (cheap-branch), and a file
+// with rule 10 somewhere needs branch.la_exp set for it (sko42's, Dec 2)
+static void la_size_scores(const std::vector<LaCell> &cells, double gap, int m, std::vector<double> &row, std::vector<double> &col,
+                           bool self_cal = false)
 {
   double smax = 0.0;
   for (const LaCell &c : cells) smax = std::max(smax, c.s);
-  const double G = std::max(gap, 1e-9), L = la_exp();
+  const double G = std::max(gap, 1e-9), L = self_cal ? 0.0 : la_exp();
   double k = L / G;
   if (!(L > 0.0)) {
     std::vector<double> gs;
@@ -1820,7 +1824,7 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
   find_max(u_sum, best_sum, row_in_U, m);
   if (size_score) {   // rule 10: the least size score among the candidate rows, ties to rule 4's score
     std::vector<double> rs, cs;
-    la_size_scores(la_cells, qpbp->inc - DELTA_BRANCH - bound, m, rs, cs);
+    la_size_scores(la_cells, qpbp->inc - DELTA_BRANCH - bound, m, rs, cs, hybrid_shortlist);
     int best = -1;
     for (int d = 0; d < m; d++) {
       if (order[d] >= use_best) continue;
@@ -2079,7 +2083,7 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
   if (size_score) {   // rule 10: the least size score among the candidate lines (a candidate has every
 		      // child bounded; a row and a column tie to rule 4's score, then to the row)
     std::vector<double> rs, cs;
-    la_size_scores(la_cells, qpbp->inc - DELTA_BRANCH - bound, m, rs, cs);
+    la_size_scores(la_cells, qpbp->inc - DELTA_BRANCH - bound, m, rs, cs, shortlist_mode == 1);
     int br = -1, bc = -1;
     for (int d = 0; d < m; d++) {
       if (row_order[d] < kr && (br < 0 || rs[d] < rs[br] || (rs[d] == rs[br] && u_row_sum[d] > u_row_sum[br]))) br = d;

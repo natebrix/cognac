@@ -159,3 +159,13 @@ Measured on the relaunched coordinator's log (`infra/phase1/runs/wil50-261126/ho
   finished run ends its own group, a crash loop stops the run, and a silent coordinator is restarted.
   What is left is a run that goes on but gets nowhere, which the tripwires above catch within hours.
   A spec sets its own (sko49-est: 36).
+
+## The run monitor (Dec 2)
+
+The stall check this night needed was a GitHub workflow every 15 minutes, but GitHub ran that
+schedule 2 to 4 times a day, a median 8 hours apart, in the old repository and in this one. The run
+monitor (`infra/monitor/`) now does it in AWS: a Lambda every 5 minutes reads each live run's public
+status and emails when one of the tripwires above trips or clears, including a coordinator restart,
+which the coordinator now publishes (`status.json`'s `coordinator.up_since`). Nov 30's coordinator
+published neither its backlog nor its start, but its stale statuses alone (72 minutes apart by 5 am,
+then longer) would have been emailed before 6 am.
