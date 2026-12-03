@@ -285,6 +285,12 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
 // dnn_bound starts from that Y; ymode > 0 needs the parent's Y (save->Y).
 bool dnn_warm_child(const DNNWarm &parent, int i, int j, DNNWarm &child, int ymode = 0);
 
+// Compact binary spill/reload of a DNNWarm state (bits = 32: fp32 upper triangles;
+// bits = 64: exact fp64 full matrices), used for zero-RAM strong-branching stage
+// continuation and sb.reuse = 2 child state handoff.
+bool dnn_warm_write_bin(const char *path, const DNNWarm &d, int bits = 32);
+bool dnn_warm_read_bin(const char *path, DNNWarm &d);
+
 // Set the number of BLAS threads if the linked BLAS supports it (OpenBLAS);
 // returns false otherwise. The bound is meant to run on one core per node.
 bool dnn_set_blas_threads(int n);

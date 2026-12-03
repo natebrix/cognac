@@ -108,6 +108,9 @@ struct WarmStart
   // token, set when the warm start was read by reference or first written to
   // the store, so it is never re-encoded or re-written. Empty otherwise.
   mutable std::string dnn_ref;
+  // Ephemeral binary spill file holding a child's own DNNWarm state from
+  // sb.reuse = 2 when m > 20, loaded on demand and unlinked on release.
+  std::string dnn_spill;
 };
 
 /*
