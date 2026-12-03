@@ -17,6 +17,7 @@
 #include <vector>
 #include "state.h"
 #include <csignal>
+#include <unistd.h>
 
 // Saving state (driver flags -o, -k, -t, -r; see state.h).
 const char *bnb_state_file = NULL;   // where to write state (-o)
@@ -361,6 +362,98 @@ static void sb_progress_load(const char *file)
   fclose(f);
 }
 
+// Per-cell result handed from dnn_strong_branch to bnb() for sb.reuse = 1 (bound/fathom)
+// and sb.reuse = 2 (+ child's own DNNWarm state, in RAM for small m or via binary spill file).
+struct SBReuseChild {
+  double lb;
+  bool fathomed;
+  DNNWarm *warm;
+  std::string spill;
+  SBReuseChild() : lb(-HUGE_VAL), fathomed(false), warm(NULL) {}
+  SBReuseChild(double l, bool f) : lb(l), fathomed(f), warm(NULL) {}
+};
+
+// Temporary storage for cell DNNWarm states during one dnn_strong_branch firing:
+// keeps exact fp64 in RAM when m <= 20 or ship.bits == 64, and spills fp32 upper triangles
+// to /tmp otherwise so large instances (m = 46..60) use ~0 MB extra RAM.
+struct SBStateStore {
+  bool use_disk;
+  int bits;
+  std::string prefix;
+  std::map<size_t, DNNWarm> ram;
+  std::map<size_t, std::string> files;
+  SBStateStore(int m_parent, int ship_bits) : use_disk(m_parent > 20 && ship_bits != 64), bits(ship_bits == 64 ? 64 : 32) {
+    static unsigned long seq = 0;
+    const char *td = getenv("TMPDIR");
+    if (!td || !*td) td = "/tmp";
+    char buf[256];
+    snprintf(buf, sizeof buf, "%s/qap-sb-%ld-%lu", td, (long)getpid(), ++seq);
+    prefix = buf;
+  }
+  ~SBStateStore() { clear(); }
+  void clear() {
+    ram.clear();
+    for (auto &kv : files) remove(kv.second.c_str());
+    files.clear();
+  }
+  void erase(size_t idx) {
+    ram.erase(idx);
+    auto it = files.find(idx);
+    if (it != files.end()) { remove(it->second.c_str());  files.erase(it); }
+  }
+  bool has(size_t idx) const {
+    return use_disk ? (files.find(idx) != files.end()) : (ram.find(idx) != ram.end());
+  }
+  void put(size_t idx, DNNWarm &&w) {
+    erase(idx);
+    if (!use_disk) { ram[idx] = std::move(w);  return; }
+    char path[320];
+    snprintf(path, sizeof path, "%s-%zu.bin", prefix.c_str(), idx);
+    if (dnn_warm_write_bin(path, w, bits)) files[idx] = path;
+  }
+  bool take(size_t idx, DNNWarm &out) {
+    if (!use_disk) {
+      auto it = ram.find(idx);
+      if (it == ram.end()) return false;
+      out = std::move(it->second);
+      ram.erase(it);
+      return true;
+    }
+    auto it = files.find(idx);
+    if (it == files.end()) return false;
+    const bool ok = dnn_warm_read_bin(it->second.c_str(), out);
+    remove(it->second.c_str());
+    files.erase(it);
+    return ok;
+  }
+  void keep_only(const std::vector<char> &mask) {
+    if (!use_disk) {
+      for (auto it = ram.begin(); it != ram.end(); )
+        if (it->first >= mask.size() || !mask[it->first]) it = ram.erase(it);
+        else ++it;
+    } else {
+      for (auto it = files.begin(); it != files.end(); )
+        if (it->first >= mask.size() || !mask[it->first]) { remove(it->second.c_str());  it = files.erase(it); }
+        else ++it;
+    }
+  }
+  bool detach_for_reuse(size_t idx, DNNWarm *&warm_out, std::string &spill_out) {
+    warm_out = NULL;  spill_out.clear();
+    if (!use_disk) {
+      auto it = ram.find(idx);
+      if (it == ram.end()) return false;
+      warm_out = new DNNWarm(std::move(it->second));
+      ram.erase(it);
+      return true;
+    }
+    auto it = files.find(idx);
+    if (it == files.end()) return false;
+    spill_out = it->second;
+    files.erase(it);   // ownership moved to WarmStart::dnn_spill
+    return true;
+  }
+};
+
 // At a branching node of depth sb.depths that kept its DNN state (its bound ran and missed), the
 // candidate lines are the sb.k rows and the sb.k columns with the largest marginal scores (the sum of
 // squared x_ij over the line: rule 9's score), or every free line through depth sb.all; columns only
@@ -415,7 +508,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 			      double inc, double node_lb, const DNNWarm &pw, const std::vector<double> &xbar,
 			      const std::vector<double> &ycov_r, const std::vector<double> &ycov_c,
 			      const std::string &pool_out, BranchParameters *bp, QAPStatistics *stats,
-			      std::map<std::pair<int, int>, SBChild> *line_out)
+			      std::map<std::pair<int, int>, SBReuseChild> *line_out)
 {
   if (node.depth < sb_min_depth || node.depth > sb_max_depth || pw.m != m || m < 3 || inc >= 1e99 ||
       (int)xbar.size() != m * m)
@@ -559,8 +652,10 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
   std::vector<SBChild> cell_res((size_t)m * m, SBChild{-HUGE_VAL, false});   // tightest certified DNN result per cell
   std::vector<char> cell_have((size_t)m * m, 0);
   std::vector<char> fath_known((size_t)m * m, 0);   // cells already certified fathomed (e.g. in stage 1)
+  std::vector<double> stage1_lb((size_t)m * m, -HUGE_VAL);   // certified Stage-1 lb per cell for continuation max
   long solves = 0, iters = 0, reused = 0, retried = 0, failed = 0;
   static const int dnn_retry = (int)setting_i("dnn.retry");
+  static const int ship_bits = (int)setting_i("ship.bits");
   auto record_cell = [&](size_t idx, const SBChild &res) {
     if (!cell_have[idx] || res.fathomed || (!cell_res[idx].fathomed && res.lb > cell_res[idx].lb)) {
       cell_res[idx] = res;
@@ -568,8 +663,11 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
     }
     if (res.fathomed) fath_known[idx] = 1;
   };
-  // the shortfall of the child at cell (a, b) at iteration cap `limit`: QPB's drop, stage-1 fathom, cache, or DNN solve
-  auto eval_at = [&](const int a, const int b, const int limit, std::vector<double> &memo_stage) -> double {
+  // the shortfall of the child at cell (a, b) at iteration cap `limit`: QPB's drop, stage-1 fathom, cache, or DNN solve.
+  // When prev_store holds a Stage-1 state at prev_limit < limit, continues that cell for (limit - prev_limit) iterations
+  // with lp.warm_primal = 1 instead of restarting from 0. When save_store != NULL, saves surviving retry==0 states.
+  auto eval_at = [&](const int a, const int b, const int limit, std::vector<double> &memo_stage,
+		     SBStateStore *save_store, SBStateStore *prev_store, int prev_limit) -> double {
       const size_t idx = (size_t)a * m + b;
       double &sh = memo_stage[idx];
       if (!std::isnan(sh)) return sh;
@@ -579,13 +677,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       // the child's bound before its solve: QPB's for it, or the node's (node.bound, what branch() hands a
       // child, and the node's last DNN bound), which holds for every child
       const double inherited = std::max(qpb_child, std::max(node_lb, (double)node.bound));
-      // a solve that failed: unfathomed and below QPB's bound for the child, or no certificate (-inf, NaN).
-      // Not dnn.retry's test at a node (1% of |incumbent| below the inherited bound): a child solve stops at
-      // limit, and one that is only short of converged ends between QPB's bound and the inherited one
-      // (tai15b's root: 52 to 196 of 222 children are 1% below at 150 to 1 iterations, none below QPB's),
-      // while the failures dnn.retry is for end far below QPB's (sko42 -36,269, tai35b -3.1e11, -inf)
       auto fails = [&](double lb, bool fath) { return !fath && !(lb >= qpb_child); };
-      // the child's shortfall from its DNN bound, never below the inherited one (and so finite whatever the solve returned)
       auto shortfall = [&](double lb, bool fath) {
 	if (fails(lb, fath)) failed++;
 	double best = inherited;
@@ -613,10 +705,19 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       lp.momentum = setting_d("dnn.momentum");
       lp.beta = setting_d("dnn.beta");  lp.refresh = (int)setting_i("dnn.refresh");
       lp.hopeless_after = 0;  lp.hopeless_after_warm = 0;  lp.max_iter = limit;
-      DNNWarm cw;
+      DNNWarm cw, saved_w;
       const DNNWarm *sp = NULL;
-      if (warm_y > 0 && dnn_warm_child(pw, a, b, cw, warm_y) && !cw.Y.empty()) { sp = &cw;  lp.warm_primal = 1; }
-      else if (dnn_warm_child(pw, a, b, cw)) sp = &cw;
+      bool continued = false;
+      if (prev_store && prev_limit > 0 && limit > prev_limit && prev_store->take(idx, cw)) {
+	sp = &cw;
+	lp.warm_primal = !cw.Y.empty() ? 1 : 0;
+	lp.max_iter = limit - prev_limit;
+	continued = true;
+      } else {
+	if (warm_y > 0 && dnn_warm_child(pw, a, b, cw, warm_y) && !cw.Y.empty()) { sp = &cw;  lp.warm_primal = 1; }
+	else if (dnn_warm_child(pw, a, b, cw)) sp = &cw;
+      }
+      DNNWarm *save_ptr = save_store ? &saved_w : NULL;
       DNNResult rr;
       if (pooled) {
 	std::vector<int> fo, oo, fa(n, -1);
@@ -629,9 +730,10 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 	DNNCutParams pc;
 	pc.side = cut_side;  pc.pool_in = &pool;  pc.pool_out = &mid;
 	pc.other_orig = &oo;  pc.fixed_at = &fa;  pc.pool_check = 0;
-	rr = dnn_pool_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, fo, n, pc, sp, NULL);
+	rr = dnn_pool_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, fo, n, pc, sp, save_ptr);
       } else
-	rr = dnn_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, sp, NULL);
+	rr = dnn_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, sp, save_ptr);
+      if (continued && rr.status != DNN_FATHOMED && stage1_lb[idx] > rr.lb) rr.lb = stage1_lb[idx];
       // dnn.retry = 1, the two retries of a node's own first solve: a pooled solve that failed again without the
       // pool, and a solve from the node's state that failed again cold (each with limit); the best certified
       // bound counts
@@ -643,10 +745,22 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 	rr = r2;
 	solves++;
       };
-      if (dnn_retry && pooled && fails(rr.lb, rr.status == DNN_FATHOMED)) { retry |= 1;  again(sp); }
-      if (dnn_retry && sp && fails(rr.lb, rr.status == DNN_FATHOMED)) { retry |= 2;  lp.warm_primal = 0;  again(NULL); }
+      if (dnn_retry && (pooled || sp) && fails(rr.lb, rr.status == DNN_FATHOMED)) {
+	// If a Stage-2 continuation failed, restore full limit and parent warm start before retrying
+	if (continued) {
+	  lp.max_iter = limit;  lp.warm_primal = 0;  sp = NULL;  cw = DNNWarm();
+	  if (warm_y > 0 && dnn_warm_child(pw, a, b, cw, warm_y) && !cw.Y.empty()) { sp = &cw;  lp.warm_primal = 1; }
+	  else if (dnn_warm_child(pw, a, b, cw)) sp = &cw;
+	}
+	if (pooled && fails(rr.lb, rr.status == DNN_FATHOMED)) { retry |= 1;  again(sp); }
+	if (sp && fails(rr.lb, rr.status == DNN_FATHOMED)) { retry |= 2;  lp.warm_primal = 0;  again(NULL); }
+      }
       if (retry) retried++;
       const bool fath = rr.status == DNN_FATHOMED;
+      if (save_store && !fath && retry == 0 && saved_w.m == m - 1 && !saved_w.Z.empty()) {
+	save_store->put(idx, std::move(saved_w));
+	if (!continued) stage1_lb[idx] = rr.lb;
+      }
       sh = shortfall(rr.lb, fath);
       solves++;  iters += rr.iterations;
       const SBChild res{rr.lb, fath};
@@ -683,12 +797,14 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
   // ordered by (score asc, prio desc, cand index asc). With sb.early > 0, uses exact top-K pruning
   // (for power, fixed expm1, and Bellman characteristic root) so the returned set is identical to sb.early = 0.
   auto run_stage = [&](const std::vector<int> &order, int limit, int keep_k,
-		       const std::vector<double> *prev_memo, std::vector<double> &memo_stage) -> std::vector<int> {
+		       const std::vector<double> *prev_memo, std::vector<double> &memo_stage,
+		       SBStateStore *save_store, SBStateStore *prev_store, int prev_limit) -> std::vector<int> {
     for (int idx : order) { cand[idx].score = 0.0;  cand[idx].open = 0;  cand[idx].cut = false; }
     if (sb_early <= 0) {
       for (int idx : order) {
 	cells(cand[idx]);
-	for (size_t t = 0; t < cl.size(); t++) eval_at(cl[t].first, cl[t].second, limit, memo_stage);
+	for (size_t t = 0; t < cl.size(); t++)
+	  eval_at(cl[t].first, cl[t].second, limit, memo_stage, save_store, prev_store, prev_limit);
       }
       double stage_smax = 0.0;
       for (double v : memo_stage) if (!std::isnan(v)) stage_smax = std::max(stage_smax, v);
@@ -743,7 +859,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 	  std::vector<double> deltas;
 	  double partial = (thresh < HUGE_VAL) ? exp(-thresh) : 0.0;
 	  for (size_t t = 0; t < cl.size(); t++) {
-	    const double sh = eval_at(cl[t].first, cl[t].second, limit, memo_stage);
+	    const double sh = eval_at(cl[t].first, cl[t].second, limit, memo_stage, save_store, prev_store, prev_limit);
 	    if (sh > 0.0) {
 	      const double d = 1.0 - std::min(sh / dmax, 1.0) + exp_val;
 	      deltas.push_back(d);
@@ -757,7 +873,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 	  if (!c.cut) c.score = sb_char_root(deltas, exp_val);
 	} else {
 	  for (size_t t = 0; t < cl.size(); t++) {
-	    const double sh = eval_at(cl[t].first, cl[t].second, limit, memo_stage);
+	    const double sh = eval_at(cl[t].first, cl[t].second, limit, memo_stage, save_store, prev_store, prev_limit);
 	    if (sh > 0.0) { c.score += term(sh, dmax);  c.open++; }
 	    if (c.score > thresh) { c.cut = true;  break; }
 	  }
@@ -786,29 +902,42 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
   if (sb_early > 0)
     std::stable_sort(all_order.begin(), all_order.end(), [&](int x, int y) { return cand[x].prio > cand[y].prio; });
 
+  SBStateStore final_store(m, ship_bits);
+  SBStateStore *final_save = (line_out && sb_reuse >= 2) ? &final_store : NULL;
   std::vector<int> final_surv;
   if (sb_screen_iters > 0 && (int)cand.size() >= 2 * sb_screen_keep) {
+    SBStateStore stage1_store(m, ship_bits);
     std::vector<double> memo1((size_t)m * m, NAN);
-    std::vector<int> surv = run_stage(all_order, sb_screen_iters, sb_screen_keep, NULL, memo1);
+    std::vector<int> surv = run_stage(all_order, sb_screen_iters, sb_screen_keep, NULL, memo1, &stage1_store, NULL, 0);
+    // Keep Stage-1 ADMM states only for cells of the surviving top-K lines; free/unlink all others immediately
+    std::vector<char> keep_mask((size_t)m * m, 0);
+    for (int idx : surv) {
+      cells(cand[idx]);
+      for (size_t t = 0; t < cl.size(); t++) keep_mask[(size_t)cl[t].first * m + cl[t].second] = 1;
+    }
+    stage1_store.keep_only(keep_mask);
     std::vector<double> memo2((size_t)m * m, NAN);
-    final_surv = run_stage(surv, sb_iters, 1, &memo1, memo2);
+    final_surv = run_stage(surv, sb_iters, 1, &memo1, memo2, final_save, &stage1_store, sb_screen_iters);
     for (double v : memo2) if (!std::isnan(v)) smax = std::max(smax, v);
     if (smax == 0.0) for (double v : memo1) if (!std::isnan(v)) smax = std::max(smax, v);
   } else {
     std::vector<double> memo((size_t)m * m, NAN);
-    final_surv = run_stage(all_order, sb_iters, 1, NULL, memo);
+    final_surv = run_stage(all_order, sb_iters, 1, NULL, memo, final_save, NULL, 0);
     for (double v : memo) if (!std::isnan(v)) smax = std::max(smax, v);
   }
   const Cand *best = &cand[final_surv[0]];
   // sb.reuse: the chosen line's children as bounded here, for the caller (a child fathomed here is not
-  // created; the others start from their bound here)
-  long line_fath = 0, line_have = 0;
+  // created; the others start from their bound here, and with sb.reuse = 2 from their SB ADMM state)
+  long line_fath = 0, line_have = 0, line_states = 0;
   if (line_out && sb_reuse > 0) {
     cells(*best);
     for (size_t t = 0; t < cl.size(); t++) {
       const size_t at = (size_t)cl[t].first * m + cl[t].second;
       if (!cell_have[at]) continue;
-      (*line_out)[std::make_pair(frow[cl[t].first], fcol[cl[t].second])] = cell_res[at];
+      SBReuseChild rc(cell_res[at].lb, cell_res[at].fathomed);
+      if (sb_reuse >= 2 && !rc.fathomed && final_store.detach_for_reuse(at, rc.warm, rc.spill))
+	line_states++;
+      (*line_out)[std::make_pair(frow[cl[t].first], fcol[cl[t].second])] = std::move(rc);
       line_have++;  line_fath += cell_res[at].fathomed ? 1 : 0;
     }
   }
@@ -833,7 +962,10 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       msg += buf;
     }
     if (line_out && sb_reuse > 0) {
-      snprintf(buf, sizeof buf, " | reuse %ld children, %ld fathomed", line_have, line_fath);
+      if (sb_reuse >= 2)
+	snprintf(buf, sizeof buf, " | reuse %ld children, %ld fathomed, %ld states", line_have, line_fath, line_states);
+      else
+	snprintf(buf, sizeof buf, " | reuse %ld children, %ld fathomed", line_have, line_fath);
       msg += buf;
     }
     if (FILE *f = fopen(trace_file, "a")) { fprintf(f, "%s\n", msg.c_str());  fclose(f); }
@@ -1513,14 +1645,28 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  // assignment (1: restricted); 0 the parent's Z only. Falls back to Z
 	  // only when the parent's Y is missing.
 	  static const int warm_y = (int)setting_i("dnn.warm_y");
-	  if (dnn_warm && node.warm && node.warm->dnn &&
-	      ((DNNWarm *)node.warm->dnn)->m == m + 1 && warm_child_offsets(node, di, dj)) {
+	  if (dnn_warm && node.warm && !node.warm->dnn && !node.warm->dnn_spill.empty()) {
+	    DNNWarm *lw = new DNNWarm;
+	    if (dnn_warm_read_bin(node.warm->dnn_spill.c_str(), *lw)) {
+	      node.warm->dnn = lw;
+	      node.warm->dnn_free = free_dnn_warm;
+	    } else delete lw;
+	    remove(node.warm->dnn_spill.c_str());
+	    node.warm->dnn_spill.clear();
+	  }
+	  if (dnn_warm && node.warm && node.warm->dnn) {
 	    const DNNWarm &pw = *(DNNWarm *)node.warm->dnn;
-	    if (warm_y > 0 && dnn_warm_child(pw, di, dj, start, warm_y) && !start.Y.empty()) {
-	      sp = &start;
-	      dp.warm_primal = 1;
-	    } else if (dnn_warm_child(pw, di, dj, start)) {
-	      sp = &start;
+	    if (pw.m == m && !pw.Z.empty()) {
+	      // sb.reuse = 2: same-node ADMM continuation from this child's SB solve
+	      sp = &pw;
+	      if (!pw.Y.empty()) dp.warm_primal = 1;
+	    } else if (pw.m == m + 1 && warm_child_offsets(node, di, dj)) {
+	      if (warm_y > 0 && dnn_warm_child(pw, di, dj, start, warm_y) && !start.Y.empty()) {
+		sp = &start;
+		dp.warm_primal = 1;
+	      } else if (dnn_warm_child(pw, di, dj, start)) {
+		sp = &start;
+	      }
 	    }
 	  }
 	  // QAP_DNN_POOL=1 (experiments/pool_inheritance, wil50_feasibility/
@@ -1861,7 +2007,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	set_branch_parameters(bp, param, use_J, reorder);
 #ifdef HAVE_DNN
 	// DNN strong branching (sb.*) chooses the line in place of the level's rule where it applies
-	std::map<std::pair<int, int>, SBChild> sb_line;   // sb.reuse: the chosen line's children as bounded there
+	std::map<std::pair<int, int>, SBReuseChild> sb_line;   // sb.reuse: the chosen line's children as bounded there
 	bool sb_chose = false;
 	if (sb_max_depth >= 0 && dnn_keep)
 	  sb_chose = dnn_strong_branch(q, node, n, m, U, bound + qpbp->lapU, s->getObjective(),
@@ -1897,21 +2043,33 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 #ifdef HAVE_DNN
 	branch_set_dnn_marginals(NULL, 0);
 	branch_set_dnn_ycov(NULL, NULL, 0);
+	std::vector<WarmStart *> sb_kid_warm;
 	if (sb_chose && !sb_line.empty()) {
 	  // sb.reuse: strong branching bounded these children already. One it fathomed (a certified bound
 	  // at the cutoff, which the incumbent can only lower) is not created, and counts with the children
-	  // eliminated at branching; the others start from the bound they reached there, a certified lower
-	  // bound like the one they inherit. Only on the line strong branching chose, as branch() took it.
+	  // eliminated at branching; the others start from the bound they reached there (and with sb.reuse = 2
+	  // from their SB ADMM state). Only on the line strong branching chose, as branch() took it.
 	  bool row;
 	  int line;
 	  branch_last_line(row, line);
 	  if (row == sb_row && line == sb_index) {
 	    int w = 0;
+	    sb_kid_warm.assign((size_t)kids, NULL);
 	    for (i = 0; i < kids; i++) {
 	      const int r = row ? line : (int)kid[i].pinv[line], c = row ? (int)kid[i].p[line] : line;
-	      std::map<std::pair<int, int>, SBChild>::const_iterator it = sb_line.find(std::make_pair(r, c));
+	      std::map<std::pair<int, int>, SBReuseChild>::iterator it = sb_line.find(std::make_pair(r, c));
 	      if (it != sb_line.end() && it->second.fathomed) continue;
 	      if (it != sb_line.end() && it->second.lb > kid[i].bound) kid[i].bound = it->second.lb;
+	      if (it != sb_line.end() && warm && (it->second.warm || !it->second.spill.empty())) {
+		WarmStart *cw = new_warm_start(warm->p, warm->n, warm->X);
+		cw->dnn_ext = warm->dnn_ext;
+		cw->dnn_pool = warm->dnn_pool;
+		cw->dnn = it->second.warm;
+		cw->dnn_free = free_dnn_warm;
+		it->second.warm = NULL;
+		cw->dnn_spill.swap(it->second.spill);
+		sb_kid_warm[(size_t)w] = cw;
+	      }
 	      if (w != i) kid[w] = kid[i];
 	      w++;
 	    }
@@ -1919,9 +2077,21 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    kids = w;
 	  }
 	}
+	for (auto &kv : sb_line) {
+	  if (kv.second.warm) delete kv.second.warm;
+	  if (!kv.second.spill.empty()) remove(kv.second.spill.c_str());
+	}
 #endif
-	for (i = 0; i < kids; i++)
+	for (i = 0; i < kids; i++) {
+#ifdef HAVE_DNN
+	  if (i < (int)sb_kid_warm.size() && sb_kid_warm[(size_t)i]) {
+	    kid[i].set_warm(sb_kid_warm[(size_t)i]);
+	    warm_start_release(sb_kid_warm[(size_t)i]);
+	    continue;
+	  }
+#endif
 	  kid[i].set_warm(warm);
+	}
 	warm_start_release(warm);
 
 	if (params->log_file && (bp->how == BRANCH_LOOKAHEAD || bp->how == BRANCH_LOOKAHEAD_ECC ||
