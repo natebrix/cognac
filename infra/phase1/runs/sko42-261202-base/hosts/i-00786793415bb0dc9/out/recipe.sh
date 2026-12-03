@@ -1,0 +1,8 @@
+# run sko42-261202-base: the recipe launch.sh sent (runs/sko42-261202-base/recipe.sh on the laptop), 71 slots
+declare -- INSTANCE="qaplib/sko42t.dat"
+declare -- PARAMS="../infra/phase1/recipes/sko42_d2r10_sb_early.par"
+declare -- OPT="15812"
+declare -- UB="15814"
+declare -- EXTRA="-s SYM/sko42t.sym"
+declare -- ENV=""
+declare -- COORD="--budget 1200 --target-unit-cpu 1200 --steal-after 300 --checkpoint-every 60 --ckpt-upload 300 --trace"
