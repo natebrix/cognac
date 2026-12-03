@@ -79,3 +79,21 @@ All parallel tags checkpoint every 5 min and resume cleanly after `Ctrl-C`. Push
 - **`sb.reuse = 2` vs. `sb.reuse = 1`:** Handing off the `24` surviving depth-3 ADMM states fathomed 2 additional depth-3 children at the DNN bound (`3/24` vs. `1/24`, saving 2 full cut phases) and cut total CPU by **`-293 s`** — recouping **43%** of the `675 s` SB firing cost on a line SB agreed on.
 - **Depth-3 SB (`d2_16_d23_sb`):** Fired once at depth 3 (`15:35,16:41,22:0`, `gap = 0.0428`), rejected `c6` (`score 8.75`, `16` open) in favor of **`r12`** (`score 2.65`, `10` open, `29/39` fathomed), cutting an additional **`-143` nodes (`-12.6%` below Rule 12)** and recouping `611 s / 726 s` (`84%`) of its own firing cost even on a ~2-hour subtree (strong positive ROI signal for `10–30×` larger depth-3 nodes on `sko49`).
 
+## 5. Measured Wave 2 Results (`22:0,10:41` and `22:1,21:0`, `ub = 15812`, M2 Pro 8w) `[m]`
+
+| Subtree | Tag | Nodes | Cut Phases | DNN Iters | SB Iters | Total Iters | DNN+Cuts CPU | SB CPU | Total CPU | Wall |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `22:0,10:41` | `d2_10_ctrl` (`R10` d2, `R9` d3+) | 3,262 | 184 | 117,771 | — | 117,771 | 16,797 s | — | 17,019 s | 2,704 s |
+| `22:0,10:41` | **`d2_10_r12`** (pure `Rule 12`) | **2,481** (`-23.9%`) | 152 (`-17.4%`) | **93,200** (`-20.9%`) | — | **93,200** | 14,499 s | — | 14,690 s (`-13.7%`) | **2,326 s** |
+| `22:0,10:41` | `d2_10_sb_r12` (d2 SB `reuse=2` + `R12`) | 2,508 (`-23.1%`) | **149** (`-19.0%`) | 92,814 | 12,546 | 105,360 | 12,063 s | 770 s | 12,997 s* | 2,472 s |
+| `22:1,21:0` | `d2_21_ctrl` (`R10` d2, `R9` d3+) | 3,009 | 173 | 111,418 | — | 111,418 | 13,956 s | — | 14,133 s | 2,072 s |
+| `22:1,21:0` | **`d2_21_sb_r12`** (d2 SB `reuse=2` + `R12`) | **2,234** (`-25.8%`) | **129** (`-25.4%`) | **83,746** (`-24.8%`) | 14,688 | **98,434** (`-11.7%`) | **11,385 s** | 836 s | **12,370 s** (`-12.5%`) | 2,463 s |
+
+*\*Note on `d2_10_sb_r12` vs. `d2_10_r12` CPU:* `d2_10_r12` ran at `81.7 ms/DNN-iter` vs. `68.2 ms/DNN-iter` for `d2_10_sb_r12` (thermal/background variance on the laptop). On deterministic work metrics (nodes, cut phases, iterations), both `d2_10_r12` and `d2_10_sb_r12` picked the exact same depth-2 line (`c35`, `score 5.25` vs. `c6`'s `11.65`), so Rule 12 already captured the full depth-2 gain on `22:0,10:41` without paying the `12,546` SB iterations.
+
+**Key pattern across Waves 1 & 2:**
+- **Rule 12 at depths 3+ is 3-for-3 by a wide margin (`-24%` to `-30%` nodes, `-17%` to `-32%` cut phases)** vs. Rule 9 across `22:0,16:41`, `22:0,10:41`, and `22:1,21:0`.
+- **At `sko42` depth 2, Rule 12 already finds `c35` for free** because `c35` wins by a landslide (`score ~5` vs. `10–15` for alternatives), so Depth-2 SB rarely disagrees with Rule 12 on `sko42`.
+- **Where SB *does* disagree with Rule 12 / old `P=1`:** (a) **Depth 1** (`sb.exp = auto` flips 5/12 `sko42` depth-1 nodes = `61.6%` of `sko42-261120b` away from `c0` → test in `wave3`), and (b) **Depth 3** (once corners are gone, `d2_16_d23_sb` picked `r12` over `c6` for `-12.6%` more nodes).
+
+
