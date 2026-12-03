@@ -224,6 +224,18 @@ class Worker:
             if os.environ.get("QAP_KEEP_WORKDIR") != "1":
                 shutil.rmtree(wd, ignore_errors=True)
 
+    def _solver_env(self, wd):
+        """the solver's environment for an attempt: the run's, one thread, and TMPDIR in the attempt's
+        directory, so that the files a solver leaves when it is killed (strong branching's stage-1
+        states at m > 20, latest/bnb.C's SBStateStore, about 10 MB each at m = 41) go with that
+        directory (_run_unit) instead of piling up in the worker's TMPDIR (Dec 3)"""
+        env = dict(os.environ)
+        env.update(self.sol.get("env", {}))
+        env.update({"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1",
+                    "TMPDIR": os.path.join(wd, "tmp")})
+        os.makedirs(env["TMPDIR"], exist_ok=True)
+        return env
+
     def _attempt(self, slot, msg, unit, wd):
         uid, attempt = unit["uid"], unit["attempt"]
         inp, out = os.path.join(wd, "in.state"), os.path.join(wd, "out.state")
@@ -268,9 +280,7 @@ class Worker:
             cmd += ["-u", repr(ub)]
         cmd += ["-U", incf, "-r", inp, "-o", out, "-t", str(unit["budget"]),
                 "-k", str(self.cfg["checkpoint_every"]), self.inst]
-        env = dict(os.environ)
-        env.update(self.sol.get("env", {}))
-        env.update({"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1"})
+        env = self._solver_env(wd)
         # the solver writes each parent's DNN state once, to warm/, and refers to it
         env["QAP_DNN_WARM_DIR"] = os.path.join(wd, "warm")
         # strong branching's child solves (QAP_SB_PROGRESS, latest/bnb.C), kept in the store beside the
@@ -442,10 +452,8 @@ class Worker:
             if (self.sol.get("ub") is not None or inc.get("obj") is not None) else None
         cmd = [self.solver, "-p", self.params] + flags + (["-u", repr(ub)] if ub is not None and ub < 1e99 else []) + \
             ["-e", "-r", inp, self.inst]
-        env = dict(os.environ)
-        env.update(self.sol.get("env", {}))
-        env.update({"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1",
-                    "QAP_EST_SURV": str(self.cfg.get("dive", {}).get("b", 0.4)),
+        env = self._solver_env(wd)
+        env.update({"QAP_EST_SURV": str(self.cfg.get("dive", {}).get("b", 0.4)),
                     "QAP_EST_SAMPLE": str(self.cfg.get("dive", {}).get("sample", 1.0)),
                     "QAP_EST_SAMPLE_W": str(self.cfg.get("dive", {}).get("weights", "unif")),
                     "QAP_EST_BUDGET": str(unit["budget"]), "QAP_EST_DIVES": divesf,

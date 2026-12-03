@@ -871,7 +871,9 @@ default: without `sb.depths` the search is node for node what it was.
   child of those `K` lines for the remaining `sb.iters - I` iterations from its
   stage-1 ADMM state (`warm_primal = 1`; the states wait in RAM when `m <= 20`, else
   in files under `$TMPDIR`, else `/tmp`: fp32 upper triangles, about 10 MB a child at
-  m = 41, or the whole fp64 matrices with `ship.bits = 64`; with `sb.early > 0` stage 1
+  m = 41, or the whole fp64 matrices with `ship.bits = 64`; a killed solver leaves them,
+  so the coordinator's worker gives each unit attempt a `TMPDIR` in its own directory,
+  removed when the attempt ends; with `sb.early > 0` stage 1
   keeps only those of lines still in contention, and `QAP_SB_TRACE`'s
   `screen states S, peak P` counts them), skipping children already
   certified fathomed in stage 1, ordering remaining children by decreasing

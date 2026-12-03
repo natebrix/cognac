@@ -185,7 +185,8 @@ the second run from the cache, both runs equal to the serial run, DNN iterations
   state when it ships (`ship.bits`), and a unit's state files would carry a copy
   per open node: `coord/warm.py` keeps one per parent in `runs/RUN/warm/`
   instead (`docs/parent_state_store.md`). What goes when: a unit attempt's
-  directory on the worker when the attempt is over; a merged unit's state files
+  directory on the worker when the attempt is over, with the solver's `TMPDIR`
+  in it (so a killed solver's temporary files go too); a merged unit's state files
   once the totals that hold it are saved; a parent when no unmerged unit can
   start from it; the run's parents when it finishes. `qapctl stop` gives a run
   up, `qapctl purge-states` deletes a stopped or finished run's state files.

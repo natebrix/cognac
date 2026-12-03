@@ -749,6 +749,10 @@ def _frontier_pass(backend, run_id, solver, sdir, instance, params, flags, env, 
     for var, name in traces.items():
         e[var] = os.path.join(tmp, name)   # the frontier's nodes are in no unit's trace
     e["QAP_DNN_WARM_DIR"] = os.path.join(tmp, "warm")   # the frontier's parents, once each (coord/warm.py)
+    # the solver's temporary files (strong branching's stage-1 states at m > 20) in the pass's own
+    # directory, which init_run removes, not loose in the coordinator's TMPDIR (as a unit's, coord/worker.py)
+    e["TMPDIR"] = os.path.join(tmp, "tmp")
+    os.makedirs(e["TMPDIR"], exist_ok=True)
     # the root cache: a frontier pass already made on this solver, CPU, data, flags, settings and
     # incumbent is read back instead of being run again (tai50b's root: 72 minutes, tai60b's: hours;
     # a relaunch after an interruption during init, or another estimate of the same problem)

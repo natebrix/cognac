@@ -17,6 +17,12 @@ node, fathom, enumerate and Frank-Wolfe totals exactly.
              one replays and finishes
   drain      the worker gets SIGTERM mid-run (spot notice): running units
              return their open nodes; a new worker finishes
+  solverkill before the coordinator starts, a worker whose solver writes a file in
+             its TMPDIR and kills itself (SIGKILL, as the OOM killer would) fails
+             two units: each attempt's TMPDIR is in its own directory, which the
+             worker removes, file and all (strong branching's stage-1 states at
+             m > 20 leaked from killed solvers, Dec 3); then the run finishes
+             with the serial totals
   revive     a unit marked dead stops the coordinator; qapctl revive queues it again
              and the run finishes with the serial totals
   longuid    the first units' uids 254 characters long (QAP_TEST_UID_PAD=126 at
@@ -572,6 +578,23 @@ def scale_run(name, py, base, inst, opt, aws_endpoint=None):
         r.cleanup()
 
 
+def dying_worker(r):
+    """solverkill: a worker (workdir wdying) whose solver records its TMPDIR, leaves a file there and
+    kills itself; drained once two units have failed. Returns the TMPDIRs and the workdir"""
+    rec, fake, wd = (os.path.join(r.tmp, x) for x in ("tmpdirs.txt", "dying-solver", "wdying"))
+    with open(fake, "w") as f:
+        f.write(f'#!/bin/sh\necho "$TMPDIR" >> "{rec}"\n: > "$TMPDIR/qap-sb-1-0-0.bin"\nkill -9 $$\n')
+    os.chmod(fake, 0o755)
+    w = r.ctl("worker", r.run_id, *r.args, "--slots", "1", "--solver", fake, "--workdir", wd, wait=False,
+              log=os.path.join(r.tmp, "wdying.log"))
+    t_end = time.time() + 60
+    while time.time() < t_end and not (os.path.exists(rec) and len(open(rec).read().split()) >= 2):
+        time.sleep(0.1)
+    os.kill(w.pid, signal.SIGTERM)    # drain: the attempt under way, if any, ends and its directory goes
+    w.wait(timeout=60)
+    return (open(rec).read().split() if os.path.exists(rec) else []), wd
+
+
 def scenario(name, py, base, inst, opt, aws_endpoint=None):
     if name in ("scale", "awsscale"):
         return scale_run(name, py, base, inst, opt, aws_endpoint)
@@ -602,6 +625,7 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
     try:
         r.ctl(*r.init, log=os.path.join(r.tmp, "init.log"),
               env={"QAP_TEST_UID_PAD": "126"} if name == "longuid" else None)
+        dying = dying_worker(r) if name == "solverkill" else None
         crash = name.startswith("crash_")
         # crash_*: the coordinator exits at a chosen point of its 20th merge
         # (its 3rd save for crash_saving: one save per cycle, after several merges)
@@ -657,6 +681,13 @@ def scenario(name, py, base, inst, opt, aws_endpoint=None):
             log = open(os.path.join(r.tmp, "coord.log")).read()
             if "(capped)" not in log:
                 r.public = r.public + ["no merge round was capped at --merge-budget 0.001"]
+        if dying is not None:
+            tmpdirs, wd = dying
+            bad = [d for d in tmpdirs if not d.startswith(wd + os.sep) or os.path.exists(d)]
+            files = [os.path.join(dp, f) for dp, _, fs in os.walk(wd) for f in fs if f.startswith("qap-sb-")]
+            if len(tmpdirs) < 2 or bad or files:
+                r.public = r.public + [f"solverkill: {len(tmpdirs)} solvers killed; TMPDIRs outside the attempt's "
+                                       f"directory or left: {bad[:1]}; files left: {files[:1]}"]
         if name == "viscap" and r.stats["retried"]:
             r.public = r.public + [f"{r.stats['retried']} unit(s) taken over by another attempt with no worker lost"]
         # a worker removes each unit attempt's directory once it is over (a
@@ -722,7 +753,7 @@ def main():
     ap.add_argument("--instance", default="nug17")
     ap.add_argument("--opt", type=float, default=1732)
     ap.add_argument("--only", default="normal,kill9,kill9ckpt,coordkill,crash_marked,crash_applied,crash_saving,"
-                                      "drain,viscap,longuid,revive,noub,fixes,capped,scale,aws,awsscale,tworuns,awstworuns,stopped,"
+                                      "drain,solverkill,viscap,longuid,revive,noub,fixes,capped,scale,aws,awsscale,tworuns,awstworuns,stopped,"
                                       "rootcache")
     ap.add_argument("--python", default=sys.executable)
     a = ap.parse_args()
