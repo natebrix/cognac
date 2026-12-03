@@ -69,13 +69,15 @@ Other flags (`./bnbdrv` with no arguments prints help):
 | `-t X` | with `-o`, stop after X CPU seconds, saving the state; exit code 3 |
 | `-r F` | resume from state file F instead of the root |
 | `-x D1:D2[:G[:H[:W]]]` | DNN bound (latest/dnn.C) on nodes QPB does not fathom at depths D1-D2 with relative gap (inc - QPB)/(inc - root QPB) at most G (default 1); H: give up on a node after H iterations when hopeless (default 0, never); W=1: start a node's ADMM from its parent's final multiplier when the parent's DNN bound missed (default 0; on nug25 -x 2:5:1:300 it cut iterations per fathomed node ~40% but DNN CPU only 4%). Needs LAPACK (see below) |
-| `-w W` | Frank-Wolfe patience at lookahead/strong levels (default 0 = off; see `bench/LOG.csv`) |
-| `--print-settings` | print the resolved settings (below) and exit; needs no instance. With `-p F` the params file's hash is included, with `-x`/`-w` their values |
+| `--print-settings` | print the resolved settings (below) and exit; needs no instance. With `-p F` the params file's hash is included, with `-x` its values |
 | `--allow-settings-change` | with `-r`: resume a state file written under other settings (a warning instead of a refusal) |
 
-The heuristic (`-h`), benchmark mode (`-b`), the console (`-c`, `-a F`) and its
-log file (`-l F`) were removed on Dec 3, 2026 (`docs/review_dec3.md`); each is
-now an unknown option.
+The heuristic (`-h`), benchmark mode (`-b`), the console (`-c`, `-a F`), its
+log file (`-l F`) and Frank-Wolfe patience (`-w W`, the key `fw.patience`) were
+removed on Dec 3, 2026 (`docs/review_dec3.md`); each is now an unknown option.
+Patience was neutral on the large suite (`bench/LOG.csv`, Oct 26) and set by
+nothing. Its key's removal changed the settings hash, so a state file written
+before then resumes only with `--allow-settings-change`.
 
 A flag without its argument, a number that does not parse (`-u 3O00`), an
 unknown option, two instance files, `-F` with `-r`, and `-t` or `-k` without
@@ -92,9 +94,9 @@ sees the same value. Where a setting lives follows from its class:
 
 - **policy** (changes the search): a key in the params file's `[settings]`
   section, after the positional blocks ("Params file format" below). The
-  families are `dnn.*`, `cut.*`, `pool.*`, `ship.*`, `branch.*`, `sb.*`, `est.*`,
-  `fw.*`. The flags `-x` and `-w` are aliases of `dnn.depths`, `dnn.maxgap`,
-  `dnn.giveup`, `dnn.warm` and `fw.patience`, and override the file.
+  families are `dnn.*`, `cut.*`, `pool.*`, `ship.*`, `branch.*`, `sb.*`, `est.*`.
+  The flag `-x` is an alias of `dnn.depths`, `dnn.maxgap`, `dnn.giveup` and
+  `dnn.warm`, and overrides the file.
 - **experiment** (an A/B switch in flight): an environment variable (`DNN_*`).
   It graduates to a key or a default, or goes.
 - **run** (this run's identity): the `-p` path, `QAP_EST_SEED`,
@@ -226,7 +228,6 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `sb.early` | par key | integer | `0` | 0..2 | policy | sb: 1 or 2: a candidate line is left as soon as its partial score passes the best complete line's, and its other children are not solved; the line chosen is the same. A line's children by decreasing marginal x_ij (1) or by increasing QPB bound (2). 0: every child of every candidate is solved |
 | `sb.reuse` | par key | integer | `0` | 0..1 | policy | sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there |
 | `sb.gap` | par key | text | unset | text | policy | sb: D:G[,D:G...]: from depth D on only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least G (unset: every node in sb.depths) |
-| `fw.patience` | par key or `-w` | integer | `0` | 0..100000000 | policy | -w: Frank-Wolfe patience at lookahead/strong levels (0: off) |
 | `est.xbar` | par key | number | `0` | 0..inf | policy | estimator: child weights x_ij^a from the DNN marginals (0: QPB scores) |
 | `est.xbar_mix` | par key | number | `0.1` | 0..1 | policy | estimator: uniform share mixed into the x_ij^a weights |
 | `par.hash` | the `-p` file | text | unset | text | policy | FNV-1a of the params file's bytes |

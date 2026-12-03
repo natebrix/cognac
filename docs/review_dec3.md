@@ -25,10 +25,10 @@ merged the worker's environment code that the coordinator review mentions.
 ## Status, Dec 3 evening: F's steps 1 and 2 done, with E1 and E2
 
 Nathan approved F's steps 1 and 2, the console (E1), the FW improvement procedure (E2), learned
-branching and `STORE_J_MATRIX`. Done, in one commit:
+branching and `STORE_J_MATRIX`; then FW patience. Done, in two commits (922321b0, then FW patience):
 
 - **A**: the retired row kind (`latest/settings.h`, "Retiring a setting"). No row is retired yet;
-  `--print-settings`, `--settings-table` and every recipe's hash are unchanged.
+  the first commit leaves `--print-settings`, `--settings-table` and every recipe's hash as they were.
 - **B1** learned branching, with `boost.C` and the three params files that selected rule 5; **B5**
   `STORE_J_MATRIX` (with `PARTIAL`, `adjust`, `use_J`, `reorder`), `HAVE_EVB3`, the `#else` sides of
   `INCORRECT_WEIGHT` and `BRANCH_USES_QPBND` (with `qpbnd_parametric2`, `init_w`), `WARMSTART`, the
@@ -36,7 +36,9 @@ branching and `STORE_J_MATRIX`. Done, in one commit:
   matrix code (`qp_obj`, `permcols`, `rowdot`, `pbnd`, `qpb_heuristic`, the never-compiled `VUNROLL`)
   and the rest of the link map's list; **B8** the leaf of three or fewer calls `solveSmallQAP`.
 - **B7, in part**: the params reader refuses rule 5 and bound codes 3, 6 and 7 (exit 1, naming why).
-  Bound 5 stays (it runs as 0). FW patience is step 3's, not done.
+  Bound 5 stays (it runs as 0). FW patience (`fw.patience`, `-w`) followed, in a second commit: at
+  Nathan's call it was deleted outright at this pause rather than retired, so the settings hash
+  changed once (no run is paused to resume; older state files need `--allow-settings-change`).
 - **E1** the console, `-a`, `-b`, `-c`, `-h`, `-l` and `log_matrix`; **E2** the improvement procedure's
   use inside `fw()` (bound 3: the last two Frank-Wolfe iterates' dual matrices). The procedure
   itself, `try_to_improve` (thesis §6.2), stays: bound 2 combines QPB's and GLB's with it.
@@ -51,12 +53,14 @@ branching and `STORE_J_MATRIX`. Done, in one commit:
 (the checked-in params files on nug12, rules 3, 10 and 12 on nug15, symmetry files, `-F`, a state
 written at a depth limit, the estimator, the DNN ship, strong branching, and seven recipes, sko42 to
 nug30, each from a node of its optimum) give the same stdout, node, DNN and strong-branching traces
-and state files as the binary before, timings masked; `make test` passes (resume included). Three finished experiments' build scripts still list the removed objects
+and state files as the binary before, timings masked (after the second commit, the settings hash
+aside); `make test` passes (resume included). Three finished experiments' build scripts still list
+the removed objects
 (`experiments/wil50_feasibility/roadmap/admm/cpadmm/build_pstep_bench.sh`,
 `experiments/bound_lab/swapcuts/build.sh`, `docs/meschach_removal/build_timer.sh`): left as the record
 of how those were built.
 
-Not done: F's steps 3 to 5 (B2, B3, B4, FW patience, B9, C, D2 to D10) and E3 to E9.
+Not done: F's steps 3 to 5 (B2, B3, B4, B9, C, D2 to D10) and E3 to E9.
 
 ## The headline
 

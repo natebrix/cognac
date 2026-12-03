@@ -110,7 +110,6 @@ static Setting TABLE[] = {
   POLICY("sb.early", NULL, 'i', "0", 0, 2, "sb: 1 or 2: a candidate line is left as soon as its partial score passes the best complete line's, and its other children are not solved; the line chosen is the same. A line's children by decreasing marginal x_ij (1) or by increasing QPB bound (2). 0: every child of every candidate is solved"),
   POLICY("sb.reuse", NULL, 'i', "0", 0, 1, "sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there"),
   POLICY("sb.gap", NULL, 's', "", 0, 0, "sb: D:G[,D:G...]: from depth D on only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least G (unset: every node in sb.depths)"),
-  POLICY("fw.patience", NULL, 'i', "0", 0, 100000000, "-w: Frank-Wolfe patience at lookahead/strong levels (0: off)"),
   POLICY("est.xbar", "QAP_EST_XBAR", 'd', "0", 0, INF, "estimator: child weights x_ij^a from the DNN marginals (0: QPB scores)"),
   POLICY("est.xbar_mix", "QAP_EST_XBAR_MIX", 'd', "0.1", 0, 1, "estimator: uniform share mixed into the x_ij^a weights"),
   POLICY("par.hash", NULL, 's', "", 0, 0, "FNV-1a of the params file's bytes"),
@@ -160,7 +159,10 @@ static const char *SOURCE_NAMES[] = {"default", "env", "flag", "par"};
 // Names that used to be settings and were retired outright (Nov 9 2026,
 // docs/settings_plan.md step 1: the winning value is the only behaviour, or
 // the experiment was removed). Errors like any unknown name, with a message.
-// Only for names no state file hashes: a hashed one is RETIRED_POLICY above.
+// A hashed name removed this way changes the settings hash, so state files
+// written before resume only with --allow-settings-change; RETIRED_POLICY
+// above keeps the hash instead (for a removal while a run is paused).
+// Dec 3, 2026: fw.patience, at a pause with no run to resume.
 struct Retired { const char *name; const char *what; };
 static const Retired RETIRED[] = {
   {"DNN_CHOLQR_PASSES", "one CholQR pass is the only behaviour"},
@@ -170,6 +172,7 @@ static const Retired RETIRED[] = {
   {"DNN_CORE_REFRESH_PARTIAL", "the partial refresh is the only behaviour"},
   {"DNN_GUARD_DIV", "the subspace guard is K/20"},
   {"DNN_CERTX", "the certificate experiment was removed (its report: experiments/wil50_feasibility/roadmap/certificate)"},
+  {"fw.patience", "Frank-Wolfe patience (-w) was removed on Dec 3, 2026: neutral on the large suite (bench/LOG.csv, Oct 26), and set by nothing"},
 };
 
 static Setting *find(const char *name)
@@ -329,7 +332,11 @@ void settings_read_par(const char *path)
     const size_t hash = value.find(" #");   // a trailing comment
     if (hash != std::string::npos) value = trim(value.substr(0, hash));
     Setting *s = find(key.c_str());
-    if (!s || !s->key) { bad.push_back(key); continue; }
+    if (!s || !s->key) {
+      const char *r = retired_note(key);
+      bad.push_back(r ? key + " (retired: " + r + ")" : key);
+      continue;
+    }
     if (s->src == SRC_FLAG) continue;   // the flag wins
     assign(*s, value, SRC_PAR);
   }
@@ -445,7 +452,6 @@ void settings_table(std::ostream &os)
     if (s.key && strncmp(s.key, "dnn.", 4) == 0 && (strcmp(s.key, "dnn.depths") == 0 || strcmp(s.key, "dnn.maxgap") == 0 ||
                                                       strcmp(s.key, "dnn.giveup") == 0 || strcmp(s.key, "dnn.warm") == 0))
       where = "par key or `-x`";
-    if (s.key && strcmp(s.key, "fw.patience") == 0) where = "par key or `-w`";
     std::string range;
     if (s.type == 'i') { std::ostringstream o; o << (long)s.lo << ".." << (s.hi >= 1e9 ? std::string("inf") : std::to_string((long)s.hi)); range = o.str(); }
     else if (s.type == 'd') { std::ostringstream o; o << s.lo << ".."; if (s.hi >= 1e299) o << "inf"; else o << s.hi; range = o.str(); }

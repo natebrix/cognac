@@ -135,8 +135,8 @@ The rules that follow from it:
 
 The registry (`latest/settings.C`), the startup dump, the state-file record
 and the unknown-name check are in (`docs/settings_plan.md`, Phase 1), and
-policy lives in the par file's `[settings]` section (Phase 2, Nov 9; `-x` and
-`-w` remain as overrides of their keys). `RUNNING.md` "Settings" documents the
+policy lives in the par file's `[settings]` section (Phase 2, Nov 9; `-x` remains
+an override of its keys). `RUNNING.md` "Settings" documents the
 table; `make test` checks that copy against the binary. A launcher passes a
 committed par file and saves the solver's dump beside the run;
 `bench/envpar.py` converts a pre-Nov-9 environment recipe.

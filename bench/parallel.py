@@ -292,7 +292,7 @@ def main():
                    help="only take work from a worker that has run this many "
                         "seconds (default 1)")
     p.add_argument("--solver", default=SOLVER)
-    p.add_argument("--extra", default="", help="extra solver flags, e.g. '-w 5'")
+    p.add_argument("--extra", default="", help="extra solver flags, e.g. '-d 3'")
     p.add_argument("--checkpoint", help="write a merged state file here every "
                    "--checkpoint-every seconds (all open nodes plus totals)")
     p.add_argument("--checkpoint-every", type=float, default=600,

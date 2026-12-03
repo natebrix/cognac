@@ -13,9 +13,9 @@
  Where a setting lives:
    policy       changes the search: a key in the params file's
                 [settings] section (keys dnn.*, cut.*, pool.*, ship.*,
-                branch.*, est.*, fw.*). The flags -x and -w are aliases
-                of dnn.depths/maxgap/giveup/warm and fw.patience and
-                override the file. Recorded in state files.
+                branch.*, est.*, sb.*). The flag -x is an alias of
+                dnn.depths/maxgap/giveup/warm and overrides the file.
+                Recorded in state files.
    experiment   an A/B switch in flight: an environment variable
                 (DNN_*), also recorded; it graduates to a key or a
                 default, or goes.
@@ -44,7 +44,10 @@
  in its place in the table: it is still hashed at its default, so the
  state files of runs that had it resume, its default is accepted as if
  unset, any other value exits 2 with the note, and --print-settings and
- the reference table leave it out.
+ the reference table leave it out. At a pause, with no run to resume, a
+ hashed entry can be deleted and listed in RETIRED instead: the hash
+ changes once, and older state files resume only with
+ --allow-settings-change (fw.patience, Dec 3, 2026).
 
 ============================================================
 */

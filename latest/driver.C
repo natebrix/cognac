@@ -10,8 +10,6 @@
   -u X    set initial upper bound X
   -o F    write state to F (checkpoints, -t, end of run); -k X checkpoint every
           X CPU s; -t X stop after X CPU s (exit 3); -r F resume from F
-  -w W    Frank-Wolfe patience at lookahead/strong levels once a node cannot
-          be fathomed (default 0 = off)
   (The path to a QAPLIB input file must also be provided.)
 
  */
@@ -102,14 +100,12 @@ void print_help()
        << "-t X\twith -o, stop after X CPU seconds, saving state (exit code 3)" << std::endl
        << "-r F\tresume from state file F instead of the root" << std::endl
        << "-F i:j,...\tstart at the node with these assignments fixed (depth = number of fixes)" << std::endl
-       << "-w W\tat lookahead/strong levels, stop a node's FW W iterations after it\n"
-       << "\tlast fixed out more children (default 0 = off)" << std::endl
        << "--print-settings\twith the other options, print the resolved settings and exit" << std::endl
        << "--settings-table\tthe settings reference table (Markdown) and exit" << std::endl
        << "--settings-map\tthe retired environment names and their keys and exit" << std::endl
        << "--allow-settings-change\tresume (-r) although the settings differ from the state file's" << std::endl
-       << "(-x and -w are the keys dnn.depths/maxgap/giveup/warm and fw.patience of the\n"
-       << "params file's [settings] section; a flag overrides the file. RUNNING.md, Settings.)" << std::endl;
+       << "(-x sets the keys dnn.depths/maxgap/giveup/warm of the params file's\n"
+       << "[settings] section; the flag overrides the file. RUNNING.md, Settings.)" << std::endl;
   cerr << "(The path to a QAPLIB input file must also be provided.)" << std::endl;
 }
 
@@ -319,10 +315,6 @@ void process_command_line(int argc, char *argv[], DriverFiles *c)
 	break;
       }
 
-      case 'w': // Frank-Wolfe patience once a node cannot be fathomed (fw.patience)
-	settings_set("fw.patience", need_arg(i, argc, argv), SRC_FLAG);
-	break;
-
       default:
 	cerr << "unknown option " << a << " (./bnbdrv with no arguments prints help)" << std::endl;
 	exit(1);
@@ -438,9 +430,6 @@ static void apply_policy_settings()
 #endif
   }
   sb_apply_settings();   // sb.*: DNN strong branching (bnb.C)
-  fw_nofathom_patience = (int)setting_i("fw.patience");
-  if (fw_nofathom_patience)
-    cout << "FW patience after cannot-fathom: " << fw_nofathom_patience << std::endl;
 }
 
 void set_param_file(char *input_file,char *&param_file)

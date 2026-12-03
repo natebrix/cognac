@@ -12,10 +12,6 @@
 // see util.h; set per instance by set_fathom_tolerance()
 double DELTA        = 0.0;
 double DELTA_BRANCH = 0.0;
-// Off by default. W = 5 measured CPU time 0.972 on standard and 1.013 on large
-// (bench/LOG.csv); an earlier, larger gain came from patience at the root
-// lowering the root bound, which shifted pick_param's choice of level.
-int fw_nofathom_patience = 0;
 
 double drand()
 {

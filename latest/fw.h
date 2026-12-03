@@ -93,8 +93,6 @@ double compute_U(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *X,MAT *U,int n,
 
 void init_X(MAT *X,int n);
 bool is_uniform(MAT *X);
-void fw_patience_begin(int window);
-void fw_patience_end();
 void fw_best_begin(MAT *U);
 double fw_best_end();
 void init_X_from_parent(MAT *X1,MAT *X,int di,int dj);

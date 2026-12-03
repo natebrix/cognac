@@ -42,8 +42,6 @@ class QPBParameters
 
   int fw_iter;             // total FW iterations performed
 
-  int nofathom_patience;   // see fw_patience_begin() in fw.C; 0 = off
-
   // Every field gets a value: some callers set only a few, and fw() once
   // branched on uninitialized ones.
   QPBParameters() {
@@ -59,7 +57,6 @@ class QPBParameters
     lap_scale = 1.0;
     save_best = false;
     fw_iter = 0;
-    nofathom_patience = 0;
   }
 };
 

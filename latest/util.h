@@ -30,9 +30,6 @@ static const char *qap_version_info = "[cognac]";
 extern double DELTA;
 extern double DELTA_BRANCH;
 
-// Frank-Wolfe patience for node bounds (fw_patience_begin in fw.C); driver -w
-extern int fw_nofathom_patience;
-
 const double ROLLOVER = 4295.0;
 
 // the branching weights (rules 1, 3 and 4) are the settings branch.weighted and

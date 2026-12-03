@@ -628,11 +628,9 @@ double qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
   // best (bound, U) pair over all iterations instead (see fw_best_begin).
   MAT *U_best = m_get(U1->m, U1->n);
 
-  fw_patience_begin(p->nofathom_patience);
   fw_best_begin(U_best);
   bnd = _qpbnd_parametric(A,B,C,X,U1,xstar,p);
   const double best = fw_best_end();
-  fw_patience_end();
 
   if (best > bnd) {
     bnd = best;
