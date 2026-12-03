@@ -157,47 +157,6 @@ void init_X_from_parent(MAT *X1,MAT *X,int di,int dj)
   }
 }
 
-/*
-============================================================
-obj = qp_obj(A,B,C,S,T,X,n);
-
-compute objective value 
-  f(X) = tr AXBX' - SX - TX + CX' 
-  f(X) = tr AXBX' - SXX' - XTX' + CX' (or is it this?!?)
-
-  [...this function is quite expensive to call, and there's
-      usually no need to call it...]
-============================================================
-*/
-double qp_obj(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *X,int n)
-{
-  double obj;
-  int i,j;
-  MAT *temp1=MNULL,*temp2 = MNULL;
-
-  /*  A*X*B */
-  temp1 = my_m_mlt(A,X,MNULL);
-  temp2 = my_m_mlt(temp1,B,MNULL);
-
-  /*  (A*X*B - S*X - X*T)*X' + C*X'  */
-  M_FREE(temp1);
-  temp1 = my_m_mlt(S,X,MNULL);
-  for(i=0;i<n;i++)
-    for(j=0;j<n;j++)
-      temp2->me[i][j] -= temp1->me[i][j];
-
-  M_FREE(temp1);
-  temp1 = my_m_mlt(X,T,MNULL);
-  for(i=0;i<n;i++)
-    for(j=0;j<n;j++)
-      temp2->me[i][j] = temp2->me[i][j] - temp1->me[i][j] + C->me[i][j];
-
-  obj =  mm_trace(temp2, X);
-
-  M_FREE(temp1);
-  M_FREE(temp2);
-  return obj;
-}
 
 /*
 ============================================================
@@ -339,7 +298,6 @@ scaling: scale LAPs by this amount (if necessary...we only scale
          if the LAP solver requires integer input)
 save_best: keep the best lower bound, which might not be the last
            lower bound computed.  better bnd quality, more expensive
-improve: call bound improvement procedure?
 
 Upper and lower bounds on f(X) are stored in upbnd and lobnd.
 
@@ -359,24 +317,18 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
 	int n,int &ier,int startit,int maxit,int maxit_nofathom,double offset,
 	double cutoff,bool &feasible,int &status,
 	double &upbnd, double &lobnd, double scaling,bool save_best,
-	bool improve,int &bnd_used,bool need_U)
+	bool need_U)
 {
-  const int imp_steps = 3;
   const double augment_tol = 1.0;        // for LAP code, see dlap.h
 
   int j,k;
-  bool done, have_U_matrices;
+  bool done;
   MAT *dG;
   double obj, alpha, one_minus_alpha;
   double bnd;
   double G_D, dG_D, dG_X;
-  int *inv_xstar, *xstar_old = NULL;
+  int *inv_xstar;
   double *ys, *yt;                       // dual variables of LAP
-
-  bnd_used = -100;
-
-  double lobnd_old;
-  MAT *U_old=MNULL;
 
   a_nonzeros(A->me, n);
   FWWork &ws = fw_work(n);
@@ -384,7 +336,6 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
 
   status = CONTINUE;  
   done = false;
-  have_U_matrices = false;
 
   for(ier=1;(ier<=maxit)&&(!done);ier++)
     {
@@ -458,21 +409,7 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
       printf("%3d %f %f %f   %f\n",ier+startit,bnd,upbnd,alpha,G_X);
 #endif
 
-      if((ier+1==maxit)&&(improve)) {
-	// save U into U_old, bnd into oldbnd
-	U_old = m_get(U->m, U->n);
-	reducedCosts(G->me, U_old->me, ys, yt, n);
-	xstar_old = copy_array(xstar,n);
-	lobnd_old = bnd;
-      }
-      else if((ier==maxit)&&(improve)) {
-	// save U into U_old, bnd into oldbnd
-	reducedCosts(G->me,U->me,ys,yt,n);
-	need_U = false;
-	lobnd = bnd;
-	have_U_matrices = true;
-      }
-      else if(lobnd < bnd) {
+      if(lobnd < bnd) {
 
 	lobnd = std::min(bnd,upbnd);//	lobnd = bnd;
 	if(save_best&&(lobnd < cutoff)) {
@@ -549,15 +486,6 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
           }
 
   if(ier > maxit) ier = maxit;
- 
-  if((status != FATHOM) && improve && have_U_matrices)
-  {
-    bnd_used = try_to_improve(U,xstar,lobnd,U_old,xstar_old,lobnd_old,cutoff, imp_steps);
-  }
-
-  if(improve)   {    M_FREE(U_old); delete [] xstar_old;  } 
-
-
 }
 
 
@@ -623,11 +551,10 @@ inline void convex_comb(MAT *U1,MAT* U2,MAT *U,double lam)
 }
 
 //#define PRINT_IMPROVE
-int try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
-		   MAT *U_glb,int *x_U2,double &z_glb,
-		   double incumbent,const int steps)
+void try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
+		    MAT *U_glb,int *x_U2,double &z_glb,
+		    double incumbent,const int steps)
 {
-  int bound_used;
 
   //  const int steps = 3;  // make this a parameter
   const int n = U_qpb->m;
@@ -647,7 +574,6 @@ int try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
 
   // check to see if QPB is best.
   if((d1 < 0)||(z1 > incumbent)) {
-    bound_used = QP_BND;
 
 #ifdef PRINT_IMPROVE
     printf("QPB is best: %f + %f < 0\n",z_glb-z_qpb,Uglb_x1-Uqpb_x1);
@@ -668,7 +594,6 @@ int try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
 #ifdef PRINT_IMPROVE
       printf("GLB is best: %f + %f > 0\n",z_glb-z_qpb,Uglb_x2-Uqpb_x2);
 #endif
-      bound_used = GLB_BND;
 
       z_qpb = z2;
       m_copy(U_glb,U_qpb);  // copy new U matrix
@@ -690,7 +615,6 @@ int try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
       printf("possibility for improvement: QPB: %f  GLB %f\n",z_qpb,z_glb);
 #endif
 
-      bound_used = QP_GLB_BND;
       
       lam1 = 0.0; lam2 = 1.0;
       if(z1 >= z2) {
@@ -762,6 +686,4 @@ int try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
     } // end of improvement phase
 
   }
-
-  return bound_used;
 }

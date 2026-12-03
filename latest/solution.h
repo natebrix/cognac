@@ -29,7 +29,6 @@ public:
   void setObjective(double val);
   void setPermutation(int *p);
   void update(double val,int *p);
-  void update(double val,char *p);
 
   int ifs_found; // integer feasible solution found
   int *perm;     // array containing solution

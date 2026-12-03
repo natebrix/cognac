@@ -9,8 +9,7 @@
   Meschach routine it reproduces and what that routine does in each case.
 
   - MAT: m x n, stored row by row in one block, base; me[i] = base + i*n.
-    Code may rely on that layout (permcols in linalg.C walks me[0] across
-    all rows). max_m, max_n and max_size describe the allocation, as in
+    Code may rely on that layout. max_m, max_n and max_size describe the allocation, as in
     Meschach.
   - VEC: dim entries in ve; max_dim is the allocation. dim may be lowered by
     hand (qpbnd.C does gsort->dim--).

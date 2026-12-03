@@ -32,8 +32,7 @@ Contains code to solve the quadratic program
   fw() takes *lots* of parameters:
 
   fw(A,B,C,S,T,G,X,U,xstar,C_X,G_X,n,ier,startit,maxit,maxit_nofathom,
-  offset, cutoff, feasible, status, up_bnd, bnd, mult, save_best, 
-  improve, bnd_used, need_U);
+  offset, cutoff, feasible, status, up_bnd, bnd, mult, save_best, need_U);
 
   (A,B,C,S,T) :  define QP to solve
   X:             solution of the QP
@@ -52,8 +51,7 @@ Contains code to solve the quadratic program
   offset:        constant term added on to bound
   cutoff:        terminate if lower bound is greater than this value.
   feasible:      does the provided X have row/col sums equal to 1?
-  status:        reason why algorithm terminated -- if status==0
-                 then there is no point in trying to improve the bound.
+  status:        reason why algorithm terminated
   bnd/up_bnd:    the solution value of the QP is in interval 
                  [bound,up_bound].
 
@@ -62,10 +60,6 @@ Contains code to solve the quadratic program
 
   save_best:     if true, return the bound,X,U corresponding the largest
                  lower bound, otherwise just return the last bnd.
-  improve:       if true, solve a few additional LAPs at the end to
-                 try to improve the bound.
-  bnd_used:      records whether the bound improvement procedure was
-                 actually used or not; for bookkeeping
   need_U:        if true, U will be computed, otherwise it will not.
 
 ============================================================
@@ -92,7 +86,7 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
 	int n,int &ier,int startit,int maxit,int maxit_nofathom,double offset,
 	double cutoff,
 	bool &feasible,int &status,double &up_bnd,double &bnd,double mult,
-	bool save_best,bool improve,int &bnd_used,bool need_U=false);
+	bool save_best,bool need_U=false);
 
 double compute_U(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *X,MAT *U,int n,
 	       bool compute_lapU, double &lapU,double mult,double offset);
@@ -105,8 +99,10 @@ void fw_best_begin(MAT *U);
 double fw_best_end();
 void init_X_from_parent(MAT *X1,MAT *X,int di,int dj);
 
-int try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
-		   MAT *U_glb,int *x_U2,double &z_glb,
-		   double incumbent,const int steps);
+// QP/GLB (bound 2): the best bound over convex combinations of the
+// QPB and GLB dual matrices (thesis 6.2), into z_qpb and U_qpb
+void try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
+		    MAT *U_glb,int *x_U2,double &z_glb,
+		    double incumbent,const int steps);
 
 #endif

@@ -7,9 +7,6 @@
 #include "qpbnd.h"
 #include "branch.h"
 
-#ifdef HAVE_EVB3
-#include "evb3.h"
-#endif
 
 #include <fstream>
 #include <algorithm>
@@ -988,30 +985,20 @@ void list_clean_up(Node *&todo, double val, QAPStatistics *s);
 
 //extern stopwatch s_init,s_fw,s_update,s_lap,s_dir;
 
-#ifdef HAVE_EVB3
-void use_EVB3(QAP *&q)
-{
-  QAP *q_evb3;
-  EVB3 evb3;
-
-  q_evb3 = new QAP(*q);
-  evb3.set_fm(-750);
-  evb3.set_maxit(100);
-  evb3.perturb(q,q_evb3);
-  delete q;
-  q = q_evb3;
-}
-#endif
 
 /*
 ============================================================
 
  solveSmallQAP(q,a,obj,p);
 
- Like solveSize3QAP, for nodes with fewer than three unassigned
- facilities. The search never creates such nodes itself (size-3
- nodes are enumerated), but the root of an n <= 2 problem is
- one, and the bound code cannot handle it.
+ A node with at most three unassigned facilities: try every
+ assignment of the free facilities (rows, in order) to the free
+ locations, the permutations of the locations in lexicographic
+ order, and keep the first with the smallest objective. The
+ search enumerates its size-3 nodes; a smaller node is the root
+ of an n <= 2 problem, which the bound code cannot handle.
+ (It replaced solveSize3QAP, the 2000 code's six cases written
+ out in the same order with the same tie rule, Dec 3, 2026.)
 
 ============================================================
  */
@@ -1036,101 +1023,6 @@ void solveSmallQAP(QAP *q,const QAPAssignment &a,double &obj_save,
   } while(std::next_permutation(cols, cols + m));
   delete [] p;
 }
-
-/*
-============================================================
-
- solveSize3QAP(q,a,obj,p);
-
- Assume that a corresponds to a QAPAssignment where all 
- facilities have been assigned to locations, except three.
- Then there are six different assignments that could be
- made to the remaining variables.
-
- solveSize2QAP makes the six remaining assignments, compares
- objective values, and returns the permutation corresponding
- to the smallest objective value in p.
-
-============================================================
- */
-void solveSize3QAP(QAP *q,const QAPAssignment &a,double &obj_save,
-			  int *p_save)
-{
-  Index *p;
-  double obj[6];
-  int i;
-  int r1,r2,r3,c1,c2,c3;
-
-  p = copy_array<Index>(a.p,a.n);
-
-  for(i=0;(i<a.n)&&(a.p[i]>=0);i++);
-  r1 = i;
-  for(i++;(i<a.n)&&(a.p[i]>=0);i++);
-  r2 = i;
-  for(i++;(i<a.n)&&(a.p[i]>=0);i++);
-  r3 = i;
-
-  for(i=0;(i<a.n)&&(a.pinv[i]>=0);i++);
-  c1 = i;
-  for(i++;(i<a.n)&&(a.pinv[i]>=0);i++);
-  c2 = i;
-  for(i++;(i<a.n)&&(a.pinv[i]>=0);i++);
-  c3 = i;
-
-  p[r1] = c1;  p[r2] = c2;  p[r3] = c3;
-  obj[0] = QAPobjective(q,p,a.n);
-  p[r1] = c1;  p[r2] = c3;  p[r3] = c2;
-  obj[1] = QAPobjective(q,p,a.n);
-
-  p[r1] = c2;  p[r2] = c1;  p[r3] = c3;
-  obj[2] = QAPobjective(q,p,a.n);
-  p[r1] = c2;  p[r2] = c3;  p[r3] = c1;
-  obj[3] = QAPobjective(q,p,a.n);
-
-  p[r1] = c3;  p[r2] = c1;  p[r3] = c2;
-  obj[4] = QAPobjective(q,p,a.n);
-  p[r1] = c3;  p[r2] = c2;  p[r3] = c1;
-  obj[5] = QAPobjective(q,p,a.n);
-
-  int best = 0;
-  for(i=1;i<6;i++) 
-    {
-      if(obj[i] < obj[best])
-	best = i;
-    }
-
-  obj_save = obj[best];
-  for(i=0;i<a.n;i++)
-    p_save[i] = p[i];
-
-  // yuck
-  switch(best) {
-  case 0:
-    p_save[r1] = c1;  p_save[r2] = c2;  p_save[r3] = c3;  
-    break;
-  case 1:
-    p_save[r1] = c1;  p_save[r2] = c3;  p_save[r3] = c2;
-    break;
-  case 2:
-    p_save[r1] = c2;  p_save[r2] = c1;  p_save[r3] = c3;
-    break;
-  case 3:
-    p_save[r1] = c2;  p_save[r2] = c3;  p_save[r3] = c1;
-    break;
-  case 4:
-    p_save[r1] = c3;  p_save[r2] = c1;  p_save[r3] = c2;
-    break;
-  case 5:
-    p_save[r1] = c3;  p_save[r2] = c2;  p_save[r3] = c1;
-    break;
-  }
-
-
-  delete [] p;
-  return;
-
-}
-
 
 /*
 ============================================================
@@ -1168,7 +1060,6 @@ double node_qpb_bound(QAP *q, const QAPAssignment &node, BNBParameters *param)
   qpbp.step = param->param_step;
   qpbp.save_best = true;
   qpbp.feasible = true;
-  qpbp.improve = false;
   double bound;
   init_X(X, n);
   if (param->which_bound == PB_BND || param->which_bound == QP_BND)
@@ -1237,21 +1128,6 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
     init_X(X, X->m);
 }
 
-void log_matrix(BNBParameters *p, const char *data, MAT *U)
-{
-  if (p->log_file) {
-    std::ofstream outfile;
-    outfile.open(p->log_file, std::ios_base::app);
-    outfile << data << "|";
-    if (!p->log_prefix.empty()) {
-      outfile << p->log_prefix << "|";
-    }
-    write_matrix_flat(outfile, U->me, U->m, U->n, '|');
-    outfile << std::endl;
-  }
-}
-
-
 /*
 ============================================================
 
@@ -1303,7 +1179,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
   int *p;
   int n = q->A->m, m;
   double obj, bound, rel_gap;
-  bool use_J,reorder;
 
   BNBParameters *param;
   QAPAssignment a(n),kid[n],node;
@@ -1337,8 +1212,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
   qpbp->lapU = 0.0;   qpbp->lap_scale = 1.0;  
   qpbp->save_best = true;
   qpbp->feasible = true;
-
-  reorder = false;
 
   X = m_get(n,n);
   U = m_get(n,n);
@@ -1445,7 +1318,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 		  << ", Depth = " << node.depth
 		  << "  stack size = " << stats->stack_size 
 		  << std::endl;
-	node.print(std::cout,false);
+	node.print(std::cout);
       }
       */
 
@@ -1464,24 +1337,12 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	continue;
       }
 
-      if (node.n - node.nfix < 3) {
+      // At most three unassigned facilities: enumerate the (at most six)
+      // completions and keep the best.
+      if (node.n - node.nfix <= 3) {
 	stats->anotherEnumeration();
 	solveSmallQAP(q,node,obj,p);
 	s->update(obj,p);
-	continue;
-      }
-
-      // If the assignment has only three remaining unassigned variables,
-      // then we can enumerate all six possible solutions and pick the one
-      // with the best objective value.
-      if (node.n - node.nfix == 3) {
-	stats->anotherEnumeration();
-	solveSize3QAP(q,node,obj,p); 
-	s->update(obj,p);
-	/*
-	  node.print(std::cout,false);
-	  std::cout << "  ";	  write_permutation(std::cout,p,n);	  std::cout << std::endl;
-	*/
 	continue;
       }
 
@@ -1491,11 +1352,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       // (A',B',C') are (n-k) x (n-k) matrices.
 
       reduceQAP(q, qr, node);
-#ifdef HAVE_EVB3
-      if(param->which_bound == EVB3_BND) {
-	use_EVB3(qr);
-      }
-#endif
 
       m  = qr->A->m;             // m = size of reduced QAP = n - k
       X = m_resize(X,m,m);
@@ -1521,9 +1377,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	? fw_nofathom_patience : 0;
       qpbp->step = param->param_step;
       qpbp->fw_iter = 0;
-      qpbp->improve = false;
 
-      use_J = false;
       switch(param->which_bound) {
 
       case PB_BND:
@@ -1531,10 +1385,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	bound = qpbnd(qr->A,qr->B,qr->C,X,U,qpbp);
 	break;
 
-      case QP_BND_IMP:
-	qpbp->improve = true;    // drop thru to QP_BND_PARAM
       case QP_BND_PARAM:
-      case EVB3_BND:
 	init_X_warm(node, X);
 	bound = qpbnd_parametric(qr->A,qr->B,qr->C,X,U,qpbp);
 
@@ -1552,16 +1403,10 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 
       case GLB_BND:
 
-	use_J = true;
 	bound = glbnd(qr->A,qr->B,qr->C,U,qr->shift);
 	break;
       }
 
-
-      if (params->log_file) {
-	log_matrix(params, "U|_", U);
-	log_matrix(params, "X|_", X);
-      }
 
       /*
       if((node.depth >= 8)&&(node.p[0]==11)) {
@@ -1906,8 +1751,11 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 			      setting_given("cut.delta") || setting_given("cut.nocap") ||
 			      setting_given("cut.sub7"))) {
 		warned = true;
-		std::cerr << "warning: with QAP_DNN_CUT_CP the cut phase is one CP-ADMM solve, which ignores QAP_DNN_CUT_K5, K7,"
-			  << " KBOX, SUB7, DELTA, NOCAP, PGATE and DAMP1 (rounds form only)" << std::endl;
+		std::string given;
+		for (const char *k : {"cut.k5", "cut.k7", "cut.kbox", "cut.sub7", "cut.delta", "cut.nocap", "cut.pgate", "cut.damp1"})
+		  if (setting_given(k)) given += std::string(given.empty() ? "" : ", ") + k;
+		std::cerr << "warning: with cut.cp the cut phase is one CP-ADMM solve, which ignores " << given
+			  << " (rounds form only)" << std::endl;
 	      }
 	    }
 	    DNNWarm *wc = new DNNWarm(*save);
@@ -1998,9 +1846,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	qpbp->maxier_nofathom = param->maxier_br;
 	qpbp->step = param->param_step;
 	qpbp->save_best = true;
-	qpbp->improve   = false;
 	qpbp->nofathom_patience = 0;   // only node bounds use patience
-	set_branch_parameters(bp, param, use_J, reorder);
+	set_branch_parameters(bp, param);
 #ifdef HAVE_DNN
 	// DNN strong branching (sb.*) chooses the line in place of the level's rule where it applies
 	std::map<std::pair<int, int>, SBChild> sb_line;   // sb.reuse: the chosen line's children as bounded there
@@ -2066,12 +1913,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  kid[i].set_warm(warm);
 	warm_start_release(warm);
 
-	if (params->log_file && (bp->how == BRANCH_LOOKAHEAD || bp->how == BRANCH_LOOKAHEAD_ECC ||
-				 bp->how == BRANCH_SIZE_LOOKAHEAD || bp->how == BRANCH_SIZE_XBAR_LOOKAHEAD ||
-				 bp->how == BRANCH_HYBRID_LA)) {
-	  log_matrix(params, "B|_", U);
-	}
-	
 	if (dive) {
 	  stats->l_level[node.depth] += qs_int(factor*(loc_in_row));
 	  stats->e_level[node.depth] += 
@@ -2236,28 +2077,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
   stats->stop();  
 }
 
-void benchmark(QAP *q,Node *&stack,QAPSolution *s,
-	       QAPStatistics *stats,
-	       int max_CPU, int max_computed_bounds,
-	       BNBParameters *params,int nlevel,int max_depth,
-	       bool dive,int max_returned_depth)
-{
-  int benchmark_fixed = 7;
-
-  for(int i=0;i<benchmark_fixed;i++) {
-    stack->data.fix(i,i);
-  }  
- 
-  s->setObjective(1e10);
-  
-  bnb(q,stack,s,stats,max_CPU,max_computed_bounds,params,nlevel,
-      benchmark_fixed +2,false,50);
-
-  stats->print();
-  
-}
-
-
 /*
 ============================================================
  remove all nodes whose bound is >= val.
@@ -2306,100 +2125,6 @@ void stack_setup(Node *&stack,QAPStatistics *stats,int &id,int n)
 
   list_head_insert(stack,a);
   stats->stack_size = 1;
-}
-
-/*
-============================================================
-Below are some functions that can be used to test various
-parts of the system.  These functions are not used in the
-branch and bound algorithm.
-============================================================
-
- */
-
-
-// called by find_suboptimal()
-void pop_alt(Node *&stack,QAPAssignment &a)
-{
-  if(stack!=NULL)
-    {
-      a = stack->data;
-      list_head_remove(stack);
-    }
-}
-void find_suboptimal(QAP *q,Node *&stack,QAPSolution *sln)
-{
-  int *p, m, n = sln->n;
-  int kids, loc_in_row, loc_kept;
-  QAPAssignment node;//, kid[n];
-  double obj, bound;
-  QPBParameters *qpbp;
-  MAT *X, *U;
-  QAP *qr;
-
-  //  QAPAssignment **kid = new (QAPAssignment *)[n];
-  QAPAssignment kid[n];
-
-  qpbp = new QPBParameters;
-  qpbp->compute_lapU = false;  qpbp->lapU = 0.0; qpbp->feasible = true;
-  BranchParameters *bp = new BranchParameters();
-  
-  X = m_get(n,n);
-  U = m_get(n,n);
-  p = new int[n];
-  qr = new QAP(n);
-
-  qpbp->inc = sln->getObjective();
-  
-  qpbp->maxier = 200;
-  qpbp->maxier_nofathom = 200;
-  qpbp->step = 30;
-
-  sln->obj = 1e10;
-
-  while(1) {
-
-  pop_alt(stack,node);
-
-  if(node.n - node.nfix == 3) {
-    solveSize3QAP(q,node,obj,p); 
-    sln->update(obj,p);
-    break;   // (was return, which skipped the clean-up below)
-  }
-
-  reduceQAP(q,qr,node);
-  m  = qr->A->m;
-  
-  X = m_resize(X,m,m);
-  U = m_resize(U,m,m);
-  init_X(X,m);
-
-  qpbp->shift = qr->shift;
-
-  bound = qpbnd_parametric(qr->A,qr->B,qr->C,X,U,qpbp);
-  std::cout << "Level " << node.depth << ", bound = " << bound << std::endl;
-  
-  qpbp->inc = sln->getObjective();
-  qpbp->maxier = 200;
-  qpbp->maxier_nofathom = 100;
-  qpbp->step = 30;
-  bp->use_best = n;
-  bp->how = 3;
-  bp->use_J = false;
-  bp->reorder_children = true;
-  bp->which_bound = QP_BND_PARAM;
-  branch(q,node,X,U,kid,kids,bound,qpbp,bp,loc_in_row,loc_kept);
-
-  list_head_insert(stack,kid[0]); 
-
-  }
-
-  M_FREE(X);
-  M_FREE(U);
-  delete [] p;
-  delete qr;
-  delete qpbp;
-  delete bp;
 }
 
 /*

@@ -1,14 +1,10 @@
 #include <cstdio>
 /*A
-  usage:
+  usage (print_help below has every option):
 
-  -b      benchmark
-  -c      enter console (do not run branch and bound)
   -d X    run to depth X (overrides parameter file)
   -e      estimate (do not run branch and bound)
   -f X    scale all times by X
-  -h      use heuristic (do not run branch and bound)
-[  -o      change output mode]
   -p F    use parameters file P
   -s F    use symmetry file F
   -u X    set initial upper bound X
@@ -26,9 +22,6 @@
 #include "state.h"
 #include "settings.h"
 #include <cerrno>
-#ifdef HAVE_EVB3
-#include "evb3.h"
-#endif
 
 #include <fstream>
 #include <math.h>
@@ -43,9 +36,7 @@
 
 using namespace std;
 
-//char *sym_file = NULL, *input_file = NULL, *param_file = NULL,
-//  *log_file=NULL, *command_file=NULL;
-bool run_benchmark, scale, heuristic, console, run_estimate;
+bool run_estimate;
 bool set_max_depth = false;
 int max_depth = -1;
 double scale_factor = 1.0;
@@ -80,11 +71,7 @@ char *root_fixes = NULL;   // -F i:j,...: the search starts at this node (its de
 
 void driver_init()
 {
-  run_benchmark = false;
   run_estimate = false;
-  scale = false;
-  heuristic = false;
-  console = false;
 
   scale_factor = 1.0;
   qap_upper_bound = 1e100;
@@ -99,14 +86,9 @@ void print_help()
   cerr << std::endl;
   cerr << "Options:" << std::endl;
   cerr << "--------" << std::endl;
-  cerr << "-a F\trun console commands from script file F" << std::endl
-       << "-b\tbenchmark" << std::endl
-       << "-c\tenter console (do not run branch and bound)"  << std::endl
-       << "-d X\trun to depth X (overrides parameter file)" << std::endl
+  cerr << "-d X\trun to depth X (overrides parameter file)" << std::endl
        << "-e\testimate (do not run branch and bound)"  << std::endl
        << "-f X\tscale all times by X"  << std::endl
-       << "-h\tuse heuristic (do not run branch and bound)"  << std::endl
-       << "-l F\tuse log file F" << std::endl
        << "-p F\tuse parameters file P"  << std::endl
        << "-s F\tuse symmetry file F"  << std::endl
        << "-u X\tset initial upper bound X"  << std::endl
@@ -151,7 +133,7 @@ void print_results(std::ostream &outs,QAPStatistics *stats,
     //solution->print(outs);
 }
 
-// ConsoleParameters frees its file names with delete[], so allocate them
+// DriverFiles frees its file names with delete[], so allocate them
 // with new[] rather than strdup() (malloc).
 static char *new_string(const char *s)
 {
@@ -159,6 +141,13 @@ static char *new_string(const char *s)
   strcpy(t, s);
   return t;
 }
+
+// the files named on the command line, or found from the input file's name
+struct DriverFiles {
+  char *input_file = NULL, *param_file = NULL, *sym_file = NULL;
+  int nlevel = 0;   // the params file's levels
+  ~DriverFiles() { delete [] input_file; delete [] param_file; delete [] sym_file; }
+};
 
 static bool print_settings_only = false;
 extern bool state_allow_settings_change;   // state.C: --allow-settings-change
@@ -199,7 +188,7 @@ static double arg_num(const char *flag, const char *s)
   return v;
 }
 
-void process_command_line(int argc, char *argv[], ConsoleParameters *c)
+void process_command_line(int argc, char *argv[], DriverFiles *c)
 {
   int i = 1;
 
@@ -220,25 +209,6 @@ void process_command_line(int argc, char *argv[], ConsoleParameters *c)
     if (a[0] == '-' && a[1] != '\0' && a[2] == '\0') {
 
       switch(a[1]) {
-      case 'a': { // auto console
-	const char *v = need_arg(i, argc, argv);
-	if (!c->command_file) {
-	  c->command_file = new_string(v);
-	}
-	cout << "command file: " << c->command_file << std::endl;
-	break;
-      }
-
-      case 'b': // benchmark
-	run_benchmark = true;
-	cout << "benchmark ON, branch and bound OFF" << std::endl;
-	break;
-
-      case 'c': // console
-	console = true;
-	cout << "console ON, branch and bound OFF" << std::endl;
-	break;
-
       case 'd': // depth
 	max_depth = (int)arg_int("-d", need_arg(i, argc, argv));
 	set_max_depth = true;
@@ -254,20 +224,6 @@ void process_command_line(int argc, char *argv[], ConsoleParameters *c)
 	scale_factor = arg_num("-f", need_arg(i, argc, argv));
 	cout << "scale times by: " << scale_factor << std::endl;
 	break;
-
-      case 'h': // heuristic
-	cout << "upper bound ON, branch and bound OFF" << std::endl;
-	heuristic = true;
-	break;
-
-      case 'l': { // log file
-	const char *v = need_arg(i, argc, argv);
-	if (!c->log_file) {
-	  c->log_file = new_string(v);
-	}
-	cout << "log file: " << c->log_file << std::endl;
-	break;
-      }
 
       case 'p': { // parameters file
 	const char *v = need_arg(i, argc, argv);
@@ -571,7 +527,7 @@ int main(int argc, char *argv[])
   QAPStatistics *stats;
   QAPStatistics *estimated_stats; // natbr todo; 6/9/2017 this should be double
   BNBParameters *params;
-  ConsoleParameters *c = new ConsoleParameters();
+  DriverFiles files, *c = &files;
   Node *stack = NULL;
 
   // the two listings are documentation (tests/settings_doc.py, bench/envpar.py
@@ -720,18 +676,7 @@ int main(int argc, char *argv[])
 	 << std::endl;
   }
   
-  if(run_benchmark) {
-    benchmark(q,stack,solution,stats,0,0,params, c->nlevel,
-	      max_depth,false,-1);
-  }
-  else if(console) {
-    bnb_console(q, stack, solution, stats, params, c);
-  }
-  else if(heuristic) {
-      find_suboptimal(q,stack,solution);
-      solution->print();
-  }
-  else if(run_estimate) {
+  if(run_estimate) {
 
     ep =  new EstimateParameters();
     ep->time_scale = scale_factor;
@@ -743,7 +688,6 @@ int main(int argc, char *argv[])
     delete ep;  ep = NULL;
   }
   else {
-    //    use_EVB3(q);
     bnb(q,stack,solution,stats,0,0,params, c->nlevel,
 	max_depth,false,-1);
 
@@ -774,7 +718,6 @@ int main(int argc, char *argv[])
   delete solution;
   delete [] params;
 
-  delete c;
   delete [] resume_file;
   return bnb_stopped ? 3 : 0;
 }

@@ -18,14 +18,9 @@
   [fill this out later]
  */
 void init_w0(MAT *A,VEC *&w,MAT *&W,bool ascending);
-void init_w(MAT *A,VEC *&w,MAT *&W,bool ascending);
 
 double qpbnd2(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
 	      VEC *w,VEC *u,MAT *W,MAT *U,QPBParameters *qpbp);
-
-double qpbnd_parametric2(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
-			 VEC *w,VEC *u,MAT *W,MAT *U,
-			 QPBParameters *qpbp);
 
 #endif
 

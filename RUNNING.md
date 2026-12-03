@@ -63,11 +63,7 @@ Other flags (`./bnbdrv` with no arguments prints help):
 | `-F i:j,...` | start at the node with these assignments fixed; its depth is the number of fixes, so `-d D` counts from the root, not from this node |
 | `-d X` | stop at tree depth X (overrides the params file) |
 | `-f X` | scale reported times by X |
-| `-h` | run the heuristic only (no branch and bound) |
 | `-e` | estimate tree size with Knuth-style dives (`latest/estimate.C`). Reads `./estimate.par`: six numbers, `start_dive_level trials print_every print_everything_every score_exponent ignore_depth` (the checked-in file is `2 1000 100 100 1.5 1000`). Without the file it silently uses the defaults in `estimate.h` (10,000 trials, exponent 1.0). Pass the known optimum with `-u`: dives are weighted by it. `rand()` is seeded only when `QAP_EST_SEED` is set, so set a different seed per process when running several in parallel; `QAP_EST_HIST=F` writes the per-dive history (depth, node estimate, time estimate) to F instead of `dive_history_nug25_2.txt`. `QAP_EST_SURV=b` (Nov 18) replaces Knuth's dives with survivor dives: every node of the start stack (`-e -r F`: the state's open nodes) is a stratum, bounded with its children; a dive goes on into a child that branches (weights exp(b x), x the shortfall over the depth's median), bounding all of each node's children, so it ends where the tree does. `QAP_EST_BUDGET` (wall seconds), `QAP_EST_DIVES` (JSON lines: coord/dives.py adds them up), `QAP_EST_WARM_KEEP`; experiments/estimator_replay for why |
-| `-b` | benchmark mode |
-| `-c` / `-a F` | interactive console / run console commands from file F |
-| `-l F` | log file |
 | `-o F` | write the search state to F: at checkpoints, on `-t`, and at the end (with `-d D`, the open nodes at depth D) |
 | `-k X` | with `-o`, checkpoint every X CPU seconds |
 | `-t X` | with `-o`, stop after X CPU seconds, saving the state; exit code 3 |
@@ -76,6 +72,10 @@ Other flags (`./bnbdrv` with no arguments prints help):
 | `-w W` | Frank-Wolfe patience at lookahead/strong levels (default 0 = off; see `bench/LOG.csv`) |
 | `--print-settings` | print the resolved settings (below) and exit; needs no instance. With `-p F` the params file's hash is included, with `-x`/`-w` their values |
 | `--allow-settings-change` | with `-r`: resume a state file written under other settings (a warning instead of a refusal) |
+
+The heuristic (`-h`), benchmark mode (`-b`), the console (`-c`, `-a F`) and its
+log file (`-l F`) were removed on Dec 3, 2026 (`docs/review_dec3.md`); each is
+now an unknown option.
 
 A flag without its argument, a number that does not parse (`-u 3O00`), an
 unknown option, two instance files, `-F` with `-r`, and `-t` or `-k` without
@@ -457,11 +457,11 @@ Example from `PARAM/default.par`:
 --- repeated L times; the last level omits the first two lines ---
 0.20  use this level when the relative gap (opt-bnd)/opt is worse than...
 2     ...and depth is at most this
-4     branching rule: 1 U-sum, 2 U-fathom, 3 strong, 4 lookahead, 5 learned (BUFF), 6 eccentric, 7 eccentric lookahead, 8 DNN marginals, 9 lookahead between the two marginal lines (8 and 9 need -x; lookahead where no DNN bound ran), 10 lookahead with the size score, 11 rule 9's lines with the size score (10 and 11 need branch.la_exp)
+4     branching rule: 1 U-sum, 2 U-fathom, 3 strong, 4 lookahead, 6 eccentric, 7 eccentric lookahead, 8 DNN marginals, 9 lookahead between the two marginal lines (8 and 9 need -x; lookahead where no DNN bound ran), 10 lookahead with the size score, 11 rule 9's lines with the size score (10 and 11 need branch.la_exp)
 150   Frank-Wolfe iterations for the bound
 100   Frank-Wolfe iterations when we know we can't fathom
 25    Frank-Wolfe iterations for row selection (lookahead children; each starts from the parent's X)
-1     bound: 0 QP, 1 QP parametric, 2 QP+GLB, 3 QP improved, 4 GLB, 5 PB, 6 EVB3, 7 BUFF
+1     bound: 0 QP, 1 QP parametric, 2 QP+GLB, 4 GLB, 5 the same as 0 (named PB)
 30    step for parametric bound
 30    compute B for the best _ rows of U
 ```
@@ -477,13 +477,20 @@ dnn.giveup = 300
 cut.cp = 100:1000
 ```
 
-The 53 files that have no section parse unchanged. An unknown key, or a
+Files that have no section parse unchanged. An unknown key, or a
 value out of range, is an error. `experiments/wil50_feasibility/fullrun/fullrun.par`
 is a complete example; `bench/envpar.py base.par --env OLD=VALUE ... -o new.par`
 writes one from a pre-Nov-9 environment recipe.
 
-Rule 5 (`BRANCH_BUFF`) reads coefficients from `latest/lgb_init.txt`, which
-isn't in the repo. Don't use rule 5 without that file.
+Rule 5 (learned branching, whose coefficients file `latest/lgb_init.txt` was
+never in the repository) and bounds 3 (QPB with the Frank-Wolfe improvement
+procedure; 1 is QPB without it), 6 (EVB3, whose code was not built, so it ran
+as bound 1) and 7 (never implemented) were removed on Dec 3, 2026: a params
+file that names one is refused, exit 1. Bound 5 stays, though it has always
+run the QP bound as 0 does (the projection bound's code, `pbnd`, was never
+called, and went with them). No checked-in params file named a
+bound among them; the three that named rule 5 (`buff.par`, `nug20_5.par`,
+`top_5.par`) were removed with it.
 
 Rule 6 branches on the free location farthest from the other free locations
 (largest B entry), at no per-node cost. `PARAM/eccentric.par` is

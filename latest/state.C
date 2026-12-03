@@ -1,4 +1,5 @@
 #include "state.h"
+#include "settings.h"   // settings_record(), with or without the DNN bound
 
 #include <cstdio>
 #include <cstring>
@@ -25,7 +26,6 @@ static const char *const SB_LEVEL_CTRS[] = {"sb_n_level", "sb_s_level", "sb_i_le
 #include <cstdint>
 #include <unistd.h>
 #include <cstdlib>
-#include "settings.h"
 
 /*
  Version 6: a warm start may carry the parent's final DNN state (DNNWarm:
@@ -329,10 +329,8 @@ bool write_state(const char *file, Node *stack, QAPSolution *s,
     for (int j = 0; j < m; j++) f << ' ' << stats->n_strat[i][j];
   f << '\n';
   write_array(f, "t_strat", stats->t_strat, m);
-#ifdef RECORD_STDDEV
   write_array(f, "rg_sum", stats->rg_sum, L);
   write_array(f, "rg_sumsq", stats->rg_sumsq, L);
-#endif
   f << "dnn_counts " << stats->dnn_nodes << ' ' << stats->dnn_fathoms << '\n';
   f << "dnn_time " << stats->dnn_time << '\n';
   {
@@ -458,11 +456,9 @@ bool read_state(const char *file, int n, Node *&stack, QAPSolution *s,
       if (!(f >> stats->n_strat[i][j])) return fail(file, "bad n_strat");
   if (!read_array(f, "t_strat", stats->t_strat, m))
     return fail(file, "bad t_strat");
-#ifdef RECORD_STDDEV
   if (!read_array(f, "rg_sum", stats->rg_sum, L) ||
       !read_array(f, "rg_sumsq", stats->rg_sumsq, L))
     return fail(file, "bad gap statistics");
-#endif
   if (version >= 3 &&
       (!(f >> tag >> stats->dnn_nodes >> stats->dnn_fathoms) || tag != "dnn_counts" ||
        !(f >> tag >> stats->dnn_time) || tag != "dnn_time"))

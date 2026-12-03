@@ -18,13 +18,9 @@
   Constants and options:
 ============================================================
 */
-static const char *qap_version_info = "[Jan 1, 2023]";
+// the banner line bnbdrv prints first (the website's log reader takes the line after it as the host)
+static const char *qap_version_info = "[cognac]";
 
-
-// If we can only solve LAPs with integer input, define this
-
-// If the EVB3 code is available (in dir EVB3), define this
-//#define HAVE_EVB3
 
 // A node is fathomed when its bound exceeds (incumbent - DELTA). DELTA may
 // only be positive when objective values are integers (1.95 when they are
@@ -51,28 +47,24 @@ const int PRINT_MESSAGE_EVERY = 10000000;
 // are nodes greater than that depth saved?
 const bool save_too_deep = true;  // est. doesn't work if false
 
-// define this if you want to be able to disallow assignments from
-// being made -- downside: O(n^2) storage at each node, doesn't seem
-// to help.
-//#define STORE_J_MATRIX
-
 // bound types
 typedef int bound_t;
 const bound_t QP_BND       = 0;
 const bound_t QP_BND_PARAM = 1;
 const bound_t QP_GLB_BND   = 2;
-const bound_t QP_BND_IMP   = 3;
 const bound_t GLB_BND      = 4;
-const bound_t PB_BND       = 5;
-const bound_t EVB3_BND     = 6;
-const bound_t BUFF_BND     = 7;
+const bound_t PB_BND       = 5;   // runs qpbnd, as 0 does: the projection bound itself (pbnd)
+                                  // was never called, and was removed Dec 3, 2026
+// removed Dec 3, 2026 (the params reader refuses them): 3, QPB with the Frank-Wolfe
+// improvement procedure (thesis 6.2); 6, EVB3 (its code was never in the repository);
+// 7, the learned bound (never implemented)
 
 // branch types
 const int BRANCH_U_SUM = 1;
 const int BRANCH_U_FATHOM = 2;
 const int BRANCH_STRONG = 3;
 const int BRANCH_LOOKAHEAD = 4;
-const int BRANCH_BUFF = 5;
+// 5, learned branching (lgb_train.C), was removed Dec 3, 2026
 const int BRANCH_ECCENTRIC = 6;   // most eccentric free location (select_col_eccentric)
 const int BRANCH_LOOKAHEAD_ECC = 7; // lookahead on eccentric columns + best rows (select_ind_lookahead)
 const int BRANCH_DNN_XBAR = 8;    // the row or column whose DNN primal marginals are most
@@ -126,11 +118,6 @@ struct BNBParameters
   double est_factor;
   double score_exponent;
 
-  char *log_file;            // console log file (optional)
-  std::string log_prefix;          // prefix for log entries
-
-  // log_file was left uninitialized, and bnb() tests it at every node
-  BNBParameters() : log_file(NULL) {}
 };
 
 // for testing purposes...
@@ -164,9 +151,7 @@ inline bool is_qpbnd(bound_t bnd)
   return ( 
           (bnd==QP_BND) ||
           (bnd==QP_BND_PARAM) ||
-          (bnd==QP_GLB_BND) ||
-          (bnd==QP_BND_IMP) ||
-          (bnd==EVB3_BND) 
+          (bnd==QP_GLB_BND)
           );
 }
 
@@ -182,9 +167,6 @@ void ins_sort_descending(double *v, int *order, int n);
 void nice_array_print(double *d, int n, char delim= ' ');
 void nice_int_array_print(int *d,int n);
 void nice_matrix_print(double **d, int m, int n);
-void write_matrix_flat(std::ofstream &f, double **a, int m, int n, char delim);
-void matrix_to_file(std::ofstream &f, double **a, int m, int n);
-void matrix_to_ampl_file(std::ofstream &f, const char *name, double **a, int m, int n);
 bool find(int *list, int n, int item);
 
 inline double computeRelativeGap(double opt,double root,double bnd)
@@ -195,7 +177,6 @@ double drand();
 double score(double opt,double root_bound,double predicted_bound,
 	     double score_exponent);
 
-void shuffle(int *p, int n);
 
 /*
 ============================================================

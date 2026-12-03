@@ -20,8 +20,11 @@ static const double INF = 1e300;
 // record recipe of Nov 8 2026 for the DNN bound). A policy entry has a key
 // and the environment name it had before Phase 2 (an error naming the key
 // now); experiment, run and diagnostic entries have an environment name.
-#define POLICY(key, old, type, def, lo, hi, desc) {key, NULL, old, type, def, lo, hi, SET_POLICY, desc}
-#define ENVVAR(env, type, def, lo, hi, cls, desc) {NULL, env, NULL, type, def, lo, hi, cls, desc}
+#define POLICY(key, old, type, def, lo, hi, desc) {key, NULL, old, type, def, lo, hi, SET_POLICY, desc, NULL}
+#define ENVVAR(env, type, def, lo, hi, cls, desc) {NULL, env, NULL, type, def, lo, hi, cls, desc, NULL}
+// A retired hashed entry (settings.h): keep it at its place, its key, type and default as they were.
+#define RETIRED_POLICY(key, old, type, def, why) {key, NULL, old, type, def, -INF, INF, SET_POLICY, "", why}
+#define RETIRED_ENVVAR(env, type, def, why) {NULL, env, NULL, type, def, -INF, INF, SET_EXPERIMENT, "", why}
 static Setting TABLE[] = {
   // ---- the DNN bound (bnb.C -x, dnn.C)
   POLICY("dnn.depths", NULL, 's', "", 0, 0, "-x dmin:dmax: the DNN bound's depth range (unset: no DNN bound)"),
@@ -132,7 +135,7 @@ static Setting TABLE[] = {
   ENVVAR("QAP_SB_PROGRESS", 's', "", 0, 0, SET_RUN, "DNN strong branching: append every child solve to this file and reuse the ones already in it (a node whose process stopped mid-way repeats only what is missing)"),
   ENVVAR("QAP_DNN_WARM_DIR", 's', "", 0, 0, SET_RUN, "parent-state store: write each parent's DNN state to this directory and reference it from state files (unset: inline)"),
   ENVVAR("QAP_ALLOW_UNKNOWN", 'i', "0", 0, 1, SET_RUN, "1: an unknown or pre-Phase-2 QAP_DNN_/QAP_EST_/QAP_XBAR_/QAP_NODE_/DNN_ variable is a warning, not an error"),
-  {"par.file", NULL, NULL, 's', "", 0, 0, SET_RUN, "-p: the params file"},
+  {"par.file", NULL, NULL, 's', "", 0, 0, SET_RUN, "-p: the params file", NULL},
   // ---- diagnostics (environment)
   ENVVAR("QAP_DNN_TRACE", 's', "", 0, 0, SET_DIAGNOSTIC, "append a line per DNN node to this file"),
   ENVVAR("QAP_DNN_TRACE_HIST", 'i', "0", 0, 1, SET_DIAGNOSTIC, "1: the trace line carries the CP cut phase's running best at each check (| hist it:best ...)"),
@@ -146,6 +149,8 @@ static Setting TABLE[] = {
 };
 #undef POLICY
 #undef ENVVAR
+#undef RETIRED_POLICY
+#undef RETIRED_ENVVAR
 static const int NTABLE = (int)(sizeof TABLE / sizeof TABLE[0]);
 
 static const char *PREFIXES[] = {"QAP_DNN_", "QAP_EST_", "QAP_XBAR_", "QAP_NODE_", "QAP_SB_", "DNN_", NULL};
@@ -155,6 +160,7 @@ static const char *SOURCE_NAMES[] = {"default", "env", "flag", "par"};
 // Names that used to be settings and were retired outright (Nov 9 2026,
 // docs/settings_plan.md step 1: the winning value is the only behaviour, or
 // the experiment was removed). Errors like any unknown name, with a message.
+// Only for names no state file hashes: a hashed one is RETIRED_POLICY above.
 struct Retired { const char *name; const char *what; };
 static const Retired RETIRED[] = {
   {"DNN_CHOLQR_PASSES", "one CholQR pass is the only behaviour"},
@@ -233,6 +239,16 @@ static void assign(Setting &s, const std::string &value, SettingSource src)
   }
   s.text = value;
   s.src = src;
+  if (s.retired) {
+    // its default is the only value left: as if unset, so the record and the hash are the default's
+    const bool same = s.type == 's' ? value == s.def : s.type == 'i' ? s.i == strtol(s.def, NULL, 10)
+                                                                      : s.d == strtod(s.def, NULL);
+    if (!same)
+      die(std::string(s.name()) + "=" + value + ": retired (" + s.retired + "); only its default " +
+          (s.def[0] ? s.def : "(unset)") + " is accepted");
+    s.text = s.def;
+    s.src = SRC_DEFAULT;
+  }
 }
 
 static bool loaded = false;
@@ -256,6 +272,7 @@ void settings_load()
     Setting *s = find(name.c_str());
     if (s && s->env) { assign(*s, eq + 1, SRC_ENV); continue; }
     if (Setting *o = find_old(name)) {
+      if (o->retired) { unknown.push_back(name + " (retired: " + o->retired + "; unset it)"); continue; }
       unknown.push_back(name + " (now the params-file key " + o->key + ": write `" + o->key + " = " + (eq + 1) +
                         "` in a [settings] section; bench/envpar.py converts a recipe)");
       continue;
@@ -403,9 +420,12 @@ static std::string hash_text()
 void settings_dump(std::ostream &os)
 {
   settings_load();
-  os << "settings " << NTABLE << " hash " << hash_text() << '\n';
+  int shown = 0;
+  for (int k = 0; k < NTABLE; k++) shown += !TABLE[k].retired;
+  os << "settings " << shown << " hash " << hash_text() << '\n';
   for (int k = 0; k < NTABLE; k++) {
     const Setting &s = TABLE[k];
+    if (s.retired) continue;
     os << "setting " << s.name() << ' ' << (s.text.empty() ? "\"\"" : s.text) << ' '
        << SOURCE_NAMES[s.src] << ' ' << CLASS_NAMES[s.cls] << '\n';
   }
@@ -419,6 +439,7 @@ void settings_table(std::ostream &os)
   os << "| setting | where | type | default | range | class | what |\n|---|---|---|---|---|---|---|\n";
   for (int k = 0; k < NTABLE; k++) {
     const Setting &s = TABLE[k];
+    if (s.retired) continue;
     std::string where = s.key ? (strcmp(s.key, "par.file") == 0 ? "`-p`" : strcmp(s.key, "par.hash") == 0 ? "the `-p` file" : "par key")
                               : "environment";
     if (s.key && strncmp(s.key, "dnn.", 4) == 0 && (strcmp(s.key, "dnn.depths") == 0 || strcmp(s.key, "dnn.maxgap") == 0 ||
@@ -439,7 +460,7 @@ void settings_table(std::ostream &os)
 void settings_env_map(std::ostream &os)
 {
   for (int k = 0; k < NTABLE; k++)
-    if (TABLE[k].old_env) os << TABLE[k].old_env << ' ' << TABLE[k].key << '\n';
+    if (TABLE[k].old_env && !TABLE[k].retired) os << TABLE[k].old_env << ' ' << TABLE[k].key << '\n';
   os.flush();
 }
 

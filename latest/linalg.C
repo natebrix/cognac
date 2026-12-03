@@ -2,63 +2,6 @@
 #include "linalg.h"
 #include "symeig.h"
 
-/*
-============================================================
-copies all rows but di, all columns but dj from X into X1.
-
-[currently unused]
-============================================================
-*/
-void warmstart(MAT *X, MAT *X1, int di, int dj)
-{
-  int i,j;
-
-  for(i=0;i<di;i++)
-    for(j=0;j<dj;j++)
-      X1->me[i][j] = X->me[i][j];
-  for(i=di+1;i<X->m;i++)
-    for(j=0;j<dj;j++)
-      X1->me[i-1][j] = X->me[i][j];
-  for(j=dj+1;j<X->n;j++)
-    for(i=0;i<di;i++)
-      X1->me[i][j-1] = X->me[i][j];
-  for(i=di+1;i<X->m;i++)
-    for(j=dj+1;j<X->n;j++)
-      X1->me[i-1][j-1] = X->me[i][j];
-
-}
-
-/*
-========================================================================
-
- V = projectionMatrix(n);
-
- A matrix V of size n x n-1 is returned.  The columns of V form
- an orthonormal basis for the nullspace of e', that is,
- if V*a = b then e'b = 0, and V'*V = I.
-
- [currently unused, no need to explicitly compute V,
-  use vtav, vatv instead.]
-========================================================================
-*/
-MAT *projectionMatrix(int n)
-{
-  int i,j;
-  MAT *V;
-
-  V = m_get(n,n-1);
-
-  for(i=0; i < n-1; i++)
-    V->me[0][i] = -1.0/sqrt(n);
-  for(i=1; i < n; i++)
-    for(j=0;j<n-1;j++)
-      V->me[i][j] = -1.0/(n+sqrt(n));
-  for(i=0; i < n-1; i++)
-    V->me[i+1][i] += 1.0;
-
-  return V;
-}
-
 // compute V'AV
 void vtav(MAT *A, MAT *OUT)
 {
@@ -142,40 +85,6 @@ void vavt(MAT *A, MAT *OUT)
   M_FREE(R);
 }
 
-void nice_m_output(MAT *A)
-{
-  for(int i=0; i<A->m; i++) {
-    for(int j=0; j<A->n; j++) {
-      printf("%.2f ",A->me[i][j]);
-    }
-    std::cout << std::endl;
-  }
-}
-
-/*
-========================================================================
-
- my_nice_m_output(X,"Here is X",m,n)
-
- Print the first m rows and first n columns of X in a nicer format
- than Meschach.
-
-========================================================================
-*/
-void my_nice_m_output(MAT *X,const char *title,int m,int n)
-{
-  int i,j;
-  printf("   %s  = \n",title);
-  for(i=0;i<m;i++)
-    {
-      for(j=0;j<n;j++)
-	{
-	  printf("%6.3f ",X->me[i][j]);
-	}
-      printf("\n");
-    }
-  printf("\n");
-}
 
 /* my_m_mlt -- matrix-matrix multiplication */
 /*
@@ -183,15 +92,16 @@ void my_nice_m_output(MAT *X,const char *title,int m,int n)
 
 (basically the meschach m_mlt routine, with the call to __mltadd__
 replaced with its definition, and some of the error-check code
-removed; my_mtrm_mlt below is Meschach's mtrm_mlt, likewise)
+removed; its unrolled form, VUNROLL, which was never compiled here
+and reused p across rows, was dropped on 3 December 2026)
 
-These two are modified copies of routines of the Meschach Library
+This is a modified copy of a routine of the Meschach Library
 (David E. Stewart and Zbigniew Leyk; matop.c and machine.c), whose
 copyright notice follows. As it requires, this is a notice of the
 last modification: copied into this solver (Nathan Brixius's QAP
 branch and bound, github.com/natebrix/qap) and modified as above
-by Nathan Brixius; this notice was added on 6 November 2026, when
-the library itself was removed from the repository.
+by Nathan Brixius, last on 3 December 2026; this notice was added on
+6 November 2026, when the library itself was removed from the repository.
 
 **************************************************************************
 **
@@ -243,71 +153,10 @@ MAT	*my_m_mlt(MAT *A,MAT *B,MAT *OUT)
 		    dp1 = OUT->me[i];
 		    dp2 = B_v[k];
 		    s = A_v[i][k];
-#ifdef VUNROLL
-		    register int        p4;
-		    
-		    p4 = p / 4;
-		    p  = p % 4;
-		    for ( l = 0; l < p4; l++ )
-		      {
-			dp1[4*l]   += s*dp2[4*l];
-			dp1[4*l+1] += s*dp2[4*l+1];
-			dp1[4*l+2] += s*dp2[4*l+2];
-			dp1[4*l+3] += s*dp2[4*l+3];
-		      }
-		    dp1 += 4*p4;	dp2 += 4*p4;
-#endif
-		    
 		    for ( l = 0; l < p; l++ )
 		      dp1[l] += s*dp2[l];
 		  }
 
-		}
-
-	return OUT;
-}
-
-/* mtrm_mlt -- matrix transposed-matrix multiplication
-	-- A^T.B is returned, result stored in OUT */
-MAT *my_mtrm_mlt(MAT *A,MAT *B,MAT *OUT)
-{
-	int	i, k, l, limit;
-
-	if ( ! OUT || OUT->m != A->n || OUT->n != B->n )
-		OUT = m_resize(OUT,A->n,B->n);
-
-	limit = B->n;
-	m_zero(OUT);
-	for ( k = 0; k < A->m; k++ )
-		for ( i = 0; i < A->n; i++ )
-		{
-		  if ( A->me[k][i] != 0.0 ) {
-		    //__mltadd__(OUT->me[i],B->me[k],A->me[k][i],(int)limit);
-
-
-		    register double *dp1, *dp2, s;
-		    register int	l;
-		    dp1 = OUT->me[i];
-		    dp2 = B->me[k];
-		    s = A->me[k][i];
-#ifdef VUNROLL
-		    register int        p4;
-		    
-		    p4 = limit / 4;
-		    limit  = limit % 4;
-		    for ( l = 0; l < p4; l++ )
-		      {
-			dp1[4*l]   += s*dp2[4*l];
-			dp1[4*l+1] += s*dp2[4*l+1];
-			dp1[4*l+2] += s*dp2[4*l+2];
-			dp1[4*l+3] += s*dp2[4*l+3];
-		      }
-		    dp1 += 4*p4;	dp2 += 4*p4;
-#endif
-		    
-		    for ( l = 0; l < limit; l++ )
-		      dp1[l] += s*dp2[l];
-		  }
 		}
 
 	return OUT;
@@ -360,42 +209,6 @@ void permrows(MAT *A,int *p,MAT *OUT)
     for(j=0;j<A->n;j++)
       *op++ = *op2++;
   }
-}
-
-// permute cols of A, storing them in OUT.
-void permcols(MAT *A,int *p,MAT *OUT)
-{
-  register double *op,*op2;
-  register unsigned int i,j;
-  
-  op2 = A->me[0];
-  for(i=0;i<A->m;i++) {
-    op = OUT->me[i];
-    for(j=0;j<A->n;j++) {
-      op[p[j]] = *(op2++);
-    }
-  }
-}
-
-/***********************************************************************/
-/*
-========================================================================
-
- prod = rowdot(A,ra,B,rb);
-
- Takes dot product of A(ra,:) with B(rb,:).
-
-========================================================================
-*/
-inline double rowdot(MAT *A,int ra,MAT *B,int rb)
-{
-  int i;
-  register double *a = A->me[ra];
-  register double *b = B->me[rb];
-  register double sum = 0.0;
-  for(i=0;i<A->n;i++)
-    sum += (*a++) * (*b++);
-  return sum;
 }
 
 /*

@@ -111,8 +111,6 @@ class Worker:
         except OSError:
             pass
         self.host = model
-        self.b.put_bytes(run_key(run_id, "workers", self.name.replace("/", "_") + ".json"),
-                         json.dumps({"name": self.name, "host": model, "slots": slots, "started": time.time()}).encode())
 
     def _refresh_run(self):
         self.run = self.b.get_run(self.run_id)

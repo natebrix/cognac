@@ -37,6 +37,15 @@
  puts it in the state file (QAP-STATE 8) and read_state compares the
  hash on -r (--allow-settings-change overrides).
 
+ Retiring a setting: a name that was never hashed (run, diagnostic, an
+ sb.* key hashed only when set and set by no live run) is deleted and
+ listed in RETIRED, where it errors with a note. A hashed entry whose
+ default is now the only behaviour becomes RETIRED_POLICY/RETIRED_ENVVAR
+ in its place in the table: it is still hashed at its default, so the
+ state files of runs that had it resume, its default is accepted as if
+ unset, any other value exits 2 with the note, and --print-settings and
+ the reference table leave it out.
+
 ============================================================
 */
 #ifndef SETTINGS_H
@@ -57,6 +66,7 @@ struct Setting {
   double lo, hi;         // inclusive range for 'i' and 'd'
   SettingClass cls;
   const char *desc;
+  const char *retired;   // a retired entry: why its default is the only value left, or NULL
   // resolved at load
   std::string text;
   SettingSource src;

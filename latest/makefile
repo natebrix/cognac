@@ -26,13 +26,13 @@ DNN_OBJ = dnn.o dnncut.o amx_gemm.o
 DNN_LIBS = $(DNN_LAPACK)
 endif
 
-INCLUDES = -I$(EVB3) -I./
+INCLUDES = -I.
  
 LDLIBS = -lm
 
 OBJS = qpbnd.o qpbnd2.o dlap.o qap.o assign.o link1.o \
        solution.o branch.o bnb.o util.o linalg.o fw.o estimate.o mat.o \
-       sa_qap.o stats.o console.o lgb_train.o state.o symeig.o settings.o
+       stats.o state.o symeig.o settings.o
 
 all:    bnb
 
@@ -93,10 +93,10 @@ dnntest: $(OBJS) dnn.o dnncut.o amx_gemm.o dnntest.o
 
 # prototype: the DNN bound strengthened by triangle inequalities (experiments/dnn_cuts)
 dnncuts: $(OBJS) dnn.o dnncut.o amx_gemm.o
-	$(CPP) $(CFLAGS) -I. $(INCLUDES) ../experiments/dnn_cuts/dnncuts.C $(OBJS) dnn.o dnncut.o amx_gemm.o -o ../experiments/dnn_cuts/dnncuts $(LDLIBS) $(DNN_LAPACK)
+	$(CPP) $(CFLAGS) $(INCLUDES) ../experiments/dnn_cuts/dnncuts.C $(OBJS) dnn.o dnncut.o amx_gemm.o -o ../experiments/dnn_cuts/dnncuts $(LDLIBS) $(DNN_LAPACK)
 
 -include $(wildcard *.d)
 
 # Same-node continuation identity, rescaling, and exact-bound checks.
 dnncontinuation: $(OBJS) dnn.o dnncut.o amx_gemm.o ../tests/dnn_continuation.C
-	$(CPP) $(CFLAGS) -I. $(INCLUDES) ../tests/dnn_continuation.C $(OBJS) dnn.o dnncut.o amx_gemm.o -o dnncontinuation $(LDLIBS) $(DNN_LAPACK)
+	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/dnn_continuation.C $(OBJS) dnn.o dnncut.o amx_gemm.o -o dnncontinuation $(LDLIBS) $(DNN_LAPACK)

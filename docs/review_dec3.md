@@ -22,6 +22,42 @@ read but not re-derived. Nothing has been changed by this review. Line numbers a
 then 6076818b (each unit attempt's own `TMPDIR`) moved `coord/worker.py` by about 10 lines and
 merged the worker's environment code that the coordinator review mentions.
 
+## Status, Dec 3 evening: F's steps 1 and 2 done, with E1 and E2
+
+Nathan approved F's steps 1 and 2, the console (E1), the FW improvement procedure (E2), learned
+branching and `STORE_J_MATRIX`. Done, in one commit:
+
+- **A**: the retired row kind (`latest/settings.h`, "Retiring a setting"). No row is retired yet;
+  `--print-settings`, `--settings-table` and every recipe's hash are unchanged.
+- **B1** learned branching, with `boost.C` and the three params files that selected rule 5; **B5**
+  `STORE_J_MATRIX` (with `PARTIAL`, `adjust`, `use_J`, `reorder`), `HAVE_EVB3`, the `#else` sides of
+  `INCORRECT_WEIGHT` and `BRANCH_USES_QPBND` (with `qpbnd_parametric2`, `init_w`), `WARMSTART`, the
+  `if(0)`s and `RECORD_STDDEV`'s `#ifdef`s (its code kept); **B6** `sa_qap.C`, the dead QPB and
+  matrix code (`qp_obj`, `permcols`, `rowdot`, `pbnd`, `qpb_heuristic`, the never-compiled `VUNROLL`)
+  and the rest of the link map's list; **B8** the leaf of three or fewer calls `solveSmallQAP`.
+- **B7, in part**: the params reader refuses rule 5 and bound codes 3, 6 and 7 (exit 1, naming why).
+  Bound 5 stays (it runs as 0). FW patience is step 3's, not done.
+- **E1** the console, `-a`, `-b`, `-c`, `-h`, `-l` and `log_matrix`; **E2** the improvement procedure's
+  use inside `fw()` (bound 3: the last two Frank-Wolfe iterates' dual matrices). The procedure
+  itself, `try_to_improve` (thesis §6.2), stays: bound 2 combines QPB's and GLB's with it.
+- **B10** `make DNN=0` builds; `INCLUDES = -I.`; the version banner reads `[cognac]` (the website's
+  log parser takes a bracketed line for the version and the next for the host, so it stays a line);
+  the CP-form warning names the `cut.*` keys given. `cut.damp1` stays in the recipes until each
+  problem's next run (hashed).
+- **D1** `collect.sh` keeps an export that `qapctl export` wrote with gaps (exit 2) and says so;
+  **D5, in part**: the worker no longer writes `runs/RUN/workers/*.json`.
+
+`latest/bnbdrv` went from 1,301,992 to 1,157,392 bytes. Results are identical: 40 configurations
+(the checked-in params files on nug12, rules 3, 10 and 12 on nug15, symmetry files, `-F`, a state
+written at a depth limit, the estimator, the DNN ship, strong branching, and seven recipes, sko42 to
+nug30, each from a node of its optimum) give the same stdout, node, DNN and strong-branching traces
+and state files as the binary before, timings masked; `make test` passes (resume included). Three finished experiments' build scripts still list the removed objects
+(`experiments/wil50_feasibility/roadmap/admm/cpadmm/build_pstep_bench.sh`,
+`experiments/bound_lab/swapcuts/build.sh`, `docs/meschach_removal/build_timer.sh`): left as the record
+of how those were built.
+
+Not done: F's steps 3 to 5 (B2, B3, B4, FW patience, B9, C, D2 to D10) and E3 to E9.
+
 ## The headline
 
 - **The 2000 design is still the spine, and the QPB side still reads like 2000** (`qpbnd_parametric`

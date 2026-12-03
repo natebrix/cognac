@@ -45,8 +45,6 @@ supports the usual arithmetic operations and assignment to 0.
 #include <time.h>
 #define CLOCK_ROLLOVER 4295
 
-#define RECORD_STDDEV
-
 //#define ctr_type int 
 
 //template <class ctr_type>
@@ -83,7 +81,6 @@ public:
 
   void start();
   void stop();
-  void update();
   void updateRelativeGap(int depth,double rel_gap,double factor = 1.0);
   void set_root_bound(double value){root_bound = value;};
 
@@ -150,10 +147,8 @@ public:
   ctr_type *sb_i_level;   // their ADMM iterations
   double   *sb_t_level;   // their CPU seconds
 
-#ifdef RECORD_STDDEV
   double *rg_sum;
   double *rg_sumsq;
-#endif
 
   int n; // number of levels
   int m; // number of branching stategies

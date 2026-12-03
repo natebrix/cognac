@@ -621,7 +621,8 @@ Accelerate:
   22,649 CPU s. Reaching 6124 this way takes hours, and the `parallel.py`
   reference would repeat the descent. The incumbent pass-through works; the
   test as specified needs a starting incumbent. Proposed: `qapctl init` runs
-  `bnbdrv -h` once and records its solution as the run's initial incumbent,
+  `bnbdrv -h` once and records its solution as the run's initial incumbent
+  (not built; the heuristic, `-h`, was removed with `sa_qap.C` on Dec 3, 2026),
   then the `--no-ub` acceptance tests the pass-through from a realistic start
   (`runs/nug30-local-b/coordinator.log`).
 - **`nug20-local-noub`, the no-incumbent check moved to nug20: PASS.** The

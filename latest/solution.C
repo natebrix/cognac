@@ -57,16 +57,6 @@ void QAPSolution::update(double val,int *p)
     }
 }
 
-void QAPSolution::update(double val,char *p)
-{
-  if(val < obj)
-    {
-      obj = val;
-      for(int i=0;i<n;i++)
-	perm[i] = p[i];
-      ifs_found = 1;
-    }
-}
 
 std::ostream& operator <<(std::ostream& outs, const QAPSolution &s)
 {

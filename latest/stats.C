@@ -40,10 +40,8 @@ QAPStatistics::QAPStatistics()
   sb_n_level = sb_s_level = sb_i_level = NULL;
   sb_t_level = NULL;
 
-#ifdef RECORD_STDDEV
   rg_sum  = NULL;
   rg_sumsq= NULL;
-#endif
 }
 
 void QAPStatistics::alloc_dnn_levels()
@@ -104,10 +102,8 @@ QAPStatistics::QAPStatistics(int n_in,int m_in)
   t_strat = new_zero<double>(m);
   alloc_dnn_levels();
 
-#ifdef RECORD_STDDEV
   rg_sum = new_zero<double>(n+1);
   rg_sumsq = new_zero<double>(n+1);
-#endif
 
 }
 
@@ -158,10 +154,8 @@ QAPStatistics::QAPStatistics(const QAPStatistics &s)
   this->sb_i_level = copy_array<ctr_type>(s.sb_i_level,s.n+1);
   this->sb_t_level = copy_array<double>(s.sb_t_level,s.n+1);
 
-#ifdef RECORD_STDDEV
   rg_sum = copy_array<double>(s.rg_sum,s.n+1);
   rg_sumsq = copy_array<double>(s.rg_sumsq,s.n+1);
-#endif
 }
 
 QAPStatistics::~QAPStatistics()
@@ -177,10 +171,8 @@ QAPStatistics::~QAPStatistics()
   delete [] n_strat;
   delete [] t_strat;
   free_dnn_levels();
-#ifdef RECORD_STDDEV
   delete [] rg_sum;
   delete [] rg_sumsq;
-#endif
 }
 
 void QAPStatistics::clear()
@@ -216,13 +208,11 @@ void QAPStatistics::clear()
     }
   for(int i=0; i<m; i++)
     t_strat[i] = 0.0;
-#ifdef RECORD_STDDEV
   for(int i=0; i<=n; i++)
     {
       rg_sum[i] = 0.0;
       rg_sumsq[i] = 0.0;
     }
-#endif
 }
 
 //template <class ctr_type>
@@ -341,7 +331,6 @@ void QAPStatistics::print_default(std::ostream& outs,int print_level) const
       printf("\n");
   }
 
-#ifdef RECORD_STDDEV
   double mean,var;
   printf("Relative gap information:\n");
   printf("      mean  \tstd. dev\n");
@@ -357,7 +346,6 @@ void QAPStatistics::print_default(std::ostream& outs,int print_level) const
     printf("%2d| %f\t%f\n",i,rg_sum[i],rg_sumsq[i]);
   }
   */
-#endif
 
   if (dnn_nodes > 0) print_dnn_levels();
 
@@ -498,7 +486,6 @@ void QAPStatistics::print_latex(std::ostream& outs,int print_level) const
       outs << "\\end{tabular}" << std::endl;
   }
 
-#ifdef RECORD_STDDEV
   double mean,var;
 
   outs << std::endl << "Relative gap information:" << std::endl;
@@ -511,7 +498,6 @@ void QAPStatistics::print_latex(std::ostream& outs,int print_level) const
     var  = rg_sumsq[i]/n_level[i]-mean*mean;
     printf("%2d & %f\t & %f \\\\ \n",i,mean,sqrt(var));
   }
-#endif
 
   outs << "\\end{tabular}" << std::endl;
   outs << std::endl;
@@ -628,15 +614,6 @@ void QAPStatistics::stopIteration(int depth,int strat,
 }
 
 //template <class ctr_type>
-void QAPStatistics::update()
-{
-  double diff;
-  stop_time = clock();
-  diff = (stop_time - start_time)/CLOCKS_PER_SEC;
-  if(diff < 0) diff += CLOCK_ROLLOVER;
-  total_time += diff;
-  start_time = stop_time;
-}
 
 void QAPStatistics::merge_stats(QAPStatistics *new_stats,
 				double factor)
@@ -701,12 +678,10 @@ void QAPStatistics::merge_stats(QAPStatistics *new_stats,
     sb_t_level[i] += new_stats->sb_t_level[i];
   }
 
-#ifdef RECORD_STDDEV
   for(int i=0;i<=n;i++) {
     rg_sum[i] += new_stats->rg_sum[i];
     rg_sumsq[i] += new_stats->rg_sumsq[i];
   }
-#endif
 
 }
 
@@ -768,11 +743,9 @@ void QAPStatistics::scale(double factor)
   for(int i=0;i<m;i++)
     t_strat[i] = factor*t_strat[i];
 
-#ifdef RECORD_STDDEV
   for(int i=0;i<=n;i++) {
     rg_sum[i]   = factor*rg_sum[i];
     rg_sumsq[i] = factor*rg_sumsq[i];
   }
-#endif
 
 }

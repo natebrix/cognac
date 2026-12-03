@@ -40,7 +40,9 @@ and read from the run's config everywhere:
 
 1. **A worker registry.** Each worker writes `runs/RUN/workers/<host>.json` (its
    slots, instance type, market, start time, last beat) with every heartbeat
-   (60 s), and deletes it when it drains.
+   (60 s), and deletes it when it drains. (Dec 3, 2026: only a write at a
+   worker's start was built, and nothing read it, so it was removed; step 2
+   would start from it again.)
 2. **Live slots in the coordinator.** Live slots = the sum over workers that beat
    within the last 3 minutes, or the config's `slots` when no worker writes the
    registry (runs and workers from before the change). `balance`, `plan_split`

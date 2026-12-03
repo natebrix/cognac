@@ -16,9 +16,6 @@ QAPAssignment::QAPAssignment()
   history = NULL;
   warm = NULL;
 
-#ifdef STORE_J_MATRIX
-  J  = NULL;
-#endif
 }
 
 /*
@@ -51,15 +48,6 @@ QAPAssignment::QAPAssignment(int m)
       history[i] = NONE;
     }
 
-#ifdef STORE_J_MATRIX
-  J  = new Jtype*[n];
-  for(i=0;i<n;i++)
-    {
-      J[i] = new Jtype[n];
-      for(int j=0;j<n;j++)
-	J[i][j] = ALLOWED;
-    }
-#endif
 }
 
 /*
@@ -80,13 +68,6 @@ QAPAssignment::QAPAssignment(const QAPAssignment &s)
   history = copy_array<Index>(s.history,n);
   warm = s.warm;  warm_start_retain(warm);
 
-#ifdef STORE_J_MATRIX
-  J  = new Jtype*[n];
-  for(int i=0;i<n;i++)
-    {
-      J[i] = copy_array<Jtype>(s.J[i],n);
-    }
-#endif
 }
 
 /*
@@ -111,13 +92,6 @@ void QAPAssignment::operator =(const QAPAssignment &s)
     history = copy_array<Index>(s.history,n);
     warm = s.warm;  warm_start_retain(warm);
 
-#ifdef STORE_J_MATRIX
-    J  = new Jtype*[n];
-    for(int i=0;i<n;i++)
-    {
-      J[i] = copy_array<Jtype>(s.J[i],n);
-    }
-#endif 
   }
 }
 
@@ -137,14 +111,6 @@ void QAPAssignment::clear()
 
   n = 0; nfix = 0; depth = 0;
 
-#ifdef STORE_J_MATRIX
-  for(int i=0;i<n;i++)
-    {
-      delete [] J[i];
-    }
-  delete [] J;
-  J = NULL;
-#endif
 }
 
 /*
@@ -172,10 +138,6 @@ void QAPAssignment::fix(int i,int j)
   history[nfix] = i;
   depth++;
   nfix++;
-
-  // we could loop thru row i and col j of J, filling in with
-  // DISALLOWED OR FIXED, but it won't make any difference.
-
 }
 
 void QAPAssignment::unfix(int i,int j) 
@@ -186,10 +148,6 @@ void QAPAssignment::unfix(int i,int j)
   depth--;
   nfix--;
   history[nfix] = NONE;
-
-  // we could loop thru row i and col j of J, filling in with
-  // DISALLOWED OR FIXED, but it won't make any difference.
-
 }
 
 /*
@@ -209,49 +167,6 @@ bool QAPAssignment::isPermutation()
   return true;
 }
 
-/*
-============================================================
- ok = a.isInvalid();
-
- Returns false if the assignment does not correspond to
- a valid partial solution to a QAP.  That is, if all 
- assignments in a given row or column are disallowed.
-
- (currently unused)
-============================================================
- */
-bool QAPAssignment::isInvalid()
-{
-
-  return false;
-}
-
-/*
-============================================================
- a.adjust();
- (unused)
-============================================================
- */
-int QAPAssignment::adjust()
-{
-  return 1;
-}
-
-int *get_unassigned_core(int *p, int n, int m) {
-  int *q = new int[m];
-  int k = 0;
-  for (int i = 0; i < n; i++) {
-    if (p[i] == NONE) {
-      q[k++] = i;
-    }
-  }
-  return q;
-}
-
-int *QAPAssignment::get_unassigned(bool rows) const
-{
-  return get_unassigned_core(rows ? p : pinv, n, n - nfix);
-}
 
 void write_permutation(std::ostream &outs,Index *p,int n)
 {
@@ -262,40 +177,13 @@ void write_permutation(std::ostream &outs,Index *p,int n)
     {
       if(p[i]==NONE)
 	outs << "- ";
-      else if(p[i]==PARTIAL)
-	outs << "? ";
       else
 	outs << (int)p[i] << " ";
     }
   outs << "]";
 }
 
-// assumes p is allocated to appropriate size
-void read_permutation(std::istream &ins,Index *p,int n)
-{
-  char c = '\0';
-  char str[10];
-  int i;
-
-  while(ins &&(c != '[')) ins >> c;
-  
-  if(!ins) return;
-
-  for(i=0;i<n;i++)
-    {
-      ins >> str;
-
-      if(str[0] == '-')
-	p[i] = NONE;
-      else if(str[0] == '?')
-	p[i] = PARTIAL;
-      else
-	p[i] = atoi(str);
-    }
-  while(ins &&(c != ']')) ins >> c;
-}
-
-void QAPAssignment::print(std::ostream& outs, bool printJ)
+void QAPAssignment::print(std::ostream& outs)
 {
   outs << "depth = " << depth 
        << "  bnd = " << bound
@@ -306,16 +194,6 @@ void QAPAssignment::print(std::ostream& outs, bool printJ)
   outs << "  ";  write_permutation(outs,pinv,n);  outs << " (inv)" <<std::endl;
   outs << "  ";  write_permutation(outs,history,n);  outs << " (history)" <<std::endl;
 
-#ifdef STORE_J_MATRIX
-  int i,j;
-  if(printJ)
-    for(i=0;i<n;i++)
-      {
-	for(j=0;j<n;j++)
-	  outs << J[i][j] << " ";
-	outs << std::endl;
-      }
-#endif
 }
 
 std::ostream& operator <<(std::ostream& outs, const QAPAssignment &a)
@@ -324,45 +202,9 @@ std::ostream& operator <<(std::ostream& outs, const QAPAssignment &a)
   outs << "  ";  write_permutation(outs,a.pinv,a.n);  outs << " (inv)" <<std::endl;
   outs << "  ";  write_permutation(outs,a.history,a.n);  outs << " (history)" <<std::endl;
 
-#ifdef STORE_J_MATRIX
-  int i,j;
-  for(i=0;i<a.n;i++)
-    {
-      for(j=0;j<a.n;j++)
-	outs << a.J[i][j] << " ";
-      outs << std::endl;
-    }
-#endif
   
   return outs;
 }
-
-/*
-============================================================
-  a==b
-  
-  Tests equality of two assignments.  Unused at this point.
-============================================================
- */
-bool operator ==(const QAPAssignment &a,const QAPAssignment &b)
-{
-  return true;
-}
-
-
-/*
-  find the size of the set
-   { j | p[j] == NONE, j = 1..i}
-  that is, the number of unassigned entries of i, including i itself.
- */
-int numberUnassigned(int *p, int i)
-{
-  int ctr,j;
-  for(ctr=0,j=0;j<=i;j++)
-    if(p[j]==NONE) ctr++;
-  return ctr;
-}
-
 
 
 /*
@@ -397,55 +239,6 @@ MAT *submatrix(MAT *A,int *row,int *col,int m,int n)
   return B;
 }
 
-void submatrix(MAT *A,MAT *&Asub,int *row,int *col,int m,int n)
-{
-  int i,ii,j,jj;
-
-  Asub = m_resize(Asub,m,m);
-  for (ii=-1,i=0; i<n; i++) {
-    if (row[i] <= NONE) {
-      ii++;
-      for (jj=-1,j=0; j<n; j++) {
-	if (col[j] <= NONE) {
-	  jj++;
-	  Asub->me[ii][jj] = A->me[i][j];
-	}
-      }
-    }
-  }
-}
-
-/*
-============================================================
-addPenalties(C,assign);
-
-for all disallowed assignments in assign, add a large
-constant to the corresponding location in the matrix C,
-ensuring that these assignments will not be considered
-by the lower bounding procedure.
-============================================================
-*/
-#ifdef STORE_J_MATRIX
-inline void addPenalties(MAT *C, const QAPAssignment &a)
-{
-  int i,ii,j,jj,n=a.n;
-  // add on penalties for disallowed assignments
-  for(ii=-1,i=0;i<n;i++)
-    {
-      if(a.p[i] > NONE) continue;
-      ii++; // the ii_th free row.
-      for(jj=-1,j=0;j<n;j++)
-	{
-	  if(a.pinv[j] > NONE) continue;
-	  jj++;// the jj_th free column
-	  if(a.disallowed(i,j))
-	    {
-	      C->me[ii][jj] = REALLY_BIG;
-	    }
-	}
-    }
-}
-#endif
 
 /*
 ============================================================
@@ -491,26 +284,6 @@ static void reduceShiftAndC(QAP *q, QAP *q1, const QAPAssignment &a)
 
 /*
 ============================================================
- qr = reduceQAP(q,a);
-
- Given a QAP q = (A,B,C), produce a (possibly smaller) 
- QAP qr = (A',B',C') so that ...
-
-============================================================
- */
-QAP *reduceQAP(QAP *q,const QAPAssignment &a)
-{
-  QAP *qr;
-  qr = new QAP;
-
-  reduceQAP(q,qr,a);
-
-  return qr;
-}
-
-
-/*
-============================================================
  reduceQAP(q,qr,a);
 
  Given a QAP q = (A,B,C), produce a (possibly smaller) 
@@ -518,8 +291,6 @@ QAP *reduceQAP(QAP *q,const QAPAssignment &a)
  made in the given QAPAssignment a.  For each assignment
  i-->j, row and column i are removed from A, row and column
  j are removed from B, and a linear term is added on to C.
- For each disallowed assignment i-\->j, a large positive
- term is added to C_ij.
 
 ============================================================
  */
@@ -549,23 +320,6 @@ void reduceQAP(QAP *q,QAP *q1,const QAPAssignment &a)
       q1->C = m_copy(q->C,MNULL);
     }
 
-#ifdef STORE_J_MATRIX
-  // add on penalties for disallowed assignments
-  for(ii=-1,i=0;i<n;i++)
-    {
-      if(a.p[i] > NONE) continue;
-      ii++; // the ii_th free row.
-      for(jj=-1,j=0;j<n;j++)
-	{
-	  if(a.pinv[j] > NONE) continue;
-	  jj++;// the jj_th free column
-	  if(a.disallowed(i,j))
-	    {
-	      q1->C->me[ii][jj] = REALLY_BIG;
-	    }
-	}
-    }
-#endif
 
 }
 
@@ -612,9 +366,6 @@ void reduceC(QAP *q, QAP *q1,const QAPAssignment &a)
       M_FREE(q1->C);
       q1->C = m_copy(q->C,MNULL);
     }
-#ifdef STORE_J_MATRIX
-  addPenalties(q1->C,a);
-#endif
 }
 
 /*
@@ -667,23 +418,6 @@ double QAPobjective(MAT *A, MAT *B, MAT *C, double shift, Index *p, int m)
 	}
     }
   return obj;
-}
-
-QAPAssignment randomly_fix(const QAPAssignment &node, int count)
-{
-  int m = node.n - node.nfix;
-  int *u_r = node.get_unassigned(true);
-  shuffle(u_r, m);
-  int *u_c = node.get_unassigned(false);
-  shuffle(u_c, m);
-  
-  QAPAssignment child = node;
-  for (int k = 0; k < count; k++) {
-    child.fix(u_r[k], u_c[k]);
-  }
-  delete [] u_r;
-  delete [] u_c;
-  return child;
 }
 
 

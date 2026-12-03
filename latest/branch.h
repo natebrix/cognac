@@ -155,8 +155,6 @@ class BranchParameters
 public:
   int use_best;
   int how;
-  bool use_J;
-  bool reorder_children;
   bound_t which_bound;
   
   // if you want to forgo branching and just pick a fixed row, col,
@@ -169,8 +167,6 @@ public:
   BranchParameters() {
     use_best = 9999;
     how = 3;
-    use_J = false;
-    reorder_children = false;
     which_bound = 2;
     fixed_index_in_assign = -1;
     fixed_index_in_U = -1;
@@ -178,12 +174,10 @@ public:
   }
 };
 
-void set_branch_parameters(BranchParameters *bp, BNBParameters *param,
-			   bool use_J, bool reorder_children);
+void set_branch_parameters(BranchParameters *bp, BNBParameters *param);
 
 
 // utility functions
-void find_best_match(MAT *X, int *p);
 
 // Rule 8 (BRANCH_DNN_XBAR): the marginals x_ij of the node's DNN primal
 // iterate, m x m row-major in local indices (free facilities and locations in
@@ -203,7 +197,6 @@ void branch_last_line(bool &row, int &index);
 // under a path in J2; every column once no symmetry is left). Returns whether the node may branch
 // on a column at all (only with no symmetry left). For DNN strong branching (bnb.C, sb.*).
 bool branch_children(const QAPAssignment &assign, std::vector<char> &col_child);
-void merge_U(MAT *U1, double bound1, MAT *U2, double bound2);
 
 // branching functions
 void branch(QAP *qap,QAPAssignment &assign,MAT *X,MAT *U,
@@ -211,12 +204,6 @@ void branch(QAP *qap,QAPAssignment &assign,MAT *X,MAT *U,
             double bound, QPBParameters *qpbp,
 	    BranchParameters *bp,
             int &loc_in_row, int &loc_kept);
-
-void binary_branch(QAP *qap,QAPAssignment &assign,MAT *X,MAT *U,
-		   QAPAssignment *child, int &kids,
-		   double bound, QPBParameters *qpbp, int use_best,
-		   int how,bool use_J,bool reorder_children,
-		   int &loc_in_row, int &loc_kept);
 
 bool read_symmetry(const char *filename, int n);   // exits on a malformed file
 void branch_init(int n);

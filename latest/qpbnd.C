@@ -18,29 +18,6 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
 int accurate_ier = 5;
 double accurate_scaling = 10.0;
 
-int *qpb_heuristic(MAT *X) {
-  if (X->m != X->n) {
-    printf("ERROR: matrix should be square.\n");
-    return NULL;
-  }
-  int n = X->m;
-  int *p, *ip;
-  double *ys, *yt;
-
-  MAT *X1 = m_get(X->m, X->n);
-  for (int i = 0; i < X1->m; i++) {
-    for (int j = 0; j < X1->n; j++) {
-      X1->me[i][j] = -X->me[i][j];
-    }
-  }
-  
-  p = new int[n];     ip = new int[n];
-  ys = new double[n]; yt = new double[n];
-
-  double obj = dlap(n, X1->me, p, ip, ys, yt, 1.0);
-  delete[] ip; delete[] ys; delete[] yt;
-  return p;
-}
 
 /*
 ============================================================
@@ -517,8 +494,7 @@ double qpbnd(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
 
   fw(A,B,C,S,T,G,X,U1,xstar,C_X,G_X,A->m,iter,total_iter,
      p->maxier,p->maxier_nofathom,p->shift + eig,p->inc - p->cutoff_slack,p->feasible,
-     status,up_bound,lo_bound,p->lap_scale,p->save_best,p->improve,
-     p->bound_used);
+     status,up_bound,lo_bound,p->lap_scale,p->save_best);
   total_iter += iter;
 
   if(lo_bound <= p->inc - p->cutoff_slack)
@@ -535,61 +511,6 @@ double qpbnd(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
   return lo_bound;
 }
 
-void ampl_mat_param(std::ofstream &f, const char *name,  MAT *A)
-{
-  matrix_to_ampl_file(f, name,  A->me, A->m, A->n);
-  f << std::endl;
-}
-
-void ampl_const_param(std::ofstream &f, const char *name, double d)
-{
-  f << "param " << name << " := " << d << ";" << std::endl;
-}
-
-void text_mat_param(std::ofstream &f, const char *name,  MAT *A)
-{
-  matrix_to_file(f, A->me, A->m, A->n);
-  f << std::endl;
-}
-
-void text_const_param(std::ofstream &f, const char *name, double d)
-{
-  f << d << std::endl;
-}
-
-
-void write_ampl_qpb(MAT *A, MAT *B, MAT *C, MAT *S, MAT *T, double d)
-{
-  std::ofstream f;
-  std::string filename = "qpb_dat.dat";
-  std::cout << "dumping QPB info to file " << filename << std::endl;
-  f.open(filename);
-  //  dump_qpb(A, B, C, S, T);
-  ampl_const_param(f, "n", A->n);
-  ampl_mat_param(f, "a", A);
-  ampl_mat_param(f, "b", B);
-  ampl_mat_param(f, "c", C);
-  ampl_mat_param(f, "s", S);
-  ampl_mat_param(f, "t", T);
-  ampl_const_param(f, "d", d);
-  f.close();
-}
-
-void write_text_qpb(MAT *A, MAT *B, MAT *C, MAT *S, MAT *T, double d)
-{
-  std::ofstream f;
-  std::string filename = "qpb_dat.txt";
-  std::cout << "dumping QPB info to file " << filename << std::endl;
-  f.open(filename);
-  text_const_param(f, "n", A->n);
-  text_mat_param(f, "a", A);
-  text_mat_param(f, "b", B);
-  text_mat_param(f, "c", C);
-  text_mat_param(f, "s", S);
-  text_mat_param(f, "t", T);
-  text_const_param(f, "d", d);
-  f.close();
-}
 
 /*
 ========================================================================
@@ -635,10 +556,6 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
   // also satisfy.)
   if(is_uniform(X)) {
     init_gradient(A, B, C, G, C_X, G_X, X->n);
-    if (p->debug) {
-      write_ampl_qpb(A, B, C, S, T, p->shift+eig);
-      write_text_qpb(A, B, C, S, T, p->shift+eig);
-    }
   }
   else {
     gradient(A, B, C, S, T, G, X, X->n);
@@ -653,8 +570,7 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
        std::min(p->step,p->maxier - total_iter - accurate_ier),
        p->maxier_nofathom - total_iter,
        p->shift+eig, p->inc - p->cutoff_slack, feasible,
-       status, up_bound, lo_bound, p->lap_scale, false, false, 
-       p->bound_used);
+       status, up_bound, lo_bound, p->lap_scale, false);
     total_iter += iter;
 
     //    s_fw.stop();
@@ -677,8 +593,7 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
       lo_bound = INIT_LOBND;
       fw(A,B,C,S,T,G,X,U1,xstar,C_X,G_X,A->m,iter,total_iter,accurate_ier,
 	 1000,p->shift + eig, p->inc - p->cutoff_slack, feasible,
-	 status, up_bound, lo_bound, accurate_scaling,p->save_best,
-	 p->improve,p->bound_used,true);
+	 status, up_bound, lo_bound, accurate_scaling,p->save_best,true);
       total_iter += iter;
     }
     else {
@@ -711,7 +626,6 @@ double qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
   // _qpbnd_parametric returns the best bound of its last accurate_ier
   // iterations; an earlier S,T phase often had a better one. Return the
   // best (bound, U) pair over all iterations instead (see fw_best_begin).
-  // Not with the improvement procedure, which builds its own U.
   MAT *U_best = m_get(U1->m, U1->n);
 
   fw_patience_begin(p->nofathom_patience);
@@ -720,7 +634,7 @@ double qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
   const double best = fw_best_end();
   fw_patience_end();
 
-  if (!p->improve && (best > bnd)) {
+  if (best > bnd) {
     bnd = best;
     m_copy(U_best, U1);
   }
@@ -740,23 +654,18 @@ double qp_glb_bnd(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
   int *x_glb = new int[X->n];
   MAT *U_glb = m_copy(U1,MNULL);
 
-
-  p->bound_used = GLB_BND;
   z_glb = _glb(A,B,C,U_glb,x_glb,p->shift);
   z = z_glb;
 
   if(z < p->inc) {
-    p->bound_used = QP_BND;
     bool save_best = p->save_best;
     p->save_best = false;
     z = _qpbnd_parametric(A,B,C,X,U1,x_qpb,p);
     p->save_best = save_best;
 
-    if(z < p->inc) 
-      p->bound_used = try_to_improve(U1,x_qpb,z,U_glb,x_glb,z_glb,
-				     p->inc,imp_steps);
+    if(z < p->inc)   // the best convex combination of the two (thesis 6.2)
+      try_to_improve(U1,x_qpb,z,U_glb,x_glb,z_glb,p->inc,imp_steps);
   }
-    
 
   delete [] x_qpb;
   delete [] x_glb;
@@ -770,87 +679,6 @@ double qp_glb_bnd(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
  compute the projection bound as described in ... 
 ========================================================================
 */
-double pbnd(MAT *A,MAT *B,MAT *C,double shift)
-{
-  int i,j,n;
-  MAT *T1;
-  MAT *A1,*B1,*V;
-  VEC *gsort,*hsort;
-  VEC *ra, *rb;
-  double sa,sb,bnd;
-  
-  bnd = 0.0;
-  sa = 0.0;
-  sb = 0.0;
-  n = A->m;
-
-  // get eigs of a1, b1
-  V = projectionMatrix(n);
-
-  /* compute a1 = v'av and b1 = v'bv */
-  T1 = my_m_mlt(A,V,MNULL); 
-  A1 = my_mtrm_mlt(V,T1,MNULL); 
-
-  M_FREE(T1);
-  T1 = my_m_mlt(B,V,MNULL); 
-  B1 = my_mtrm_mlt(V,T1,MNULL); 
-
-  gsort = v_get(n); gsort->dim--;
-  hsort = v_get(n); hsort->dim--;
-  my_svd(A1,gsort);
-  my_svd(B1,hsort);
-
-  ins_sort_descending(gsort->ve, NULL, n);
-  ins_sort_ascending(hsort->ve, NULL, n);
-
-  // get row sums of a and b
-  ra = v_get(n+1);  ra->dim--;
-  rb = v_get(n+1);  rb->dim--;
-  for(i=0;i<n;i++)
-    for(j=0;j<n;j++)
-      {
-	ra->ve[i] += A->me[i][j];
-	rb->ve[i] += B->me[i][j];
-      }
-  //  ra = v_ins_sort_descending(ra, PNULL);
-  //  rb = v_ins_sort_ascending(rb, PNULL);
-
-  // form this lap and solve it...
-  // D = (2/n)*ra*rb' + c;  
-  T1 = m_resize(T1,n,n);
-  for(i=0;i<n;i++)
-    for(j=0;j<n;j++)
-      T1->me[i][j] = 2.0*ra->ve[i]*rb->ve[j]/n + C->me[i][j];
-  {
-    std::vector<int> p(n), ip(n);
-    std::vector<double> ys(n), yt(n);
-    bnd = dlap(n, T1->me, p.data(), ip.data(), ys.data(), yt.data(), 1.0);
-  }
-
-  // sum up a and b.
-
-  for(i=0;i<n;i++)
-    for(j=0;j<n;j++)
-      sa += A->me[i][j];
-  for(i=0;i<n;i++)
-    for(j=0;j<n;j++)
-      sb += B->me[i][j];
-
-  // printf("%f %f %f\n",in_prod(gsort,hsort),bnd,-sa*sb/(n*n));
-  bnd = -sa*sb/(n*n) + in_prod(gsort,hsort) + bnd + shift;
-
-  //printf("%f %f %f\n",-sa*sb/(n*n),in_prod(gsort,hsort),2*in_prod(ra,rb)/n);
-  //bnd = -sa*sb/(n*n) + in_prod(gsort,hsort) + 2*in_prod(ra,rb)/n + shift;
-  
-  M_FREE(A1);  M_FREE(B1);
-  M_FREE(T1);  M_FREE(V);
-  V_FREE(ra);
-  V_FREE(rb);
-  V_FREE(gsort);
-  V_FREE(hsort);
-
-  return bnd;
-}
 
 // gilmore lawler bound.  does not modify (A,B,C).
 inline double _glb(MAT *A,MAT *B,MAT *C,MAT *U,int *p,double shift)

@@ -12,9 +12,6 @@ qpbnd_parametric(): QP bound where S and T are recalculated
 glbnd(A,B,C,shift): gilmore-lawler bound.  Not best 
                     implementation, but not bad.
 
-pbnd(A,B,C,shift):  projected eigenvalue bound (PB).  
-                    QPB >= PB.
-
 ============================================================
 */
 
@@ -40,18 +37,15 @@ class QPBParameters
   int step;                // update S and T every step iterations
   bool feasible;           // is given X doubly stochastic?
   double lap_scale;        //
-  bool improve;            // try bound improvement procedure
   bool save_best;          // keep the best lower bound over all
                            // FW iers, or just the last lb?
-  int bound_used;          // which bound was used?
 
   int fw_iter;             // total FW iterations performed
 
-  bool debug;
   int nofathom_patience;   // see fw_patience_begin() in fw.C; 0 = off
 
-  // Every field gets a value: some callers (e.g. find_suboptimal) set only
-  // a few, and fw() then branched on uninitialized ones.
+  // Every field gets a value: some callers set only a few, and fw() once
+  // branched on uninitialized ones.
   QPBParameters() {
     compute_lapU = false;
     maxier = 150;
@@ -63,11 +57,8 @@ class QPBParameters
     step = 30;
     feasible = true;
     lap_scale = 1.0;
-    improve = false;
     save_best = false;
-    bound_used = 0;
     fw_iter = 0;
-    debug = false;
     nofathom_patience = 0;
   }
 };
@@ -106,14 +97,7 @@ double qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1, QPBParameters *p);
 double qp_glb_bnd(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
 		  QPBParameters *p);
 
-double pbnd(MAT *A,MAT *B,MAT *C,double shift);
-
 double glbnd(MAT *A,MAT *B,MAT *C,MAT *U,double shift);
 
-
-double qpbnd0(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
-	     QPBParameters *p,double lam);
-
-int *qpb_heuristic(MAT *X);
 
 #endif

@@ -27,14 +27,10 @@
 #include "qpbnd.h"
 #include "qpbnd2.h"
 #include "dlap.h"
-#include "lgb_train.h"
 #include <fstream>
 #include <string>
 #include <math.h>
 #include "settings.h"
-
-#define INCORRECT_WEIGHT
-#define BRANCH_USES_QPBND
 
 // Branching policy from the settings registry (settings.C, keys branch.*):
 // function-local statics, read once (a file-scope static initialised from the
@@ -82,19 +78,14 @@ static void la_size_scores(const std::vector<LaCell> &cells, double gap, int m, 
   }
 }
 
-void set_branch_parameters(BranchParameters *bp, BNBParameters *param,
-			   bool use_J, bool reorder_children) {
+void set_branch_parameters(BranchParameters *bp, BNBParameters *param) {
   bp->use_best = param->use_best;
   bp->how = param->rule;
-  bp->use_J = use_J;
-  bp->reorder_children = reorder_children;
   bp->which_bound = param->which_bound;
 }
 
 
 void determine_J3(const QAPAssignment &assign, int *&myJ3, int &myJ3_dim);
-
-//#define WARMSTART
 
 /*
 ============================================================
@@ -114,36 +105,6 @@ int *J3_dim = 0;   // length of each J3 set
 
 int *J3_default = NULL;
 int J3_default_dim = 0;
-
-// for boost
-int n_feat = 16; // number of features
-double *ui;
-double *ufill;
-MAT *lgb_U;
-double *lgb_coeff;
-int n_lgb_coeff;
-
-double *read_array(std::ifstream &f, int &n) {
-  f >> n;
-  double *d = new double[n];
-  for (int i = 0; i < n; i++) {
-    f >> d[i];
-  }
-  return d;
-}
-
-void read_lgb_coeffs() {
-  int n;
-  std::ifstream f;
-  f.open("lgb_init.txt");
-  lgb_coeff = read_array(f, n_lgb_coeff);
-  f.close();
-}
-
-/*
-============================================================
-*/
-
 
 /*
 ============================================================
@@ -179,11 +140,6 @@ void branch_init(int n)
   for(int i=0;i<J3_default_dim;i++)
     J3_default[i] = i;
 
-  ui = new double[n];
-  ufill = new double[n_feat];
-  lgb_U = m_get(n, n);
-
-  read_lgb_coeffs();
 }
 
 void branch_shutdown()
@@ -199,10 +155,6 @@ void branch_shutdown()
   delete [] J3_default;
   delete [] J3;
   delete [] J3_dim;
-  delete [] ui;
-  delete [] ufill;
-  M_FREE(lgb_U);
-  delete [] lgb_coeff;
 }
 
 /*
@@ -341,21 +293,6 @@ void reduced_B(QAP *qap,QAPAssignment &assign,int *J3,int J3_dim,
     }
 }
 
-/*
-============================================================
-  merge_U(U1,bound1,U2,bound2);
-
-============================================================
-*/
-void merge_U(MAT *U1, double bound1, MAT *U2, double bound2)
-{
-  int i,j;
-
-  for(i=0;i<U1->m;i++)
-    for(j=0;j<U1->n;j++)
-      if(bound2 + U2->me[i][j] > bound1 + U1->me[i][j])
-	U1->me[i][j] = bound2 + U2->me[i][j] - bound1;
-}
 
 /*
 ============================================================
@@ -424,17 +361,6 @@ a linear assignment problem.
 The contents of X are modified.
 ============================================================
 */
-void find_best_match(MAT *X, int *p)
-{
-  // maximize <X, P>: the double LAP on -X (was the integer LAP on -100 X,
-  // which truncated; review B5, Nov 9)
-  const int n = X->m;
-  std::vector<int> ip(n);
-  std::vector<double> ys(n), yt(n);
-  for (int i = 0; i < n; i++)
-    for (int j = 0; j < n; j++) X->me[i][j] = -X->me[i][j];
-  dlap(n, X->me, p, ip.data(), ys.data(), yt.data(), 1.0);
-}
 
 /*
 ============================================================ 
@@ -487,196 +413,10 @@ inline void row_sum(const QAPAssignment &assign,int *J3,int J3_dim,
       // skip over columns that have already been assigned
       if(assign.pinv[j] > NONE) continue;
       
-      // ignore disallowed assignments.
-      if(assign.disallowed(i,j)) continue;
       //      printf("u set di=%d, dj = %d, Usize = %d %d\n", di, dj, U->m, U->n);
       u_row_sum[di] += U->me[di][dj];
     }
   }
-}
-
-void mean_center(MAT *U, MAT *Uc) {
-  int di,dj;
-  double u_mean = 0.0;
-  for (di = 0; di < U->m; di++) {
-    for (dj = 0; dj < U->n; dj++) {
-      u_mean += U->me[di][dj];
-    }
-  }
-  u_mean /= (U->m * U->n);
-  if (abs(u_mean) <= 1e-6) {
-    u_mean = 1e-6;
-  }
-  for (di = 0; di < U->m; di++) {
-    for (dj = 0; dj < U->n; dj++) {
-      Uc->me[di][dj] = U->me[di][dj] / u_mean;
-    }
-  }
-}
-
-void stretch(double *u_small, int n_small, double *u_big, int n_big)
-{
-  // can I stretch in one pass?
-  // I don't think I can because I am overwriting.
-  // I need to warrays
-  // ii = list(map(int, (n_big/n_small) * np.array(range(n_small+1))))
-
-  for (int i = 0; i < n_big; i++) {
-    u_big[i] = u_small[(int)(1.0 * i * n_small / n_big)];
-  }
-}
-
-//     return np.concatenate([a_big[:n_small-n_small//2], a_big[-n_small//2:]])
-void squeeze(double *u_big, int n_big, double *u_small, int n_small) {
-  int half = n_small / 2;
-  for (int i = 0; i < half; i++) {
-    u_small[i] = u_big[i];
-  }
-  int offset = n_big - half;
-  for (int i = half; i < n_small; i++) {
-    u_small[i] = u_big[i + offset];
-  }
-}
-
-void force_to_size(double *u_from, int n_from, double *u_to, int n_to)
-{
-  if (n_from < n_to) {
-    stretch(u_from, n_from, u_to, n_to);
-  }
-  else if (n_from > n_to) {
-    squeeze(u_from, n_from, u_to, n_to);
-  }
-  else {
-    for (int i = 0; i < n_from; i++) {
-      u_to[i] = u_from[i];
-    }
-  }
-}
-
-// things to try:
-// - max fathom trick (look at this code)
-// - weight observations
-// - try to really debug why the performance is worse
-// - better training data
-// - just do a damn regression
-
-double row_variance(MAT *U, int i) {
-  int n = U->m;
-  double s = 0;
-  for (int j = 0; j < n; j++) {
-    s += U->me[i][j];
-  }
-  double m = s / n;
-  s = 0;
-  for (int j = 0; j < n; j++) {
-    s += (U->me[i][j] - s) * (U->me[i][j] - s);
-  }
-  s = s / (n - 1);
-  return s;
-}
-
-double col_variance(MAT *U, int j) {
-  int n = U->m;
-  double s = 0;
-  for (int i = 0; i < n; i++) {
-    s += U->me[i][j];
-  }
-  double m = s / n;
-  s = 0;
-  for (int i = 0; i < n; i++) {
-    s += (U->me[i][j] - s) * (U->me[i][j] - s);
-  }
-  s = s / (n - 1);
-  return s;
-}
-
-
-void select_index_lgb(const QAPAssignment &assign, bool can_branch_on_cols,
-		      int *J3, int J3_dim,
-		      MAT *U, double bound, QPBParameters *qpbp,
-		      int &ind_in_assign, int &ind_in_U, bool &chose_row)
-{
-  //nice_matrix_print(U->me, U->m, U->n);
-  int J3_count;
-  int n = U->n;
-  mean_center(U, lgb_U);
-  //bound_ratio(U, lgb_U, bound, qpbp->inc); // todo are we doing this right???
-  /*for (i = 0 ; i < U->m ; i++) {
-    for (j = 0; j < U->n; j++) {
-      lgb_U->me[i][j] = U->me[i][j];
-    }
-    }*/
-  int *f_row_count = new_zero<int>(n);
-  int *f_col_count = new_zero<int>(n);
-  double *u_row_sum = new_zero<double>(n);
-  double *u_col_sum = new_zero<double>(n);
-  ind_in_U = ind_in_assign = -1;
-  int di = -1;
-  chose_row = true;
-  for (int i = 0; i < assign.n; i++) {
-    if (assign.p[i] > NONE) continue;
-    di++; // working on row di of U.
-
-    for (int dj = 0; dj < U->n; dj++) {
-      ui[dj] = lgb_U->me[di][dj];
-      if (U->me[di][dj] + bound >= qpbp->inc - DELTA_BRANCH) {
-	f_row_count[di]++;
-      }
-    }
-
-    //nice_array_print(ui, n, ',');
-    ins_sort_ascending(ui, NULL, n);
-    //nice_array_print(ui, n, ',');
-    force_to_size(ui, n, ufill, n_feat); // todo: is this right???
-    //nice_array_print(ufill, n_feat, ',');
-    //u_row_sum[di] = boost_(ufill); // a good score is SMALL, so negating
-    u_row_sum[di] = row_variance(U, di); // a good score is SMALL, so negating
-    //printf("Score = %f\n", u_row_sum[di]);
-  }
-
-  int best_row_f;
-  double best_u_row_sum;
-  chose_row = true;
-  // The first criteria is number of fathoms as stored in f_row_count.
-  // The tiebreaker criteria is in u_row_sum. Higher is better
-  //nice_int_array_print(f_row_count, n);
-  //nice_array_print(u_row_sum, n, ',');
-  find_most_fathoms(f_row_count, u_row_sum, best_row_f, best_u_row_sum, ind_in_U, n);
-  get_row_in_assign(assign, ind_in_U, ind_in_assign);
-  int dj = -1;
-  if (can_branch_on_cols) {
-    for (int j = 0; j < assign.n; j++) {
-      if (assign.pinv[j] > NONE) continue;
-      dj++;
-
-      for (di = 0; di < U->m; di++) {
-	ui[di] = lgb_U->me[di][dj];
-	if (U->me[di][dj] + bound >= qpbp->inc - DELTA_BRANCH) {
-	  f_col_count[dj]++;
-	}
-      }
-      force_to_size(ui, n, ufill, n_feat);
-      ins_sort_ascending(ufill, NULL, n_feat);
-      //u_col_sum[dj] = boost_(ufill);
-      u_col_sum[dj] = col_variance(U, dj);
-      //printf("Score = %f\n", u_col_sum[dj]);
-    }
-    int best_col_f, col_in_U;
-    double best_u_col_sum;
-    find_most_fathoms(f_col_count,u_col_sum,best_col_f,best_u_col_sum, col_in_U,n);
-    if ((best_col_f > best_row_f) ||
-	((best_u_col_sum > best_u_row_sum) && (best_col_f==best_row_f))) {
-      chose_row = false;
-      ind_in_U = col_in_U;
-      get_col_in_assign(assign,ind_in_U,ind_in_assign);
-    }
-  }
-
-  //printf("choice %d %d rc=%d\n", ind_in_U, ind_in_assign, chose_row);
-  delete [] f_row_count;
-  delete [] u_row_sum;
-  delete [] f_col_count;
-  delete [] u_col_sum;
 }
 
 /*
@@ -713,8 +453,6 @@ inline void row_sum_with_sym(const QAPAssignment &assign,
 	// skip over columns that have already been assigned
 	if(assign.pinv[j] > NONE) continue;
 	
-	// ignore disallowed assignments.
-	if(assign.disallowed(i,j)) continue;
 	
 	u_row_sum[di] += U->me[di][dj];
       }
@@ -748,8 +486,6 @@ void row_col_sums(const QAPAssignment &assign,int *J3,int J3_dim,
       // skip over columns that have already been assigned
       if(assign.pinv[j] > NONE) continue;
       
-      // ignore disallowed assignments.
-      if(assign.disallowed(i,j)) continue;
       
       u_row_sum[di] += U->me[di][dj];
       u_col_sum[dj] += U->me[di][dj];
@@ -790,15 +526,10 @@ inline void weighted_row_sum(const QAPAssignment &assign,
 	// skip over columns that have already been assigned
 	if(assign.pinv[j] > NONE) continue;
 
-	// ignore disallowed assignments.
-	if(assign.disallowed(i,j)) continue;
 	
 	grf = std::min(1.0, (U->me[di][dj])/(opt - assign.bound) );
-#ifdef INCORRECT_WEIGHT
+	// (w + (1-w) g) g, the 2000 code's weighting (its switch INCORRECT_WEIGHT was always on)
 	u_row_sum[di] += ((1 - branching_weight())*grf + branching_weight()) * grf;
-#else
-	u_row_sum[di] += (1 - (1 - branching_weight())*grf) * grf;
-#endif
 
       }
     }
@@ -837,18 +568,11 @@ void weighted_row_col_sums(const QAPAssignment &assign,int *J3,int J3_dim,
 	// skip over columns that have already been assigned
 	if(assign.pinv[j] > NONE) continue;
 	
-	// ignore disallowed assignments.
-	if(assign.disallowed(i,j)) continue;
 	
 	grf = std::min(1.0, (U->me[di][dj])/(opt - assign.bound) );
 
-#ifdef INCORRECT_WEIGHT
 	u_row_sum[di] += ((1 - branching_weight())*grf + branching_weight()) * grf;
 	u_col_sum[dj] += ((1 - branching_weight())*grf + branching_weight()) * grf;
-#else
-	u_row_sum[di] += (1 - (1 - branching_weight())*grf) * grf;
-	u_col_sum[dj] += (1 - (1 - branching_weight())*grf) * grf;
-#endif
       }
     }
 
@@ -1070,12 +794,6 @@ void select_row_max_fathoms(QAP *qap,const QAPAssignment &assign,
 	J3_count++;
 	if(assign.pinv[j] > NONE) continue;
 
-	// ignore disallowed assignments.
-	if(assign.disallowed(i,j)) {
-	  f_count[di]++;
-	  continue;
-	}
-	
 	if(U->me[di][dj] + bound >= qpbp->inc - DELTA_BRANCH)
 	  f_count[di]++;
 	else
@@ -1146,8 +864,7 @@ bool select_col_eccentric(QAP *qap,const QAPAssignment &assign,MAT *U,
     for(int i=0,di=-1;i<n;i++) {
       if(assign.p[i] > NONE) continue;
       di++;
-      if(assign.disallowed(i,j) ||
-	 (U->me[di][dj] + bound >= qpbp->inc - DELTA_BRANCH))
+      if(U->me[di][dj] + bound >= qpbp->inc - DELTA_BRANCH)
 	f++;
       else
 	sum += U->me[di][dj];
@@ -1202,7 +919,7 @@ void branch_set_dnn_ycov(const double *row, const double *col, int m)
 }
 
 // Smooth exponential parent-U line scores (lower = better) and U sums
-// (higher = better, tie-break) over non-disallowed cells in J3, for rule 12's shortlist.
+// (higher = better, tie-break) over the free cells in J3, for rule 12's shortlist.
 static void u_db_scores(const QAPAssignment &assign, int *J3, int J3_dim, MAT *U,
                         double bound, QPBParameters *qpbp, int m,
                         std::vector<double> &r_sc, std::vector<double> &c_sc,
@@ -1220,7 +937,7 @@ static void u_db_scores(const QAPAssignment &assign, int *J3, int J3_dim, MAT *U
       if (assign.pinv[j] <= NONE) dj++;
       if (j != J3[J3_c]) continue;
       J3_c++;
-      if (assign.pinv[j] > NONE || assign.disallowed(i, j)) continue;
+      if (assign.pinv[j] > NONE) continue;
       if (U->me[di][dj] + bound < cut) uvals.push_back(std::max(0.0, U->me[di][dj]));
     }
   }
@@ -1241,7 +958,7 @@ static void u_db_scores(const QAPAssignment &assign, int *J3, int J3_dim, MAT *U
       if (assign.pinv[j] <= NONE) dj++;
       if (j != J3[J3_c]) continue;
       J3_c++;
-      if (assign.pinv[j] > NONE || assign.disallowed(i, j)) continue;
+      if (assign.pinv[j] > NONE) continue;
       const double u = std::max(0.0, U->me[di][dj]);
       r_us[di] += u; c_us[dj] += u;
       if (u + bound < cut) {
@@ -1376,13 +1093,6 @@ void select_ind_max_fathoms(QAP *qap,const QAPAssignment &assign,
 	// skip over columns that have already been assigned
 	if(assign.pinv[j] > NONE) continue;
 
-	// ignore disallowed assignments.
-	if(assign.disallowed(i,j)) {
-	  f_row_count[di]++;
-	  f_col_count[dj]++;
-	  continue;
-	}
-	
 	if(U->me[di][dj] + bound >= qpbp->inc - DELTA_BRANCH) {
 	  f_row_count[di]++;
 	  f_col_count[dj]++;
@@ -1484,7 +1194,6 @@ void select_ind_max_sum_using_B(QAP *qap,QAPAssignment &assign,
 
 	// skip over columns that have already been assigned
 	if(assign.pinv[j] > NONE) continue;
-	if(assign.disallowed(i,j)) continue;
 	if((row_order[di] >= use_best)&&(col_order[dj] >= use_best)) continue;
 
 	child = assign;  	child.fix(i,j);
@@ -1497,17 +1206,11 @@ void select_ind_max_sum_using_B(QAP *qap,QAPAssignment &assign,
 	qpbp->shift = qr->shift;
 	qpbp->feasible = true;
 	qpbp->lap_scale = 1.0;
-	qpbp->improve = false;
 
 	if(is_qpbnd(which_bound)) {
 	  init_w0(qr->B,wb,Wb,true);
-#ifdef BRANCH_USES_QPBND
 	  U->me[di][dj] = qpbnd2(qr->A,qr->B,qr->C,X1,U1,wa,wb,Wa,Wb,
 				 qpbp) - bound;
-#else
-	  U->me[di][dj] = qpbnd_parametric2(qr->A,qr->B,qr->C,X1,U1,
-					    wa,wb,Wa,Wb,qpbp) - bound;	
-#endif
 	}
 	else {
 	  U->me[di][dj] = glbnd(qr->A,qr->B,qr->C,U1,qpbp->shift) - bound;
@@ -1515,7 +1218,6 @@ void select_ind_max_sum_using_B(QAP *qap,QAPAssignment &assign,
       }
     }
 
-  //  select_index_lgb(assign, true, J3, J3_dim, U, bound, qpbp, ind_in_assign, ind_in_U, chose_row);
   select_ind_max_sum(qap,assign,J3,J3_dim,X,U,bound,qpbp,weighted, ind_in_U,ind_in_assign,chose_row);
 
   delete qr;
@@ -1587,8 +1289,6 @@ void select_row_max_sum_using_B(QAP *qap, QAPAssignment &assign,
       // skip over columns that have already been assigned
       if (assign.pinv[j] > NONE) continue;
       
-      // ignore disallowed assignments.
-      if (assign.disallowed(i,j)) continue;
 
       child = assign; // this copies
       child.fix(i,j);	  
@@ -1602,17 +1302,11 @@ void select_row_max_sum_using_B(QAP *qap, QAPAssignment &assign,
       qpbp->shift = qr->shift;
       qpbp->feasible = true;
       qpbp->lap_scale = 1.0;
-      qpbp->improve = false;
 
       if (is_qpbnd(which_bound)) {
 	init_w0(qr->B, wb, Wb, 1);
-#ifdef BRANCH_USES_QPBND
 	U->me[di][dj] = qpbnd2(qr->A, qr->B, qr->C, X1, U1,
 			       wa, wb, Wa, Wb, qpbp) - bound;
-#else
-	U->me[di][dj] = qpbnd_parametric2(qr->A,qr->B,qr->C,X1,U1,
-					  wa,wb,Wa,Wb,qpbp) - bound;
-#endif
       }
       else {
 	U->me[di][dj] = glbnd(qr->A,qr->B,qr->C,U1,qpbp->shift) - bound;
@@ -1714,8 +1408,7 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 
   u1_sum = new double[m-1];
 
-  // we may set X1 and U1 to a fixed size because we never explicitly
-  // disallow assignments.
+  // the children are all of size m-1
   X1 = m_resize(X1, m-1, m-1);
   U1 = m_resize(U1, m-1, m-1);
 
@@ -1723,11 +1416,6 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
   for (i=0;i<assign.n;i++) {
       if(assign.p[i] > NONE) continue;
       di++; // working on row di 
-
-      /*
-      for (dj = 0; dj < m; dj++) {
-	lgb_U->me[di][dj] = 0;
-	}*/
 
       if (order[di] >= use_best) continue;
       
@@ -1752,8 +1440,6 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 
 	bi++;  // next entry of cached B's
 	
-	// ignore disallowed assignments.
-	if(assign.disallowed(i,j)) continue;
 	
 	assign.fix(i,j);
 
@@ -1766,16 +1452,10 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 	qpbp->shift = qr->shift;
 	qpbp->feasible = true;
 	qpbp->lap_scale = 1.0;
-	qpbp->improve = false;
 
 	if(is_qpbnd(which_bound)) {
-#ifdef BRANCH_USES_QPBND
 	  temp = qpbnd2(qr->A,Bs[bi],qr->C,X1,U1,wa,wbs[bi],Wa,Wbs[bi],
 			qpbp) - bound;
-#else
-	  temp = qpbnd_parametric2(qr->A,Bs[bi],qr->C,X1,U1,
-				   wa,wbs[bi],Wa,Wbs[bi],qpbp) - bound;
-#endif
 	}
 	else {
 	  temp = glbnd(qr->A,qr->B,qr->C,U1,qpbp->shift) - bound;
@@ -1785,17 +1465,13 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 	determine_J3(assign, J3_child, J3_child_dim);
 
 	U->me[di][dj] = std::max(U->me[di][dj], temp);
-	// lgb_U->me[di][dj] = U->me[di][dj];
  
 	// find the best row sum in U1.
 	for(k=0; k<U1->m; k++) {
 	  u1_sum[k] = 0.0;
 	}
 
-	if(0)
-	  weighted_row_sum(assign,J3_child,J3_child_dim,qpbp->inc,U1,u1_sum);
-	else
-	  row_sum(assign,J3_child,J3_child_dim,U1,u1_sum);
+	row_sum(assign,J3_child,J3_child_dim,U1,u1_sum);
 
 	// find the largest row sum, and add it to total for row i.
 	find_max(u1_sum, best_u1_sum, l, U1->m);
@@ -1807,14 +1483,10 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 	u_sum[di] += u_di;
 	if (size_score)
 	  la_cells.push_back({di, dj, std::max(0.0, qpbp->inc - DELTA_BRANCH - (U->me[di][dj] + bound)), std::max(0.0, U->me[di][dj])});
-	// lgb_U->me[di][dj] += u_di;
 	assign.unfix(i, j);
       }
   }
 
-  //for (di = 0; di < m; di++) {
-  //  u_sum[di] = row_variance(lgb_U, di);
-  //}
   //nice_array_print(u_sum, m, ',');
   
   // todo: if I want to log, log right here:
@@ -1974,8 +1646,7 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
   u1_row_sum = new_zero<double>(m-1);
   u1_col_sum = new_zero<double>(m-1);
 
-  // we may set X1 and U1 to a fixed size because we never explicitly
-  // disallow assignments.
+  // the children are all of size m-1
   X1 = m_resize(X1,m-1,m-1);
   U1 = m_resize(U1,m-1,m-1);
 
@@ -2006,8 +1677,6 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
       
       bi++;  // next entry of cached B's
       
-      // ignore disallowed assignments.
-      if (assign.disallowed(i,j)) continue;
 
       // skip over entries that are are not 'good enough' as determined
       // by row_ / col_order.
@@ -2024,17 +1693,11 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
       qpbp->shift = qr->shift;
       qpbp->feasible = true;
       qpbp->lap_scale = 1.0;
-      qpbp->improve = false;
 
       // This is where we determine the 'score' for the cell.
       if (is_qpbnd(which_bound)) {
-#ifdef BRANCH_USES_QPBND
 	temp = qpbnd2(qr->A,Bs[bi],qr->C,X1,U1,wa,wbs[bi],Wa,Wbs[bi],
 		      qpbp) - bound;
-#else
-	temp = qpbnd_parametric2(qr->A,Bs[bi],qr->C,X1,U1,wa,wbs[bi],Wa,
-				 Wbs[bi],qpbp) - bound;
-#endif
       }
       else {
 	temp = glbnd(qr->A,qr->B,qr->C,U1,qpbp->shift) - bound;
@@ -2048,12 +1711,8 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
 	u1_col_sum[k] = 0.0;
       }
       
-      if(0)
-	weighted_row_col_sums(assign,J3_child,J3_child_dim,qpbp->inc,
-			      U1,u1_row_sum,u1_col_sum);
-      else
-	row_col_sums(assign,J3_child,J3_child_dim,U1,
-		     u1_row_sum,u1_col_sum);
+      row_col_sums(assign,J3_child,J3_child_dim,U1,
+		   u1_row_sum,u1_col_sum);
       
       // find the largest row sum, and add it to total for row i.
       
@@ -2180,12 +1839,7 @@ void determine_J3(const QAPAssignment &assign, int *&myJ3, int &myJ3_dim)
 	use_J3 = true;
 	for(i=0;i<assign.n;i++)
 	  {
-	    // if some vars in this row are fixed to 0, then there is
-            // no symmetry to exploit.
-	    if(
-	       (assign.p[i]==PARTIAL) || 
-	       ( (assign.p[i]>NONE) && !find(J2[k],J2_dim[k],assign.p[i]) )
-	       )
+	    if( (assign.p[i]>NONE) && !find(J2[k],J2_dim[k],assign.p[i]) )
 	      {
 		use_J3 = false;
 		i = assign.n;
@@ -2220,88 +1874,6 @@ bool branch_children(const QAPAssignment &assign, std::vector<char> &col_child)
   return all;
 }
 
-#ifdef STORE_J_MATRIX
-void scan_and_disallow(QAPAssignment &assign,int *J3,int J3_dim,
-		       MAT *U,double bound,double opt)
-{
-  int i,di,j,dj,J3_count;
-
-  di = -1;
-  for(i=0;i<assign.n;i++)
-    {
-      if(assign.p[i] > NONE) continue;
-      di++; // working on row di of U.
-
-      dj = -1; J3_count = 0;
-      for(j=0; (j<assign.n)&&(J3_count < J3_dim); j++) {
-	
-	// skip over columns not in J3.
-	if(j != J3[J3_count]) continue;
-	J3_count++;
-	
-	// skip over columns that have already been assigned
-	if(assign.pinv[j] > NONE) continue;
-	dj++;
-	
-	// ignore disallowed assignments.
-	if(assign.disallowed(i,j)) continue;
-	
-	if(U->me[di][dj] + bound > opt - DELTA_BRANCH) {
-	  assign.disallow(i,j);
-	}
-      }
-    }
-}
-#endif
-
-inline void reorder(QAPAssignment *child_tmp,QAPAssignment *child,
-		    double d_vals[],int kids)
-{
- // Now we have determined which children to create and have them
-  // stored in kids[].  Sort d_vals[] to determine how to reorder kids[].
-
-  int *d_order;
-  int j,jj;
-  double save; int save_idx;
-  /*
-  d_order = new int[kids];
-  for(jj=0;jj<kids;jj++)
-    d_order[jj] = jj;
-  */
-  d_order = new_perm<int>(kids);
-  
-  for(jj = kids-1; jj>0; jj--)
-    {
-      j = jj;
-      save = d_vals[jj-1];
-      save_idx = d_order[jj-1];
-      d_vals[kids] = save; 
-      while(save < d_vals[j])
-	{
-	  d_vals[j-1]  = d_vals[j];
-	  d_order[j-1] = d_order[j];
-	  j = j + 1;
-	}
-      d_vals[j-1] = save;
-      d_order[j-1] = save_idx;
-    }
-  
-  // now d_order holds the correct ordering ... children with
-  // large D_ij should go to the front of kids[] since they're easier.
-  // now kids[] needs to be reordered to match the order specified
-  // by d_order.
-  
-  // for (jj == 0 ; jj < kids ; jj++){
-  //   cout << jj << " : "  << d_vals[jj] << " ; " ;
-  // }
-  
-  for (jj = 0 ; jj < kids ; jj++){
-    
-    child[jj] = child_tmp[d_order[kids-1-jj]];
-      
-  }
-  delete [] d_order;
-}
 
 // Select a row or column to branch on. chose_row will indicate which.
 inline void select(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
@@ -2311,18 +1883,11 @@ inline void select(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 		   int &row_in_U, int &row_in_assign,
 		   int *&J3, int &J3_dim, int &J3_count)
 {
-  int buff_depth = 2;
   chose_row = true;
-  int z = 0;
 
   // only need to look at columns in J3.
   determine_J3(assign,J3,J3_dim);
 
-#ifdef STORE_J_MATRIX
-  if (use_J) {
-    scan_and_disallow(assign,J3,J3_dim,U,bound,opt);
-  }
-#endif
 
   bool can_branch_on_cols = (J3_dim == J3_default_dim);
   /*
@@ -2434,12 +1999,6 @@ inline void select(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 			     row_in_U,row_in_assign);
     break;
 
-  case BRANCH_BUFF:
-    select_index_lgb(assign, can_branch_on_cols, J3, J3_dim,
-		     U, bound, qpbp, row_in_assign, row_in_U, chose_row);
-
-    break;
-
   case BRANCH_HYBRID_LA: {
     // Rule 12 (hybrid): when the cheap bound is loose (> 28% relative gap) and
     // DNN marginals are present, QPB/GLB is too far from the cutoff to trust
@@ -2477,7 +2036,6 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 	    double bound, QPBParameters *qpbp, BranchParameters *bp,
 	    int &loc_in_row, int &loc_kept)
 {
-  int m = assign.n - assign.nfix; // or U->m
   bool chose_row = true;
   int col_in_assign,col_in_U,row_in_U,row_in_assign;
   int *J3, J3_dim, J3_count;
@@ -2494,12 +2052,6 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
   }
 
   kids = 0;
-  QAPAssignment child_tmp[m]; 
-  //  QAPAssignment child_tmp[U->m]; 
-  double *d_vals;
-  if (bp->reorder_children)
-    d_vals = new double[m+1];  // there can be at most D->m children.
-                                  // extra slot is for insertion sort
 
   // we have now decided to fix the assignments in row row_in_assign to 1.
   // for each permitted assignment in this row, create a new child and
@@ -2527,22 +2079,12 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 	loc_in_row++;
 	// if(ceil(U->me[row_in_U][col_in_U] + bound) < qpbp->inc) 
 	if (U->me[row_in_U][col_in_U] + bound < qpbp->inc - DELTA_BRANCH) {
-	  child_tmp[kids] = assign;
-	  //child_tmp[kids] = new QAPAssignment(assign);
-	  child_tmp[kids].fix(row_in_assign,col_in_assign);
-	  child_tmp[kids].predicted_bound = bound + 
+	  child[kids] = assign;
+	  child[kids].fix(row_in_assign,col_in_assign);
+	  child[kids].predicted_bound = bound + 
 	    U->me[row_in_U][col_in_U];
-	  if (bp->reorder_children) {
-	    d_vals[kids] = U->me[row_in_U][col_in_U];
-	  }
 	  kids++; loc_kept++;
-	} /*
-	else
-	  printf("%f + %f >= %f,  (%d %d)  (%d %d)\n",
-		 U->me[row_in_U][col_in_U] , 
-		 bound , qpbp->inc - DELTA_BRANCH,
-		 row_in_assign, col_in_assign,
-		 row_in_U, col_in_U);  */
+	}
       }
   }
   else {
@@ -2558,68 +2100,14 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
       // if(ceil(U->me[row_in_U][col_in_U] + bound) < qpbp->inc) 
       if(U->me[row_in_U][col_in_U] + bound < qpbp->inc - DELTA_BRANCH) 
 	{
-	  child_tmp[kids] = assign;
-	  //child_tmp[kids] = new QAPAssignment(assign);
-	  child_tmp[kids].fix(row_in_assign,col_in_assign);
-	  child_tmp[kids].predicted_bound = bound + 
+	  child[kids] = assign;
+	  child[kids].fix(row_in_assign,col_in_assign);
+	  child[kids].predicted_bound = bound + 
 	    U->me[row_in_U][col_in_U];
-	  if (bp->reorder_children) {
-	    d_vals[kids] = U->me[row_in_U][col_in_U];
-	  }
 	  kids++; loc_kept++;
-	}/*
-	   else
-	   printf("%f + %f >= %f,  (%d %d)  (%d %d)\n",
-	   U->me[row_in_U][col_in_U] , 
-	   bound , qpbp->inc - DELTA_BRANCH,
-	   row_in_assign, col_in_assign,
-	   row_in_U, col_in_U); */
+	}
     }
   }
-
-  if (!bp->reorder_children) {
-    for (int i = 0 ; i < kids ; i++){
-      child[i] = child_tmp[i];
-    }
-  }
-  else {
-    reorder(child_tmp,child,d_vals,kids);
-    delete [] d_vals;
-  }
 }
-
-/*
-void binary_branch(QAP *qap,QAPAssignment &assign,MAT *X,MAT *U,
-		   QAPAssignment *child, int &kids,
-		   double bound, QPBParameters *qpbp, int use_best,
-		   int how,bool use_J,bool reorder_children,
-		   int &loc_in_row, int &loc_kept)
-{
-  int n = assign.n;
-  int i,j;
-
-  for(i=0;i<n;i++) {
-    for(j=0;j<n;j++)
-      if(!assign.disallowed(i,j)) break;
-    if(!assign.disallowed(i,j)) break;
-  }
-
-  printf("I want to disallow %d,%d\n",i,j);
-  
-  kids = 2;
-  loc_in_row = n;
-  loc_kept = 2;
-
-  child[0] = assign;
-  child[0].fix(i,j);
-
-  child[1] = assign;
-  child[1].disallow(i,j);
-
-}
-*/
-
-//====================================================================
-
 
 

@@ -132,11 +132,16 @@ fi
 # (default infra/phase1/exports/RUN, kept out of git; the GitHub workflow keeps them as the job's
 # artifact), whatever their size. Finished or not: part-way (still running, or ended by its
 # --limit, which writes no results.txt) the export holds the units merged so far, as its
-# manifest says; a run without --trace has nothing to export
+# manifest says; a run without --trace has nothing to export. Exit 2 is an export written with
+# gaps its manifest counts (units without a node trace, DNN nodes without a line): kept, and said
 EXPORTS=${QAP_EXPORT_DIR:-$D/exports}
-if (cd "$D/../.." && python3 -m coord.qapctl export "$RUN" --backend "$BKS" \
-      --out "$EXPORTS/$RUN") > "$EXPORTS.$RUN.log" 2>&1; then
+RC=0
+(cd "$D/../.." && python3 -m coord.qapctl export "$RUN" --backend "$BKS" \
+   --out "$EXPORTS/$RUN") > "$EXPORTS.$RUN.log" 2>&1 || RC=$?
+if [ "$RC" = 0 ]; then
   echo "traces: $(tail -1 "$EXPORTS.$RUN.log" | sed 's/^[0-9:]* //')"
+elif [ "$RC" = 2 ] && [ -f "$EXPORTS/$RUN/manifest.json" ]; then
+  echo "traces: $(tail -1 "$EXPORTS.$RUN.log" | sed 's/^[0-9:]* //') (with gaps: $EXPORTS/$RUN/manifest.json)"
 else
   if ! grep -q "nothing to export" "$EXPORTS.$RUN.log"; then
     echo "traces: $(tail -1 "$EXPORTS.$RUN.log")"; MISSING+=("traces")

@@ -80,12 +80,8 @@ void print_bnb_params(BNBParameters *&params,int nlevel)
       std::cout << "(GLB)";
     if(params[i].which_bound == PB_BND)
       std::cout << "(PB)";
-    if(params[i].which_bound == EVB3_BND)
-      std::cout << "(EVB3)";
     if(params[i].which_bound == QP_GLB_BND)
       std::cout << "(QP/GLB)";
-    if(params[i].which_bound == QP_BND_IMP)
-      std::cout << "(improved QPB)";
 
     std::cout << std::endl;
   }
@@ -202,13 +198,21 @@ void qap_read_params(char *filename, BNBParameters *&params, int &nlevel,
   // every value after it. Catch that instead of branching on garbage.
   for(i=0;i<nlevel;i++) {
     const BNBParameters &q = params[i];
-    if(!f || q.rule < 1 || q.rule > 12 || q.which_bound < 0 || q.which_bound > 7 ||
+    const char *gone = q.rule == 5 ? "rule 5 (learned branching)"
+      : q.which_bound == 3 ? "bound 3 (QPB with the Frank-Wolfe improvement procedure; 1 is QPB without it)"
+      : q.which_bound == 6 ? "bound 6 (EVB3, which ran as bound 1: use 1)"
+      : q.which_bound == 7 ? "bound 7 (never implemented)" : NULL;
+    if(f && gone) {
+      std::cerr << "error: parameters file [" << filename << "] level " << i+1 << ": " << gone
+		<< " was removed on Dec 3, 2026" << std::endl;
+      exit(1);
+    }
+    if(!f || q.rule < 1 || q.rule > 12 || q.which_bound < 0 || q.which_bound > 5 ||
        q.maxier_bnd < 0 || q.maxier_nofathom < 0 || q.maxier_br < 0 ||
        q.use_best < 0 ||
        // the parametric bounds update S,T every param_step iterations; 0 would
        // never advance (other bounds ignore it, and GLB files set it to 0)
-       ((q.which_bound == QP_BND_PARAM || q.which_bound == QP_BND_IMP ||
-         q.which_bound == EVB3_BND) && q.param_step < 1)) {
+       (q.which_bound == QP_BND_PARAM && q.param_step < 1)) {
       std::cerr << "error: parameters file [" << filename << "] level " << i+1
 		<< " of " << nlevel << " is not valid (rule " << q.rule << ", bound "
 		<< q.which_bound << "); check the level count and the layout"
@@ -298,48 +302,6 @@ void nice_array_print(double *d, int n, char delim)
   std::cout << std::endl;
 }
 
-void matrix_to_file(std::ofstream &f, double **a, int m, int n) {
-  char s[50];
-  for (int i = 0; i < m; i++) {
-    for (int j = 0; j < n; j++) {
-      snprintf(s, 50, "%.8f", a[i][j]);
-      f << s << " ";
-    }
-    f << std::endl;
-  }
-  f << std::endl;
-}
-
-void write_matrix_flat(std::ofstream &f, double **a, int m, int n, char delim) {
-  char s[50];
-  for (int i = 0; i < m; i++) {
-    for (int j = 0; j < n; j++) {
-      snprintf(s, 50, "%.8f", a[i][j]);
-      f << s << delim;
-    }
-  }
-}
-
-
-
-void matrix_to_ampl_file(std::ofstream &f, const char *name, double **a, int m, int n) {
-  char s[50];
-  f << "param " << name << std::endl;
-  f << ": ";
-  for (int i = 0; i < n; i++) {
-    f << (i+1) << " ";
-  }
-  f << " := " << std::endl;
-  for (int i = 0; i < m; i++) {
-    f << (i+1) << " ";
-    for (int j = 0; j < n; j++) {
-      snprintf(s, 50, "%.8f", a[i][j]);
-      f << s << " ";
-    }
-    f << std::endl;
-  }
-    f << ";" << std::endl;
-}
 
 void nice_matrix_print(double **d, int m, int n)
 {
@@ -369,13 +331,4 @@ bool find(int *list, int n, int item)
   return false;
 }
 
-void shuffle(int *p, int n) {
-  for (int k = 0; k < n; k++) {
-    int i = (rand() % n);
-    int j = (rand() % n);
-    int t = p[i];
-    p[i] = p[j];
-    p[j] = t;
-  }
-}
 
