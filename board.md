@@ -4,6 +4,10 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
+| [sko42-261202-r12](runs/sko42-261202-r12/readout.md) | running | **RUNNING**: 2035 of 2242 units merged | - | 2026-12-02 21:00 | - |
+| [sko42-261202-base](runs/sko42-261202-base/readout.md) | running | **RUNNING**: 2401 of 2611 units merged | - | 2026-12-02 21:00 | - |
+| [tai50b-261202-r12](runs/tai50b-261202-r12/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-02 02:08 | 2026-12-02 06:14 |
+| [tai50b-261202-r9](runs/tai50b-261202-r9/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-02 02:06 | 2026-12-02 06:16 |
 | [wil50-261126](runs/wil50-261126/readout.md) | finished | **COMPLETE**: solved, best objective 48816 | - | 2026-11-26 15:12 | 2026-12-01 20:26 |
 | [wil50-tune-261125-neither](runs/wil50-tune-261125-neither/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of wil50-est-261124 asked (depth:count 4:150) to the end under wil50_d2r10.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-25 05:03 | 2026-11-25 08:29 |
 | [wil50-tune-261125-nogap](runs/wil50-tune-261125-nogap/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of wil50-est-261124 asked (depth:count 4:150) to the end under wil50_d2r10_xl2.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-25 05:03 | 2026-11-25 08:15 |
