@@ -1,0 +1,7 @@
+2026-12-02T21:01:12Z start: run sko42-261202-base, role worker, host i-06a4464a50a009328
+2026-12-02T21:01:12Z machine: instance_type c7a.16xlarge az eu-north-1b lifecycle spot host i-06a4464a50a009328 physical_cores 64 slots 64 run_slots 71 vcpus 64 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 123 kernel 6.18.62-127.181.amzn2023.x86_64 
+2026-12-02T21:01:45Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.44.18 
+2026-12-02T21:02:12Z build ok: 13a65628 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f4601e00000) 
+2026-12-02T21:09:45Z gates: bruteforce pass 52s resume pass 13s parallel pass 16s regression pass 6s dnncheck pass 69s coord pass 296s 
+2026-12-02T21:09:46Z worker: 64 slots on run sko42-261202-base (running)
+2026-12-03T03:07:46Z worker: run sko42-261202-base finished (7486 units)
