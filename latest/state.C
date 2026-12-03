@@ -128,14 +128,8 @@ static double get_value(const unsigned char *p, int bits)
 
 static std::string dnn_token_bits(const WarmStart *w, int bits)
 {
-  if (!bits || (!w->dnn && w->dnn_spill.empty())) return "-";
-  DNNWarm spilled;
-  const DNNWarm *dp = (const DNNWarm *)w->dnn;
-  if (!dp) {
-    if (!dnn_warm_read_bin(w->dnn_spill.c_str(), spilled)) return "-";
-    dp = &spilled;
-  }
-  const DNNWarm &d = *dp;
+  if (!bits || !w->dnn) return "-";
+  const DNNWarm &d = *(const DNNWarm *)w->dnn;
   const size_t n1 = (size_t)d.m * d.m + 1;
   if (d.m < 1 || d.Z.size() != n1 * n1 || !(d.scale > 0)) return "-";
   const bool hasY = d.Y.size() == n1 * n1;
@@ -185,7 +179,7 @@ static std::string absolute(const std::string &path)
 static std::string fnv64_hex(const std::string &s)
 {
   uint64_t h = 1469598103934665603ULL;
-  for (size_t i = 0; i < s.size(); i++) { h ^= (unsigned char)s[i]; h *= 1099598103934665603ULL; }
+  for (size_t i = 0; i < s.size(); i++) { h ^= (unsigned char)s[i]; h *= 1099511628211ULL; }
   char b[24];
   snprintf(b, sizeof b, "%016llx", (unsigned long long)h);
   return b;
@@ -196,7 +190,7 @@ static std::string fnv64_hex(const std::string &s)
 static std::string dnn_field(const WarmStart *w, const std::string &state_path)
 {
   const char *dir = setting_s("QAP_DNN_WARM_DIR");
-  if (!*dir || (!w->dnn && w->dnn_spill.empty())) { w->dnn_ref.clear(); return dnn_token(w); }
+  if (!*dir || !w->dnn) { w->dnn_ref.clear(); return dnn_token(w); }
   if (w->dnn_ref.empty()) {
     const std::string tok = dnn_token(w);
     if (tok == "-") return tok;

@@ -224,7 +224,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `sb.power` | par key | text | `0:8,1:1` | text | policy | sb: P, or D:P[,D:P...]: from depth D on a line's score is the sum over its children of shortfall^P (1: the sum of shortfalls; the default: the 8th power at the root, the sum below) |
 | `sb.exp` | par key | text | unset | text | policy | sb: V, or D:V[,D:V...]: from depth D on a line's score is the sum of exp(L x shortfall / the node's gap) - 1 (V = L > 0), or the Bellman characteristic root L solving exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1 (V = auto or auto:eps, default eps = 0.10), or the power again (V = 0). Unset: the power at every depth |
 | `sb.early` | par key | integer | `0` | 0..2 | policy | sb: 1 or 2: a candidate line is left as soon as its partial score passes the best complete line's, and its other children are not solved; the line chosen is the same. A line's children by decreasing marginal x_ij (1) or by increasing QPB bound (2). 0: every child of every candidate is solved |
-| `sb.reuse` | par key | integer | `0` | 0..2 | policy | sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there; 2: surviving children also continue their first DNN solve from the ADMM state reached in strong branching |
+| `sb.reuse` | par key | integer | `0` | 0..1 | policy | sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there |
 | `sb.gap` | par key | text | unset | text | policy | sb: D:G[,D:G...]: from depth D on only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least G (unset: every node in sb.depths) |
 | `fw.patience` | par key or `-w` | integer | `0` | 0..100000000 | policy | -w: Frank-Wolfe patience at lookahead/strong levels (0: off) |
 | `est.xbar` | par key | number | `0` | 0..inf | policy | estimator: child weights x_ij^a from the DNN marginals (0: QPB scores) |
@@ -869,8 +869,9 @@ default: without `sb.depths` the search is node for node what it was.
   all candidates at `I` warm ADMM iterations per child with exact top-`K`
   `sb.early` pruning and keeps the best `K`; stage 2 continues each unfathomed
   child of those `K` lines for the remaining `sb.iters - I` iterations from its
-  stage-1 ADMM state (`warm_primal = 1`, spilled to `/tmp` in fp32 when `m > 20`
-  and `ship.bits != 64` so extra RAM stays near zero), skipping children already
+  stage-1 ADMM state (`warm_primal = 1`; the states wait as fp32 files in `$TMPDIR`,
+  else `/tmp`, when `m > 20` and `ship.bits != 64`, and in RAM as fp64 otherwise,
+  about 10 MB a child at m = 29), skipping children already
   certified fathomed in stage 1, ordering remaining children by decreasing
   stage-1 shortfall, and taking the tighter certified bound across both stages.
   Unset: single stage.
@@ -897,12 +898,8 @@ default: without `sb.depths` the search is node for node what it was.
   strong branching fathomed is not created (it counts with the children eliminated
   at branching), and the others start from the bound they reached there. Both are
   certified bounds; the tree can differ where a child's higher starting bound moves
-  it to another block of the params file. `sb.reuse = 2`: surviving children of the
-  chosen line also receive their own ADMM state (`Y, Z` at `sb.iters`, spilled to
-  `/tmp` in fp32 when `m > 20` and `ship.bits != 64`, and serialized through
-  `state.C` / `QAP_DNN_WARM_DIR` on checkpoints and worker splits) so their own
-  first DNN solve continues directly from strong branching rather than restarting
-  from the parent.
+  it to another block of the params file. The children's states at `sb.iters` are
+  not handed on: each child's own first solve still starts from the node's.
 - **What it costs, and where it is counted.** Its CPU is the run's: in the total
   time, in the level table's time at the node's depth, and on its own in the
   RESULTS line `strong branch: N nodes, S child solves, I iterations, T s` and

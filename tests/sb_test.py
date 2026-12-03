@@ -15,9 +15,11 @@ For each case (an instance, its optimum as the upper bound, a params file with s
    the serial run's;
  * with sb.exp = 0 the tree and the lines are the power's; with sb.exp = 5 the run ends on the optimum
    and sb.early changes neither a line nor the tree;
- * with sb.gap out of reach the tree is the tree without sb.depths.
+ * with sb.gap out of reach the tree is the tree without sb.depths;
+ * at m > 20 (nug24 from a depth-2 node), sb.screen's stage 2 continues from stage-1 states kept in
+   files: fewer iterations than restarted, the same line, no file left behind.
 And a value the solver cannot use (depths the DNN bound does not cover, a bad sb.gap, sb.gap
-alone, a bad sb.power, a bad sb.exp) stops it with exit code 2.
+alone, a bad sb.power, a bad sb.exp, sb.reuse = 2) stops it with exit code 2.
 """
 
 import argparse
@@ -243,21 +245,6 @@ def main():
             bsu = re.findall(r"New objective value:\s*(\S+)", osu)
             check(rcsu == 0 and nodes(osu) is not None and (not bsu or float(bsu[-1]) == opt),
                   f"{name} with sb.exp = auto, sb.screen = 15:2, sb.early = 2, sb.reuse = 1, hybrid: nodes {nodes(osu)}, sb {sb_line(osu)}")
-            tr2 = os.path.join(tmp, f"{name}.scr_reuse2.txt")
-            pr2 = variant(par, tmp, f"{name}.scr_reuse2.par",
-                          add=("sb.exp = auto", "sb.screen = 15:2", "sb.early = 2",
-                               "sb.reuse = 2", "sb.shortlist = hybrid"))
-            rcsu2, osu2 = solve(solver, pr2, opt, name, {"QAP_SB_TRACE": tr2})
-            bsu2 = re.findall(r"New objective value:\s*(\S+)", osu2)
-            st2 = [re.search(r"(\d+) states", l) for l in open(tr2)] if os.path.exists(tr2) else []
-            rp2 = subprocess.run([sys.executable, PAR, os.path.join(ROOT, "qaplib", name + ".dat"), "--solver", solver,
-                                  "--jobs", str(args.jobs), "--ub", str(opt), "--params", pr2],
-                                 capture_output=True, text=True, env=ENV)
-            check(rcsu2 == 0 and rp2.returncode == 0 and nodes(osu2) is not None
-                  and nodes(rp2.stdout + rp2.stderr) == nodes(osu2)
-                  and sum(int(m.group(1)) for m in st2 if m) > 0
-                  and (not bsu2 or float(bsu2[-1]) == opt),
-                  f"{name} with sb.reuse = 2 (screen + hybrid): serial == parallel nodes {nodes(osu2)}, {sum(int(m.group(1)) for m in st2 if m)} states handed on")
         else:
             ts0 = os.path.join(tmp, f"{name}.scr0.txt")
             ts2 = os.path.join(tmp, f"{name}.scr2.txt")
@@ -285,6 +272,26 @@ def main():
                   and ssle[0] == ssl[0] and ssle[1] <= ssl[1] and lines(tsle) == lines(tsl) and (not bsl or float(bsl[-1]) == opt),
                   f"{name} with sb.shortlist = {sl}: nodes {nodes(osl)}, sb {ssl}; sb.early = 1 {ssle}, the same lines")
 
+    # sb.screen's stage-1 states through files (m > 20 and ship.bits != 64, latest/bnb.C SBStateStore): nug24 from
+    # the depth-2 node 0:0,1:5, m = 22, one strong-branching node (88 child solves, about a minute). Stage 2
+    # continues its children from the files, so it takes fewer iterations than with no TMPDIR to write them in
+    # (each child restarted from the node's state), chooses the same line, and leaves no file behind.
+    s24 = variant(os.path.join(ROOT, "tests", "par", "sb.par"), tmp, "nug24.spill.par", drop=("ship.bits",),
+                  add=("ship.bits = 32", "sb.exp = auto", "sb.screen = 15:2"))
+    spill, nowhere = os.path.join(tmp, "spill"), os.path.join(tmp, "nowhere")
+    os.makedirs(spill)
+    got = {}
+    for what, td in (("files", spill), ("none", nowhere)):
+        tt = os.path.join(tmp, f"nug24.spill.{what}.txt")
+        rc, out = solve(solver, s24, 3540, "nug24", {"TMPDIR": td, "QAP_SB_TRACE": tt}, ("-F", "0:0,1:5", "-d", "2"))
+        got[what] = (rc, sb_line(out), [re.search(r"chose (\S+)", l).group(1) for l in open(tt)] if os.path.exists(tt) else None)
+    (rcf, sf, lf), (rcn, sn, ln) = got["files"], got["none"]
+    left = [f for f in os.listdir(spill) if f.startswith("qap-sb-")]
+    check(rcf == 0 and rcn == 0 and sf is not None and sn is not None and sf[0] == sn[0] == 1 and sf[1] == sn[1]
+          and sf[2] < sn[2] and lf == ln and lf and not left,
+          f"nug24 m = 22, sb.screen = 15:2 through files: {sf[2] if sf else None} iterations against "
+          f"{sn[2] if sn else None} restarted, lines {lf} and {ln}, {len(left)} files left")
+
     # values the solver refuses
     par = os.path.join(ROOT, "tests", "par", "sb.par")
     for what, kw in (("sb.depths above dnn.depths", dict(drop=("sb.depths",), add=("sb.depths = 0:2",))),
@@ -301,7 +308,7 @@ def main():
                      ("sb.screen with K = 0", dict(add=("sb.screen = 10:0",))),
                      ("a bad sb.screen", dict(add=("sb.screen = bogus",))),
                      ("a bad sb.shortlist", dict(add=("sb.shortlist = bogus",))),
-                     ("a bad sb.reuse", dict(add=("sb.reuse = 3",))),
+                     ("sb.reuse = 2 (removed Dec 3)", dict(add=("sb.reuse = 2",))),
                      ("sb.power starting below sb.depths", dict(add=("sb.power = 2:8",)))):
         rc, out = solve(solver, variant(par, tmp, "bad.par", **kw), 1930, "nug18")
         check(rc == 2 and "sb." in out, f"{what}: exit code {rc}")

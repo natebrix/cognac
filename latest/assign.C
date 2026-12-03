@@ -717,7 +717,6 @@ void warm_start_release(WarmStart *&w)
     delete [] w->p;
     M_FREE(w->X);
     if (w->dnn) w->dnn_free(w->dnn);
-    if (!w->dnn_spill.empty()) remove(w->dnn_spill.c_str());
     delete w;
   }
   w = NULL;
