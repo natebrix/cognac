@@ -362,16 +362,19 @@ static void sb_progress_load(const char *file)
 }
 
 // sb.screen's stage-1 child states during one dnn_strong_branch firing, for stage 2 to continue from:
-// exact fp64 in RAM when m <= 20 or ship.bits == 64 (Z and Y, about 10 MB a child at m = 29), else fp32
-// upper triangles in files under $TMPDIR (else /tmp; about 10 MB a child at m = 41). Every cell stage 1
-// solves is kept until keep_only, after the stage. The files go when the firing ends, not on a kill.
+// in RAM when m <= 20 (Z and Y in fp64, at most 2.1 MB a child), else in files under $TMPDIR (else /tmp):
+// fp32 upper triangles (about 10 MB a child at m = 41), or with ship.bits = 64 the whole fp64 matrices
+// (about 20 MB; fp64 in RAM at nug30's m = 29 was 10 MB a child, gigabytes a firing). With sb.early > 0
+// the stage keeps only the states of lines still in contention (run_stage); with sb.early = 0 every
+// state until the stage ends (keep_only). The files go when the firing ends, not on a kill.
 struct SBStateStore {
   bool use_disk;
   int bits;
   std::string prefix;
   std::map<size_t, DNNWarm> ram;
   std::map<size_t, std::string> files;
-  SBStateStore(int m_parent, int ship_bits) : use_disk(m_parent > 20 && ship_bits != 64), bits(ship_bits == 64 ? 64 : 32) {
+  long saved = 0, peak = 0;   // states put, and the most held at once (the SB trace's "screen states")
+  SBStateStore(int m_parent, int ship_bits) : use_disk(m_parent > 20), bits(ship_bits == 64 ? 64 : 32) {
     static unsigned long seq = 0;
     const char *td = getenv("TMPDIR");
     if (!td || !*td) td = "/tmp";
@@ -395,10 +398,15 @@ struct SBStateStore {
   }
   void put(size_t idx, DNNWarm &&w) {
     erase(idx);
-    if (!use_disk) { ram[idx] = std::move(w);  return; }
-    char path[320];
-    snprintf(path, sizeof path, "%s-%zu.bin", prefix.c_str(), idx);
-    if (dnn_warm_write_bin(path, w, bits)) files[idx] = path;
+    if (!use_disk) ram[idx] = std::move(w);
+    else {
+      char path[320];
+      snprintf(path, sizeof path, "%s-%zu.bin", prefix.c_str(), idx);
+      if (dnn_warm_write_bin(path, w, bits)) files[idx] = path;
+      else return;
+    }
+    saved++;
+    peak = std::max(peak, (long)(ram.size() + files.size()));
   }
   bool take(size_t idx, DNNWarm &out) {
     if (!use_disk) {
@@ -814,7 +822,20 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       // complete line's score (or for char_root, once G(thresh) = exp(-thresh) + sum exp(-thresh * d_i) > 1).
       std::vector<double> top_scores;
       double thresh = HUGE_VAL;
-      for (int idx : order) {
+      // Saving states (stage 1 of sb.screen): a line is in contention until it is cut or falls out of the
+      // provisional top K (a complete line's score does not change, and one pushed out never returns; ties go
+      // to the earlier line, as surv's order does). A cell's state is kept while a line through it is still
+      // to come or in the top K: stage 2 runs the K lines that remain, so a dropped state is never wanted.
+      std::vector<std::vector<size_t>> line_at;
+      std::vector<std::pair<double, size_t>> top_lines;   // (score, position in order) of the provisional top K
+      if (save_store)
+	for (int idx : order) {
+	  cells(cand[idx]);
+	  line_at.emplace_back();
+	  for (const auto &ab : cl) line_at.back().push_back((size_t)ab.first * m + ab.second);
+	}
+      for (size_t pos = 0; pos < order.size(); pos++) {
+	const int idx = order[pos];
 	Cand &c = cand[idx];
 	cells(c);
 	auto known = [&](const std::pair<int, int> &ab) {
@@ -864,6 +885,17 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 	  if ((int)top_scores.size() > keep_k) top_scores.resize((size_t)keep_k);
 	  if ((int)top_scores.size() >= keep_k) thresh = top_scores[(size_t)(keep_k - 1)];
 	}
+	if (save_store) {
+	  if (!c.cut) {
+	    top_lines.push_back(std::make_pair(c.score, pos));
+	    std::sort(top_lines.begin(), top_lines.end());
+	    if ((int)top_lines.size() > keep_k) top_lines.resize((size_t)keep_k);
+	  }
+	  std::vector<char> keep((size_t)m * m, 0);
+	  for (size_t q = pos + 1; q < order.size(); q++) for (size_t at : line_at[q]) keep[at] = 1;
+	  for (const auto &tl : top_lines) for (size_t at : line_at[tl.second]) keep[at] = 1;
+	  save_store->keep_only(keep);
+	}
       }
     }
     std::vector<int> surv;
@@ -883,6 +915,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
     std::stable_sort(all_order.begin(), all_order.end(), [&](int x, int y) { return cand[x].prio > cand[y].prio; });
 
   std::vector<int> final_surv;
+  long screen_saved = -1, screen_peak = 0;
   if (sb_screen_iters > 0 && (int)cand.size() >= 2 * sb_screen_keep) {
     SBStateStore stage1_store(m, ship_bits);
     std::vector<double> memo1((size_t)m * m, NAN);
@@ -895,6 +928,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
     }
     stage1_store.keep_only(keep_mask);
     std::vector<double> memo2((size_t)m * m, NAN);
+    screen_saved = stage1_store.saved;  screen_peak = stage1_store.peak;
     final_surv = run_stage(surv, sb_iters, 1, &memo1, memo2, NULL, &stage1_store, sb_screen_iters);
     for (double v : memo2) if (!std::isnan(v)) smax = std::max(smax, v);
     if (smax == 0.0) for (double v : memo1) if (!std::isnan(v)) smax = std::max(smax, v);
@@ -938,6 +972,10 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
     }
     if (line_out && sb_reuse > 0) {
       snprintf(buf, sizeof buf, " | reuse %ld children, %ld fathomed", line_have, line_fath);
+      msg += buf;
+    }
+    if (screen_saved >= 0) {   // sb.screen: the stage-1 states saved for stage 2, and the most held at once
+      snprintf(buf, sizeof buf, " | screen states %ld, peak %ld", screen_saved, screen_peak);
       msg += buf;
     }
     if (FILE *f = fopen(trace_file, "a")) { fprintf(f, "%s\n", msg.c_str());  fclose(f); }

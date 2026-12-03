@@ -17,7 +17,8 @@ For each case (an instance, its optimum as the upper bound, a params file with s
    and sb.early changes neither a line nor the tree;
  * with sb.gap out of reach the tree is the tree without sb.depths;
  * at m > 20 (nug24 from a depth-2 node), sb.screen's stage 2 continues from stage-1 states kept in
-   files: fewer iterations than restarted, the same line, no file left behind.
+   files, fp32 and fp64: fewer iterations than restarted, the same line, no file left behind; with
+   sb.early = 2 stage 1 holds fewer states at once than it saves.
 And a value the solver cannot use (depths the DNN bound does not cover, a bad sb.gap, sb.gap
 alone, a bad sb.power, a bad sb.exp, sb.reuse = 2) stops it with exit code 2.
 """
@@ -272,25 +273,32 @@ def main():
                   and ssle[0] == ssl[0] and ssle[1] <= ssl[1] and lines(tsle) == lines(tsl) and (not bsl or float(bsl[-1]) == opt),
                   f"{name} with sb.shortlist = {sl}: nodes {nodes(osl)}, sb {ssl}; sb.early = 1 {ssle}, the same lines")
 
-    # sb.screen's stage-1 states through files (m > 20 and ship.bits != 64, latest/bnb.C SBStateStore): nug24 from
-    # the depth-2 node 0:0,1:5, m = 22, one strong-branching node (88 child solves, about a minute). Stage 2
+    # sb.screen's stage-1 states through files (m > 20, latest/bnb.C SBStateStore): nug24 from the depth-2 node
+    # 0:0,1:5, m = 22, one strong-branching node (75 to 114 child solves, a minute or two each run). Stage 2
     # continues its children from the files, so it takes fewer iterations than with no TMPDIR to write them in
-    # (each child restarted from the node's state), chooses the same line, and leaves no file behind.
-    s24 = variant(os.path.join(ROOT, "tests", "par", "sb.par"), tmp, "nug24.spill.par", drop=("ship.bits",),
-                  add=("ship.bits = 32", "sb.exp = auto", "sb.screen = 15:2"))
-    spill, nowhere = os.path.join(tmp, "spill"), os.path.join(tmp, "nowhere")
-    os.makedirs(spill)
-    got = {}
-    for what, td in (("files", spill), ("none", nowhere)):
-        tt = os.path.join(tmp, f"nug24.spill.{what}.txt")
-        rc, out = solve(solver, s24, 3540, "nug24", {"TMPDIR": td, "QAP_SB_TRACE": tt}, ("-F", "0:0,1:5", "-d", "2"))
-        got[what] = (rc, sb_line(out), [re.search(r"chose (\S+)", l).group(1) for l in open(tt)] if os.path.exists(tt) else None)
-    (rcf, sf, lf), (rcn, sn, ln) = got["files"], got["none"]
-    left = [f for f in os.listdir(spill) if f.startswith("qap-sb-")]
-    check(rcf == 0 and rcn == 0 and sf is not None and sn is not None and sf[0] == sn[0] == 1 and sf[1] == sn[1]
-          and sf[2] < sn[2] and lf == ln and lf and not left,
-          f"nug24 m = 22, sb.screen = 15:2 through files: {sf[2] if sf else None} iterations against "
-          f"{sn[2] if sn else None} restarted, lines {lf} and {ln}, {len(left)} files left")
+    # (each child restarted from the node's state), chooses the same line, and leaves no file behind: fp32
+    # files (ship.bits = 32), and fp64 ones (ship.bits = 64) with sb.early = 2, sb.k = 4, where stage 1 holds
+    # only the states of lines still in contention (fewer at once than it saves; the trace's "screen states").
+    base24 = os.path.join(ROOT, "tests", "par", "sb.par")
+    for tag, add in (("fp32", ("ship.bits = 32", "sb.exp = auto", "sb.screen = 15:2", "sb.k = 2")),
+                     ("fp64", ("ship.bits = 64", "sb.exp = auto", "sb.screen = 15:2", "sb.early = 2", "sb.k = 4"))):
+        s24 = variant(base24, tmp, f"nug24.{tag}.par", drop=("ship.bits", "sb.k"), add=add)
+        spill, nowhere = os.path.join(tmp, f"spill.{tag}"), os.path.join(tmp, f"nowhere.{tag}")
+        os.makedirs(spill)
+        got = {}
+        for what, td in (("files", spill), ("none", nowhere)):
+            tt = os.path.join(tmp, f"nug24.{tag}.{what}.txt")
+            rc, out = solve(solver, s24, 3540, "nug24", {"TMPDIR": td, "QAP_SB_TRACE": tt}, ("-F", "0:0,1:5", "-d", "2"))
+            tl = open(tt).read() if os.path.exists(tt) else ""
+            st = re.search(r"screen states (\d+), peak (\d+)", tl)
+            got[what] = (rc, sb_line(out), re.findall(r"chose (\S+)", tl), tuple(int(x) for x in st.groups()) if st else None)
+        (rcf, sf, lf, stf), (rcn, sn, ln, stn) = got["files"], got["none"]
+        left = [f for f in os.listdir(spill) if f.startswith("qap-sb-")]
+        held = stf is not None and stf[0] > 0 and (stf[1] < stf[0] if tag == "fp64" else stf[1] <= stf[0])
+        check(rcf == 0 and rcn == 0 and sf is not None and sn is not None and sf[0] == sn[0] == 1 and sf[1] == sn[1]
+              and sf[2] < sn[2] and lf == ln and lf and not left and held and stn == (0, 0),
+              f"nug24 m = 22, sb.screen through {tag} files: {sf[2] if sf else None} iterations against "
+              f"{sn[2] if sn else None} restarted, lines {lf} and {ln}, states (saved, most held) {stf}, {len(left)} files left")
 
     # values the solver refuses
     par = os.path.join(ROOT, "tests", "par", "sb.par")

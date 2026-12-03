@@ -869,9 +869,11 @@ default: without `sb.depths` the search is node for node what it was.
   all candidates at `I` warm ADMM iterations per child with exact top-`K`
   `sb.early` pruning and keeps the best `K`; stage 2 continues each unfathomed
   child of those `K` lines for the remaining `sb.iters - I` iterations from its
-  stage-1 ADMM state (`warm_primal = 1`; the states wait as fp32 files in `$TMPDIR`,
-  else `/tmp`, when `m > 20` and `ship.bits != 64`, and in RAM as fp64 otherwise,
-  about 10 MB a child at m = 29), skipping children already
+  stage-1 ADMM state (`warm_primal = 1`; the states wait in RAM when `m <= 20`, else
+  in files under `$TMPDIR`, else `/tmp`: fp32 upper triangles, about 10 MB a child at
+  m = 41, or the whole fp64 matrices with `ship.bits = 64`; with `sb.early > 0` stage 1
+  keeps only those of lines still in contention, and `QAP_SB_TRACE`'s
+  `screen states S, peak P` counts them), skipping children already
   certified fathomed in stage 1, ordering remaining children by decreasing
   stage-1 shortfall, and taking the tighter certified bound across both stages.
   Unset: single stage.
@@ -910,7 +912,9 @@ default: without `sb.depths` the search is node for node what it was.
   iterations at dimension m - 1 at most (`experiments/branching_lab/budget` for
   the open instances: about 1% of a run at depth 1, more than the run at depth 3).
 - **`QAP_SB_TRACE=file`** (diagnostic): a line per strong-branching node:
-  `sb depth D fixes F gap G | chose LINE score S open K | N solves, R reused, Y retried, Z failed, I iterations, T CPU s, largest shortfall X | LINE:marginal:score:open ...`.
+  `sb depth D fixes F gap G | chose LINE score S open K | N solves, R reused, Y retried, Z failed, I iterations, T CPU s, largest shortfall X | LINE:marginal:score:open ...`,
+  then `| reuse N children, F fathomed` with `sb.reuse = 1`, and `| screen states S, peak P`
+  when `sb.screen` screened: the stage-1 states saved for stage 2 and the most held at once.
 - **`QAP_SB_PROGRESS=file`** (run): every child solve is appended to the file and a
   child already in it (the same settings hash, root bound, node, cell, `sb.iters`
   and cutoff) is not solved again, so a node whose process stopped mid-way repeats
