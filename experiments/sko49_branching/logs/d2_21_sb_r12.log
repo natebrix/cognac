@@ -1,0 +1,688 @@
+[Jan 1, 2023]
+nathan-brixiuss-MacBook-Pro.local
+parameters file: /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/par/sko42_d2_sb_r12.par
+symmetry file: SYM/sko42t.sym
+root fixes: 22:1,21:0
+incumbent: 15812
+max_depth has been set to 2
+state file: /var/folders/68/8jygwsqs5qj02jbg458c7t9m0000gn/T/qap-par-e05ax84m/frontier.state
+input file: /Users/nathan_brixius/dev/cognac/qaplib/sko42t.dat
+objective values are even integers: fathoming tolerance 1.95
+
+gap	depth	rule 	    FW   	best	update
+0.2	1	12	150/100/25	30	30	
+0.12	2	12	150/100/25	5	30	
+0	2	12	100/ 50/25	5	30	
+0	6	12	100/ 50/25	5	30	
+-1	1000	12	100/ 50/25	5	30	
+
+DNN bound at depths 0-40, relative gap <= 1, give up after 300 iterations (0 = never), warm-started from the parent, extended 20 levels below a last-level miss, give-ups within 0 of the cutoff confirmed, Accelerate
+DNN strong branching at depths 2-2: 4 rows and columns by hybrid, 150 iterations a child (2-stage screen: 40 iters -> top 2), score sum of shortfall^P with P 0:8,1:1 (from depth D: P), or sb.exp auto (from depth D: L, auto[:eps], or 0 for power)
+Rule 12: self-calibrating QPB lookahead exponent k = ln(m) / median(dQPB)
+settings 108 hash e9de704cf22683cc
+setting dnn.depths 0:40 par policy
+setting dnn.maxgap 1 par policy
+setting dnn.giveup 300 par policy
+setting dnn.warm 1 par policy
+setting dnn.giveup_warm 100 par policy
+setting dnn.ext 20 par policy
+setting dnn.gamma1 1.0 par policy
+setting dnn.gamma 1.0 par policy
+setting dnn.cheb 3 par policy
+setting dnn.tight_lam 2 par policy
+setting dnn.gap_ratio 0 default policy
+setting dnn.gu_zone 0 par policy
+setting dnn.momentum 0 default policy
+setting dnn.beta 0.3 par policy
+setting dnn.refresh 40 par policy
+setting dnn.warm_y 2 par policy
+setting dnn.beta_sched two,f=1.6667,t=60,w=0.25,wc=1.4 par policy
+setting dnn.dscale 0 default policy
+setting dnn.dscale0 1 default policy
+setting dnn.dscale_until 0 default policy
+setting dnn.cross 2 par policy
+setting dnn.cross_first 0 default policy
+setting dnn.lazycert 1 par policy
+setting dnn.amx 1 par policy
+setting ship.bits 32 par policy
+setting cut.zone 0.025 par policy
+setting cut.maxdepth 1073741824 default policy
+setting cut.side 1 par policy
+setting cut.grid 6:7 par policy
+setting cut.regions "" default policy
+setting cut.regions.hash "" default policy
+setting cut.rounds 12 par policy
+setting cut.iters 200 par policy
+setting cut.k 1000 default policy
+setting cut.k5 0 default policy
+setting cut.k7 0 default policy
+setting cut.sub7 1000 default policy
+setting cut.kbox "" default policy
+setting cut.delta 50 default policy
+setting cut.stall 3 default policy
+setting cut.pgate "" default policy
+setting cut.nocap 1 default policy
+setting cut.freeze 1000 par policy
+setting cut.warmy 1 par policy
+setting cut.damp1 0.3 par policy
+setting cut.equip "" default policy
+setting cut.cp 100:1000 par policy
+setting cut.giveup "" default policy
+setting cut.giveup_depth 0 default policy
+setting cut.cp_iters 0 default policy
+setting cut.handover 27:0:5 par policy
+setting cut.cp_sweeps 1:1 default policy
+setting cut.cp_extrap "" default policy
+setting cut.cp_wc_gap 0 default policy
+setting cut.cp_wc_deficit 0 default policy
+setting cut.cp_lazycert 0 default policy
+setting cut.xbar 0 default policy
+setting pool.on 1 par policy
+setting dnn.retry 1 par policy
+setting pool.cp 0 default policy
+setting branch.weighted 1 default policy
+setting branch.weight 0.5 default policy
+setting branch.xbar_lines 2 par policy
+setting branch.la_exp 0 default policy
+setting sb.depths 2:2 par policy
+setting sb.k 4 par policy
+setting sb.shortlist hybrid par policy
+setting sb.all -1 default policy
+setting sb.iters 150 par policy
+setting sb.screen 40:2 par policy
+setting sb.power 0:8,1:1 default policy
+setting sb.exp auto par policy
+setting sb.early 2 par policy
+setting sb.reuse 2 par policy
+setting sb.gap "" default policy
+setting fw.patience 0 default policy
+setting est.xbar 0 default policy
+setting est.xbar_mix 0.1 default policy
+setting par.hash 7baf56d67366d9bd par policy
+setting DNN_R32 0 default experiment
+setting DNN_FUSE 0 default experiment
+setting DNN_ADMM_WARM_BETA "" default experiment
+setting DNN_ADMM_WARM_DAMP "" default experiment
+setting QAP_EST_SEED "" default run
+setting QAP_EST_SURV "" default run
+setting QAP_EST_SAMPLE 1 default run
+setting QAP_EST_ALLOC auto default run
+setting QAP_EST_SAMPLE_W unif default run
+setting QAP_EST_BUDGET 0 default run
+setting QAP_EST_MIN_DIVES 1 default run
+setting QAP_EST_SAMPLE_DEPTHS "" default run
+setting QAP_EST_WARM_KEEP 8 default run
+setting QAP_EST_SPILL_MB 1000 default run
+setting QAP_EST_DIVES "" default run
+setting QAP_EST_DNN_TRACE 0 default run
+setting QAP_SB_PROGRESS "" default run
+setting QAP_DNN_WARM_DIR /var/folders/68/8jygwsqs5qj02jbg458c7t9m0000gn/T/qap-par-e05ax84m/warm env run
+setting QAP_ALLOW_UNKNOWN 0 default run
+setting par.file /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/par/sko42_d2_sb_r12.par flag run
+setting QAP_DNN_TRACE "" default diagnostic
+setting QAP_DNN_TRACE_HIST 0 default diagnostic
+setting QAP_NODE_TRACE "" default diagnostic
+setting QAP_SB_TRACE /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/logs/d2_21_sb_r12.sb.txt env diagnostic
+setting QAP_DNN_POOL_CHECK 0 default diagnostic
+setting QAP_EST_HIST dive_history_nug25_2.txt default diagnostic
+setting QAP_EST_CHILD_DNN 0 default run
+setting QAP_EST_CHILD_QPB 0 default diagnostic
+setting QAP_XBAR_DEBUG 0 default diagnostic
+root bound 13995.8 (for the relative gaps of a -F run)
+branching_weight() = 0.5
+read symmetry info from SYM/sko42t.sym
+parallel: frontier at depth 2 has 32 open nodes; 8 workers
+parallel: 1 tasks done, 2 nodes (2 DNN, 0 DNN-fathomed), 24 open, 7 running, CPU 967 s
+parallel: 2 tasks done, 3 nodes (3 DNN, 0 DNN-fathomed), 23 open, 7 running, CPU 1001 s
+parallel: 3 tasks done, 4 nodes (4 DNN, 0 DNN-fathomed), 22 open, 7 running, CPU 1041 s
+parallel: 4 tasks done, 5 nodes (5 DNN, 0 DNN-fathomed), 21 open, 7 running, CPU 1085 s
+parallel: 5 tasks done, 45 nodes (45 DNN, 39 DNN-fathomed), 20 open, 7 running, CPU 1279 s
+parallel: 6 tasks done, 85 nodes (85 DNN, 77 DNN-fathomed), 19 open, 7 running, CPU 1480 s
+parallel: 7 tasks done, 86 nodes (86 DNN, 78 DNN-fathomed), 18 open, 7 running, CPU 1486 s
+parallel: 8 tasks done, 87 nodes (87 DNN, 78 DNN-fathomed), 17 open, 7 running, CPU 1514 s
+parallel: 9 tasks done, 88 nodes (88 DNN, 79 DNN-fathomed), 16 open, 7 running, CPU 1522 s
+parallel: 10 tasks done, 128 nodes (128 DNN, 118 DNN-fathomed), 15 open, 7 running, CPU 1776 s
+parallel: 11 tasks done, 168 nodes (168 DNN, 155 DNN-fathomed), 14 open, 7 running, CPU 1995 s
+parallel: checkpoint (periodic) with 21 open nodes (8 tasks in flight), 168 nodes so far -> /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/ckpt/d2_21_sb_r12.state
+parallel: 12 tasks done, 169 nodes (169 DNN, 155 DNN-fathomed), 13 open, 7 running, CPU 2036 s
+parallel: 13 tasks done, 209 nodes (209 DNN, 194 DNN-fathomed), 12 open, 7 running, CPU 2274 s
+parallel: 14 tasks done, 210 nodes (210 DNN, 194 DNN-fathomed), 11 open, 7 running, CPU 2345 s
+parallel: 15 tasks done, 250 nodes (250 DNN, 233 DNN-fathomed), 10 open, 7 running, CPU 2519 s
+parallel: 16 tasks done, 290 nodes (290 DNN, 271 DNN-fathomed), 9 open, 7 running, CPU 2699 s
+parallel: checkpoint (periodic) with 16 open nodes (8 tasks in flight), 290 nodes so far -> /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/ckpt/d2_21_sb_r12.state
+parallel: 17 tasks done, 406 nodes (406 DNN, 382 DNN-fathomed), 8 open, 7 running, CPU 3261 s
+parallel: 18 tasks done, 446 nodes (446 DNN, 421 DNN-fathomed), 7 open, 7 running, CPU 3434 s
+parallel: 19 tasks done, 486 nodes (486 DNN, 460 DNN-fathomed), 6 open, 7 running, CPU 3618 s
+parallel: 20 tasks done, 487 nodes (487 DNN, 460 DNN-fathomed), 5 open, 7 running, CPU 3653 s
+parallel: 21 tasks done, 527 nodes (527 DNN, 499 DNN-fathomed), 4 open, 7 running, CPU 3829 s
+parallel: 22 tasks done, 528 nodes (528 DNN, 499 DNN-fathomed), 3 open, 7 running, CPU 3854 s
+parallel: 23 tasks done, 529 nodes (529 DNN, 499 DNN-fathomed), 2 open, 7 running, CPU 3889 s
+parallel: 24 tasks done, 607 nodes (607 DNN, 573 DNN-fathomed), 1 open, 7 running, CPU 4414 s
+parallel: checkpoint (periodic) with 8 open nodes (8 tasks in flight), 607 nodes so far -> /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/ckpt/d2_21_sb_r12.state
+parallel: 25 tasks done, 608 nodes (608 DNN, 573 DNN-fathomed), 0 open, 7 running, CPU 4455 s
+parallel: 26 tasks done, 713 nodes (713 DNN, 667 DNN-fathomed), 49 open, 6 running, CPU 5324 s
+parallel: 27 tasks done, 714 nodes (714 DNN, 668 DNN-fathomed), 47 open, 7 running, CPU 5331 s
+parallel: 28 tasks done, 715 nodes (715 DNN, 669 DNN-fathomed), 46 open, 7 running, CPU 5340 s
+parallel: 29 tasks done, 755 nodes (755 DNN, 707 DNN-fathomed), 45 open, 7 running, CPU 5578 s
+parallel: 30 tasks done, 756 nodes (756 DNN, 708 DNN-fathomed), 44 open, 7 running, CPU 5579 s
+parallel: 31 tasks done, 757 nodes (757 DNN, 709 DNN-fathomed), 43 open, 7 running, CPU 5581 s
+parallel: 32 tasks done, 758 nodes (758 DNN, 710 DNN-fathomed), 42 open, 7 running, CPU 5583 s
+parallel: 33 tasks done, 759 nodes (759 DNN, 711 DNN-fathomed), 41 open, 7 running, CPU 5589 s
+parallel: 34 tasks done, 760 nodes (760 DNN, 712 DNN-fathomed), 40 open, 7 running, CPU 5596 s
+parallel: 35 tasks done, 761 nodes (761 DNN, 713 DNN-fathomed), 39 open, 7 running, CPU 5598 s
+parallel: 36 tasks done, 762 nodes (762 DNN, 714 DNN-fathomed), 38 open, 7 running, CPU 5603 s
+parallel: 37 tasks done, 763 nodes (763 DNN, 715 DNN-fathomed), 37 open, 7 running, CPU 5607 s
+parallel: 38 tasks done, 764 nodes (764 DNN, 716 DNN-fathomed), 36 open, 7 running, CPU 5608 s
+parallel: 39 tasks done, 765 nodes (765 DNN, 717 DNN-fathomed), 35 open, 7 running, CPU 5623 s
+parallel: 40 tasks done, 766 nodes (766 DNN, 718 DNN-fathomed), 34 open, 7 running, CPU 5625 s
+parallel: 41 tasks done, 767 nodes (767 DNN, 719 DNN-fathomed), 33 open, 7 running, CPU 5629 s
+parallel: 42 tasks done, 768 nodes (768 DNN, 720 DNN-fathomed), 32 open, 7 running, CPU 5631 s
+parallel: 43 tasks done, 769 nodes (769 DNN, 720 DNN-fathomed), 31 open, 7 running, CPU 5664 s
+parallel: 44 tasks done, 770 nodes (770 DNN, 721 DNN-fathomed), 30 open, 7 running, CPU 5665 s
+parallel: 45 tasks done, 771 nodes (771 DNN, 722 DNN-fathomed), 29 open, 7 running, CPU 5668 s
+parallel: 46 tasks done, 772 nodes (772 DNN, 723 DNN-fathomed), 28 open, 7 running, CPU 5670 s
+parallel: 47 tasks done, 773 nodes (773 DNN, 724 DNN-fathomed), 27 open, 7 running, CPU 5672 s
+parallel: 48 tasks done, 774 nodes (774 DNN, 725 DNN-fathomed), 26 open, 7 running, CPU 5674 s
+parallel: 49 tasks done, 775 nodes (775 DNN, 725 DNN-fathomed), 25 open, 7 running, CPU 5723 s
+parallel: 50 tasks done, 776 nodes (776 DNN, 725 DNN-fathomed), 24 open, 7 running, CPU 5739 s
+parallel: 51 tasks done, 777 nodes (777 DNN, 726 DNN-fathomed), 23 open, 7 running, CPU 5744 s
+parallel: 52 tasks done, 778 nodes (778 DNN, 727 DNN-fathomed), 22 open, 7 running, CPU 5748 s
+parallel: 53 tasks done, 779 nodes (779 DNN, 728 DNN-fathomed), 21 open, 7 running, CPU 5749 s
+parallel: 54 tasks done, 780 nodes (780 DNN, 729 DNN-fathomed), 20 open, 7 running, CPU 5751 s
+parallel: 55 tasks done, 781 nodes (781 DNN, 730 DNN-fathomed), 19 open, 7 running, CPU 5756 s
+parallel: 56 tasks done, 782 nodes (782 DNN, 731 DNN-fathomed), 18 open, 7 running, CPU 5759 s
+parallel: 57 tasks done, 783 nodes (783 DNN, 732 DNN-fathomed), 17 open, 7 running, CPU 5763 s
+parallel: 58 tasks done, 784 nodes (784 DNN, 733 DNN-fathomed), 16 open, 7 running, CPU 5765 s
+parallel: 59 tasks done, 785 nodes (785 DNN, 734 DNN-fathomed), 15 open, 7 running, CPU 5767 s
+parallel: 60 tasks done, 786 nodes (786 DNN, 735 DNN-fathomed), 14 open, 7 running, CPU 5770 s
+parallel: 61 tasks done, 787 nodes (787 DNN, 736 DNN-fathomed), 13 open, 7 running, CPU 5771 s
+parallel: 62 tasks done, 788 nodes (788 DNN, 737 DNN-fathomed), 12 open, 7 running, CPU 5773 s
+parallel: 63 tasks done, 789 nodes (789 DNN, 738 DNN-fathomed), 11 open, 7 running, CPU 5774 s
+parallel: 64 tasks done, 790 nodes (790 DNN, 739 DNN-fathomed), 10 open, 7 running, CPU 5778 s
+parallel: checkpoint (periodic) with 17 open nodes (8 tasks in flight), 790 nodes so far -> /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/ckpt/d2_21_sb_r12.state
+parallel: 65 tasks done, 791 nodes (791 DNN, 739 DNN-fathomed), 9 open, 7 running, CPU 5814 s
+parallel: 66 tasks done, 829 nodes (829 DNN, 775 DNN-fathomed), 8 open, 7 running, CPU 5971 s
+parallel: 67 tasks done, 830 nodes (830 DNN, 776 DNN-fathomed), 7 open, 7 running, CPU 5976 s
+parallel: 68 tasks done, 831 nodes (831 DNN, 777 DNN-fathomed), 6 open, 7 running, CPU 5984 s
+parallel: 69 tasks done, 832 nodes (832 DNN, 778 DNN-fathomed), 5 open, 7 running, CPU 5987 s
+parallel: 70 tasks done, 833 nodes (833 DNN, 778 DNN-fathomed), 4 open, 7 running, CPU 6027 s
+parallel: 71 tasks done, 834 nodes (834 DNN, 778 DNN-fathomed), 3 open, 7 running, CPU 6078 s
+parallel: 72 tasks done, 835 nodes (835 DNN, 779 DNN-fathomed), 2 open, 7 running, CPU 6086 s
+parallel: 73 tasks done, 836 nodes (836 DNN, 780 DNN-fathomed), 1 open, 7 running, CPU 6090 s
+parallel: 74 tasks done, 837 nodes (837 DNN, 781 DNN-fathomed), 0 open, 7 running, CPU 6093 s
+parallel: 75 tasks done, 1003 nodes (1003 DNN, 932 DNN-fathomed), 63 open, 6 running, CPU 7091 s
+parallel: 76 tasks done, 1004 nodes (1004 DNN, 933 DNN-fathomed), 61 open, 7 running, CPU 7093 s
+parallel: 77 tasks done, 1005 nodes (1005 DNN, 934 DNN-fathomed), 60 open, 7 running, CPU 7094 s
+parallel: 78 tasks done, 1006 nodes (1006 DNN, 935 DNN-fathomed), 59 open, 7 running, CPU 7095 s
+parallel: 79 tasks done, 1007 nodes (1007 DNN, 936 DNN-fathomed), 58 open, 7 running, CPU 7097 s
+parallel: 80 tasks done, 1008 nodes (1008 DNN, 937 DNN-fathomed), 57 open, 7 running, CPU 7098 s
+parallel: 81 tasks done, 1009 nodes (1009 DNN, 938 DNN-fathomed), 56 open, 7 running, CPU 7108 s
+parallel: 82 tasks done, 1010 nodes (1010 DNN, 938 DNN-fathomed), 55 open, 7 running, CPU 7133 s
+parallel: 83 tasks done, 1011 nodes (1011 DNN, 939 DNN-fathomed), 54 open, 7 running, CPU 7137 s
+parallel: 84 tasks done, 1012 nodes (1012 DNN, 940 DNN-fathomed), 53 open, 7 running, CPU 7140 s
+parallel: 85 tasks done, 1013 nodes (1013 DNN, 941 DNN-fathomed), 52 open, 7 running, CPU 7141 s
+parallel: 86 tasks done, 1014 nodes (1014 DNN, 942 DNN-fathomed), 51 open, 7 running, CPU 7142 s
+parallel: 87 tasks done, 1015 nodes (1015 DNN, 943 DNN-fathomed), 50 open, 7 running, CPU 7143 s
+parallel: 88 tasks done, 1016 nodes (1016 DNN, 944 DNN-fathomed), 49 open, 7 running, CPU 7144 s
+parallel: 89 tasks done, 1017 nodes (1017 DNN, 945 DNN-fathomed), 48 open, 7 running, CPU 7148 s
+parallel: 90 tasks done, 1018 nodes (1018 DNN, 946 DNN-fathomed), 47 open, 7 running, CPU 7151 s
+parallel: 91 tasks done, 1019 nodes (1019 DNN, 947 DNN-fathomed), 46 open, 7 running, CPU 7152 s
+parallel: 92 tasks done, 1020 nodes (1020 DNN, 948 DNN-fathomed), 45 open, 7 running, CPU 7154 s
+parallel: 93 tasks done, 1021 nodes (1021 DNN, 949 DNN-fathomed), 44 open, 7 running, CPU 7160 s
+parallel: 94 tasks done, 1022 nodes (1022 DNN, 950 DNN-fathomed), 43 open, 7 running, CPU 7162 s
+parallel: 95 tasks done, 1023 nodes (1023 DNN, 951 DNN-fathomed), 42 open, 7 running, CPU 7165 s
+parallel: 96 tasks done, 1024 nodes (1024 DNN, 952 DNN-fathomed), 41 open, 7 running, CPU 7166 s
+parallel: 97 tasks done, 1025 nodes (1025 DNN, 953 DNN-fathomed), 40 open, 7 running, CPU 7172 s
+parallel: 98 tasks done, 1026 nodes (1026 DNN, 954 DNN-fathomed), 39 open, 7 running, CPU 7174 s
+parallel: 99 tasks done, 1027 nodes (1027 DNN, 955 DNN-fathomed), 38 open, 7 running, CPU 7175 s
+parallel: 100 tasks done, 1028 nodes (1028 DNN, 956 DNN-fathomed), 37 open, 7 running, CPU 7177 s
+parallel: 101 tasks done, 1029 nodes (1029 DNN, 957 DNN-fathomed), 36 open, 7 running, CPU 7178 s
+parallel: 102 tasks done, 1030 nodes (1030 DNN, 958 DNN-fathomed), 35 open, 7 running, CPU 7180 s
+parallel: 103 tasks done, 1031 nodes (1031 DNN, 959 DNN-fathomed), 34 open, 7 running, CPU 7184 s
+parallel: 104 tasks done, 1032 nodes (1032 DNN, 959 DNN-fathomed), 33 open, 7 running, CPU 7247 s
+parallel: 105 tasks done, 1033 nodes (1033 DNN, 960 DNN-fathomed), 32 open, 7 running, CPU 7249 s
+parallel: 106 tasks done, 1034 nodes (1034 DNN, 961 DNN-fathomed), 31 open, 7 running, CPU 7250 s
+parallel: 107 tasks done, 1035 nodes (1035 DNN, 962 DNN-fathomed), 30 open, 7 running, CPU 7252 s
+parallel: 108 tasks done, 1036 nodes (1036 DNN, 963 DNN-fathomed), 29 open, 7 running, CPU 7256 s
+parallel: 109 tasks done, 1037 nodes (1037 DNN, 964 DNN-fathomed), 28 open, 7 running, CPU 7257 s
+parallel: 110 tasks done, 1038 nodes (1038 DNN, 964 DNN-fathomed), 27 open, 7 running, CPU 7293 s
+parallel: 111 tasks done, 1039 nodes (1039 DNN, 965 DNN-fathomed), 26 open, 7 running, CPU 7294 s
+parallel: 112 tasks done, 1155 nodes (1155 DNN, 1075 DNN-fathomed), 25 open, 7 running, CPU 7831 s
+parallel: 113 tasks done, 1156 nodes (1156 DNN, 1076 DNN-fathomed), 24 open, 7 running, CPU 7833 s
+parallel: 114 tasks done, 1157 nodes (1157 DNN, 1077 DNN-fathomed), 23 open, 7 running, CPU 7836 s
+parallel: 115 tasks done, 1158 nodes (1158 DNN, 1078 DNN-fathomed), 22 open, 7 running, CPU 7838 s
+parallel: 116 tasks done, 1159 nodes (1159 DNN, 1079 DNN-fathomed), 21 open, 7 running, CPU 7840 s
+parallel: 117 tasks done, 1160 nodes (1160 DNN, 1080 DNN-fathomed), 20 open, 7 running, CPU 7848 s
+parallel: 118 tasks done, 1161 nodes (1161 DNN, 1081 DNN-fathomed), 19 open, 7 running, CPU 7852 s
+parallel: 119 tasks done, 1162 nodes (1162 DNN, 1082 DNN-fathomed), 18 open, 7 running, CPU 7854 s
+parallel: 120 tasks done, 1163 nodes (1163 DNN, 1083 DNN-fathomed), 17 open, 7 running, CPU 7856 s
+parallel: 121 tasks done, 1164 nodes (1164 DNN, 1083 DNN-fathomed), 16 open, 7 running, CPU 7885 s
+parallel: 122 tasks done, 1165 nodes (1165 DNN, 1084 DNN-fathomed), 15 open, 7 running, CPU 7890 s
+parallel: 123 tasks done, 1166 nodes (1166 DNN, 1085 DNN-fathomed), 14 open, 7 running, CPU 7892 s
+parallel: 124 tasks done, 1167 nodes (1167 DNN, 1086 DNN-fathomed), 13 open, 7 running, CPU 7899 s
+parallel: 125 tasks done, 1168 nodes (1168 DNN, 1087 DNN-fathomed), 12 open, 7 running, CPU 7901 s
+parallel: 126 tasks done, 1205 nodes (1205 DNN, 1123 DNN-fathomed), 11 open, 7 running, CPU 8006 s
+parallel: 127 tasks done, 1206 nodes (1206 DNN, 1124 DNN-fathomed), 10 open, 7 running, CPU 8008 s
+parallel: 128 tasks done, 1207 nodes (1207 DNN, 1125 DNN-fathomed), 9 open, 7 running, CPU 8011 s
+parallel: 129 tasks done, 1208 nodes (1208 DNN, 1126 DNN-fathomed), 8 open, 7 running, CPU 8012 s
+parallel: 130 tasks done, 1209 nodes (1209 DNN, 1127 DNN-fathomed), 7 open, 7 running, CPU 8014 s
+parallel: 131 tasks done, 1210 nodes (1210 DNN, 1128 DNN-fathomed), 6 open, 7 running, CPU 8015 s
+parallel: 132 tasks done, 1211 nodes (1211 DNN, 1129 DNN-fathomed), 5 open, 7 running, CPU 8020 s
+parallel: 133 tasks done, 1212 nodes (1212 DNN, 1130 DNN-fathomed), 4 open, 7 running, CPU 8030 s
+parallel: 134 tasks done, 1213 nodes (1213 DNN, 1131 DNN-fathomed), 3 open, 7 running, CPU 8032 s
+parallel: 135 tasks done, 1214 nodes (1214 DNN, 1132 DNN-fathomed), 2 open, 7 running, CPU 8039 s
+parallel: 136 tasks done, 1215 nodes (1215 DNN, 1133 DNN-fathomed), 1 open, 7 running, CPU 8042 s
+parallel: 137 tasks done, 1216 nodes (1216 DNN, 1134 DNN-fathomed), 0 open, 7 running, CPU 8048 s
+parallel: 138 tasks done, 1436 nodes (1436 DNN, 1342 DNN-fathomed), 46 open, 6 running, CPU 9074 s
+parallel: 139 tasks done, 1437 nodes (1437 DNN, 1343 DNN-fathomed), 44 open, 7 running, CPU 9075 s
+parallel: 140 tasks done, 1438 nodes (1438 DNN, 1344 DNN-fathomed), 43 open, 7 running, CPU 9077 s
+parallel: 141 tasks done, 1439 nodes (1439 DNN, 1345 DNN-fathomed), 42 open, 7 running, CPU 9079 s
+parallel: 142 tasks done, 1440 nodes (1440 DNN, 1346 DNN-fathomed), 41 open, 7 running, CPU 9080 s
+parallel: 143 tasks done, 1441 nodes (1441 DNN, 1347 DNN-fathomed), 40 open, 7 running, CPU 9081 s
+parallel: 144 tasks done, 1442 nodes (1442 DNN, 1348 DNN-fathomed), 39 open, 7 running, CPU 9082 s
+parallel: 145 tasks done, 1443 nodes (1443 DNN, 1349 DNN-fathomed), 38 open, 7 running, CPU 9084 s
+parallel: 146 tasks done, 1444 nodes (1444 DNN, 1350 DNN-fathomed), 37 open, 7 running, CPU 9087 s
+parallel: 147 tasks done, 1445 nodes (1445 DNN, 1351 DNN-fathomed), 36 open, 7 running, CPU 9088 s
+parallel: 148 tasks done, 1446 nodes (1446 DNN, 1352 DNN-fathomed), 35 open, 7 running, CPU 9089 s
+parallel: 149 tasks done, 1447 nodes (1447 DNN, 1353 DNN-fathomed), 34 open, 7 running, CPU 9091 s
+parallel: 150 tasks done, 1448 nodes (1448 DNN, 1354 DNN-fathomed), 33 open, 7 running, CPU 9092 s
+parallel: 151 tasks done, 1449 nodes (1449 DNN, 1355 DNN-fathomed), 32 open, 7 running, CPU 9094 s
+parallel: 152 tasks done, 1450 nodes (1450 DNN, 1356 DNN-fathomed), 31 open, 7 running, CPU 9096 s
+parallel: 153 tasks done, 1451 nodes (1451 DNN, 1357 DNN-fathomed), 30 open, 7 running, CPU 9104 s
+parallel: 154 tasks done, 1452 nodes (1452 DNN, 1358 DNN-fathomed), 29 open, 7 running, CPU 9106 s
+parallel: 155 tasks done, 1453 nodes (1453 DNN, 1359 DNN-fathomed), 28 open, 7 running, CPU 9107 s
+parallel: 156 tasks done, 1491 nodes (1491 DNN, 1396 DNN-fathomed), 27 open, 7 running, CPU 9238 s
+parallel: 157 tasks done, 1492 nodes (1492 DNN, 1397 DNN-fathomed), 26 open, 7 running, CPU 9240 s
+parallel: 158 tasks done, 1493 nodes (1493 DNN, 1398 DNN-fathomed), 25 open, 7 running, CPU 9241 s
+parallel: 159 tasks done, 1494 nodes (1494 DNN, 1399 DNN-fathomed), 24 open, 7 running, CPU 9243 s
+parallel: 160 tasks done, 1495 nodes (1495 DNN, 1400 DNN-fathomed), 23 open, 7 running, CPU 9252 s
+parallel: 161 tasks done, 1496 nodes (1496 DNN, 1401 DNN-fathomed), 22 open, 7 running, CPU 9254 s
+parallel: 162 tasks done, 1497 nodes (1497 DNN, 1402 DNN-fathomed), 21 open, 7 running, CPU 9256 s
+parallel: 163 tasks done, 1498 nodes (1498 DNN, 1403 DNN-fathomed), 20 open, 7 running, CPU 9257 s
+parallel: 164 tasks done, 1499 nodes (1499 DNN, 1404 DNN-fathomed), 19 open, 7 running, CPU 9265 s
+parallel: 165 tasks done, 1500 nodes (1500 DNN, 1405 DNN-fathomed), 18 open, 7 running, CPU 9266 s
+parallel: 166 tasks done, 1501 nodes (1501 DNN, 1406 DNN-fathomed), 17 open, 7 running, CPU 9267 s
+parallel: 167 tasks done, 1502 nodes (1502 DNN, 1407 DNN-fathomed), 16 open, 7 running, CPU 9269 s
+parallel: 168 tasks done, 1503 nodes (1503 DNN, 1408 DNN-fathomed), 15 open, 7 running, CPU 9273 s
+parallel: 169 tasks done, 1504 nodes (1504 DNN, 1409 DNN-fathomed), 14 open, 7 running, CPU 9274 s
+parallel: 170 tasks done, 1505 nodes (1505 DNN, 1410 DNN-fathomed), 13 open, 7 running, CPU 9276 s
+parallel: 171 tasks done, 1506 nodes (1506 DNN, 1411 DNN-fathomed), 12 open, 7 running, CPU 9278 s
+parallel: 172 tasks done, 1507 nodes (1507 DNN, 1412 DNN-fathomed), 11 open, 7 running, CPU 9282 s
+parallel: 173 tasks done, 1508 nodes (1508 DNN, 1413 DNN-fathomed), 10 open, 7 running, CPU 9286 s
+parallel: 174 tasks done, 1509 nodes (1509 DNN, 1414 DNN-fathomed), 9 open, 7 running, CPU 9289 s
+parallel: 175 tasks done, 1510 nodes (1510 DNN, 1415 DNN-fathomed), 8 open, 7 running, CPU 9290 s
+parallel: 176 tasks done, 1511 nodes (1511 DNN, 1416 DNN-fathomed), 7 open, 7 running, CPU 9292 s
+parallel: 177 tasks done, 1512 nodes (1512 DNN, 1417 DNN-fathomed), 6 open, 7 running, CPU 9293 s
+parallel: 178 tasks done, 1513 nodes (1513 DNN, 1418 DNN-fathomed), 5 open, 7 running, CPU 9295 s
+parallel: 179 tasks done, 1514 nodes (1514 DNN, 1419 DNN-fathomed), 4 open, 7 running, CPU 9296 s
+parallel: 180 tasks done, 1515 nodes (1515 DNN, 1420 DNN-fathomed), 3 open, 7 running, CPU 9299 s
+parallel: 181 tasks done, 1516 nodes (1516 DNN, 1421 DNN-fathomed), 2 open, 7 running, CPU 9303 s
+parallel: 182 tasks done, 1517 nodes (1517 DNN, 1421 DNN-fathomed), 1 open, 7 running, CPU 9326 s
+parallel: checkpoint (periodic) with 8 open nodes (8 tasks in flight), 1517 nodes so far -> /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/ckpt/d2_21_sb_r12.state
+parallel: 183 tasks done, 1555 nodes (1555 DNN, 1458 DNN-fathomed), 0 open, 7 running, CPU 9453 s
+parallel: 184 tasks done, 1556 nodes (1556 DNN, 1459 DNN-fathomed), 0 open, 6 running, CPU 9461 s
+parallel: 185 tasks done, 1557 nodes (1557 DNN, 1460 DNN-fathomed), 0 open, 5 running, CPU 9465 s
+parallel: 186 tasks done, 1591 nodes (1591 DNN, 1493 DNN-fathomed), 4 open, 4 running, CPU 9642 s
+parallel: 187 tasks done, 1775 nodes (1775 DNN, 1669 DNN-fathomed), 6 open, 7 running, CPU 10581 s
+parallel: 188 tasks done, 1776 nodes (1776 DNN, 1670 DNN-fathomed), 5 open, 7 running, CPU 10583 s
+parallel: 189 tasks done, 1777 nodes (1777 DNN, 1671 DNN-fathomed), 4 open, 7 running, CPU 10584 s
+parallel: 190 tasks done, 1778 nodes (1778 DNN, 1672 DNN-fathomed), 3 open, 7 running, CPU 10585 s
+parallel: 191 tasks done, 1884 nodes (1884 DNN, 1774 DNN-fathomed), 12 open, 7 running, CPU 11072 s
+parallel: 192 tasks done, 1885 nodes (1885 DNN, 1775 DNN-fathomed), 11 open, 7 running, CPU 11073 s
+parallel: 193 tasks done, 1886 nodes (1886 DNN, 1775 DNN-fathomed), 10 open, 7 running, CPU 11094 s
+parallel: 194 tasks done, 1887 nodes (1887 DNN, 1776 DNN-fathomed), 9 open, 7 running, CPU 11096 s
+parallel: 195 tasks done, 1888 nodes (1888 DNN, 1777 DNN-fathomed), 8 open, 7 running, CPU 11099 s
+parallel: 196 tasks done, 1889 nodes (1889 DNN, 1778 DNN-fathomed), 7 open, 7 running, CPU 11102 s
+parallel: 197 tasks done, 1890 nodes (1890 DNN, 1779 DNN-fathomed), 6 open, 7 running, CPU 11107 s
+parallel: 198 tasks done, 1891 nodes (1891 DNN, 1780 DNN-fathomed), 5 open, 7 running, CPU 11110 s
+parallel: 199 tasks done, 1892 nodes (1892 DNN, 1781 DNN-fathomed), 4 open, 7 running, CPU 11115 s
+parallel: 200 tasks done, 1893 nodes (1893 DNN, 1782 DNN-fathomed), 3 open, 7 running, CPU 11118 s
+parallel: 201 tasks done, 1894 nodes (1894 DNN, 1783 DNN-fathomed), 2 open, 7 running, CPU 11120 s
+parallel: 202 tasks done, 1895 nodes (1895 DNN, 1784 DNN-fathomed), 1 open, 7 running, CPU 11127 s
+parallel: 203 tasks done, 1896 nodes (1896 DNN, 1785 DNN-fathomed), 0 open, 7 running, CPU 11130 s
+parallel: 204 tasks done, 1897 nodes (1897 DNN, 1786 DNN-fathomed), 0 open, 6 running, CPU 11135 s
+parallel: 205 tasks done, 1908 nodes (1908 DNN, 1795 DNN-fathomed), 65 open, 5 running, CPU 11241 s
+parallel: 206 tasks done, 1909 nodes (1909 DNN, 1796 DNN-fathomed), 61 open, 7 running, CPU 11242 s
+parallel: 207 tasks done, 1910 nodes (1910 DNN, 1797 DNN-fathomed), 60 open, 7 running, CPU 11243 s
+parallel: 208 tasks done, 1911 nodes (1911 DNN, 1798 DNN-fathomed), 59 open, 7 running, CPU 11248 s
+parallel: 209 tasks done, 1912 nodes (1912 DNN, 1799 DNN-fathomed), 58 open, 7 running, CPU 11252 s
+parallel: 210 tasks done, 1913 nodes (1913 DNN, 1800 DNN-fathomed), 57 open, 7 running, CPU 11253 s
+parallel: 211 tasks done, 1915 nodes (1915 DNN, 1802 DNN-fathomed), 56 open, 7 running, CPU 11256 s
+parallel: 212 tasks done, 1916 nodes (1916 DNN, 1803 DNN-fathomed), 55 open, 7 running, CPU 11257 s
+parallel: 213 tasks done, 1917 nodes (1917 DNN, 1804 DNN-fathomed), 54 open, 7 running, CPU 11259 s
+parallel: 214 tasks done, 1918 nodes (1918 DNN, 1805 DNN-fathomed), 53 open, 7 running, CPU 11261 s
+parallel: 215 tasks done, 1919 nodes (1919 DNN, 1806 DNN-fathomed), 52 open, 7 running, CPU 11262 s
+parallel: 216 tasks done, 1920 nodes (1920 DNN, 1807 DNN-fathomed), 51 open, 7 running, CPU 11263 s
+parallel: 217 tasks done, 1921 nodes (1921 DNN, 1808 DNN-fathomed), 50 open, 7 running, CPU 11265 s
+parallel: 218 tasks done, 1922 nodes (1922 DNN, 1809 DNN-fathomed), 49 open, 7 running, CPU 11266 s
+parallel: 219 tasks done, 1923 nodes (1923 DNN, 1810 DNN-fathomed), 48 open, 7 running, CPU 11272 s
+parallel: 220 tasks done, 1924 nodes (1924 DNN, 1811 DNN-fathomed), 47 open, 7 running, CPU 11273 s
+parallel: 221 tasks done, 1925 nodes (1925 DNN, 1812 DNN-fathomed), 46 open, 7 running, CPU 11275 s
+parallel: 222 tasks done, 1926 nodes (1926 DNN, 1813 DNN-fathomed), 45 open, 7 running, CPU 11278 s
+parallel: 223 tasks done, 1927 nodes (1927 DNN, 1814 DNN-fathomed), 44 open, 7 running, CPU 11280 s
+parallel: 224 tasks done, 1928 nodes (1928 DNN, 1814 DNN-fathomed), 43 open, 7 running, CPU 11296 s
+parallel: 225 tasks done, 1929 nodes (1929 DNN, 1815 DNN-fathomed), 42 open, 7 running, CPU 11303 s
+parallel: 226 tasks done, 1930 nodes (1930 DNN, 1816 DNN-fathomed), 41 open, 7 running, CPU 11304 s
+parallel: 227 tasks done, 1931 nodes (1931 DNN, 1817 DNN-fathomed), 40 open, 7 running, CPU 11306 s
+parallel: 228 tasks done, 1932 nodes (1932 DNN, 1818 DNN-fathomed), 39 open, 7 running, CPU 11308 s
+parallel: 229 tasks done, 1933 nodes (1933 DNN, 1819 DNN-fathomed), 38 open, 7 running, CPU 11310 s
+parallel: 230 tasks done, 1934 nodes (1934 DNN, 1820 DNN-fathomed), 37 open, 7 running, CPU 11311 s
+parallel: 231 tasks done, 1935 nodes (1935 DNN, 1821 DNN-fathomed), 36 open, 7 running, CPU 11313 s
+parallel: 232 tasks done, 1936 nodes (1936 DNN, 1822 DNN-fathomed), 35 open, 7 running, CPU 11315 s
+parallel: 233 tasks done, 1937 nodes (1937 DNN, 1823 DNN-fathomed), 34 open, 7 running, CPU 11316 s
+parallel: 234 tasks done, 1938 nodes (1938 DNN, 1824 DNN-fathomed), 33 open, 7 running, CPU 11320 s
+parallel: 235 tasks done, 1939 nodes (1939 DNN, 1825 DNN-fathomed), 32 open, 7 running, CPU 11321 s
+parallel: 236 tasks done, 1940 nodes (1940 DNN, 1826 DNN-fathomed), 31 open, 7 running, CPU 11322 s
+parallel: 237 tasks done, 1941 nodes (1941 DNN, 1827 DNN-fathomed), 30 open, 7 running, CPU 11324 s
+parallel: 238 tasks done, 1942 nodes (1942 DNN, 1828 DNN-fathomed), 29 open, 7 running, CPU 11326 s
+parallel: 239 tasks done, 1943 nodes (1943 DNN, 1829 DNN-fathomed), 28 open, 7 running, CPU 11327 s
+parallel: 240 tasks done, 1944 nodes (1944 DNN, 1829 DNN-fathomed), 27 open, 7 running, CPU 11353 s
+parallel: 241 tasks done, 1945 nodes (1945 DNN, 1830 DNN-fathomed), 26 open, 7 running, CPU 11355 s
+parallel: 242 tasks done, 1946 nodes (1946 DNN, 1831 DNN-fathomed), 25 open, 7 running, CPU 11362 s
+parallel: 243 tasks done, 1947 nodes (1947 DNN, 1832 DNN-fathomed), 24 open, 7 running, CPU 11364 s
+parallel: 244 tasks done, 1948 nodes (1948 DNN, 1833 DNN-fathomed), 23 open, 7 running, CPU 11366 s
+parallel: 245 tasks done, 1949 nodes (1949 DNN, 1834 DNN-fathomed), 22 open, 7 running, CPU 11368 s
+parallel: 246 tasks done, 1950 nodes (1950 DNN, 1835 DNN-fathomed), 21 open, 7 running, CPU 11369 s
+parallel: 247 tasks done, 1951 nodes (1951 DNN, 1836 DNN-fathomed), 20 open, 7 running, CPU 11371 s
+parallel: 248 tasks done, 1952 nodes (1952 DNN, 1837 DNN-fathomed), 19 open, 7 running, CPU 11375 s
+parallel: 249 tasks done, 1953 nodes (1953 DNN, 1838 DNN-fathomed), 18 open, 7 running, CPU 11377 s
+parallel: 250 tasks done, 1954 nodes (1954 DNN, 1838 DNN-fathomed), 17 open, 7 running, CPU 11401 s
+parallel: 251 tasks done, 1955 nodes (1955 DNN, 1839 DNN-fathomed), 16 open, 7 running, CPU 11403 s
+parallel: 252 tasks done, 1956 nodes (1956 DNN, 1840 DNN-fathomed), 15 open, 7 running, CPU 11406 s
+parallel: 253 tasks done, 1957 nodes (1957 DNN, 1841 DNN-fathomed), 14 open, 7 running, CPU 11407 s
+parallel: 254 tasks done, 1958 nodes (1958 DNN, 1842 DNN-fathomed), 13 open, 7 running, CPU 11409 s
+parallel: 255 tasks done, 1959 nodes (1959 DNN, 1843 DNN-fathomed), 12 open, 7 running, CPU 11413 s
+parallel: 256 tasks done, 1960 nodes (1960 DNN, 1843 DNN-fathomed), 49 open, 7 running, CPU 11461 s
+parallel: 257 tasks done, 1961 nodes (1961 DNN, 1844 DNN-fathomed), 48 open, 7 running, CPU 11467 s
+parallel: 258 tasks done, 1962 nodes (1962 DNN, 1845 DNN-fathomed), 47 open, 7 running, CPU 11468 s
+parallel: 259 tasks done, 1963 nodes (1963 DNN, 1846 DNN-fathomed), 46 open, 7 running, CPU 11470 s
+parallel: 260 tasks done, 1964 nodes (1964 DNN, 1847 DNN-fathomed), 45 open, 7 running, CPU 11471 s
+parallel: 261 tasks done, 1965 nodes (1965 DNN, 1848 DNN-fathomed), 44 open, 7 running, CPU 11477 s
+parallel: 262 tasks done, 1966 nodes (1966 DNN, 1849 DNN-fathomed), 43 open, 7 running, CPU 11483 s
+parallel: 263 tasks done, 1967 nodes (1967 DNN, 1850 DNN-fathomed), 42 open, 7 running, CPU 11488 s
+parallel: 264 tasks done, 1968 nodes (1968 DNN, 1850 DNN-fathomed), 41 open, 7 running, CPU 11505 s
+parallel: 265 tasks done, 1969 nodes (1969 DNN, 1851 DNN-fathomed), 40 open, 7 running, CPU 11506 s
+parallel: 266 tasks done, 1970 nodes (1970 DNN, 1852 DNN-fathomed), 39 open, 7 running, CPU 11508 s
+parallel: 267 tasks done, 1971 nodes (1971 DNN, 1853 DNN-fathomed), 38 open, 7 running, CPU 11511 s
+parallel: 268 tasks done, 1972 nodes (1972 DNN, 1854 DNN-fathomed), 37 open, 7 running, CPU 11513 s
+parallel: 269 tasks done, 1973 nodes (1973 DNN, 1855 DNN-fathomed), 36 open, 7 running, CPU 11514 s
+parallel: 270 tasks done, 1974 nodes (1974 DNN, 1856 DNN-fathomed), 35 open, 7 running, CPU 11516 s
+parallel: 271 tasks done, 1975 nodes (1975 DNN, 1857 DNN-fathomed), 34 open, 7 running, CPU 11518 s
+parallel: 272 tasks done, 1976 nodes (1976 DNN, 1858 DNN-fathomed), 33 open, 7 running, CPU 11519 s
+parallel: 273 tasks done, 1977 nodes (1977 DNN, 1859 DNN-fathomed), 32 open, 7 running, CPU 11521 s
+parallel: 274 tasks done, 1978 nodes (1978 DNN, 1860 DNN-fathomed), 31 open, 7 running, CPU 11521 s
+parallel: 275 tasks done, 1979 nodes (1979 DNN, 1861 DNN-fathomed), 30 open, 7 running, CPU 11523 s
+parallel: 276 tasks done, 1980 nodes (1980 DNN, 1862 DNN-fathomed), 29 open, 7 running, CPU 11525 s
+parallel: 277 tasks done, 1981 nodes (1981 DNN, 1863 DNN-fathomed), 28 open, 7 running, CPU 11526 s
+parallel: 278 tasks done, 1982 nodes (1982 DNN, 1864 DNN-fathomed), 27 open, 7 running, CPU 11527 s
+parallel: 279 tasks done, 1983 nodes (1983 DNN, 1865 DNN-fathomed), 26 open, 7 running, CPU 11529 s
+parallel: 280 tasks done, 1984 nodes (1984 DNN, 1866 DNN-fathomed), 25 open, 7 running, CPU 11535 s
+parallel: 281 tasks done, 1985 nodes (1985 DNN, 1867 DNN-fathomed), 24 open, 7 running, CPU 11537 s
+parallel: 282 tasks done, 1986 nodes (1986 DNN, 1868 DNN-fathomed), 23 open, 7 running, CPU 11538 s
+parallel: 283 tasks done, 1987 nodes (1987 DNN, 1869 DNN-fathomed), 22 open, 7 running, CPU 11540 s
+parallel: 284 tasks done, 1988 nodes (1988 DNN, 1870 DNN-fathomed), 21 open, 7 running, CPU 11545 s
+parallel: 285 tasks done, 1989 nodes (1989 DNN, 1871 DNN-fathomed), 20 open, 7 running, CPU 11546 s
+parallel: 286 tasks done, 1990 nodes (1990 DNN, 1872 DNN-fathomed), 19 open, 7 running, CPU 11548 s
+parallel: 287 tasks done, 1991 nodes (1991 DNN, 1873 DNN-fathomed), 18 open, 7 running, CPU 11549 s
+parallel: 288 tasks done, 1992 nodes (1992 DNN, 1873 DNN-fathomed), 17 open, 7 running, CPU 11603 s
+parallel: 289 tasks done, 1993 nodes (1993 DNN, 1874 DNN-fathomed), 16 open, 7 running, CPU 11604 s
+parallel: 290 tasks done, 1994 nodes (1994 DNN, 1875 DNN-fathomed), 15 open, 7 running, CPU 11606 s
+parallel: 291 tasks done, 1995 nodes (1995 DNN, 1876 DNN-fathomed), 14 open, 7 running, CPU 11609 s
+parallel: 292 tasks done, 1996 nodes (1996 DNN, 1877 DNN-fathomed), 13 open, 7 running, CPU 11612 s
+parallel: 293 tasks done, 1997 nodes (1997 DNN, 1878 DNN-fathomed), 12 open, 7 running, CPU 11613 s
+parallel: 294 tasks done, 1998 nodes (1998 DNN, 1879 DNN-fathomed), 11 open, 7 running, CPU 11615 s
+parallel: 295 tasks done, 1999 nodes (1999 DNN, 1880 DNN-fathomed), 10 open, 7 running, CPU 11616 s
+parallel: 296 tasks done, 2000 nodes (2000 DNN, 1881 DNN-fathomed), 9 open, 7 running, CPU 11618 s
+parallel: 297 tasks done, 2001 nodes (2001 DNN, 1882 DNN-fathomed), 8 open, 7 running, CPU 11621 s
+parallel: 298 tasks done, 2002 nodes (2002 DNN, 1883 DNN-fathomed), 7 open, 7 running, CPU 11622 s
+parallel: 299 tasks done, 2003 nodes (2003 DNN, 1884 DNN-fathomed), 6 open, 7 running, CPU 11627 s
+parallel: 300 tasks done, 2004 nodes (2004 DNN, 1885 DNN-fathomed), 5 open, 7 running, CPU 11629 s
+parallel: 301 tasks done, 2005 nodes (2005 DNN, 1886 DNN-fathomed), 4 open, 7 running, CPU 11632 s
+parallel: 302 tasks done, 2006 nodes (2006 DNN, 1887 DNN-fathomed), 3 open, 7 running, CPU 11633 s
+parallel: 303 tasks done, 2007 nodes (2007 DNN, 1888 DNN-fathomed), 2 open, 7 running, CPU 11635 s
+parallel: 304 tasks done, 2008 nodes (2008 DNN, 1889 DNN-fathomed), 1 open, 7 running, CPU 11636 s
+parallel: 305 tasks done, 2009 nodes (2009 DNN, 1890 DNN-fathomed), 0 open, 7 running, CPU 11638 s
+parallel: 306 tasks done, 2010 nodes (2010 DNN, 1891 DNN-fathomed), 0 open, 6 running, CPU 11639 s
+parallel: 307 tasks done, 2020 nodes (2020 DNN, 1900 DNN-fathomed), 28 open, 5 running, CPU 11708 s
+parallel: 308 tasks done, 2021 nodes (2021 DNN, 1900 DNN-fathomed), 25 open, 7 running, CPU 11735 s
+parallel: 309 tasks done, 2022 nodes (2022 DNN, 1901 DNN-fathomed), 24 open, 7 running, CPU 11737 s
+parallel: 310 tasks done, 2023 nodes (2023 DNN, 1902 DNN-fathomed), 23 open, 7 running, CPU 11738 s
+parallel: 311 tasks done, 2024 nodes (2024 DNN, 1903 DNN-fathomed), 22 open, 7 running, CPU 11741 s
+parallel: 312 tasks done, 2025 nodes (2025 DNN, 1904 DNN-fathomed), 21 open, 7 running, CPU 11742 s
+parallel: 313 tasks done, 2026 nodes (2026 DNN, 1905 DNN-fathomed), 20 open, 7 running, CPU 11744 s
+parallel: 314 tasks done, 2027 nodes (2027 DNN, 1906 DNN-fathomed), 19 open, 7 running, CPU 11745 s
+parallel: 315 tasks done, 2028 nodes (2028 DNN, 1907 DNN-fathomed), 18 open, 7 running, CPU 11746 s
+parallel: 316 tasks done, 2029 nodes (2029 DNN, 1908 DNN-fathomed), 17 open, 7 running, CPU 11750 s
+parallel: 317 tasks done, 2030 nodes (2030 DNN, 1909 DNN-fathomed), 16 open, 7 running, CPU 11755 s
+parallel: 318 tasks done, 2031 nodes (2031 DNN, 1910 DNN-fathomed), 15 open, 7 running, CPU 11757 s
+parallel: 319 tasks done, 2032 nodes (2032 DNN, 1911 DNN-fathomed), 14 open, 7 running, CPU 11758 s
+parallel: 320 tasks done, 2033 nodes (2033 DNN, 1912 DNN-fathomed), 13 open, 7 running, CPU 11759 s
+parallel: 321 tasks done, 2034 nodes (2034 DNN, 1913 DNN-fathomed), 12 open, 7 running, CPU 11761 s
+parallel: 322 tasks done, 2035 nodes (2035 DNN, 1914 DNN-fathomed), 11 open, 7 running, CPU 11764 s
+parallel: 323 tasks done, 2036 nodes (2036 DNN, 1914 DNN-fathomed), 10 open, 7 running, CPU 11842 s
+parallel: 324 tasks done, 2037 nodes (2037 DNN, 1915 DNN-fathomed), 9 open, 7 running, CPU 11844 s
+parallel: 325 tasks done, 2038 nodes (2038 DNN, 1916 DNN-fathomed), 8 open, 7 running, CPU 11848 s
+parallel: 326 tasks done, 2039 nodes (2039 DNN, 1917 DNN-fathomed), 7 open, 7 running, CPU 11850 s
+parallel: 327 tasks done, 2040 nodes (2040 DNN, 1918 DNN-fathomed), 6 open, 7 running, CPU 11852 s
+parallel: 328 tasks done, 2041 nodes (2041 DNN, 1919 DNN-fathomed), 5 open, 7 running, CPU 11854 s
+parallel: 329 tasks done, 2042 nodes (2042 DNN, 1920 DNN-fathomed), 4 open, 7 running, CPU 11855 s
+parallel: 330 tasks done, 2043 nodes (2043 DNN, 1921 DNN-fathomed), 3 open, 7 running, CPU 11857 s
+parallel: 331 tasks done, 2044 nodes (2044 DNN, 1922 DNN-fathomed), 2 open, 7 running, CPU 11859 s
+parallel: 332 tasks done, 2045 nodes (2045 DNN, 1923 DNN-fathomed), 1 open, 7 running, CPU 11861 s
+parallel: 333 tasks done, 2046 nodes (2046 DNN, 1924 DNN-fathomed), 0 open, 7 running, CPU 11861 s
+parallel: 334 tasks done, 2047 nodes (2047 DNN, 1925 DNN-fathomed), 0 open, 6 running, CPU 11864 s
+parallel: 335 tasks done, 2048 nodes (2048 DNN, 1926 DNN-fathomed), 0 open, 5 running, CPU 11868 s
+parallel: 336 tasks done, 2049 nodes (2049 DNN, 1927 DNN-fathomed), 0 open, 4 running, CPU 11869 s
+parallel: 337 tasks done, 2066 nodes (2066 DNN, 1943 DNN-fathomed), 21 open, 3 running, CPU 11939 s
+parallel: 338 tasks done, 2067 nodes (2067 DNN, 1944 DNN-fathomed), 16 open, 7 running, CPU 11941 s
+parallel: 339 tasks done, 2068 nodes (2068 DNN, 1945 DNN-fathomed), 15 open, 7 running, CPU 11942 s
+parallel: 340 tasks done, 2069 nodes (2069 DNN, 1946 DNN-fathomed), 14 open, 7 running, CPU 11943 s
+parallel: 341 tasks done, 2070 nodes (2070 DNN, 1947 DNN-fathomed), 13 open, 7 running, CPU 11944 s
+parallel: 342 tasks done, 2071 nodes (2071 DNN, 1948 DNN-fathomed), 12 open, 7 running, CPU 11946 s
+parallel: 343 tasks done, 2072 nodes (2072 DNN, 1949 DNN-fathomed), 11 open, 7 running, CPU 11947 s
+parallel: 344 tasks done, 2073 nodes (2073 DNN, 1950 DNN-fathomed), 10 open, 7 running, CPU 11948 s
+parallel: 345 tasks done, 2074 nodes (2074 DNN, 1951 DNN-fathomed), 9 open, 7 running, CPU 11951 s
+parallel: 346 tasks done, 2075 nodes (2075 DNN, 1952 DNN-fathomed), 8 open, 7 running, CPU 11952 s
+parallel: 347 tasks done, 2076 nodes (2076 DNN, 1953 DNN-fathomed), 7 open, 7 running, CPU 11953 s
+parallel: 348 tasks done, 2077 nodes (2077 DNN, 1953 DNN-fathomed), 43 open, 7 running, CPU 12013 s
+parallel: 349 tasks done, 2078 nodes (2078 DNN, 1954 DNN-fathomed), 42 open, 7 running, CPU 12014 s
+parallel: 350 tasks done, 2079 nodes (2079 DNN, 1955 DNN-fathomed), 41 open, 7 running, CPU 12017 s
+parallel: 351 tasks done, 2080 nodes (2080 DNN, 1956 DNN-fathomed), 40 open, 7 running, CPU 12018 s
+parallel: 352 tasks done, 2081 nodes (2081 DNN, 1957 DNN-fathomed), 39 open, 7 running, CPU 12019 s
+parallel: 353 tasks done, 2082 nodes (2082 DNN, 1958 DNN-fathomed), 38 open, 7 running, CPU 12021 s
+parallel: 354 tasks done, 2083 nodes (2083 DNN, 1959 DNN-fathomed), 37 open, 7 running, CPU 12023 s
+parallel: 355 tasks done, 2084 nodes (2084 DNN, 1960 DNN-fathomed), 36 open, 7 running, CPU 12024 s
+parallel: 356 tasks done, 2085 nodes (2085 DNN, 1961 DNN-fathomed), 35 open, 7 running, CPU 12025 s
+parallel: 357 tasks done, 2086 nodes (2086 DNN, 1962 DNN-fathomed), 34 open, 7 running, CPU 12027 s
+parallel: 358 tasks done, 2087 nodes (2087 DNN, 1963 DNN-fathomed), 33 open, 7 running, CPU 12028 s
+parallel: 359 tasks done, 2088 nodes (2088 DNN, 1964 DNN-fathomed), 32 open, 7 running, CPU 12029 s
+parallel: 360 tasks done, 2089 nodes (2089 DNN, 1965 DNN-fathomed), 31 open, 7 running, CPU 12030 s
+parallel: 361 tasks done, 2090 nodes (2090 DNN, 1966 DNN-fathomed), 30 open, 7 running, CPU 12031 s
+parallel: 362 tasks done, 2091 nodes (2091 DNN, 1967 DNN-fathomed), 29 open, 7 running, CPU 12033 s
+parallel: 363 tasks done, 2092 nodes (2092 DNN, 1968 DNN-fathomed), 28 open, 7 running, CPU 12035 s
+parallel: 364 tasks done, 2093 nodes (2093 DNN, 1969 DNN-fathomed), 27 open, 7 running, CPU 12036 s
+parallel: 365 tasks done, 2094 nodes (2094 DNN, 1970 DNN-fathomed), 26 open, 7 running, CPU 12039 s
+parallel: 366 tasks done, 2095 nodes (2095 DNN, 1971 DNN-fathomed), 25 open, 7 running, CPU 12040 s
+parallel: 367 tasks done, 2096 nodes (2096 DNN, 1972 DNN-fathomed), 24 open, 7 running, CPU 12041 s
+parallel: 368 tasks done, 2097 nodes (2097 DNN, 1973 DNN-fathomed), 23 open, 7 running, CPU 12043 s
+parallel: 369 tasks done, 2098 nodes (2098 DNN, 1974 DNN-fathomed), 22 open, 7 running, CPU 12044 s
+parallel: 370 tasks done, 2099 nodes (2099 DNN, 1975 DNN-fathomed), 21 open, 7 running, CPU 12045 s
+parallel: 371 tasks done, 2100 nodes (2100 DNN, 1976 DNN-fathomed), 20 open, 7 running, CPU 12046 s
+parallel: 372 tasks done, 2101 nodes (2101 DNN, 1977 DNN-fathomed), 19 open, 7 running, CPU 12047 s
+parallel: 373 tasks done, 2102 nodes (2102 DNN, 1978 DNN-fathomed), 18 open, 7 running, CPU 12049 s
+parallel: 374 tasks done, 2103 nodes (2103 DNN, 1979 DNN-fathomed), 17 open, 7 running, CPU 12050 s
+parallel: 375 tasks done, 2104 nodes (2104 DNN, 1980 DNN-fathomed), 16 open, 7 running, CPU 12053 s
+parallel: 376 tasks done, 2105 nodes (2105 DNN, 1981 DNN-fathomed), 15 open, 7 running, CPU 12055 s
+parallel: 377 tasks done, 2106 nodes (2106 DNN, 1982 DNN-fathomed), 14 open, 7 running, CPU 12058 s
+parallel: 378 tasks done, 2107 nodes (2107 DNN, 1983 DNN-fathomed), 13 open, 7 running, CPU 12059 s
+parallel: 379 tasks done, 2108 nodes (2108 DNN, 1984 DNN-fathomed), 12 open, 7 running, CPU 12060 s
+parallel: 380 tasks done, 2109 nodes (2109 DNN, 1985 DNN-fathomed), 11 open, 7 running, CPU 12064 s
+parallel: 381 tasks done, 2110 nodes (2110 DNN, 1986 DNN-fathomed), 10 open, 7 running, CPU 12065 s
+parallel: 382 tasks done, 2111 nodes (2111 DNN, 1987 DNN-fathomed), 9 open, 7 running, CPU 12067 s
+parallel: 383 tasks done, 2112 nodes (2112 DNN, 1988 DNN-fathomed), 8 open, 7 running, CPU 12069 s
+parallel: 384 tasks done, 2113 nodes (2113 DNN, 1989 DNN-fathomed), 7 open, 7 running, CPU 12070 s
+parallel: 385 tasks done, 2114 nodes (2114 DNN, 1990 DNN-fathomed), 6 open, 7 running, CPU 12071 s
+parallel: 386 tasks done, 2115 nodes (2115 DNN, 1991 DNN-fathomed), 5 open, 7 running, CPU 12072 s
+parallel: 387 tasks done, 2116 nodes (2116 DNN, 1992 DNN-fathomed), 4 open, 7 running, CPU 12074 s
+parallel: 388 tasks done, 2117 nodes (2117 DNN, 1993 DNN-fathomed), 3 open, 7 running, CPU 12075 s
+parallel: 389 tasks done, 2118 nodes (2118 DNN, 1993 DNN-fathomed), 2 open, 7 running, CPU 12093 s
+parallel: 390 tasks done, 2119 nodes (2119 DNN, 1994 DNN-fathomed), 1 open, 7 running, CPU 12094 s
+parallel: 391 tasks done, 2120 nodes (2120 DNN, 1995 DNN-fathomed), 0 open, 7 running, CPU 12095 s
+parallel: 392 tasks done, 2121 nodes (2121 DNN, 1996 DNN-fathomed), 0 open, 6 running, CPU 12097 s
+parallel: 393 tasks done, 2122 nodes (2122 DNN, 1997 DNN-fathomed), 0 open, 5 running, CPU 12099 s
+parallel: 394 tasks done, 2123 nodes (2123 DNN, 1998 DNN-fathomed), 0 open, 4 running, CPU 12100 s
+parallel: 395 tasks done, 2124 nodes (2124 DNN, 1999 DNN-fathomed), 0 open, 3 running, CPU 12101 s
+parallel: 396 tasks done, 2125 nodes (2125 DNN, 2000 DNN-fathomed), 0 open, 2 running, CPU 12105 s
+parallel: 397 tasks done, 2143 nodes (2143 DNN, 2015 DNN-fathomed), 54 open, 1 running, CPU 12223 s
+parallel: 398 tasks done, 2144 nodes (2144 DNN, 2016 DNN-fathomed), 47 open, 7 running, CPU 12223 s
+parallel: 399 tasks done, 2145 nodes (2145 DNN, 2017 DNN-fathomed), 46 open, 7 running, CPU 12224 s
+parallel: 400 tasks done, 2146 nodes (2146 DNN, 2018 DNN-fathomed), 45 open, 7 running, CPU 12225 s
+parallel: 401 tasks done, 2147 nodes (2147 DNN, 2019 DNN-fathomed), 44 open, 7 running, CPU 12226 s
+parallel: 402 tasks done, 2148 nodes (2148 DNN, 2020 DNN-fathomed), 43 open, 7 running, CPU 12227 s
+parallel: 403 tasks done, 2149 nodes (2149 DNN, 2021 DNN-fathomed), 42 open, 7 running, CPU 12228 s
+parallel: 404 tasks done, 2150 nodes (2150 DNN, 2022 DNN-fathomed), 41 open, 7 running, CPU 12229 s
+parallel: 405 tasks done, 2151 nodes (2151 DNN, 2023 DNN-fathomed), 40 open, 7 running, CPU 12229 s
+parallel: 406 tasks done, 2152 nodes (2152 DNN, 2024 DNN-fathomed), 39 open, 7 running, CPU 12230 s
+parallel: 407 tasks done, 2153 nodes (2153 DNN, 2025 DNN-fathomed), 38 open, 7 running, CPU 12231 s
+parallel: 408 tasks done, 2154 nodes (2154 DNN, 2026 DNN-fathomed), 37 open, 7 running, CPU 12232 s
+parallel: 409 tasks done, 2155 nodes (2155 DNN, 2027 DNN-fathomed), 36 open, 7 running, CPU 12233 s
+parallel: 410 tasks done, 2156 nodes (2156 DNN, 2028 DNN-fathomed), 35 open, 7 running, CPU 12235 s
+parallel: 411 tasks done, 2157 nodes (2157 DNN, 2029 DNN-fathomed), 34 open, 7 running, CPU 12236 s
+parallel: 412 tasks done, 2158 nodes (2158 DNN, 2030 DNN-fathomed), 33 open, 7 running, CPU 12237 s
+parallel: 413 tasks done, 2159 nodes (2159 DNN, 2031 DNN-fathomed), 32 open, 7 running, CPU 12238 s
+parallel: 414 tasks done, 2160 nodes (2160 DNN, 2032 DNN-fathomed), 31 open, 7 running, CPU 12239 s
+parallel: 415 tasks done, 2161 nodes (2161 DNN, 2033 DNN-fathomed), 30 open, 7 running, CPU 12239 s
+parallel: 416 tasks done, 2162 nodes (2162 DNN, 2034 DNN-fathomed), 29 open, 7 running, CPU 12240 s
+parallel: 417 tasks done, 2163 nodes (2163 DNN, 2035 DNN-fathomed), 28 open, 7 running, CPU 12241 s
+parallel: 418 tasks done, 2164 nodes (2164 DNN, 2036 DNN-fathomed), 27 open, 7 running, CPU 12242 s
+parallel: 419 tasks done, 2165 nodes (2165 DNN, 2037 DNN-fathomed), 26 open, 7 running, CPU 12243 s
+parallel: 420 tasks done, 2166 nodes (2166 DNN, 2038 DNN-fathomed), 25 open, 7 running, CPU 12244 s
+parallel: 421 tasks done, 2167 nodes (2167 DNN, 2039 DNN-fathomed), 24 open, 7 running, CPU 12245 s
+parallel: 422 tasks done, 2168 nodes (2168 DNN, 2040 DNN-fathomed), 23 open, 7 running, CPU 12248 s
+parallel: 423 tasks done, 2169 nodes (2169 DNN, 2041 DNN-fathomed), 22 open, 7 running, CPU 12249 s
+parallel: 424 tasks done, 2170 nodes (2170 DNN, 2042 DNN-fathomed), 21 open, 7 running, CPU 12249 s
+parallel: 425 tasks done, 2171 nodes (2171 DNN, 2043 DNN-fathomed), 20 open, 7 running, CPU 12250 s
+parallel: 426 tasks done, 2172 nodes (2172 DNN, 2044 DNN-fathomed), 19 open, 7 running, CPU 12251 s
+parallel: 427 tasks done, 2173 nodes (2173 DNN, 2045 DNN-fathomed), 18 open, 7 running, CPU 12253 s
+parallel: 428 tasks done, 2174 nodes (2174 DNN, 2046 DNN-fathomed), 17 open, 7 running, CPU 12253 s
+parallel: 429 tasks done, 2175 nodes (2175 DNN, 2047 DNN-fathomed), 16 open, 7 running, CPU 12255 s
+parallel: 430 tasks done, 2176 nodes (2176 DNN, 2048 DNN-fathomed), 15 open, 7 running, CPU 12255 s
+parallel: 431 tasks done, 2177 nodes (2177 DNN, 2049 DNN-fathomed), 14 open, 7 running, CPU 12256 s
+parallel: 432 tasks done, 2178 nodes (2178 DNN, 2050 DNN-fathomed), 13 open, 7 running, CPU 12257 s
+parallel: 433 tasks done, 2179 nodes (2179 DNN, 2050 DNN-fathomed), 48 open, 7 running, CPU 12283 s
+parallel: 434 tasks done, 2180 nodes (2180 DNN, 2051 DNN-fathomed), 47 open, 7 running, CPU 12284 s
+parallel: 435 tasks done, 2181 nodes (2181 DNN, 2052 DNN-fathomed), 46 open, 7 running, CPU 12285 s
+parallel: 436 tasks done, 2182 nodes (2182 DNN, 2053 DNN-fathomed), 45 open, 7 running, CPU 12286 s
+parallel: 437 tasks done, 2183 nodes (2183 DNN, 2054 DNN-fathomed), 44 open, 7 running, CPU 12287 s
+parallel: 438 tasks done, 2184 nodes (2184 DNN, 2055 DNN-fathomed), 43 open, 7 running, CPU 12289 s
+parallel: 439 tasks done, 2185 nodes (2185 DNN, 2056 DNN-fathomed), 42 open, 7 running, CPU 12290 s
+parallel: 440 tasks done, 2186 nodes (2186 DNN, 2057 DNN-fathomed), 41 open, 7 running, CPU 12291 s
+parallel: 441 tasks done, 2187 nodes (2187 DNN, 2058 DNN-fathomed), 40 open, 7 running, CPU 12293 s
+parallel: 442 tasks done, 2188 nodes (2188 DNN, 2059 DNN-fathomed), 39 open, 7 running, CPU 12295 s
+parallel: 443 tasks done, 2189 nodes (2189 DNN, 2060 DNN-fathomed), 38 open, 7 running, CPU 12296 s
+parallel: 444 tasks done, 2190 nodes (2190 DNN, 2061 DNN-fathomed), 37 open, 7 running, CPU 12298 s
+parallel: 445 tasks done, 2191 nodes (2191 DNN, 2062 DNN-fathomed), 36 open, 7 running, CPU 12301 s
+parallel: 446 tasks done, 2192 nodes (2192 DNN, 2063 DNN-fathomed), 35 open, 7 running, CPU 12302 s
+parallel: 447 tasks done, 2193 nodes (2193 DNN, 2064 DNN-fathomed), 34 open, 7 running, CPU 12306 s
+parallel: 448 tasks done, 2194 nodes (2194 DNN, 2065 DNN-fathomed), 33 open, 7 running, CPU 12307 s
+parallel: 449 tasks done, 2195 nodes (2195 DNN, 2066 DNN-fathomed), 32 open, 7 running, CPU 12308 s
+parallel: 450 tasks done, 2196 nodes (2196 DNN, 2067 DNN-fathomed), 31 open, 7 running, CPU 12309 s
+parallel: 451 tasks done, 2197 nodes (2197 DNN, 2068 DNN-fathomed), 30 open, 7 running, CPU 12310 s
+parallel: 452 tasks done, 2198 nodes (2198 DNN, 2069 DNN-fathomed), 29 open, 7 running, CPU 12314 s
+parallel: 453 tasks done, 2199 nodes (2199 DNN, 2070 DNN-fathomed), 28 open, 7 running, CPU 12317 s
+parallel: 454 tasks done, 2200 nodes (2200 DNN, 2071 DNN-fathomed), 27 open, 7 running, CPU 12318 s
+parallel: 455 tasks done, 2201 nodes (2201 DNN, 2072 DNN-fathomed), 26 open, 7 running, CPU 12319 s
+parallel: 456 tasks done, 2202 nodes (2202 DNN, 2073 DNN-fathomed), 25 open, 7 running, CPU 12321 s
+parallel: 457 tasks done, 2203 nodes (2203 DNN, 2074 DNN-fathomed), 24 open, 7 running, CPU 12322 s
+parallel: 458 tasks done, 2204 nodes (2204 DNN, 2075 DNN-fathomed), 23 open, 7 running, CPU 12324 s
+parallel: 459 tasks done, 2205 nodes (2205 DNN, 2076 DNN-fathomed), 22 open, 7 running, CPU 12326 s
+parallel: 460 tasks done, 2206 nodes (2206 DNN, 2077 DNN-fathomed), 21 open, 7 running, CPU 12327 s
+parallel: 461 tasks done, 2207 nodes (2207 DNN, 2078 DNN-fathomed), 20 open, 7 running, CPU 12329 s
+parallel: 462 tasks done, 2208 nodes (2208 DNN, 2079 DNN-fathomed), 19 open, 7 running, CPU 12330 s
+parallel: 463 tasks done, 2209 nodes (2209 DNN, 2080 DNN-fathomed), 18 open, 7 running, CPU 12331 s
+parallel: 464 tasks done, 2210 nodes (2210 DNN, 2081 DNN-fathomed), 17 open, 7 running, CPU 12334 s
+parallel: 465 tasks done, 2211 nodes (2211 DNN, 2082 DNN-fathomed), 16 open, 7 running, CPU 12335 s
+parallel: 466 tasks done, 2212 nodes (2212 DNN, 2083 DNN-fathomed), 15 open, 7 running, CPU 12336 s
+parallel: 467 tasks done, 2213 nodes (2213 DNN, 2084 DNN-fathomed), 14 open, 7 running, CPU 12337 s
+parallel: 468 tasks done, 2214 nodes (2214 DNN, 2085 DNN-fathomed), 13 open, 7 running, CPU 12339 s
+parallel: 469 tasks done, 2215 nodes (2215 DNN, 2086 DNN-fathomed), 12 open, 7 running, CPU 12340 s
+parallel: 470 tasks done, 2216 nodes (2216 DNN, 2087 DNN-fathomed), 11 open, 7 running, CPU 12341 s
+parallel: 471 tasks done, 2217 nodes (2217 DNN, 2088 DNN-fathomed), 10 open, 7 running, CPU 12342 s
+parallel: 472 tasks done, 2218 nodes (2218 DNN, 2089 DNN-fathomed), 9 open, 7 running, CPU 12344 s
+parallel: 473 tasks done, 2219 nodes (2219 DNN, 2090 DNN-fathomed), 8 open, 7 running, CPU 12345 s
+parallel: 474 tasks done, 2220 nodes (2220 DNN, 2091 DNN-fathomed), 7 open, 7 running, CPU 12351 s
+parallel: 475 tasks done, 2221 nodes (2221 DNN, 2092 DNN-fathomed), 6 open, 7 running, CPU 12352 s
+parallel: 476 tasks done, 2222 nodes (2222 DNN, 2093 DNN-fathomed), 5 open, 7 running, CPU 12354 s
+parallel: 477 tasks done, 2223 nodes (2223 DNN, 2094 DNN-fathomed), 4 open, 7 running, CPU 12355 s
+parallel: 478 tasks done, 2224 nodes (2224 DNN, 2095 DNN-fathomed), 3 open, 7 running, CPU 12357 s
+parallel: 479 tasks done, 2225 nodes (2225 DNN, 2096 DNN-fathomed), 2 open, 7 running, CPU 12358 s
+parallel: 480 tasks done, 2226 nodes (2226 DNN, 2097 DNN-fathomed), 1 open, 7 running, CPU 12359 s
+parallel: 481 tasks done, 2227 nodes (2227 DNN, 2098 DNN-fathomed), 0 open, 7 running, CPU 12360 s
+parallel: 482 tasks done, 2228 nodes (2228 DNN, 2099 DNN-fathomed), 0 open, 6 running, CPU 12361 s
+parallel: 483 tasks done, 2229 nodes (2229 DNN, 2100 DNN-fathomed), 0 open, 5 running, CPU 12362 s
+parallel: 484 tasks done, 2230 nodes (2230 DNN, 2101 DNN-fathomed), 0 open, 4 running, CPU 12363 s
+parallel: 485 tasks done, 2231 nodes (2231 DNN, 2102 DNN-fathomed), 0 open, 3 running, CPU 12364 s
+parallel: 486 tasks done, 2232 nodes (2232 DNN, 2103 DNN-fathomed), 0 open, 2 running, CPU 12366 s
+parallel: 487 tasks done, 2233 nodes (2233 DNN, 2104 DNN-fathomed), 0 open, 1 running, CPU 12368 s
+parallel: 488 tasks done, 2234 nodes (2234 DNN, 2105 DNN-fathomed), 0 open, 0 running, CPU 12370 s
+  ---- RESULTS ----
+
+    Total Time: 12369.985332 seconds 
+         Nodes: 2234 / 2175 / 0
+    root bound: 13995.770793474823
+ fw iterations: 326050
+     DNN bound: 2234 nodes, 2105 fathomed, 6255.93 s
+     cut phase: 129 nodes, 70 fathomed, 5128.71 s
+ strong branch: 1 nodes, 271 child solves, 14688 iterations, 835.82 s
+
+level    nodes	%fathom	%c.elim	    time
+ 2           1	0.0000	0.2000	  939.59
+ 3          32	0.4062	0.0000	 1971.05
+ 4         741	0.9703	0.0000	 4708.64
+ 5         836	0.9844	0.0000	 3377.80
+ 6         481	0.9938	0.0000	 1083.53
+ 7         108	0.9907	0.0000	  253.18
+ 8          35	1.0000	N/A	   34.74
+
+Strategy breakdown:
+nodes       0        1        0     2090      143 
+time     0.00   939.59     0.00 11141.02   287.92 
+
+Relative gap information:
+      mean  	std. dev
+
+DNN bound by level:
+level    nodes	%fathom	%gaveup	      iters	 it/node	    time
+ 2           1	0.0000	1.0000	        300	   300.0	   13.19
+ 3          32	0.0625	0.9375	       3928	   122.8	  376.66
+ 4         741	0.9298	0.0702	      30445	    41.1	 2625.71
+ 5         836	0.9569	0.0431	      28750	    34.4	 2097.93
+ 6         481	0.9834	0.0166	      15444	    32.1	  914.04
+ 7         108	0.9815	0.0185	       4027	    37.3	  194.58
+ 8          35	1.0000	0.0000	        852	    24.3	   33.82
+
+Cut phase by level:
+level    nodes	%fathom	    time
+ 2           1	0.0000	   72.52
+ 3          30	0.3667	 1577.98
+ 4          52	0.5769	 2032.60
+ 5          36	0.6389	 1238.14
+ 6           8	0.6250	  152.30
+ 7           2	0.5000	   55.19
+
+Fathoms by cause:
+level  fathoms	     qpb	     dnn	    cuts	  popped
+ 2           0	       0	       0	       0	       0
+ 3          13	       0	       2	      11	       0
+ 4         719	       0	     689	      30	       0
+ 5         823	       0	     800	      23	       0
+ 6         478	       0	     473	       5	       0
+ 7         107	       0	     106	       1	       0
+ 8          35	       0	      35	       0	       0
+
+Strong branching by level:
+level    nodes	  solves	      iters	    time
+ 2           1	     271	      14688	  835.82
+
+parallel: 8 workers, 488 tasks, 23 steals, wall 2462.78 s, CPU 12369.99 s (x5.02), best objective 15812
+parallel: final statistics -> /Users/nathan_brixius/dev/cognac/experiments/sko49_branching/ckpt/d2_21_sb_r12.state
