@@ -1,0 +1,23 @@
+A sko42-261202-base: 67641 nodes, 1117308 CPU s; B sko42-261202-r12: 57451 nodes, 1003316 CPU s
+nodes branched in both: 924, same line 466, different line 458; topmost divergences 447
+under the topmost divergences: B - A = -110101 CPU s, -10226 nodes (whole runs: -113991 s, -10190)
+by depth of the divergence: depth, count, B - A CPU s, B worse, B better
+  3: 334, -104539, 94, 240
+  4: 103, -4951, 45, 58
+  5: 10, -611, 3, 7
+largest gains for B (CPU s): key, depth, line A -> B, subtree CPU A / B, nodes A / B, QPB gap / cutoff
+  22:0,40:41,15:35  d3  r21 -> c6  48612 / 12091  4086 / 966  0.088
+  22:0,10:41,5:6  d3  c13 -> c35  12669 / 8107  1155 / 809  0.085
+  22:0,40:41,5:35  d3  c36 -> c6  16872 / 12772  1392 / 1173  0.087
+  22:0,24:41,15:35  d3  c40 -> c6  7996 / 4033  679 / 304  0.087
+  22:0,16:41,15:35  d3  r41 -> c6  5936 / 2368  454 / 154  0.085
+largest losses for B:
+  22:1,15:0,40:6  d3  c35 -> r7  2601 / 4486  190 / 306  0.086
+  22:0,24:41,12:35,7:6  d4  c13 -> c34  3494 / 5124  397 / 333  0.079
+  22:0,40:41,26:35,7:6  d4  c13 -> r24  4736 / 6299  470 / 540  0.077
+  22:0,24:41,12:35,5:6  d4  c13 -> r40  2797 / 4328  288 / 362  0.079
+  22:0,24:41,5:35  d3  c36 -> c6  6079 / 7347  556 / 524  0.086
+  22:0,24:41,26:35,7:6  d4  c13 -> c36  2019 / 3091  112 / 223  0.077
+  22:0,24:41,7:35  d3  c36 -> c6  9161 / 10182  817 / 711  0.086
+  22:7,15:0,5:35  d3  c36 -> r7  3870 / 4722  263 / 303  0.085
+B better at 305 divergences, worse at 142; gains -136566 s, losses +26465 s

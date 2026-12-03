@@ -12,6 +12,13 @@ CPU s; 7,135 against 6,629 nodes). The tai50b gain below was against a rule 9 / 
 depth 6 had already taken it. The trees differ only at 13 nodes at depths 5 and 6 just under the 28% gate;
 rule 12 chose worse at 10. The other results below were against rule 9 and stand.
 
+**Update, Dec 3 (AWS, `experiments/sko42_ab`):** rule 12 against rule 9 from depth 3 down on sko42, side by
+side from scratch on the same commit and CPU (strong branching at depths 0-1 and rule 10 at depth 2 in both),
+took **10.2% less CPU and 15.1% fewer nodes** (1,003,329 against 1,117,319 CPU s; 57,451 against 67,641
+nodes), sko42's best CPU so far. sko42's root QPB gap is 11.5%, so the gate was open at every node: rule 12
+chose differently at 447 topmost nodes and did better at 305 (sign test p = 9e-15). sko42's default recipe
+uses it since Dec 2 (`infra/phase1/recipes/defaults.txt`).
+
 ---
 
 ## Executive Summary
