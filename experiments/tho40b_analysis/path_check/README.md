@@ -64,7 +64,10 @@ python3 dive.py OUT --warm      # about 10 min on one core; prints PASS or FAIL,
 For the next instance, run it before the launch: `QAPSOLN/` now has `sko42.sln` and
 `wil50.sln` too, and `dive.py` takes the instance, solution, recipe, symmetry file and
 grid as options (a grid of r x c locations; a symmetry axis through the root's
-location is not handled).
+location is not handled). It stops at the start if `latest/bnbdrv` is not linked to
+OpenBLAS, as the runs' solver is (`pip install scipy-openblas32`, then `make clean &&
+make` in `latest/`): the makefile's fallback, the reference LAPACK, took sko49's root
+11x as long on Dec 4 and changed the bound's last digits.
 
 ## With the next run's settings (Nov 16): PASS, both dives
 

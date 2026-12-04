@@ -71,6 +71,21 @@ def state_nodes(path, n):
     return nodes, inc
 
 
+def check_lapack(any_lapack):
+    """the runs' solver links scipy-openblas32's OpenBLAS (infra/phase1/node.sh). Where that wheel is missing the
+    makefile falls back to the reference LAPACK without a word: about 7x slower, and not the runs' arithmetic
+    (Dec 4, sko49: the root 1,310 CPU s for 114, its DNN bound different in the fourth decimal)"""
+    if any_lapack or not sys.platform.startswith("linux"):
+        return
+    try:
+        libs = subprocess.run(["ldd", os.path.join(LATEST, "bnbdrv")], capture_output=True, text=True).stdout
+    except OSError:
+        return
+    if "openblas" not in libs:
+        sys.exit("latest/bnbdrv is not linked to OpenBLAS, the runs' LAPACK: pip install scipy-openblas32, then "
+                 "make clean && make in latest/ (or pass --any-lapack)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
@@ -85,7 +100,10 @@ def main():
     ap.add_argument("--resume", action="store_true",
                     help="reuse the nodes OUT already holds (their trace, state and wall time), so an interrupted "
                          "dive goes on where it stopped; the same options as the first run")
+    ap.add_argument("--any-lapack", action="store_true",
+                    help="run on a solver not linked to OpenBLAS (the reference LAPACK: slower, other last digits)")
     a = ap.parse_args()
+    check_lapack(a.any_lapack)
     if a.transposed is None:
         a.transposed = a.instance == "qaplib/tho40t.dat"
     out = os.path.abspath(a.out)
