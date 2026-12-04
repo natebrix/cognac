@@ -160,3 +160,35 @@ python3 dive.py OUT --warm --instance qaplib/ste36bt.dat --sln ste36b.sln --tran
 ```
 (ste36c as ste36b, with ste36ct.dat, ste36c.sln, ste36c.par and ste36ct.sym. `ste36a.dat` is already flows
 first and `QAPSOLN/ste36a.sln` in its order, so no `--transposed`.)
+
+## sko49 and its tuning arms (Nov 24, Dec 4): PASS
+
+`infra/phase1/recipes/sko49_d2r10_sb.par` (Nov 24, `warm_sko49_d2r10.tsv`; `sko49-est-261204` runs under it) and
+the three arms `infra/phase1/specs/sko49-tune.spec` adds to it (Dec 4: `sko49_d2r10_sb_xl2.par`, `_r12.par`,
+`_r12g.par`; `warm_sko49_d2r10_sb_{xl2,r12,r12g}.tsv`), each file less its two `sb.*` lines (strong branching
+chooses lines and never bounds a node; its root firing would take 8-9 h here), warm, from 23,388 toward
+`sko49.sln`:
+
+| | base | xl2 | r12 | r12g |
+|---|---|---|---|---|
+| nodes on the path | 47, depths 0 to 46 | 47 | 47 | 47 |
+| every node branched, path child kept | yes | yes | yes | yes |
+| the leaf (depth 46, enumerated) | 23,386, the solution | the same | the same | the same |
+| highest bound on the path | 23,386.0000 | 23,386.0000 | 23,386.0000 | 23,386.0000 |
+| first within one unit of it | depth 18 | 14 | 15 | 13 |
+| lines at depths 3 to 6 | c7, r13, c6, c42 | c48, c42, c7, c43 | c42, c6, c48, r6 | c42, c6, c48, r6 |
+| CPU | 3,148 s | 3,079 s | 3,119 s | 3,215 s |
+
+Every bound on the four paths is at most the path's optimum, 23,386, under the cutoff 23,386.05. The four take the
+same nodes and lines down to depth 2 (r41, c0, r40) and part at depth 3, where the wider shortlist and rule 12 first
+choose other lines. `r12g` is the only arm that changes a bound: its cut-phase pair raises depth 1's from 22,970.76
+to 22,971.85 and depth 3's from 23,098.96 to 23,099.84. The arms ran three at a time on the cloud container, on
+cognac 97f485c0; their root bound is the Nov 24 run's to the fourth decimal (22,613.7185). The first try on Dec 4
+linked the reference LAPACK and gave 22,613.7101 there, at 11x the CPU; `dive.py` now stops on such a binary.
+
+```
+python3 dive.py OUT --warm --instance qaplib/sko49t.dat --sln sko49.sln --transposed \
+  --params PAR --sym SYM/sko49t.sym --grid 7x7 --plus 2
+```
+(PAR: a copy of the recipe without its `sb.*` lines, e.g.
+`grep -v '^ *sb\.' ../infra/phase1/recipes/sko49_d2r10_sb_r12g.par > PAR`.)

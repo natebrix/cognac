@@ -65,6 +65,7 @@ frontier, each adding one change: base; `xl2` (rule 9 with `branch.xbar_lines = 
 sko42's); `r12g` (and the cut-phase pair). About 175-400 CPU h an arm [e], a night; the spec says how to size the
 sample from the estimate's dives first. The run of record takes the best arm, its size the estimate times that arm's
 ratio to base. The arms act from depth 4 down, where most of the tree is; rule 12's choice at depth 3 is not in them.
+The four recipes pass the path check (Dec 4, `experiments/tho40b_analysis/path_check`).
 
 ## sko42 again, with strong branching and rule 10 (Nov 24)
 
