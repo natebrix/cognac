@@ -102,6 +102,7 @@
 #include "assign.h"   // LowerSum
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <cfloat>
 #include <ctime>
@@ -238,10 +239,6 @@ DNNParams::DNNParams()
   refresh = 20;
   cheb_degree = 2;
   tight_lam = 0;
-  halpern = 0;
-  anderson = 0;
-  momentum = 0;
-  momentum_cap = 1.0;
   stall_window = 0;
   stall_lb = 0.05;
   stall_gap = 0.5;
@@ -290,122 +287,6 @@ inline double dot4(const double *x, const double *y, size_t n)
   for (; i < n; i++) a0 += x[i] * y[i];
   return (a0 + a1) + (a2 + a3);
 }
-
-/*
- Type-II Anderson acceleration of the fixed-point iteration u -> T(u) on the
- ADMM state u = (Y, Z/beta), upper triangles packed (DNNParams::anderson).
- With g = T(u), f = g - u and the last `mem` differences dF, dG of f and g,
-   gamma = argmin |f - dF gamma|  (ridge-regularized normal equations),
-   u_next = g - dG gamma.
- Safeguard: when an extrapolated point's residual |f| grew past 2x the last
- one, the memory is cleared and the plain step g is taken.
-*/
-struct Anderson {
-  int mem = 0, n1 = 0, cnt = 0, head = 0;
-  size_t P = 0, N = 0;
-  std::vector<double> u, fprev, gprev, dF, dG, gram, cur;
-  double rprev = -1;
-  bool have_prev = false, last_extrap = false;
-  int steps = 0, resets = 0;
-  void init(int mem_, int n1_) {
-    mem = mem_; n1 = n1_;
-    P = (size_t)n1 * (n1 + 1) / 2; N = 2 * P;
-    u.assign(N, 0); fprev.assign(N, 0); gprev.assign(N, 0); cur.assign(N, 0);
-    dF.assign((size_t)mem * N, 0); dG.assign((size_t)mem * N, 0);
-    gram.assign((size_t)mem * mem, 0);
-  }
-  void pack(const double *Y, const double *Z, double ibeta, double *out) const {
-    size_t t = 0;
-    for (int r = 0; r < n1; r++) {
-      const double *yr = Y + (size_t)r * n1;
-      for (int c = r; c < n1; c++) out[t++] = yr[c];
-    }
-    for (int r = 0; r < n1; r++) {
-      const double *zr = Z + (size_t)r * n1;
-      for (int c = r; c < n1; c++) out[t++] = zr[c] * ibeta;
-    }
-  }
-  void unpack(const double *in, double beta, double *Y, double *Z) const {
-    size_t t = 0;
-    for (int r = 0; r < n1; r++)
-      for (int c = r; c < n1; c++, t++)
-        Y[(size_t)r * n1 + c] = Y[(size_t)c * n1 + r] = in[t];
-    for (int r = 0; r < n1; r++)
-      for (int c = r; c < n1; c++, t++)
-        Z[(size_t)r * n1 + c] = Z[(size_t)c * n1 + r] = in[t] * beta;
-  }
-  // before the iteration: remember its input
-  void begin(const double *Y, const double *Z, double ibeta) { pack(Y, Z, ibeta, u.data()); }
-  // after the iteration (Y, Z) = T(u): replace them by the accelerated point
-  void step(double *Y, double *Z, double beta) {
-    double *g = cur.data();
-    pack(Y, Z, 1 / beta, g);
-    // f = g - u, kept in u
-    double *f = u.data();
-    for (size_t t = 0; t < N; t++) f[t] = g[t] - f[t];
-    const double r = sqrt(dot4(f, f, N));
-    if (last_extrap && rprev > 0 && r > 2 * rprev) {
-      cnt = 0; head = 0; resets++;
-      have_prev = false;
-    }
-    if (have_prev) {
-      double *df = dF.data() + (size_t)head * N, *dg = dG.data() + (size_t)head * N;
-      for (size_t t = 0; t < N; t++) { df[t] = f[t] - fprev[t]; dg[t] = g[t] - gprev[t]; }
-      cnt = std::min(cnt + 1, mem);
-      for (int k = 0; k < cnt; k++) {
-        double v = dot4(df, dF.data() + (size_t)k * N, N);
-        gram[(size_t)head * mem + k] = gram[(size_t)k * mem + head] = v;
-      }
-      head = (head + 1) % mem;
-    }
-    memcpy(fprev.data(), f, N * sizeof(double));
-    memcpy(gprev.data(), g, N * sizeof(double));
-    have_prev = true;
-    rprev = r;
-    last_extrap = false;
-    if (cnt == 0) return;   // (Y, Z) = g already
-    // solve (dF'dF + reg I) gamma = dF'f by Gaussian elimination, pivoting
-    const int k = cnt;
-    std::vector<double> M((size_t)k * (k + 1));
-    double tr = 0;
-    for (int a = 0; a < k; a++) tr += gram[(size_t)a * mem + a];
-    const double reg = 1e-10 * tr + 1e-300;
-    for (int a = 0; a < k; a++) {
-      for (int b = 0; b < k; b++) M[(size_t)a * (k + 1) + b] = gram[(size_t)a * mem + b];
-      M[(size_t)a * (k + 1) + a] += reg;
-      M[(size_t)a * (k + 1) + k] = dot4(dF.data() + (size_t)a * N, f, N);
-    }
-    for (int p = 0; p < k; p++) {
-      int piv = p;
-      for (int a = p + 1; a < k; a++)
-        if (fabs(M[(size_t)a * (k + 1) + p]) > fabs(M[(size_t)piv * (k + 1) + p])) piv = a;
-      if (piv != p)
-        for (int b = 0; b <= k; b++)
-          std::swap(M[(size_t)p * (k + 1) + b], M[(size_t)piv * (k + 1) + b]);
-      const double d = M[(size_t)p * (k + 1) + p];
-      if (!(fabs(d) > 0)) return;
-      for (int a = p + 1; a < k; a++) {
-        const double l = M[(size_t)a * (k + 1) + p] / d;
-        for (int b = p; b <= k; b++) M[(size_t)a * (k + 1) + b] -= l * M[(size_t)p * (k + 1) + b];
-      }
-    }
-    std::vector<double> gam(k);
-    for (int p = k - 1; p >= 0; p--) {
-      double s = M[(size_t)p * (k + 1) + k];
-      for (int b = p + 1; b < k; b++) s -= M[(size_t)p * (k + 1) + b] * gam[b];
-      gam[p] = s / M[(size_t)p * (k + 1) + p];
-      if (!std::isfinite(gam[p])) return;
-    }
-    for (int a = 0; a < k; a++) {
-      const double *dg = dG.data() + (size_t)a * N;
-      const double ga = gam[a];
-      for (size_t t = 0; t < N; t++) g[t] -= ga * dg[t];
-    }
-    unpack(g, beta, Y, Z);
-    last_extrap = true;
-    steps++;
-  }
-};
 
 /*
  Hungarian method (shortest augmenting paths, O(n^3)) on a dense n x n
@@ -529,78 +410,13 @@ struct Work {
   amx_ctx amx = {};
   int use_amx = 0;
   bool amx_packed = false;
-  // transform fusion (DNN_FUSE=1): the Y/Z step leaves the next forward's row phase
-  // in T (t_rows_ready) and forward writes Wf alongside W (wf_ready)
-  bool t_rows_ready = false, wf_ready = false;
+  // forward writes Wf alongside W in the subspace mode (wf_ready), so the
+  // eigensolver's conversion pass is saved
+  bool wf_ready = false;
   // CP-ADMM (DNNParams::ycuts): the projected Y, the certificate's objective and
   // cut term; allocated only then
   std::vector<double> Ycp, Lcp, Lcp_add;
-  // dnn.dscale (diagonal congruence scaling, see dnn_bound): Yt = D Y D with
-  // D = diag(d0, d1 kron d2), so Yt = Vt Rt Vt' with Vt = orth(D V). The transform
-  // keeps its form: range(D1 Vb) is the complement of u1 = D1^-1 e, so H becomes one
-  // reflector per mode (hu1s for the facility index, hu2s for the location index), and
-  // the 45-degree rotation of the pair (0, ll) becomes the reflection that maps e_0 to
-  // the unit vector c = (d0; (q1 kron q2)/m on the last row and column of the grid),
-  // q = H D e, the part of D (1; e kron e / m) outside the kept block. sc selects the
-  // scaled transform; the certificate always runs with sc = false on a multiplier in
-  // original units, so it is the plain certificate.
-  bool sc = false;
-  std::vector<double> hu1s, hu2s, dsc, idsc;   // dsc: the diagonal of D (length n1), idsc its inverse
-  double tau1s = 0, tau2s = 0, tauc = 0;
-  std::vector<int> cidx;        // support of the reflection vector e_0 - c
-  std::vector<double> cval;
-  std::vector<double> racc;     // rows_rot accumulator (n1)
   ~Work() { if (use_amx) amx_ctx_free(&amx); }
-
-  // d1, d2: positive, length m. Returns false when the scaling is degenerate.
-  bool set_scaling(const double *d1, const double *d2, double d0)
-  {
-    hu1s.assign(m, 0); hu2s.assign(m, 0);
-    for (int pass = 0; pass < 2; pass++) {
-      const double *d = pass == 0 ? d1 : d2;
-      std::vector<double> &hu_ = pass == 0 ? hu1s : hu2s;
-      double nn = 0;
-      for (int i = 0; i < m; i++) { if (!(d[i] > 0) || !std::isfinite(d[i])) return false; nn += 1.0 / (d[i] * d[i]); }
-      nn = sqrt(nn);
-      for (int i = 0; i < m; i++) hu_[i] = 1.0 / (d[i] * nn);   // unit vector along D^-1 e
-      hu_[m - 1] -= 1.0;
-      double uu = 0;
-      for (int i = 0; i < m; i++) uu += hu_[i] * hu_[i];
-      if (!(uu > 1e-12)) return false;
-      (pass == 0 ? tau1s : tau2s) = 2.0 / uu;
-    }
-    // q = H D e per mode
-    std::vector<double> q1(m), q2(m);
-    for (int pass = 0; pass < 2; pass++) {
-      const double *d = pass == 0 ? d1 : d2;
-      const std::vector<double> &hu_ = pass == 0 ? hu1s : hu2s;
-      const double t_ = pass == 0 ? tau1s : tau2s;
-      std::vector<double> &q = pass == 0 ? q1 : q2;
-      double dt = 0;
-      for (int i = 0; i < m; i++) dt += hu_[i] * d[i];
-      for (int i = 0; i < m; i++) q[i] = d[i] - t_ * dt * hu_[i];
-    }
-    cidx.clear(); cval.clear();
-    cidx.push_back(0); cval.push_back(d0);
-    for (int a = 0; a < m; a++)
-      for (int b = 0; b < m; b++)
-        if (a == m - 1 || b == m - 1) { cidx.push_back(1 + a * m + b); cval.push_back(q1[a] * q2[b] / m); }
-    double cn = 0;
-    for (double v : cval) cn += v * v;
-    cn = sqrt(cn);
-    if (!(cn > 0) || !std::isfinite(cn)) return false;
-    for (double &v : cval) v = -v / cn;
-    cval[0] += 1.0;                 // e_0 - c
-    double ww = 0;
-    for (double v : cval) ww += v * v;
-    if (!(ww > 1e-12)) return false;
-    tauc = 2.0 / ww;
-    dsc.assign(n1, d0); idsc.assign(n1, 1.0 / d0);
-    for (int a = 0; a < m; a++)
-      for (int b = 0; b < m; b++) { dsc[1 + a * m + b] = d1[a] * d2[b]; idsc[1 + a * m + b] = 1.0 / (d1[a] * d2[b]); }
-    racc.assign(n1, 0);
-    return true;
-  }
 
   void alloc(int m_)
   {
@@ -674,13 +490,11 @@ struct Work {
 inline void hh_block(Work &w, double *X)
 {
   const int m = w.m;
-  // u2, tau2: along the location index l; u, tau: along the facility index k
-  const double *u = w.sc ? w.hu1s.data() : w.hu.data(), tau = w.sc ? w.tau1s : w.tau;
-  const double *u2 = w.sc ? w.hu2s.data() : w.hu.data(), tau2 = w.sc ? w.tau2s : w.tau;
+  const double *u = w.hu.data(), tau = w.tau;
   double *s = w.tmp.data();
   for (int k = 0; k < m; k++) {
-    double *row = X + k * m, d = tau2 * dot4(row, u2, m);
-    for (int l = 0; l < m; l++) row[l] -= d * u2[l];
+    double *row = X + k * m, d = tau * dot4(row, u, m);
+    for (int l = 0; l < m; l++) row[l] -= d * u[l];
   }
   for (int l = 0; l < m; l++) s[l] = 0;
   for (int k = 0; k < m; k++) {
@@ -694,19 +508,8 @@ inline void hh_block(Work &w, double *X)
 }
 
 // rotation of the pair (0, ll) of a row: x <- x Rot
-inline void col_rot(const Work &w, double *row, int ll)
+inline void col_rot(double *row, int ll)
 {
-  if (w.sc) {
-    // the reflection I - tauc v v', v = e_0 - c (see Work::set_scaling)
-    const int nc = (int)w.cidx.size();
-    const int *ix = w.cidx.data();
-    const double *cv = w.cval.data();
-    double s = 0;
-    for (int t = 0; t < nc; t++) s += cv[t] * row[ix[t]];
-    s *= w.tauc;
-    for (int t = 0; t < nc; t++) row[ix[t]] -= s * cv[t];
-    return;
-  }
   const double h = sqrt(0.5);
   double a = row[0], b = row[ll];
   row[0] = h * (a + b);
@@ -717,21 +520,6 @@ inline void col_rot(const Work &w, double *row, int ll)
 void rows_rot(Work &w, double *M)
 {
   const int n1 = w.n1;
-  if (w.sc) {
-    const int nc = (int)w.cidx.size();
-    double *acc = w.racc.data();
-    for (int c = 0; c < n1; c++) acc[c] = 0;
-    for (int t = 0; t < nc; t++) {
-      const double *row = M + (size_t)w.cidx[t] * n1, cv = w.cval[t];
-      for (int c = 0; c < n1; c++) acc[c] += cv * row[c];
-    }
-    for (int t = 0; t < nc; t++) {
-      double *row = M + (size_t)w.cidx[t] * n1;
-      const double f = w.tauc * w.cval[t];
-      for (int c = 0; c < n1; c++) row[c] -= f * acc[c];
-    }
-    return;
-  }
   const double h = sqrt(0.5);
   double *r0 = M, *rl = M + (size_t)w.ll * n1;
   for (int c = 0; c < n1; c++) {
@@ -753,9 +541,8 @@ void rows_D(Work &w, double *M)
   for (int c0 = 0; c0 < n1; c0 += CB) {
     const int nc = std::min(CB, n1 - c0);
     for (int pass = 0; pass < 2; pass++) {
-      // pass 0 runs along the location index, pass 1 along the facility index
-      const double *u = !w.sc ? w.hu.data() : (pass == 0 ? w.hu2s.data() : w.hu1s.data());
-      const double tau = !w.sc ? w.tau : (pass == 0 ? w.tau2s : w.tau1s);
+      const double *u = w.hu.data();
+      const double tau = w.tau;
       for (int g = 0; g < m; g++) {
         // pass 0: along j for fixed i = g; pass 1: along i for fixed j = g
         for (int c = 0; c < nc; c++) acc[c] = 0;
@@ -793,34 +580,31 @@ void symmetrize(double *X, int n)
  Works in w.T (A may be w.T itself). Column side row by row (the row is in
  cache), then the row side in one chunked pass.
 */
-// rows_done: the row phase (A + coef B, Householder block, rotation) is already in w.T
-// (left there by the Y/Z step under DNN_FUSE=1). Wf_out: also write W in single
+// Wf_out: also write W in single
 // precision, so the eigensolver's conversion pass is saved. W is not symmetrised
 // (it is symmetric to rounding by construction; the eigensolver reads one
 // triangle or multiplies by the full matrix; unconditional since Nov 9).
 // force_sym: symmetrise anyway (the certificate's transform, whose multiplier is
 // symmetric only to rounding).
 void forward(Work &w, const double *A, double *Wout, const double *B = NULL,
-             double coef = 0, bool rows_done = false, float *Wf_out = NULL, bool force_sym = false)
+             double coef = 0, float *Wf_out = NULL, bool force_sym = false)
 {
   const bool nosym = !force_sym;   // symmetrise only for the certificate (force_sym); the
                                    // iterate is symmetric to rounding (speed/nov6_core, Nov 8)
   const int n1 = w.n1, K = w.K, ll = w.ll;
   double *T = w.T.data();
-  if (!rows_done)
-    for (int r = 0; r < n1; r++) {
-      double *row = T + (size_t)r * n1;
-      const double *a = A + (size_t)r * n1;
-      if (B) {
-        const double *b = B + (size_t)r * n1;
-        for (int c = 0; c < n1; c++) row[c] = a[c] + coef * b[c];
-      } else if (A != T) {
-        memcpy(row, a, n1 * sizeof(double));
-      }
-      hh_block(w, row + 1);
-      col_rot(w, row, ll);
+  for (int r = 0; r < n1; r++) {
+    double *row = T + (size_t)r * n1;
+    const double *a = A + (size_t)r * n1;
+    if (B) {
+      const double *b = B + (size_t)r * n1;
+      for (int c = 0; c < n1; c++) row[c] = a[c] + coef * b[c];
+    } else if (A != T) {
+      memcpy(row, a, n1 * sizeof(double));
     }
-  w.t_rows_ready = false;   // T is consumed (or overwritten) by this call
+    hh_block(w, row + 1);
+    col_rot(row, ll);
+  }
   rows_D(w, T);
   rows_rot(w, T);
   if (Wf_out && nosym) {   // with the symmetrisation below Wf would be stale, so it is not written then
@@ -853,7 +637,7 @@ void expand(Work &w, const double *R, double *Mout)
     if (s < 0) continue;
     const double *rs = R + (size_t)s * K;
     for (int t = 0; t < K; t++) row[w.kept[t]] = rs[t];
-    col_rot(w, row, ll);
+    col_rot(row, ll);
     hh_block(w, row + 1);
   }
   rows_rot(w, Mout);
@@ -1245,15 +1029,13 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
   // R = W - sum_{theta<0} theta x x'. The rank-nneg term is formed in fp32
   // (ssyrk on the fp32 eigenvectors, which is their precision anyway) and added
   // to W in fp64, except on certificate iterations, which keep dsyrk
-  // (node_speed.md trim b, speed/r32_noncert; unconditional since Nov 9).
-  // DNN_R32=1 forces fp32 on certificate iterations too. The certificate multiplier
+  // (node_speed.md trim b, speed/r32_noncert; unconditional since Nov 9). The certificate multiplier
   // Zc = Z + beta (Y - VRV') reads its own iteration's R and no earlier one
   // (V'ZcV = beta (W - R)), so only certificate iterations need W - R =
   // -fl64(FF') negative semidefinite; elsewhere R is just the ADMM step.
-  static const int r32 = (int)setting_i("DNN_R32");
   double tr0 = thread_cpu();
   lapack_int k = nneg;
-  if ((r32 || !cert_step) && k > 0) {   // fp32 except on certificate iterations (speed/r32_noncert)
+  if (!cert_step && k > 0) {   // fp32 except on certificate iterations (speed/r32_noncert)
     float *Ff = w.Hs.data(), *Rf = w.Ts.data();   // free after the filter step (K x K each)
     for (int i = 0; i < nneg; i++) {
       const float sq = (float)sqrt(-(double)theta[i]);
@@ -1328,7 +1110,7 @@ static bool cert_lam(Work &w, const double *Zm, double scale, CertInfo &ci)
   ci.chol_ok = false;
   ci.sdp_penalty = 0;
   double *S = w.W.data();
-  forward(w, Zm, S, NULL, 0, false, NULL, true);
+  forward(w, Zm, S, NULL, 0, NULL, true);
   // (1 + 1e-8): rounding of the sums of squares, with room for any m that fits in memory
   double znorm = sqrt(dot4(Zm, Zm, (size_t)n1 * n1)) * (1 + 1e-8);
   double snorm = sqrt(dot4(S, S, (size_t)K * K)) * (1 + 1e-8);
@@ -1715,50 +1497,41 @@ bool dnn_warm_read_bin(const char *path, DNNWarm &d)
 }
 
 /*
- DNN_BETA_SCHED (experiments/wil50_feasibility/speed/beta_sched): opt-in
- schedules of the ADMM penalty. Unset, beta is par.beta * m/3 for the whole
- call and nothing below runs. beta changes only at the top of an iteration
- whose R-step runs a scheduled full eigendecomposition (subspace mode; every
- iteration in the exact modes), and never after iteration `freeze`: the
- tracker restarts from a full ssyevd of the jumped W, and the give-up rule
- sees a stationary iteration. Z is the unscaled multiplier (Y-step
- Pi_P(VRV' - (L/scale + Z)/beta), R-step P_psd(V'(Y + Z/beta)V), Z-step
- Z += gamma beta (Y - VRV')), so nothing is rescaled when beta changes: the
- fixed points do not depend on beta, a child's mapped Z is beta-free, and the
- certificate multiplier Z' = Z + beta (Y - VRV') satisfies V'Z'V =
- beta (W - R) <= 0 for the beta of its own iteration (W, the steps and Z' all
- use it). Comma-separated, kind first:
-   two,f=F,t=T[,f2=F2][,force=1]  beta = F * base until the first scheduled
-       refresh at or after iteration T, then F2 * base (F2 = 1); with
-       force=1 the change is at iteration T itself, which then refreshes
-   rb,c=C[,every=40][,max=4][,lo=0.25][,hi=4]  residual balancing: at each
-       check S += log(rhat/shat) - log C, rhat = |Y - VRV'| / max(|Y|, |VRV'|),
-       shat = beta |dY| / max(|L/scale|, |Z|) (Frobenius norms of the lifted
-       matrices); at a scheduled refresh at least `every` iterations after
-       the last change, with fewer than `max` changes made,
-       f = clip(exp(S / 2n), 0.5, 2), and beta *= f if f is outside
-       [1/1.5, 1.5] (beta kept in [lo, hi] * base), S = n = 0
-   freeze=N   no change after iteration N (200)
-   nodes=all|cold|warm  the calls it applies to (warm: start given; all)
+ dnn.beta_sched (DNN_BETA_SCHED; experiments/wil50_feasibility/speed/beta_sched):
+ the ADMM penalty by call. Unset, beta is par.beta * m/3 for the whole call.
+ beta changes only at the top of an iteration whose R-step runs a scheduled
+ full eigendecomposition (subspace mode; every iteration in the exact modes),
+ and never after iteration 200: the tracker restarts from a full ssyevd of
+ the jumped W, and the give-up rule sees a stationary iteration. Z is the
+ unscaled multiplier (Y-step Pi_P(VRV' - (L/scale + Z)/beta), R-step
+ P_psd(V'(Y + Z/beta)V), Z-step Z += gamma beta (Y - VRV')), so nothing is
+ rescaled when beta changes: the fixed points do not depend on beta, a
+ child's mapped Z is beta-free, and the certificate multiplier
+ Z' = Z + beta (Y - VRV') satisfies V'Z'V = beta (W - R) <= 0 for the beta of
+ its own iteration (W, the steps and Z' all use it). Comma-separated:
+   two,f=F,t=T  beta = F * base until the first scheduled refresh at or
+       after iteration T, then base
    w=FW       warm-started calls instead run at FW * base throughout (no
-              change), cold ones as the kind says; `w=FW` alone leaves cold
+              change), cold ones as `two` says; `w=FW` alone leaves cold
               calls at base. Measured: two,f=1.6667,t=60,w=0.7 (cold
               0.5 -> 0.3 m/3, warm 0.21 m/3; experiments/wil50_feasibility/
               speed/beta_sched); on 24 warm children w=0.25 needs 40% fewer
               iterations than 0.7 (speed/nov6_admm)
-   wc=FC      warm-started rounds of a cut phase (par.cut_round, set by
-              dnncut.C's rounds) run at FC * base instead of w's factor, so
-              that children and cut rounds can differ (unset: w for both). A
-              pooled child carries a cut term too (par.L_add) but is a child:
-              it takes w (until Nov 6 it took wc, which made the laptop's
-              wlowc arm identical to fast; pipeline_ab/README.md)
- Not with the accelerations (Anderson keeps Z/beta; Halpern, momentum): off
- there. Read at every call (tests set and unset it within a process).
+   wc=FC      the warm-started solve of a cut phase (par.cut_round 1) runs
+              at FC * base instead of w's factor, so that children and cut
+              phases can differ (unset: w for both). A pooled child carries a
+              cut term too (par.L_add) but is a child: it takes w (until
+              Nov 6 it took wc, which made the laptop's wlowc arm identical
+              to fast; pipeline_ab/README.md)
+ Any other token is an error. The residual-balancing kind (rb) and the keys
+ f2, force, freeze and nodes were removed on Dec 3, 2026 (set by no recipe).
+ Read at every call (tests set and unset it within a process).
 */
 struct BetaSched {
-  int kind = 0;          // 0 off, 1 two-phase, 2 residual balancing, 3 fixed (set per call: w)
-  double f = 1, f2 = 1, c = 1, lo = 0.25, hi = 4, w = 0, wc = 0;   // wc: w for warm calls with a cut term (L_add)
-  int t = 60, force = 0, every = 40, maxchg = 4, freeze = 200, nodes = 0;   // nodes: 0 all, 1 cold, 2 warm
+  int kind = 0;          // 0 off, 1 two-phase, 3 fixed (set per call: w)
+  double f = 1, w = 0, wc = 0;   // wc: w for the warm solve of a cut phase
+  int t = 60;
+  static const int freeze = 200;   // no change after this iteration
   BetaSched()
   {
     const char *e = setting_s("dnn.beta_sched");   // default w=0.36, the record recipe's warm-child beta; "" turns it off
@@ -1769,26 +1542,21 @@ struct BetaSched {
       if (end == std::string::npos) end = s.size();
       const std::string tok = s.substr(pos, end - pos);
       pos = end + 1;
+      if (tok.empty()) continue;
+      const size_t eq = tok.find('=');
+      const std::string k = tok.substr(0, eq), v = eq == std::string::npos ? "" : tok.substr(eq + 1);
       if (tok == "two") kind = 1;
-      else if (tok == "rb") kind = 2;
-      else if (tok.size() > 2 && tok.find('=') != std::string::npos) {
-        const std::string k = tok.substr(0, tok.find('=')), v = tok.substr(tok.find('=') + 1);
-        if (k == "f") f = atof(v.c_str());
-        else if (k == "f2") f2 = atof(v.c_str());
-        else if (k == "t") t = atoi(v.c_str());
-        else if (k == "force") force = atoi(v.c_str());
-        else if (k == "c") c = atof(v.c_str());
-        else if (k == "every") every = atoi(v.c_str());
-        else if (k == "max") maxchg = atoi(v.c_str());
-        else if (k == "lo") lo = atof(v.c_str());
-        else if (k == "hi") hi = atof(v.c_str());
-        else if (k == "freeze") freeze = atoi(v.c_str());
-        else if (k == "nodes") nodes = v == "cold" ? 1 : v == "warm" ? 2 : 0;
-        else if (k == "w") w = atof(v.c_str());
-        else if (k == "wc") wc = atof(v.c_str());
+      else if (eq != std::string::npos && k == "f") f = atof(v.c_str());
+      else if (eq != std::string::npos && k == "t") t = atoi(v.c_str());
+      else if (eq != std::string::npos && k == "w") w = atof(v.c_str());
+      else if (eq != std::string::npos && k == "wc") wc = atof(v.c_str());
+      else {
+        fprintf(stderr, "dnn.beta_sched: unknown token '%s' in '%s' (two, f=, t=, w=, wc=; rb, f2, force, freeze "
+                "and nodes were removed on Dec 3, 2026)\n", tok.c_str(), e);
+        exit(2);
       }
     }
-    if (!(f > 0) || !(f2 > 0) || !(c > 0) || !(lo > 0) || !(hi >= lo) || !(w >= 0) || !(wc >= 0)) kind = 0, w = 0, wc = 0;
+    if (!(f > 0) || !(w >= 0) || !(wc >= 0)) kind = 0, w = 0, wc = 0;
   }
 };
 
@@ -1800,7 +1568,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   res.lb = -HUGE_VAL; res.primal = HUGE_VAL; res.status = DNN_ERROR;
   res.iterations = 0; res.cpu = 0; res.certificates = 0; res.cert_failures = 0;
   res.refinements = 0;
-  res.halpern_restarts = 0;
   res.margin = 0;
   double t0 = thread_cpu();
 
@@ -1883,51 +1650,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   std::vector<std::pair<int, double>> cr_hist;   // (iteration, running best) at every check
 
   double *Y = w.Y.data(), *Z = w.Z.data(), *VRV = w.VRV.data(), *Zc = w.Zc.data();
-  /*
-   dnn.dscale = p > 0 (experiments/bound_lab/admm): the PRSM runs on the congruence-
-   scaled variable Yt = D Y D, D = diag(1, d1 kron d2), d1_i = (r1_i / geometric
-   mean)^p with r1_i the 2-norm of row i of (|A| + |A'|)/2, d2_j likewise from B. In
-   the original variables that is the entrywise penalty beta d_a^2 d_b^2, large where
-   the objective's entries are large, while the R-step stays a plain PSD projection
-   (Work::set_scaling). The scaled problem is
-     min <D^-1 L D^-1, Yt>,  0 <= Yt_ab <= d_a d_b,  Yt_00 = 1,  gangster zeros,
-     Yt = Vt Rt Vt', Rt psd.
-   Y, Z and VRV hold the scaled iterates inside the loop; the certificate multiplier
-   Zc is written in original units (D Zc_t D: V'ZcV = T'(Vt'Zc_t Vt)T <= 0 with
-   D V = Vt T), start and save are in original units, and every certificate runs
-   with the plain transform (w.sc = false), so it is the certificate of the unscaled
-   solve. Not with the cut hook, the accelerations or the prototype certificate.
-  */
-  const double dscale_p = setting_d("dnn.dscale");
-  bool sc_on = false;
-  if ((dscale_p > 0 || (setting_d("dnn.dscale0") > 0 && setting_d("dnn.dscale0") != 1.0)) && !par.ycuts && par.anderson == 0 && par.halpern == 0 && !(par.momentum > 0) &&
-      !par.prototype_cert && m >= 3) {
-    std::vector<double> d1(m), d2(m);
-    for (int pass = 0; pass < 2; pass++) {
-      const MAT *Mx = pass == 0 ? A : B;
-      std::vector<double> &d = pass == 0 ? d1 : d2;
-      double rmax = 0;
-      for (int i = 0; i < m; i++) {
-        double q = 0;
-        for (int k = 0; k < m; k++) { const double v = 0.5 * (fabs(Mx->me[i][k]) + fabs(Mx->me[k][i])); q += v * v; }
-        d[i] = sqrt(q); rmax = std::max(rmax, d[i]);
-      }
-      double lg = 0;
-      for (int i = 0; i < m; i++) { d[i] = std::max(d[i], 1e-3 * rmax); if (d[i] > 0) lg += log(d[i]); }
-      const double gm = exp(lg / m);
-      for (int i = 0; i < m; i++) d[i] = (rmax > 0 && gm > 0) ? pow(d[i] / gm, dscale_p) : 1.0;
-    }
-    // dnn.dscale0: the scale d0 of the homogenizing coordinate (index 0), so the
-    // arrow entries x_ij = Y_0,(ij) run at the penalty beta d0^2 d_ij^2 (1: unscaled)
-    const double d0s = setting_d("dnn.dscale0");
-    sc_on = w.set_scaling(d1.data(), d2.data(), d0s > 0 ? d0s : 1.0);
-    if (par.verbose) {
-      double a1 = HUGE_VAL, b1 = 0, a2 = HUGE_VAL, b2 = 0;
-      for (int i = 0; i < m; i++) { a1 = std::min(a1, d1[i]); b1 = std::max(b1, d1[i]); a2 = std::min(a2, d2[i]); b2 = std::max(b2, d2[i]); }
-      printf("dscale p %g d0 %g on %d: d1 in [%.4g, %.4g], d2 in [%.4g, %.4g]\n", dscale_p, d0s, (int)sc_on, a1, b1, a2, b2);
-    }
-  }
-  const double *dsc = sc_on ? w.dsc.data() : NULL, *idsc = sc_on ? w.idsc.data() : NULL;
   Y[0] = 1.0;
   if (par.warm_primal && start) {
     // Explicit same-node initialization; never infer it from dimension alone.
@@ -1952,14 +1674,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       }
     }
   }
-  if (sc_on) {
-    // the start is in original units: Yt = D Y D, Zt = D^-1 Z D^-1
-    for (int r = 0; r < n1; r++) {
-      double *yr = Y + (size_t)r * n1, *zr = Z + (size_t)r * n1;
-      const double dr = dsc[r], ir = idsc[r];
-      for (int c = 0; c < n1; c++) { yr[c] *= dr * dsc[c]; zr[c] *= ir * idsc[c]; }
-    }
-  }
   double best = -HUGE_VAL;
   std::vector<double> red_cur, red_best;   // child bounds (par.child_bounds)
   double lbs_best = -HUGE_VAL;
@@ -1972,92 +1686,33 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   // no finite cutoff: never close to it, so never the exact pass (was NaN)
   const double exact_above = std::isfinite(cutoff) ? cutoff - gap - shift : HUGE_VAL;
 
-  // Halpern anchoring (par.halpern)
-  std::vector<double> Y0, Z0;
-  int h_k = 0;
-  double h_r0 = -1;
-  Anderson aa;
-  if (par.anderson > 0) aa.init(par.anderson, n1);
-  if (par.halpern > 0) {
-    Y0.assign(Y, Y + (size_t)n1 * n1);
-    Z0.assign(Z, Z + (size_t)n1 * n1);
-  }
-  // momentum (par.momentum): Y, Z hold the point the next R-step consumes
-  // (extrapolated), Yt, Zt the last true iterates
-  bool m_on = par.momentum > 0;
-  std::vector<double> Yt, Zt;
-  double m_a = 1, m_c = -1, m_cap = par.momentum_cap > 0 ? par.momentum_cap : 1.0;
-  int m_drops = 0;
-  if (m_on) {
-    Yt.assign(Y, Y + (size_t)n1 * n1);
-    Zt.assign(Z, Z + (size_t)n1 * n1);
-  }
-
-  // DNN_FUSE=1: the Y/Z step writes the next forward's row phase into T while the row
-  // is in cache, and forward writes Wf with W (node_speed.md trim f); not with the
-  // accelerations, which rewrite Y and Z after the step
-  static const int fuse_env = (int)setting_i("DNN_FUSE");
-  const bool fuse_ok = fuse_env > 0 && par.anderson == 0 && par.halpern == 0 && !m_on && !par.ycuts;
   const int guard_div = 20;   // subspace block guard = K / 20 (node_speed.md trim c: 40 was no better)
-  // DNN_BETA_SCHED (see BetaSched): off unless set
+  // dnn.beta_sched (see BetaSched)
   BetaSched bs;
   const bool warm_call = start && start->Z.size() == (size_t)n1 * n1;
   // dnn.giveup_warm: a warm call may give up earlier than a cold one (review_nov10, section 2.3)
   // (only where a give-up rule is active at all: the cut phase's solves set hopeless_after = 0 and
   // must never give up, warm though they are)
   const int hop_after = (warm_call && par.hopeless_after > 0 && par.hopeless_after_warm > 0) ? par.hopeless_after_warm : par.hopeless_after;
-  const bool accel = par.anderson > 0 || par.halpern > 0 || par.momentum > 0;
   // CP-ADMM (par.ycuts): cuts projected in the Y-step, certified with their
   // multipliers at every check (see DNNYCuts)
   DNNYCuts *const yc = par.ycuts;
-  if (yc && (accel || par.prototype_cert || par.child_bounds)) {
+  if (yc && (par.prototype_cert || par.child_bounds)) {
     res.status = DNN_ERROR; res.cpu = thread_cpu() - t0; return res;
   }
   double cp_cpu = 0;   // CPU seconds in the hook's projection
   if (yc) { w.Ycp.assign((size_t)n1 * n1, 0.0); w.Lcp.assign((size_t)n1 * n1, 0.0); w.Lcp_add.assign((size_t)n1 * n1, 0.0); }
   {
-    if (accel || (bs.nodes == 1 && warm_call) || (bs.nodes == 2 && !warm_call))
-      bs.kind = 0, bs.w = 0;
     if (warm_call && bs.w > 0) bs.kind = 3;   // w: a fixed beta on warm-started calls
-    // wc: the factor for the warm rounds of a cut phase (par.cut_round, dnncut.C),
-    // so that children and cut rounds can run at different betas
+    // wc: the factor for the warm solve of a cut phase (par.cut_round, dnncut.C),
+    // so that children and cut phases can run at different betas
     // (experiments/wil50_feasibility/speed/nov6_admm); unset: w for both. Not
     // par.L_add: a pooled child carries a cut term as well, and is a child
     // (cut_round 2: a phase that keeps w, cut.cp_wc_gap; bound_lab/cpfast)
     if (warm_call && par.cut_round == 1 && bs.wc > 0) { bs.kind = 3; bs.w = bs.wc; }
   }
-  // DNN_ADMM_WARM_BETA=F1:T:F2[:force] (off unless set): a warm-started call runs at
-  // F1 x base until the first scheduled refresh at or after iteration T, then at
-  // F2 x base (force=1: at T itself, with a full refresh there), whatever
-  // DNN_BETA_SCHED says for warm calls; cold calls are untouched. Same mechanism as
-  // BetaSched kind 1 (a change only where the R-step runs a full eigendecomposition;
-  // Z is the unscaled multiplier, so nothing is rescaled). Not on the rounds of a
-  // cut phase (par.cut_round), which keep DNN_BETA_SCHED's w or wc: the schedule is
-  // for a node's own solve, low early so that warm children fathom fast, higher
-  // after T so that a miss hands its cut phase a state like today's (Nov 6).
-  if (warm_call && !accel && !par.cut_round) {
-    const char *e = setting_s("DNN_ADMM_WARM_BETA");
-    double f1 = 0, f2 = 0; int t = 0, force = 0;
-    if (e && *e && sscanf(e, "%lf:%d:%lf:%d", &f1, &t, &f2, &force) >= 3 && f1 > 0 && f2 > 0 && t > 0) {
-      bs.kind = 1; bs.f = f1; bs.t = t; bs.f2 = f2; bs.force = force; bs.w = 0;
-      bs.freeze = std::max(bs.freeze, t + 2 * std::max(1, par.refresh));
-    }
-  }
-  // DNN_ADMM_WARM_DAMP=D:K (off unless set): on a warm-started call both dual steps
-  // are scaled by D for the first K iterations (gamma1, gamma -> D gamma1, D gamma):
-  // the parent's multiplier is near the child's optimum, and the start's primal
-  // residual would otherwise move it far in the first iterations. Certificates
-  // are unaffected (the R-step multiplier does not depend on the dual steps).
-  double wd_fac = 1; int wd_k = 0;
-  if (warm_call && !accel) {
-    const char *e = setting_s("DNN_ADMM_WARM_DAMP");
-    double d = 0; int k = 0;
-    if (e && *e && sscanf(e, "%lf:%d", &d, &k) == 2 && d > 0 && k > 0) { wd_fac = d; wd_k = k; }
-  }
-  if (par.verbose && (cross_max > 0 || wd_k > 0))
-    printf("admm cross %d warm_damp %g:%d\n", cross_max, wd_fac, wd_k);
-  int bs_phase = 0, bs_last = 0, bs_changes = 0, bs_n = 0;
-  double bs_S = 0, bs_Lnorm = 0;
+  if (par.verbose && cross_max > 0) printf("admm cross %d\n", cross_max);
+  int bs_phase = 0;
   // DNN_CORE_LAZYCERT=1 (experiments/wil50_feasibility/speed/nov6_core): Rump's test
   // only at checks that can decide something (see the check below). Off by default;
   // not with the prototype certificate, the certificate variants, the stall rule or
@@ -2077,33 +1732,15 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   int lz_skipped = 0;
   if (bs.kind == 1) { beta = bs.f * beta0; ibeta = 1.0 / beta; bs_phase = 1; }
   if (bs.kind == 3) { beta = bs.w * beta0; ibeta = 1.0 / beta; }
-  if (bs.kind) bs_Lnorm = sqrt(dot4(L, L, (size_t)n1 * n1)) * iscale;
   if (bs.kind && par.verbose)
-    printf("bsched kind %d beta %.6g (base %.6g) f %g t %d f2 %g force %d c %g every %d max %d freeze %d nodes %d w %g\n",
-           bs.kind, beta, beta0, bs.f, bs.t, bs.f2, bs.force, bs.c, bs.every, bs.maxchg, bs.freeze,
-           bs.nodes, bs.w);
+    printf("bsched kind %d beta %.6g (base %.6g) f %g t %d w %g\n", bs.kind, beta, beta0, bs.f, bs.t, bs.w);
   // cp_extrap (see DNNParams): the checkpoint, the guard copy and the pending test
   const int ex_E = (yc && par.cp_extrap >= 2 && par.cp_extrap_gamma > 0) ? par.cp_extrap : 0;
   std::vector<double> ex_Yck, ex_Zck, ex_Ysg, ex_Zsg;
   bool ex_have = false, ex_pending = false;
   double ex_gamma = par.cp_extrap_gamma, ex_ref = -HUGE_VAL, ex_last = -HUGE_VAL;
   int ex_it = 0, ex_jumps = 0, ex_reverts = 0;
-  // dnn.dscale_until = T > 0: the scaled iteration for the first T iterations of a call, the
-  // plain one after (the state converts exactly; the tracker restarts from a full eigendecomposition)
-  const int sc_until = (int)setting_i("dnn.dscale_until");
   for (int it = 1; it <= par.max_iter; it++) {
-    if (sc_on && sc_until > 0 && it == sc_until + 1) {
-      for (int r = 0; r < n1; r++) {
-        double *yr = Y + (size_t)r * n1, *zr = Z + (size_t)r * n1;
-        const double dr = dsc[r], ir = idsc[r];
-        for (int c = 0; c < n1; c++) { yr[c] *= ir * idsc[c]; zr[c] *= dr * dsc[c]; }
-      }
-      sc_on = false;
-      w.have_basis = false;
-      w.t_rows_ready = false;
-      if (par.verbose) printf("dscale off at iteration %d\n", it);
-    }
-    w.sc = sc_on;   // the iteration's transforms (the certificate below turns it off)
     if (ex_E > 0 && it > 1) {
       const size_t nn = (size_t)n1 * n1;
       const int k = it - 1;   // iterations done
@@ -2119,41 +1756,25 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         yc->extrap(1, ex_gamma);
         ex_pending = true; ex_ref = ex_last; ex_it = it; ex_jumps++; ex_have = false;
         if (par.eig_mode == DNN_EIG_SUBSPACE) w.since_refresh = par.refresh;   // a full eigendecomposition after the jump
-        w.t_rows_ready = false;
         if (par.verbose) printf("extrap it %d gamma %g (ref %.4f)\n", it, ex_gamma, ex_ref);
       }
     }
-    if (bs.kind && it > 1 && it <= bs.freeze) {
-      // a change of beta, only where the R-step will run a scheduled full
-      // eigendecomposition (force: make this iteration one)
-      const bool sub = par.eig_mode == DNN_EIG_SUBSPACE;
-      bool at_refresh = !sub || !w.have_basis || w.since_refresh >= par.refresh;
-      double nb = beta;
-      if (bs.kind == 1 && bs_phase == 1 && it >= bs.t && (at_refresh || bs.force)) {
-        nb = bs.f2 * beta0; bs_phase = 2;
-        if (sub && !at_refresh) { w.since_refresh = par.refresh; at_refresh = true; }
-      } else if (bs.kind == 2 && at_refresh && bs_n > 0 && it - bs_last >= bs.every &&
-                 bs_changes < bs.maxchg) {
-        const double fr = std::min(2.0, std::max(0.5, exp(bs_S / (2.0 * bs_n))));
-        if (fr > 1.5 || fr < 1 / 1.5) {
-          nb = std::min(bs.hi * beta0, std::max(bs.lo * beta0, fr * beta));
-          bs_S = 0; bs_n = 0; bs_last = it; bs_changes++;
-        }
-      }
+    if (bs.kind == 1 && bs_phase == 1 && it > 1 && it <= bs.freeze && it >= bs.t &&
+        (par.eig_mode != DNN_EIG_SUBSPACE || !w.have_basis || w.since_refresh >= par.refresh)) {
+      // the change of beta, only where the R-step will run a scheduled full eigendecomposition
+      const double nb = beta0;
+      bs_phase = 2;
       if (nb != beta) {
         if (par.verbose) printf("bsched it %d beta %.6g -> %.6g (factor %.4g of base)\n", it, beta, nb, nb / beta0);
         beta = nb; ibeta = 1.0 / beta;
-        w.t_rows_ready = false;   // DNN_FUSE's rows were formed with the old 1/beta
       }
     }
     // R-step: W = V'(Y + Z/beta)V, R = P_psd(W), VRV = V R V'
     double tp = thread_cpu(), tq;
-    if (par.anderson > 0) aa.begin(Y, Z, ibeta);
-    forward(w, Y, w.W.data(), Z, ibeta, w.t_rows_ready,
+    forward(w, Y, w.W.data(), Z, ibeta,
             par.eig_mode == DNN_EIG_SUBSPACE ? w.Wf.data() : NULL);   // Wf with W (forward writes it unless force_sym)
     tq = thread_cpu(); w.prof[0] += tq - tp; tp = tq;
-    const double gamma1 = it <= wd_k ? gamma1_par * wd_fac : gamma1_par;
-    const double gamma = it <= wd_k ? gamma_par * wd_fac : gamma_par;
+    const double gamma1 = gamma1_par, gamma = gamma_par;
     const bool regular = it % check_every == 0 || it == par.max_iter;
     // cross_at: DNN_ADMM_CROSS's extra certificate; cross_first: its early one on warm calls
     const bool first_extra = warm_call && cross_first > 0 && cross_first < check_every && it == cross_first;
@@ -2178,13 +1799,12 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
 
     // Y-step, Z-step (and the certificate multiplier Zc = Z + beta (Y - VRV)),
     // a row at a time: clip, then the fixed entries, then the updates
-    long double pres2 = 0, dy2 = 0, dz2 = 0;
+    long double pres2 = 0, dy2 = 0;
     long double pres2_0 = 0, dy2_0 = 0;   // the arrow's share (row and column 0), verbose only
     double *yn = w.tmp.data();
     if (yc) {
       // CP-ADMM: Zc and the first dual step as below, X = VRV - (L/scale + Z)/beta
-      // (in T, free without DNN_FUSE), its projection onto P and the cuts by the
-      // hook, then the Z-step
+      // (in T), its projection onto P and the cuts by the hook, then the Z-step
       double *X = w.T.data(), *Yn = w.Ycp.data();
       for (int r = 0; r < n1; r++) {
         const double *lr = L + (size_t)r * n1, *vr = VRV + (size_t)r * n1;
@@ -2212,55 +1832,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         }
         pres2 += dot4(rs, rs, n1);
         dy2 += dot4(ds, ds, n1);
-      }
-    } else if (sc_on) {
-      // the Y/Z step in the scaled variables (dnn.dscale); Zc in original units;
-      // pres and dY are reported in original units
-      for (int r = 0; r < n1; r++) {
-        const double *lr = L + (size_t)r * n1, *vr = VRV + (size_t)r * n1;
-        double *yr = Y + (size_t)r * n1, *zr = Z + (size_t)r * n1, *cr = Zc + (size_t)r * n1;
-        const double dr = dsc[r], ir = idsc[r] * iscale;
-        if (rstep_cert)
-          for (int c = 0; c < n1; c++) cr[c] = (zr[c] + beta * (yr[c] - vr[c])) * (dr * dsc[c]);
-        if (gamma1 > 0)
-          for (int c = 0; c < n1; c++) zr[c] += gamma1 * beta * (yr[c] - vr[c]);
-        for (int c = 0; c < n1; c++) {
-          double y = vr[c] - (lr[c] * ir * idsc[c] + zr[c]) * ibeta;
-          yn[c] = std::min(dr * dsc[c], std::max(0.0, y));
-        }
-        if (r == 0) {
-          yn[0] = dsc[0] * dsc[0];
-        } else {
-          int i = (r - 1) / m, j = (r - 1) % m;
-          for (int l = 0; l < m; l++) if (l != j) yn[1 + i * m + l] = 0;
-          for (int k = 0; k < m; k++) if (k != i) yn[1 + k * m + j] = 0;
-        }
-        if (w.elim) {
-          if (r > 0 && w.elim[r - 1]) {
-            for (int c = 0; c < n1; c++) yn[c] = 0;
-          } else {
-            for (int a : w.elim_idx) yn[a] = 0;
-          }
-        }
-        double *rs = w.tmp.data() + n1, *ds = rs + n1;
-        const double jr = idsc[r];
-        for (int c = 0; c < n1; c++) {
-          double y = yn[c], res_ = y - vr[c];
-          zr[c] += gamma * beta * res_;
-          rs[c] = res_ * jr * idsc[c];
-          ds[c] = (y - yr[c]) * jr * idsc[c];
-          yr[c] = y;
-        }
-        pres2 += dot4(rs, rs, n1);
-        dy2 += dot4(ds, ds, n1);
-        if (r == 0) { pres2_0 += dot4(rs, rs, n1); dy2_0 += dot4(ds, ds, n1); }
-        else { pres2_0 += rs[0] * rs[0]; dy2_0 += ds[0] * ds[0]; }
-        if (fuse_ok) {
-          double *trow = w.T.data() + (size_t)r * n1;
-          for (int c = 0; c < n1; c++) trow[c] = yr[c] + ibeta * zr[c];
-          hh_block(w, trow + 1);
-          col_rot(w, trow, w.ll);
-        }
       }
     } else   // the plain Y/Z step
     for (int r = 0; r < n1; r++) {
@@ -2304,81 +1875,11 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         if (r == 0) { pres2_0 += dot4(rs, rs, n1); dy2_0 += dot4(ds, ds, n1); }
         else { pres2_0 += rs[0] * rs[0]; dy2_0 += ds[0] * ds[0]; }
       }
-      if (fuse_ok) {
-        // the next R-step's forward, row phase: (Y + Z/beta) row, Householder block, rotation
-        double *trow = w.T.data() + (size_t)r * n1;
-        for (int c = 0; c < n1; c++) trow[c] = yr[c] + ibeta * zr[c];
-        hh_block(w, trow + 1);   // scratch w.tmp[0..m): yn is finished with
-        col_rot(w, trow, w.ll);
-      }
-      if (par.halpern > 0 || m_on) {
-        // the Z change of this iteration, in units of Y: gamma1 (Y_old - VRV) +
-        // gamma (Y_new - VRV)
-        double *dzs = ds + n1;
-        for (int c = 0; c < n1; c++)
-          dzs[c] = gamma * rs[c] + (gamma1 > 0 ? gamma1 * (rs[c] - ds[c]) : 0);
-        dz2 += dot4(dzs, dzs, n1);
-      }
-    }
-    if (fuse_ok) w.t_rows_ready = true;
-    if (bs.kind && check) {
-      // residual balance at this check (VRV is intact until the certificate's refinement)
-      const size_t nn = (size_t)n1 * n1;
-      const double ny = sqrt(dot4(Y, Y, nn)), nv = sqrt(dot4(VRV, VRV, nn)), nz = sqrt(dot4(Z, Z, nn));
-      const double pres = sqrt((double)pres2), dy = sqrt((double)dy2);
-      const double rhat = pres / std::max(1e-300, std::max(ny, nv));
-      const double shat = beta * dy / std::max(1e-300, std::max(bs_Lnorm > 0 ? bs_Lnorm : 1.0, nz));
-      if (bs.kind == 2 && rhat > 0 && shat > 0 && it <= bs.freeze) {
-        bs_S += log(rhat / shat) - log(bs.c);
-        bs_n++;
-      }
-      if (par.verbose)
-        printf("bsched it %d beta %.6g pres/(beta dY) %.4g rhat %.4g shat %.4g rhat/shat %.4g |Y| %.4g |VRV| %.4g |Z| %.4g\n",
-               it, beta, dy > 0 ? pres / (beta * dy) : 0.0, rhat, shat, shat > 0 ? rhat / shat : 0.0, ny, nv, nz);
-    }
-    if (par.anderson > 0) {
-      aa.step(Y, Z, beta);   // timed with the Y/Z-step
-      res.halpern_restarts = aa.resets;
-    } else if (par.halpern > 0) {
-      const double r = sqrt((double)(dy2 + dz2));
-      if (h_r0 < 0) h_r0 = r;
-      if (h_k >= par.halpern || r <= 0.2 * h_r0) {
-        // restart: the anchor is the current point
-        memcpy(Y0.data(), Y, (size_t)n1 * n1 * sizeof(double));
-        memcpy(Z0.data(), Z, (size_t)n1 * n1 * sizeof(double));
-        h_k = 0; h_r0 = -1; res.halpern_restarts++;
-      } else {
-        const double lam = 1.0 / (h_k + 2);
-        for (size_t t = 0; t < (size_t)n1 * n1; t++) {
-          Y[t] = lam * Y0[t] + (1 - lam) * Y[t];
-          Z[t] = lam * Z0[t] + (1 - lam) * Z[t];
-        }
-        h_k++;
-      }
-    } else if (m_on) {
-      // fast ADMM: the combined residual decides between a momentum step
-      // and a restart at the current (true) point
-      const double c = (double)(dy2 + dz2);
-      if (m_c < 0 || c < par.momentum * m_c) {
-        const double an = 0.5 * (1 + sqrt(1 + 4 * m_a * m_a));
-        const double om = std::min((m_a - 1) / an, m_cap);
-        m_a = an; m_c = c;
-        for (size_t t = 0; t < (size_t)n1 * n1; t++) {
-          const double yt = Y[t], zt = Z[t];
-          Y[t] = yt + om * (yt - Yt[t]); Yt[t] = yt;
-          Z[t] = zt + om * (zt - Zt[t]); Zt[t] = zt;
-        }
-      } else {
-        m_a = 1; m_c = c; res.halpern_restarts++;
-        memcpy(Yt.data(), Y, (size_t)n1 * n1 * sizeof(double));
-        memcpy(Zt.data(), Z, (size_t)n1 * n1 * sizeof(double));
-      }
     }
     res.iterations = it;
     tq = thread_cpu(); w.prof[3] += tq - tp; tp = tq;
     if (!check) continue;
 
-    w.sc = false;   // the certificate: plain transforms, Zc in original units
     // certified bound
     CertInfo ci;
     double lbs;
@@ -2491,18 +1992,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     }
     if (lbs > -HUGE_VAL) {
       double lb = nextafter(lbs + shift, -HUGE_VAL);   // covers the addition's rounding
-      if (m_on && best > -HUGE_VAL &&
-          (lb < best - 1e-6 * (1 + fabs(best)) ||
-           (std::isfinite(cutoff) && cutoff - std::max(best, lb) < 1e-3 * std::max(1.0, fabs(cutoff))))) {
-        // the certificate fell below the running best (the momentum overshot):
-        // back to the last true iterate, cap halved; or near the cutoff: plain
-        // iterations from the last true iterate for the rest of the node
-        memcpy(Y, Yt.data(), (size_t)n1 * n1 * sizeof(double));
-        memcpy(Z, Zt.data(), (size_t)n1 * n1 * sizeof(double));
-        m_a = 1; m_c = -1;
-        if (lb < best - 1e-6 * (1 + fabs(best))) { m_cap *= 0.5; m_drops++; }
-        else m_on = false;
-      }
       if (lb > best) {
         best = lb;
         if (w.want_red) { red_best = red_cur; lbs_best = lbs; }
@@ -2517,16 +2006,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       best_rule = lz_best_est;
     }
     tq = thread_cpu(); w.prof[4] += tq - tp; tp = tq;
-    if (sc_on) {
-      long double o = 0;
-      for (int r = 0; r < n1; r++) {
-        const double *lr = L + (size_t)r * n1, *yr = Y + (size_t)r * n1;
-        double q = 0;
-        for (int c = 0; c < n1; c++) q += lr[c] * yr[c] * idsc[c];
-        o += q * idsc[r];
-      }
-      obj = (double)o + shift;
-    } else
     obj = dot4(L, Y, (size_t)n1 * n1) + shift;
     double pres = sqrt((double)pres2), dy = sqrt((double)dy2);
     if (par.verbose)
@@ -2549,7 +2028,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       yc->extrap(2, 0);
       ex_gamma *= 0.5; ex_reverts++; ex_have = false;
       if (par.eig_mode == DNN_EIG_SUBSPACE) w.since_refresh = par.refresh;
-      w.t_rows_ready = false;
     }
     // DNN_ADMM_CROSS: the crossing prediction from the (iteration, running best)
     // history of the checks; an extra check at a predicted crossing that did not
@@ -2650,15 +2128,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     cross_predict();
   }
   if (status < 0) status = DNN_ITER_LIMIT;
-  w.sc = false;   // what follows certifies multipliers in original units
-  if (sc_on) {
-    // back to original units (save below; nothing after the loop reads the scaled iterates)
-    for (int r = 0; r < n1; r++) {
-      double *yr = Y + (size_t)r * n1, *zr = Z + (size_t)r * n1;
-      const double dr = dsc[r], ir = idsc[r];
-      for (int c = 0; c < n1; c++) { yr[c] *= ir * idsc[c]; zr[c] *= dr * dsc[c]; }
-    }
-  }
   if (lazy_ok && status != DNN_FATHOMED && (lz_exit || lz_have)) {
     // DNN_CORE_LAZYCERT: the checks that skipped Rump's test left no certified value.
     // Certify the multiplier of the check that stopped the run (still in Zc) and the

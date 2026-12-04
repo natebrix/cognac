@@ -60,7 +60,40 @@ the removed objects
 `experiments/bound_lab/swapcuts/build.sh`, `docs/meschach_removal/build_timer.sh`): left as the record
 of how those were built.
 
-Not done: F's steps 3 to 5 (B2, B3, B4, B9, C, D2 to D10) and E3 to E9.
+## Status, Dec 3 night: B2, B3, B4, B9 and the hash, at the pause
+
+With no run to resume, Nathan set the settings hash aside ("we are in a great position to go ahead
+and do all the simplifications that were otherwise held back"). So the held-back deletions went
+outright, their names listed in `RETIRED` (an error with a note), and the hash changed once more:
+
+- **B2** the cut phase's rounds form (`dnn_cut_rounds`, the 5-point, local-7, box and atomic
+  separators, `g_box`, `g_l7`) and its rounds-only keys `cut.k5`, `k7`, `sub7`, `kbox`, `delta`,
+  `pgate`, `nocap`, `damp1` and `equip`. `cut.cp` defaults to `100:1000`, so `tests/par/ship.par`,
+  the one file that ran the rounds form, now runs the CP form; any other `cut.cp` value that does not
+  parse stops the run. `cut.damp1 = 0.3` went from the 12 recipes that had it. A child still drops a
+  type-8 (box) cut from an older state file's pool. The trace keeps its `cp 1` field (the analyses
+  parse it).
+- **B4** `dnn_cp_bound`, `cp_selftest`, `pool.cp` and the `dnncuts` make target
+  (`experiments/dnn_cuts/README.md` names the commit to build its driver against).
+- **B3** Anderson, Halpern and momentum (`dnn.momentum`, `dnntest -A`, `-W`, `-M`), `dnn.dscale*`,
+  `DNN_FUSE`, `DNN_ADMM_WARM_BETA`, `DNN_ADMM_WARM_DAMP`, `DNN_R32`, and the `dnn.beta_sched` kinds
+  and keys no recipe used (`rb`, `f2`, `force`, `freeze`, `nodes`; now an error). The Y/Z step is
+  written twice (plain and CP), not four times. `dnn.dscale*`, `DNN_ADMM_WARM_BETA` and `pool.cp`
+  were also on E7's list: they can come back from 93fe85a1 if a tai-b study wants them.
+- **B9** `QAP_EST_CHILD_DNN` and the `DNN_CORE_AMX_*` knobs (the kernel keeps the values every run
+  used).
+- **The hash's special cases**: every policy key is hashed, defaults included (the `sb.*` keys
+  without `sb.depths`, and `branch.la_exp` unset, were left out so that older state files kept
+  resuming). **A**'s retired row kind (`RETIRED_POLICY`) went too: it had no row, and a hashed
+  setting now goes only at a pause.
+
+About 2,200 lines fewer (`dnncut.C` 1,337 lines out, `dnn.C` 612, `estimate.C` 110); `latest/bnbdrv`
+went from 1,157,392 to 945,776 bytes. Results are identical: the 40 configurations give the same
+stdout, node, DNN and strong-branching traces and state files as 93fe85a1, timings masked and the
+settings lines aside (`ship_nug18` against 93fe85a1 on `ship.par` with `cut.cp = 100:1000`; the
+only other difference is the `cut.damp1` warning, gone with the key).
+
+Not done: C, D2 to D10, and E3 to E9.
 
 ## The headline
 

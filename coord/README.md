@@ -51,9 +51,8 @@ The estimator's settings (`latest/estimate.C`): `QAP_EST_BUDGET` counts from the
 strata's setup; `QAP_EST_MIN_DIVES` dives per branched stratum whatever the budget;
 `QAP_EST_SAMPLE_DEPTHS=D:F,...` a sampling rate by depth; `qapctl dives`/`estimate-flow
 --dive-env QAP_EST_X=V` passes them to every dives unit (a spec's `ESTIMATE_ENV`).
-`QAP_EST_CHILD_DNN=CAP` (Knuth's dives, `kQ`): each child a dive may take weighted by its own
-short DNN solve, CAP iterations warm from its parent's state, in place of its QPB bound (the
-thesis's design with a predictor fit for a DNN tree; `experiments/estimates_nov19`).
+`QAP_EST_CHILD_DNN=CAP` (each child a dive may take weighted by its own short DNN solve;
+`experiments/estimates_nov19`, a negative result) was removed on Dec 3, 2026.
 
 The decision point (Nov 19; `coord/dives.py`, `decision()`): an estimate is worth its CPU only
 while it is a small share of the tree it estimates. A dives run marks a pilot, a random tenth of

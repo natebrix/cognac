@@ -47,12 +47,6 @@
    -e N            R-step eigensolver: 0 dsyevd (as dnn.py), 1 ssyevd, 2 subspace
                    tracking (default) with a full ssyevd every -r N iterations
                    (20) and a Chebyshev filter of degree -d N (2)
-   -A N            Halpern anchoring with restarts at most N iterations apart
-                   (DNNParams::halpern; 0 = off)
-   -W N            Anderson acceleration with memory N (DNNParams::anderson; 0 = off)
-   -M eta[:cap]    fast ADMM: Nesterov momentum on (Y, Z), restarted when the combined
-                   residual grows by more than eta (1.05), capped at cap (1.0);
-                   DNNParams::momentum, momentum_cap (0 = off)
    -L N            subspace tracking: the filter's upper end from N power steps
                    instead of the Weyl bound (DNNParams::tight_lam; 0 = Weyl)
    -f              same as -e 1
@@ -204,12 +198,10 @@ static bool run_node(QAP *q, const std::string &fixes, double cutoff, const DNNP
   }
 
   printf("RESULT node=%d m=%d lb=%.17g primal=%.17g status=%s iters=%d cpu=%.3f"
-         " ms_per_iter=%.2f certs=%d cert_fail=%d refine=%d margin=%.3g fathomed=%d"
-         " restarts=%d\n",
+         " ms_per_iter=%.2f certs=%d cert_fail=%d refine=%d margin=%.3g fathomed=%d\n",
          index, n - node.nfix, r.lb, r.primal, dnn_status_name(r.status), r.iterations,
          r.cpu, r.iterations > 0 ? 1e3 * r.cpu / r.iterations : 0.0, r.certificates,
-         r.cert_failures, r.refinements, r.margin, r.status == DNN_FATHOMED ? 1 : 0,
-         r.halpern_restarts);
+         r.cert_failures, r.refinements, r.margin, r.status == DNN_FATHOMED ? 1 : 0);
   if (!r.child_lb.empty()) {
     // child bounds (-C): how many children the node's certificate fathoms;
     // with -C 2 every bound, as "CHILD i j lb" in original indices
@@ -309,7 +301,6 @@ static void par_to_settings(const DNNParams &par, void (*set)(const char *, cons
 {
   set("dnn.giveup", num_text(par.hopeless_after));
   set("dnn.gap_ratio", num_text(par.hopeless_gap_ratio));
-  set("dnn.momentum", num_text(par.momentum));
   set("dnn.gu_zone", num_text(par.hopeless_zone));
   set("dnn.refresh", num_text(par.refresh));
   set("dnn.cheb", num_text(par.cheb_degree));
@@ -329,7 +320,6 @@ static void settings_to_par(DNNParams &par)
 {
   if (setting("dnn.giveup").src == SRC_PAR) par.hopeless_after = (int)setting_i("dnn.giveup");
   if (setting("dnn.gap_ratio").src == SRC_PAR) par.hopeless_gap_ratio = setting_d("dnn.gap_ratio");
-  if (setting("dnn.momentum").src == SRC_PAR) par.momentum = setting_d("dnn.momentum");
   if (setting("dnn.gu_zone").src == SRC_PAR) par.hopeless_zone = setting_d("dnn.gu_zone");
   if (setting("dnn.refresh").src == SRC_PAR) par.refresh = (int)setting_i("dnn.refresh");
   if (setting("dnn.cheb").src == SRC_PAR) par.cheb_degree = (int)setting_i("dnn.cheb");
@@ -378,11 +368,6 @@ int main(int argc, char **argv)
     else if (o == "-s" && more) par.stall_window = atoi(argv[++a]);
     else if (o == "-H" && more) par.hopeless_after = atoi(argv[++a]);
     else if (o == "-R" && more) par.hopeless_gap_ratio = atof(argv[++a]);
-    else if (o == "-M" && more) {   // -M eta[:cap]
-      const char *z = argv[++a], *c = strchr(z, ':');
-      par.momentum = atof(z);
-      if (c) par.momentum_cap = atof(c + 1);
-    }
     else if (o == "-Z" && more) {   // -Z zone[:delay]: confirm a give-up near the cutoff
       const char *z = argv[++a], *c = strchr(z, ':');
       par.hopeless_zone = atof(z);
@@ -394,8 +379,6 @@ int main(int argc, char **argv)
     else if (o == "-r" && more) par.refresh = atoi(argv[++a]);
     else if (o == "-d" && more) par.cheb_degree = atoi(argv[++a]);
     else if (o == "-L" && more) par.tight_lam = atoi(argv[++a]);
-    else if (o == "-A" && more) par.halpern = atoi(argv[++a]);
-    else if (o == "-W" && more) par.anderson = atoi(argv[++a]);
     else if (o == "-B" && more) par.beta = atof(argv[++a]);
     else if (o == "-g" && more) par.gamma = atof(argv[++a]);
     else if (o == "-G" && more) par.gamma1 = atof(argv[++a]);

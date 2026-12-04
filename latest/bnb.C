@@ -439,8 +439,7 @@ struct SBStateStore {
 // where no symmetry is left, and a row's children are the columns select() would create
 // (branch_children). Every child of a candidate that QPB's U does not already drop is bounded with
 // sb.iters ADMM iterations, warm from the node's state as its own first solve would be, and under the
-// node's cut pool where it hands one on (pool.on; in the pool form also where pool.cp = 1 gives the
-// child's own first solve the CP form); no give-up, no cut phase. A child's bound is never taken below
+// node's cut pool where it hands one on (pool.on); no give-up, no cut phase. A child's bound is never taken below
 // QPB's for it (a pooled solve can end without a certificate). A line's score is the sum
 // over its children of shortfall^P (shortfall: cutoff - the child's bound, 0 when it fathoms or QPB
 // drops it), P from sb.power = D:P,... by depth, or with sb.exp = D:L,... of exp(L shortfall / gap) - 1,
@@ -687,7 +686,6 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       DNNParams lp;
       lp.gamma1 = setting_d("dnn.gamma1");  lp.gamma = setting_d("dnn.gamma");
       lp.cheb_degree = (int)setting_i("dnn.cheb");  lp.tight_lam = (int)setting_i("dnn.tight_lam");
-      lp.momentum = setting_d("dnn.momentum");
       lp.beta = setting_d("dnn.beta");  lp.refresh = (int)setting_i("dnn.refresh");
       lp.hopeless_after = 0;  lp.hopeless_after_warm = 0;  lp.max_iter = limit;
       DNNWarm cw, saved_w;
@@ -705,16 +703,15 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       DNNWarm *save_ptr = save_store ? &saved_w : NULL;
       DNNResult rr;
       if (pooled) {
-	std::vector<int> fo, oo, fa(n, -1);
+	std::vector<int> fo, oo;
 	for (int z = 0; z < n; z++) {
 	  if ((cut_side == 0 ? kid.p[z] : kid.pinv[z]) == NONE) fo.push_back(z);
 	  if ((cut_side == 0 ? kid.pinv[z] : kid.p[z]) == NONE) oo.push_back(z);
-	  else fa[z] = cut_side == 0 ? kid.pinv[z] : kid.p[z];
 	}
 	DNNPool mid;
 	DNNCutParams pc;
 	pc.side = cut_side;  pc.pool_in = &pool;  pc.pool_out = &mid;
-	pc.other_orig = &oo;  pc.fixed_at = &fa;  pc.pool_check = 0;
+	pc.other_orig = &oo;  pc.pool_check = 0;
 	rr = dnn_pool_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, fo, n, pc, sp, save_ptr);
       } else
 	rr = dnn_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, sp, save_ptr);
@@ -1454,27 +1451,25 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  // subspace eigensolver (experiments/eigensolver); tight lam_hi for the
 	  // filter (wil50_feasibility/solvers/accel); the gap-ratio give-up rule
 	  // (wil50_feasibility/tuning); a give-up within GU_ZONE of the cutoff
-	  // confirmed 100 iterations later (Goux's D6); fast ADMM momentum with
-	  // Goux's safeguards; the ADMM penalty (0.21 = Goux's 0.3 x 0.7; dnn.py's
-	  // is 1); a full eigendecomposition every REFRESH iterations.
+	  // confirmed 100 iterations later (Goux's D6); the ADMM penalty (0.21 =
+	  // Goux's 0.3 x 0.7; dnn.py's is 1); a full eigendecomposition every
+	  // REFRESH iterations.
 	  dp.gamma1 = setting_d("dnn.gamma1");
 	  dp.gamma = setting_d("dnn.gamma");
 	  dp.cheb_degree = (int)setting_i("dnn.cheb");
 	  dp.tight_lam = (int)setting_i("dnn.tight_lam");
 	  dp.hopeless_gap_ratio = setting_d("dnn.gap_ratio");
 	  dp.hopeless_zone = setting_d("dnn.gu_zone");
-	  dp.momentum = setting_d("dnn.momentum");
 	  dp.beta = setting_d("dnn.beta");
 	  dp.refresh = (int)setting_i("dnn.refresh");
-	  // cut phase (QAP_DNN_CUT_ZONE, experiments/wil50_feasibility/stronger_bounds):
-	  // when the uncut bound ends within this fraction of |incumbent| of the
-	  // cutoff, regional triangle cuts from the node's own iterate, rounds of
-	  // QAP_DNN_CUT_ITERS iterations with QAP_DNN_CUT_K new cuts each, Polyak
-	  // step toward best + QAP_DNN_CUT_DELTA, stopping at the cutoff. Regions:
-	  // the prefixes of the QAP_DNN_CUT_GRID=R:C grid over the original indices
-	  // of side QAP_DNN_CUT_SIDE (0: the first matrix; wil50 5:10, nug30 5:6
-	  // on side 1). Every value is certified; the children keep the uncut
-	  // multiplier.
+	  // cut phase (cut.zone, experiments/wil50_feasibility/stronger_bounds,
+	  // roadmap/admm/cpadmm): when the uncut bound ends within this fraction of
+	  // |incumbent| of the cutoff, one CP-ADMM solve with regional triangle cuts
+	  // separated on its own iterates (cut.k first, then cut.cp's K every k
+	  // iterations), stopping at the cutoff (dnn_cut_cp). Regions: the prefixes
+	  // of the cut.grid=R:C grid over the original indices of side cut.side (0:
+	  // the first matrix; wil50 5:10, nug30 5:6 on side 1), cut.regions, or the
+	  // prefixes of the free elements. Every value is certified.
 	  static const double cut_zone = setting_d("cut.zone");
 	  // QAP_DNN_CUT_MAXDEPTH: run the cut phase only at nodes of at most this
 	  // depth (default: every DNN depth); on nug30 the depth-2 phases pay and
@@ -1516,37 +1511,22 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  static const char *dnn_trace = *setting_s("QAP_DNN_TRACE") ? setting_s("QAP_DNN_TRACE") : NULL;
 	  static const int dnn_trace_hist = (int)setting_i("QAP_DNN_TRACE_HIST");
 	  static const int cut_side = (int)setting_i("cut.side");
-	  std::vector<int> free_orig, other_orig, fixed_at(n, -1);
+	  std::vector<int> free_orig, other_orig;
 	  for (int a = 0; a < n; a++) {
 	    if ((cut_side == 0 ? node.p[a] : node.pinv[a]) == NONE) free_orig.push_back(a);
 	    if ((cut_side == 0 ? node.pinv[a] : node.p[a]) == NONE) other_orig.push_back(a);
-	    else fixed_at[a] = cut_side == 0 ? node.pinv[a] : node.p[a];
 	  }
 	  DNNPool pool_in, pool_mid;
 	  bool have_pool = dnn_pool && node.warm && !node.warm->dnn_pool.empty() &&
 	    dnn_pool_decode(node.warm->dnn_pool, pool_in) && pool_in.side == cut_side && !pool_in.cuts.empty();
 	  int pool_kept = 0, pool_dropped = 0;
-	  // QAP_DNN_POOL_CP=1 (roadmap/admm/cpadmm, "In the search"): a pooled child's
-	  // first solve in CP form (dnn_cp_bound with DNNCPParams::child): the inherited
-	  // pool inside the PRSM's Y-step from nu = mu / (scale beta) instead of frozen
-	  // at mu in the objective; it hands on (and a cut phase starts from) the cuts
-	  // with nu > 0 at its final mu_D. Either side; off by default
-	  static const int pool_cp = (int)setting_i("pool.cp");
-	  bool pool_cp_ran = false;
 	  DNNResult r;
 	  if (have_pool) {
 	    DNNCutParams pc;
 	    pc.side = cut_side; pc.pool_in = &pool_in; pc.pool_out = &pool_mid;
-	    pc.other_orig = &other_orig; pc.fixed_at = &fixed_at; pc.pool_check = pool_check;
-	    if (pool_cp) {
-	      DNNCPParams cpp;
-	      cpp.child = 1; cpp.nu_from_pool = 1;
-	      r = dnn_cp_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, cpp, sp, save,
+	    pc.other_orig = &other_orig; pc.pool_check = pool_check;
+	    r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
 	                       &pool_kept, &pool_dropped);
-	      pool_cp_ran = pool_kept > 0 && cpp.pool_final > 0;   // not when it ran dnn_pool_bound instead
-	    } else
-	      r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
-	                         &pool_kept, &pool_dropped);
 	    if (pool_kept == 0) have_pool = false;
 	  } else
 	    r = dnn_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, sp, save);
@@ -1568,7 +1548,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    retry_steps |= 1; retry_lb = failed.lb;
 	    r = dnn_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, sp, save);
 	    r.iterations += failed.iterations; r.cpu += failed.cpu;
-	    have_pool = false; pool_cp_ran = false; pool_kept = 0;
+	    have_pool = false; pool_kept = 0;
 	    static long retries = 0;
 	    if (++retries <= 20) std::cerr << "pool retry: depth " << node.depth << ", pooled first solve " << failed.lb
 	                                   << " against the inherited " << node.bound << "; without the pool " << r.lb << std::endl;
@@ -1583,7 +1563,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    dp.warm_primal = 0;
 	    r = dnn_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, NULL, save);
 	    r.iterations += failed.iterations; r.cpu += failed.cpu;
-	    have_pool = false; pool_cp_ran = false; pool_kept = 0;
+	    have_pool = false; pool_kept = 0;
 	    static long cold = 0;
 	    if (++cold <= 20) std::cerr << "cold retry: depth " << node.depth << ", warm first solve " << failed.lb
 	                                << " against the inherited " << node.bound << "; cold " << r.lb << std::endl;
@@ -1591,7 +1571,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  dp.warm_primal = 0;   // the cut phase below sets its own
 	  DNNWarm *cut_state = NULL;   // the cut phase's state for the children (QAP_DNN_POOL)
 	  DNNCutResult cr_trace;
-	  bool cut_ran = false, cut_cp = false;
+	  bool cut_ran = false;
 	  dnn_ran = true;
 	  dnn_lb = r.lb;
 	  stats->anotherDNN(node.depth, r.status == DNN_FATHOMED, r.status == DNN_HOPELESS,
@@ -1627,59 +1607,18 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	      cp.regions = region_sets;
 	    }
 	    cp.side = (int)setting_i("cut.side");
+	    // the phase's iteration limit is cut.cp_iters, or else cut.rounds x cut.iters +
+	    // cut.freeze; the stall rule's window cut.stall x cut.iters (names from the
+	    // phase's earlier form, rounds of solves, removed Dec 3, 2026)
 	    cp.rounds = (int)setting_i("cut.rounds");
 	    cp.iters = (int)setting_i("cut.iters");
-	    cp.kcuts = (int)setting_i("cut.k");
-	    cp.kcuts5 = (int)setting_i("cut.k5");   // 5-point count inequalities per round (0)
-	    cp.kcuts7 = (int)setting_i("cut.k7");   // local-7 inequalities per round (0)
-	    cp.sub7 = (int)setting_i("cut.sub7");   // random 7-subsets per region and round (1000)
-	    // box (count) inequalities per round, QAP_DNN_CUT_KBOX=K[:QMAX] (0)
-	    if (const char *e = setting_s("cut.kbox"); *e) {
-	      cp.kbox = atoi(e);
-	      if (const char *c = strchr(e, ':')) cp.box_qmax = atoi(c + 1);
-	    }
-	    cp.delta = setting_d("cut.delta");
-	    // stop rule: after QAP_DNN_CUT_STALL rounds (3), stop when the gap
-	    // exceeds 3x the gain of the last that many rounds (0 = off)
+	    cp.freeze_iters = (int)setting_i("cut.freeze");
 	    cp.stall_rounds = (int)setting_i("cut.stall");
-	    // primal gate (wil50_feasibility/trims): QAP_DNN_CUT_PGATE=R:M stops the
-	    // phase after round R when its best primal is more than M below the
-	    // cutoff (0 = off; the replay on 88 logged phases supports 4:20)
-	    if (const char *e = setting_s("cut.pgate"); *e) {
-	      cp.pgate_rounds = atoi(e);
-	      if (const char *c = strchr(e, ':')) cp.pgate_margin = atof(c + 1);
-	    }
-	    // the dual method's two fixes (research_bound_quality.md, measured in
-	    // stronger_bounds/dual): the Polyak target best + delta, uncapped, so
-	    // the step does not vanish at the cutoff (QAP_DNN_CUT_NOCAP=0 restores
-	    // the cap), and a quiet round of QAP_DNN_CUT_FREEZE iterations (600;
-	    // 0 = off) with the multipliers frozen when the phase ends unfathomed
-	    // with its primal above the cutoff, so the certificate catches up
-	    cp.cap_at_cutoff = setting_i("cut.nocap") ? 0 : 1;
-	    cp.freeze_iters = (int)setting_i("cut.freeze"); cp.freeze_if_primal_above = 1;
-	    // QAP_DNN_CUT_WARMY=1 (roadmap/convergence2): every cut round and the
-	    // quiet round restart from the previous round's Y as well as its Z
-	    // (dnncuts -warmY; same_node_continuation). Off by default: today each
-	    // round restarts from Y = e0 e0', and the certificate spends the first
-	    // part of every round rebuilding it
+	    cp.kcuts = (int)setting_i("cut.k");   // cuts separated on the first solve's Y
+	    // cut.warmy = 1 (roadmap/convergence2): the phase starts from the first solve's Y as
+	    // well as its Z (same_node_continuation). Off by default
 	    cp.warm_primal = setting_i("cut.warmy") ? 1 : 0;
-	    // QAP_DNN_CUT_DAMP1=F[:G]: the first Polyak step of a phase that
-	    // starts from an inherited pool is F times the usual one, its later
-	    // steps G times (1 = off; pipeline_ab/README.md)
-	    if (const char *e = setting_s("cut.damp1"); *e) {
-	      cp.damp1 = atof(e);
-	      if (const char *c = strchr(e, ':')) cp.damp_rest = atof(c + 1);
-	    }
-	    // QAP_DNN_CUT_EQUIP=G:R (tail_probe/README.md, "equip phases"): a phase
-	    // whose uncut value is more than G below the cutoff cannot fathom (no
-	    // phase has gained more than 143) and runs only to equip the children
-	    // with a pool: at most R Polyak rounds (default 3). Off by default.
-	    if (const char *e = setting_s("cut.equip"); *e) {
-	      double gap_min = atof(e); int eq_rounds = 3;
-	      if (const char *c = strchr(e, ':')) eq_rounds = atoi(c + 1);
-	      if (gap_min > 0 && eq_rounds > 0 && (inc - DELTA) - r.lb > gap_min && eq_rounds < cp.rounds) cp.rounds = eq_rounds;
-	    }
-	    // cut.giveup = T:G,T:G,... (CP form; review_nov10/phase_stop): from iteration T the
+	    // cut.giveup = T:G,T:G,... (review_nov10/phase_stop): from iteration T the
 	    // phase stops when its gap to the cutoff is still above G
 	    // cut.giveup_depth = D: the give-up rule only at depth >= D, so that the phases above D run on to equip their subtrees
 	    if (const char *e = setting_s("cut.giveup"); *e && node.depth >= (int)setting_i("cut.giveup_depth")) {
@@ -1692,7 +1631,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	        p = q;
 	      }
 	    }
-	    // cut.handover = N0:A:B[:PHI[:W[:P[:KAPPA]]]] (CP form; experiments/bound_lab/tho40_search/stop): the phase
+	    // cut.handover = N0:A:B[:PHI[:W[:P[:KAPPA]]]] (experiments/bound_lab/tho40_search/stop): the phase
 	    // stops when finishing at its present rate would cost more than its children would
 	    if (const char *e = setting_s("cut.handover"); *e) {
 	      double v[7] = {0, 0, 0, 1.5, 200, 2, 0};
@@ -1708,51 +1647,35 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    if (cp.grid_rows == 0 && cp.regions.empty()) cp.prefix = true;
 	    DNNPool pool_out;
 	    if (dnn_pool && cp.side == cut_side) {
-	      cp.pool_in = have_pool ? (pool_cp_ran ? &pool_mid : &pool_in) : NULL;   // QAP_DNN_POOL_CP: at mu_D
+	      cp.pool_in = have_pool ? &pool_in : NULL;
 	      cp.pool_out = &pool_out;
-	      cp.other_orig = &other_orig; cp.fixed_at = &fixed_at; cp.pool_check = pool_check;
+	      cp.other_orig = &other_orig; cp.pool_check = pool_check;
 	    }
-	    // QAP_DNN_CUT_CP=k:K (roadmap/admm/cpadmm): the phase as one CP-ADMM solve
-	    // (dnn_cut_cp) instead of the rounds: the pool inside the PRSM's Y-step,
-	    // K new triangles separated every k iterations on its own iterate, from the
-	    // inherited pool (its multipliers) plus round 0's QAP_DNN_CUT_K cuts on the
-	    // first solve's Y, warm from its Z (and Y under QAP_DNN_CUT_WARMY), at most
-	    // QAP_DNN_CUT_CP_ITERS iterations (default the rounds' ROUNDS x ITERS +
-	    // FREEZE), stopped by the stall rule per check over STALL x ITERS
-	    // iterations. QAP_DNN_CUT_CP_SWEEPS=S[:P]: Dykstra sweeps and passes per
-	    // iteration (1:1). Off by default; regional triangles on either side
-	    // (atomic cuts would run the rounds; bnbdrv never sets them)
-	    if (const char *e = setting_s("cut.cp"); *e)
-	      if (sscanf(e, "%d:%d", &cp.cp_every, &cp.cp_k) == 2 && cp.cp_every > 0 && cp.cp_k > 0) {
-	        cut_cp = true;
-	        cp.cp_iters = (int)setting_i("cut.cp_iters");
-	        const char *f = setting_s("cut.cp_sweeps");
-	        cp.cp_sweeps = atoi(f);
-	        if (const char *c = strchr(f, ':')) cp.cp_passes = atoi(c + 1);
-	        cp.cp_wc_gap = setting_d("cut.cp_wc_gap");
-	        cp.cp_wc_deficit = setting_d("cut.cp_wc_deficit");
-	        if (const char *x = setting_s("cut.cp_extrap"); *x)
-	          sscanf(x, "%d:%lf:%d:%d", &cp.cp_extrap, &cp.cp_extrap_gamma, &cp.cp_extrap_guard, &cp.cp_extrap_mode);
-	      }
-	    if (cut_cp) {
-	      // the CP form has no Polyak rounds, so the rounds-only settings do nothing in it
-	      static bool warned = false;
-	      if (!warned && (cp.kcuts5 || cp.kcuts7 || cp.kbox || cp.pgate_rounds || cp.damp1 != 1.0 || cp.damp_rest != 1.0 ||
-			      setting_given("cut.delta") || setting_given("cut.nocap") ||
-			      setting_given("cut.sub7"))) {
-		warned = true;
-		std::string given;
-		for (const char *k : {"cut.k5", "cut.k7", "cut.kbox", "cut.sub7", "cut.delta", "cut.nocap", "cut.pgate", "cut.damp1"})
-		  if (setting_given(k)) given += std::string(given.empty() ? "" : ", ") + k;
-		std::cerr << "warning: with cut.cp the cut phase is one CP-ADMM solve, which ignores " << given
-			  << " (rounds form only)" << std::endl;
+	    // cut.cp = k:K (roadmap/admm/cpadmm): the phase is one CP-ADMM solve (dnn_cut_cp):
+	    // the pool inside the ADMM's Y-step, K new triangles separated every k iterations on
+	    // its own iterate, from the inherited pool (its multipliers) plus cut.k cuts
+	    // separated on the first solve's Y, warm from its Z (and Y under cut.warmy),
+	    // stopped by cut.giveup, cut.handover or the stall rule. cut.cp_sweeps = S:P:
+	    // Dykstra sweeps and passes per iteration (1:1). Regional triangles on either side
+	    {
+	      const char *e = setting_s("cut.cp");
+	      if (sscanf(e, "%d:%d", &cp.cp_every, &cp.cp_k) != 2 || cp.cp_every <= 0 || cp.cp_k <= 0) {
+	        std::cerr << "cut.cp: expected k:K with k, K > 0, got '" << e << "'" << std::endl;
+	        exit(2);
 	      }
 	    }
+	    cp.cp_iters = (int)setting_i("cut.cp_iters");
+	    {
+	      const char *f = setting_s("cut.cp_sweeps");
+	      cp.cp_sweeps = atoi(f);
+	      if (const char *c = strchr(f, ':')) cp.cp_passes = atoi(c + 1);
+	    }
+	    cp.cp_wc_gap = setting_d("cut.cp_wc_gap");
+	    cp.cp_wc_deficit = setting_d("cut.cp_wc_deficit");
+	    if (const char *x = setting_s("cut.cp_extrap"); *x)
+	      sscanf(x, "%d:%lf:%d:%d", &cp.cp_extrap, &cp.cp_extrap_gamma, &cp.cp_extrap_guard, &cp.cp_extrap_mode);
 	    DNNWarm *wc = new DNNWarm(*save);
-	    DNNCutResult cr = cut_cp ? dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp,
-	                                          free_orig, n, cp, wc, r.lb, r.primal)
-	                             : dnn_cut_rounds(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp,
-	                                              free_orig, n, cp, wc, r.lb, r.primal);
+	    DNNCutResult cr = dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, cp, wc, r.lb, r.primal);
 	    cut_ran = true; cr_trace = cr; cut_lb = cr.best_lb;
 	    if (dnn_pool && cr.status != DNN_FATHOMED && !pool_out.cuts.empty() && wc->m == m) {
 	      dnn_pool_out = dnn_pool_encode(pool_out);
@@ -1796,11 +1719,10 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	              r.lb, r.primal, dnn_status_name(r.status), r.iterations, r.cpu, sp ? 1 : 0,
 	              have_pool ? 1 : 0, pool_kept, pool_dropped);
 	      if (retry_steps) fprintf(tf, " retry %d rlb %.4f", retry_steps, retry_lb);
-	      if (pool_cp_ran) fprintf(tf, " pcp 1 handed %zu", pool_mid.cuts.size());
 	      fprintf(tf, " | cut %d", cut_ran ? 1 : 0);
-	      if (cut_ran) fprintf(tf, " best %.4f rounds %d iters %d cpu %.2f status %s", cr_trace.best_lb,
-	                           cr_trace.rounds, cr_trace.iterations, cr_trace.cpu, dnn_status_name(cr_trace.status));
-	      if (cut_ran && cut_cp) fprintf(tf, " cp %d active %d stalled %d gaveup %d", cr_trace.cp_form, cr_trace.active, cr_trace.stalled, cr_trace.gaveup);
+	      if (cut_ran) fprintf(tf, " best %.4f rounds %d iters %d cpu %.2f status %s cp 1 active %d stalled %d gaveup %d",
+	                           cr_trace.best_lb, cr_trace.rounds, cr_trace.iterations, cr_trace.cpu,
+	                           dnn_status_name(cr_trace.status), cr_trace.active, cr_trace.stalled, cr_trace.gaveup);
 	      fprintf(tf, " | cutoff %.4f fathomed %d pool_out %zu", inc - DELTA, dnn_fathomed ? 1 : 0, dnn_pool_out.size());
 	      if (dnn_trace_hist && cut_ran && !cr_trace.hist.empty()) {
 	        // the phase's running best at each check, for replaying stop rules offline

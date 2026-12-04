@@ -3,7 +3,8 @@
 Question: can the certified DNN bound be made strong enough to fathom much
 higher in the tree (for wil50, sko49) by adding valid inequalities?
 
-`dnncuts.C` (`make -C latest dnncuts`) folds the Boolean-quadric triangle
+`dnncuts.C` (`make -C latest dnncuts` until Dec 3, 2026, when the cut rounds it
+drives left `latest/dnncut.C`; it builds against commit 93fe85a1) folds the Boolean-quadric triangle
 inequalities on the lifted matrix Y into the objective with Lagrange
 multipliers mu >= 0, for lifted variables a, b, c with distinct facilities
 and locations:

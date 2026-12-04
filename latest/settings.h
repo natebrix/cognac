@@ -37,17 +37,14 @@
  puts it in the state file (QAP-STATE 8) and read_state compares the
  hash on -r (--allow-settings-change overrides).
 
- Retiring a setting: a name that was never hashed (run, diagnostic, an
- sb.* key hashed only when set and set by no live run) is deleted and
- listed in RETIRED, where it errors with a note. A hashed entry whose
- default is now the only behaviour becomes RETIRED_POLICY/RETIRED_ENVVAR
- in its place in the table: it is still hashed at its default, so the
- state files of runs that had it resume, its default is accepted as if
- unset, any other value exits 2 with the note, and --print-settings and
- the reference table leave it out. At a pause, with no run to resume, a
- hashed entry can be deleted and listed in RETIRED instead: the hash
- changes once, and older state files resume only with
- --allow-settings-change (fw.patience, Dec 3, 2026).
+ Retiring a setting: the entry is deleted and its names listed in RETIRED
+ (settings.C), where they error with a note. A name that was never hashed
+ (run, diagnostic) goes at any time. A hashed one changes the hash, and
+ older state files then resume only with --allow-settings-change, so it
+ goes at a pause, with no run to resume (fw.patience and others, Dec 3,
+ 2026). Until then a hashed entry could also be kept in the table at its
+ default, hashed but refused at any other value (RETIRED_POLICY, removed
+ Dec 3, 2026 with no entry left of that kind).
 
 ============================================================
 */
@@ -69,7 +66,6 @@ struct Setting {
   double lo, hi;         // inclusive range for 'i' and 'd'
   SettingClass cls;
   const char *desc;
-  const char *retired;   // a retired entry: why its default is the only value left, or NULL
   // resolved at load
   std::string text;
   SettingSource src;

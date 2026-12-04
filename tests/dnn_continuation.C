@@ -81,13 +81,14 @@ static void checks() {
       auto q2=dnn_bound(&A.a,&B.a,&C.a,shift,opt,p,&scaled,&out2);safe(q2,opt,certs);
       require(distance(out1.Y,out2.Y)<=1e-12&&distance(out1.Z,out2.Z)<=1e-12,"objective rescaling mismatch");rescales++;
     }
-    // Real changing-cut rounds, including best-round quiet restoration, both axes.
+    // The cut phase (one CP-ADMM solve separating as it goes) from a first solve's Y and Z, both axes.
     for(int mode=0;mode<=2;mode++)for(int side=0;side<=1;side++) {
-      auto p=params(mode,1);DNNCutParams cp;cp.warm_primal=1;cp.prefix=true;cp.side=side;
-      cp.first_iters=20;cp.iters=20;cp.rounds=3;cp.kcuts=10;cp.delta=1;
-      cp.cap_at_cutoff=0;cp.freeze_iters=30;cp.freeze_best=1;
-      std::vector<int> free(n);std::iota(free.begin(),free.end(),0);DNNWarm w;
-      auto cr=dnn_cut_rounds(&A.a,&B.a,&C.a,shift,opt,p,free,n,cp,&w);
+      auto p=params(mode,1);p.max_iter=20;DNNWarm w;
+      auto first=dnn_bound(&A.a,&B.a,&C.a,shift,opt,p,nullptr,&w);safe(first,opt,certs);
+      DNNCutParams cp;cp.warm_primal=1;cp.prefix=true;cp.side=side;
+      cp.iters=20;cp.rounds=3;cp.freeze_iters=30;cp.kcuts=10;cp.cp_every=10;cp.cp_k=10;
+      std::vector<int> free(n);std::iota(free.begin(),free.end(),0);
+      auto cr=dnn_cut_cp(&A.a,&B.a,&C.a,shift,opt,p,free,n,cp,&w,first.lb,first.primal);
       require(cr.status!=DNN_ERROR&&cr.status!=DNN_FATHOMED,"cut continuation false fathom/error");
       require(std::isfinite(cr.best_lb)&&cr.best_lb<=opt+1e-7,"cut certificate above optimum");cutcases++;
     }

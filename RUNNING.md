@@ -76,8 +76,11 @@ The heuristic (`-h`), benchmark mode (`-b`), the console (`-c`, `-a F`), its
 log file (`-l F`) and Frank-Wolfe patience (`-w W`, the key `fw.patience`) were
 removed on Dec 3, 2026 (`docs/review_dec3.md`); each is now an unknown option.
 Patience was neutral on the large suite (`bench/LOG.csv`, Oct 26) and set by
-nothing. Its key's removal changed the settings hash, so a state file written
-before then resumes only with `--allow-settings-change`.
+nothing. Its key's removal changed the settings hash, as did the other
+removals of that day (the cut phase's rounds form, `pool.cp`, the ADMM
+experiments) and the end of the hash's special cases (every policy key is
+now hashed, defaults included), so a state file written before then
+resumes only with `--allow-settings-change`.
 
 A flag without its argument, a number that does not parse (`-u 3O00`), an
 unknown option, two instance files, `-F` with `-r`, and `-t` or `-k` without
@@ -98,7 +101,8 @@ sees the same value. Where a setting lives follows from its class:
   The flag `-x` is an alias of `dnn.depths`, `dnn.maxgap`, `dnn.giveup` and
   `dnn.warm`, and overrides the file.
 - **experiment** (an A/B switch in flight): an environment variable (`DNN_*`).
-  It graduates to a key or a default, or goes.
+  It graduates to a key or a default, or goes. None at present: the last
+  ones went on Dec 3, 2026.
 - **run** (this run's identity): the `-p` path, `QAP_EST_SEED`,
   `QAP_ALLOW_UNKNOWN`, `QAP_SB_PROGRESS`.
 - **diagnostic** (output only): `QAP_DNN_TRACE`, `QAP_NODE_TRACE` (a line
@@ -113,7 +117,7 @@ settings 64 hash ebd9848cb3f7e0d2
 setting dnn.depths 1:4 par policy
 setting dnn.maxgap 1 default policy
 ...
-setting DNN_R32 0 default experiment
+setting dnn.beta 0.21 default policy
 setting par.hash 3f2f813daeeb4a6b par policy
 ```
 
@@ -144,7 +148,7 @@ defaults included, so a changed default changes it.
   fails it. The sampling launcher writes the dump to `settings.txt` beside
   each run's `env.json`.
 - **`dnntest` reads the same keys** (`dnntest -p file.par`), its own flags
-  (`-B`, `-g`, `-G`, `-H`, `-R`, `-M`, `-Z`, `-r`, `-d`, `-L`) overriding the
+  (`-B`, `-g`, `-G`, `-H`, `-R`, `-Z`, `-r`, `-d`, `-L`) overriding the
   file, so a cold node solve and the search can run from one file.
 
 The table, as `bnbdrv --settings-table` prints it (`make test` fails when this
@@ -165,14 +169,10 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `dnn.tight_lam` | par key | integer | `2` | 0..10 | policy | the filter's upper end lam_hi from this many Lanczos steps (0: off) |
 | `dnn.gap_ratio` | par key | number | `0` | 0..inf | policy | gap-ratio give-up rule in place of the extrapolation (0: off) |
 | `dnn.gu_zone` | par key | number | `0.003` | 0..1 | policy | a give-up within this fraction of the cutoff is confirmed 100 iterations later (0: off) |
-| `dnn.momentum` | par key | number | `0` | 0..10 | policy | fast ADMM with Goux's safeguards, restarted when the residual grows by this factor (1.05; 0: off) |
 | `dnn.beta` | par key | number | `0.21` | 1e-06..100 | policy | ADMM penalty, as a multiple of dnn.py's m/3 |
 | `dnn.refresh` | par key | integer | `120` | 1..1000000 | policy | full eigendecomposition every this many iterations |
 | `dnn.warm_y` | par key | integer | `2` | 0..2 | policy | a child starts from its parent's Y too: 0 Z only, 1 restricted, 2 conditioned on its assignment |
-| `dnn.beta_sched` | par key | text | `w=0.36` | text | policy | ADMM penalty schedule, e.g. two,f=1.6667,t=60,w=0.25,wc=0.7 ("": off) |
-| `dnn.dscale` | par key | number | `0` | 0..4 | policy | diagonal congruence scaling of the lifted variable: exponent on the row norms of A and B (0: off) |
-| `dnn.dscale0` | par key | number | `1` | 0..1000 | policy | with or without dnn.dscale: the scale of the homogenizing coordinate (1: unscaled) |
-| `dnn.dscale_until` | par key | integer | `0` | 0..1000000 | policy | with dnn.dscale: the scaled iteration for this many iterations of a call, the plain one after (0: throughout) |
+| `dnn.beta_sched` | par key | text | `w=0.36` | text | policy | ADMM penalty schedule: two,f=F,t=T (F x base until iteration T), w=FW (warm calls), wc=FC (a cut phase's solve); e.g. two,f=1.6667,t=60,w=0.25,wc=0.7 ("": off) |
 | `dnn.cross` | par key | integer | `2` | 0..100 | policy | extra certificates at the predicted cutoff crossing (0: off) |
 | `dnn.cross_first` | par key | integer | `0` | 0..1000 | policy | with dnn.cross: one more extra certificate at this iteration of a warm call (0: off) |
 | `dnn.lazycert` | par key | integer | `1` | 0..1 | policy | 1: Rump's test only at checks that can decide something |
@@ -184,35 +184,25 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.grid` | par key | text | unset | text | policy | R:C grid whose prefixes are the regions (unset: prefixes of the free elements) |
 | `cut.regions` | par key | text | unset | text | policy | file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes) |
 | `cut.regions.hash` | par key | text | unset | text | policy | FNV-1a of the cut.regions file's bytes (set by bnbdrv; a resume with another file fails the -r check) |
-| `cut.rounds` | par key | integer | `12` | 1..1000 | policy | cut rounds per phase |
-| `cut.iters` | par key | integer | `300` | 1..1000000 | policy | ADMM iterations per cut round |
-| `cut.k` | par key | integer | `1000` | 0..1000000 | policy | new triangle cuts per round |
-| `cut.k5` | par key | integer | `0` | 0..1000000 | policy | 5-point count inequalities per round (0: off; rounds form only) |
-| `cut.k7` | par key | integer | `0` | 0..1000000 | policy | local-7 inequalities per round (0: off; rounds form only) |
-| `cut.sub7` | par key | integer | `1000` | 1..10000000 | policy | random 7-subsets sampled per region and round (rounds form only) |
-| `cut.kbox` | par key | text | unset | text | policy | box inequalities per round, K[:QMAX] (unset: none; rounds form only) |
-| `cut.delta` | par key | number | `50` | 0..inf | policy | Polyak target: best + delta (rounds form only) |
-| `cut.stall` | par key | integer | `3` | 0..1000 | policy | after this many rounds, stop when the gap exceeds 3x the gain of the last that many (0: off) |
-| `cut.pgate` | par key | text | unset | text | policy | primal gate R:M: stop after round R when the best primal is more than M below the cutoff (rounds form only) |
-| `cut.nocap` | par key | integer | `1` | 0..1 | policy | 1: Polyak target uncapped at the cutoff; 0: capped (rounds form only) |
-| `cut.freeze` | par key | integer | `600` | 0..1000000 | policy | iterations of the quiet round with frozen multipliers when a phase ends unfathomed with its primal above the cutoff (0: off) |
-| `cut.warmy` | par key | integer | `0` | 0..1 | policy | 1: cut rounds restart from the previous round's Y as well as its Z |
-| `cut.damp1` | par key | text | unset | text | policy | F[:G]: factor on the first (and later) Polyak steps of a phase that starts from a pool (rounds form only) |
-| `cut.equip` | par key | text | unset | text | policy | G:R: a phase more than G below the cutoff runs at most R rounds, to equip the children |
-| `cut.cp` | par key | text | unset | text | policy | k:K: the phase as one CP-ADMM solve separating K triangles every k iterations |
-| `cut.giveup` | par key | text | unset | text | policy | T:G,...: from iteration T a CP-ADMM phase stops when its gap to the cutoff is still above G (unset: the stall rule only) |
+| `cut.rounds` | par key | integer | `12` | 1..1000 | policy | R: with cut.iters I and cut.freeze F, the phase's iteration limit R x I + F when cut.cp_iters is 0 |
+| `cut.iters` | par key | integer | `300` | 1..1000000 | policy | I: see cut.rounds and cut.stall |
+| `cut.k` | par key | integer | `1000` | 0..1000000 | policy | triangle cuts separated on the first solve's Y before the phase starts |
+| `cut.stall` | par key | integer | `3` | 0..1000 | policy | S: after W = S x cut.iters iterations, the phase stops when its gap exceeds 3x the gain of the last W (0: off) |
+| `cut.freeze` | par key | integer | `600` | 0..1000000 | policy | F: see cut.rounds |
+| `cut.warmy` | par key | integer | `0` | 0..1 | policy | 1: the phase starts from the first solve's Y as well as its Z |
+| `cut.cp` | par key | text | `100:1000` | text | policy | k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations |
+| `cut.giveup` | par key | text | unset | text | policy | T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only) |
 | `cut.giveup_depth` | par key | integer | `0` | 0..inf | policy | cut.giveup applies at nodes of at least this depth (shallower phases stop by the stall rule only) |
 | `cut.cp_iters` | par key | integer | `0` | 0..100000000 | policy | CP-ADMM iteration limit (0: rounds x iters + freeze) |
-| `cut.handover` | par key | text | unset | text | policy | N0:A:B[:PHI[:W[:P[:KAPPA]]]]: a CP-ADMM phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule) |
+| `cut.handover` | par key | text | unset | text | policy | N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule) |
 | `cut.cp_sweeps` | par key | text | `1:1` | text | policy | S[:P]: Dykstra sweeps and passes per CP-ADMM iteration |
-| `cut.cp_extrap` | par key | text | unset | text | policy | E:GAMMA[:GUARD[:MODE]]: every E iterations a CP-ADMM phase extrapolates its state by GAMMA times its change over the last E/2, guarded (unset: off) |
-| `cut.cp_wc_gap` | par key | number | `0` | 0..inf | policy | a CP-ADMM phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off) |
-| `cut.cp_wc_deficit` | par key | number | `0` | 0..1 | policy | a CP-ADMM phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
-| `cut.cp_lazycert` | par key | integer | `0` | 0..1 | policy | 1: the lazy certificate in CP-ADMM solves too |
+| `cut.cp_extrap` | par key | text | unset | text | policy | E:GAMMA[:GUARD[:MODE]]: every E iterations the phase extrapolates its state by GAMMA times its change over the last E/2, guarded (unset: off) |
+| `cut.cp_wc_gap` | par key | number | `0` | 0..inf | policy | a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off) |
+| `cut.cp_wc_deficit` | par key | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
+| `cut.cp_lazycert` | par key | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
 | `cut.xbar` | par key | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
 | `pool.on` | par key | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
 | `dnn.retry` | par key | integer | `0` | 0..1 | policy | 1: a warm-started first solve that ends unfathomed more than 1% of the incumbent below the bound the node inherited is solved again, without its inherited pool and then cold (bound_lab/tai_solves; in the DNN trace as retry S rlb X) |
-| `pool.cp` | par key | integer | `0` | 0..1 | policy | 1: a pooled child's first solve in CP form |
 | `branch.weighted` | par key | integer | `1` | 0..1 | policy | rules 1, 3 and 4: weight the U sums by the row's gap fraction |
 | `branch.weight` | par key | number | `0.5` | 0..1 | policy | the weight of that fraction |
 | `branch.xbar_lines` | par key | integer | `1` | 1..64 | policy | rules 9, 11 and 12: candidate rows and columns per side from the DNN shortlist |
@@ -231,10 +221,6 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `est.xbar` | par key | number | `0` | 0..inf | policy | estimator: child weights x_ij^a from the DNN marginals (0: QPB scores) |
 | `est.xbar_mix` | par key | number | `0.1` | 0..1 | policy | estimator: uniform share mixed into the x_ij^a weights |
 | `par.hash` | the `-p` file | text | unset | text | policy | FNV-1a of the params file's bytes |
-| `DNN_R32` | environment | integer | `0` | 0..1 | experiment | 1: R's rank term in fp32 on certificate iterations too |
-| `DNN_FUSE` | environment | integer | `0` | 0..1 | experiment | 1: fuse the Y/Z step with the next forward's row phase |
-| `DNN_ADMM_WARM_BETA` | environment | text | unset | text | experiment | F1:T:F2[:force]: a warm call's own penalty schedule |
-| `DNN_ADMM_WARM_DAMP` | environment | text | unset | text | experiment | D:K: both dual steps scaled by D for the first K iterations of a warm call |
 | `QAP_EST_SEED` | environment | text | unset | text | run | estimator: seed for rand() (unset: the fixed sequence) |
 | `QAP_EST_SURV` | environment | text | unset | text | run | estimator: b, survivor dives with weights exp(b x); aBETA, survivor dives with weights exp(beta s), s the absolute shortfall; kQ, Knuth's dives inside each start node, g^Q of the child's QPB bound (estimate.C; unset: Knuth's dives from the root) |
 | `QAP_EST_SAMPLE` | environment | number | `1` | 0..1 | run | estimator, QAP_EST_SURV: the share of the start nodes sampled as strata (weighted 1/pi) |
@@ -257,7 +243,6 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `QAP_SB_TRACE` | environment | text | unset | text | diagnostic | append a line per strong-branching node (the line chosen, every candidate's score, solves, iterations, CPU; bnb.C) to this file |
 | `QAP_DNN_POOL_CHECK` | environment | integer | `0` | 0..1000000 | diagnostic | check each assembled pool term on this many random permutations |
 | `QAP_EST_HIST` | environment | text | `dive_history_nug25_2.txt` | text | diagnostic | estimator: the per-dive history file |
-| `QAP_EST_CHILD_DNN` | environment | integer | `0` | 0..100000 | run | estimator, Knuth's dives: weight each child a dive may take by its own short DNN solve of this many ADMM iterations, warm from its parent's state (experiments/estimates_nov19; 0: by QPB) |
 | `QAP_EST_CHILD_QPB` | environment | integer | `0` | 0..1 | diagnostic | estimator: 1 weights each child a dive may take (and the first draw) by its own QPB bound, not the parent's prediction |
 | `QAP_XBAR_DEBUG` | environment | integer | `0` | 0..2 | diagnostic | 1: print the rule 8/9 line choice per node to stderr; 2: also every free line ranked by its marginal score |
 <!-- settings-table-end -->
@@ -534,9 +519,7 @@ did not run.
   several near it, which rule 4's sum of the children's bounds cannot see. It
   needs no DNN bound.
   - `branch.la_exp` has no default: a params file that uses rule 10 must set
-    it, or the run stops at startup. It is in the settings hash only when
-    set, so recipes without rule 10 keep their hash. 32 is the value of every
-    run measured.
+    it, or the run stops at startup. 32 is the value of every run measured.
   - Measured with every line a candidate at every lookahead level of the
     nug30 recipe: nug30 3,420 nodes and 2,392 CPU s (rule 9: 4,285 to 4,365 and
     3,314 to 3,421), tho30 8,581 and 6,350 (14,815 and 9,375); the lookahead
@@ -673,7 +656,7 @@ and the name is an error. `DNN_GUARD_DIV` (20) and the `DNN_CERTX*`
 experiment went the same way. The `dnn.*` keys apply to the search and, with
 `dnntest -p`, to `dnntest`, whose cold solves are unaffected by
 `dnn.beta_sched = w=...` (a warm-child factor). The cut phase (`cut.*`,
-`pool.cp`, `cut.cp_lazycert`) stays opt-in. The previous form of this block,
+`cut.cp_lazycert`) stays opt-in. The previous form of this block,
 for the record (an environment that the solver now rejects;
 `bench/envpar.py` converts it):
 
@@ -718,14 +701,19 @@ QPB alone, and `dnn.gu_zone = 0.003` makes a give-up within 0.3% of the
 cutoff wait 100 iterations for confirmation (both from J.-P. Goux's nug30
 solver; experiments/wil50_feasibility/tuning/goux). `cut.zone = 0.002` adds
 a cut phase after a DNN miss that ends within that fraction of the cutoff:
-regional triangle cuts (latest/dnncut.h) from the node's own iterate,
-`cut.grid = R:C` the grid whose row and column prefixes are the regions
-(wil50 `5:10`; nug30 `5:6` with `cut.side = 1`, the second matrix),
-`cut.rounds` (12), `cut.iters` (300), `cut.k` (1000), `cut.delta` (50),
-`cut.k5` (0: also this many of the regional 5-point count inequalities a
-round, latest/dnncut.h); every value stays certified
-(experiments/wil50_feasibility/stronger_bounds). On nug30 the cut phase
-costs more than it saves (+34% CPU on the laptop, +42% on the cloud), so the
+one CP-ADMM solve with regional triangle cuts (latest/dnncut.h) projected in
+its Y-step, `cut.k` (1000) of them separated on the node's own iterate
+first and `cut.cp = k:K` (`100:1000`) K more every k iterations, up to
+`cut.cp_iters` iterations (0: `cut.rounds` x `cut.iters` + `cut.freeze`,
+names kept from the earlier form); `cut.grid = R:C` the grid whose row and
+column prefixes are the regions (wil50 `5:10`; nug30 `5:6` with
+`cut.side = 1`, the second matrix). Every value stays certified
+(experiments/wil50_feasibility/stronger_bounds, roadmap/admm/cpadmm). The
+earlier form, rounds of solves with a Polyak step on the cut multipliers
+(`cut.delta`, `cut.k5`, `cut.k7`, `cut.kbox`, `cut.pgate`, `cut.nocap`,
+`cut.damp1`, `cut.equip`, `cut.sub7`), was removed on Dec 3, 2026: every
+recipe ran the CP form. On nug30 the cut phase (in the rounds form) cost
+more than it saved (+34% CPU on the laptop, +42% on the cloud), so the
 record setting leaves it off.
 
 Later switches, all used in the nug30 record setting except the last two
@@ -744,8 +732,8 @@ items (defaults in parentheses; experiment reports in
   above (0).
 - `dnn.amx = 1`: Intel AMX bf16 kernels for the subspace products, on CPUs
   with AMX-BF16 only (`amx/`).
-- The wil50 cut-phase switches `pool.on`, `cut.warmy` and `cut.damp1`
-  (`pool_search/`, `pipeline_ab/`). Unused on nug30.
+- The wil50 cut-phase switches `pool.on` and `cut.warmy` (`pool_search/`,
+  `pipeline_ab/`). Unused on nug30.
 - `dnn.beta_sched = two,f=1.6667,t=60,w=0.7` (unset): a schedule for the ADMM
   penalty. Cold calls start at 1.6667 x the base penalty and drop to the base
   at the first full eigendecomposition at or after iteration 60. Warm-started
@@ -756,27 +744,24 @@ items (defaults in parentheses; experiment reports in
   penalty is 0.21. The warm factor swept Nov 6 on 24 wil50 warm children
   (`speed/nov6_admm/`): the response is monotone from 0.85 down to 0.15, and
   `w=0.25` fathoms the same children in 43% fewer iterations than 0.7 with
-  every miss higher; the key `wc=F` gives the rounds of a cut phase their own
+  every miss higher; the key `wc=F` gives the solve of a cut phase its own
   factor (unset: `w` for both; before the Nov 6 fix, pooled children took `wc`
   too). In the search (`pipeline_ab/`, laptop, Nov 6): `w=0.25,wc=0.7` gives
   1.24x fewer DNN iterations and 1.12x less DNN CPU on the node-10 subtree's
   232 matched nodes, so the wil50 production candidate is now
   `dnn.beta_sched = two,f=1.6667,t=60,w=0.25,wc=0.7`. `w=0.25` for the cut
-  rounds as well (`wlow`) loses: the rounds take 1.5-1.9x the iterations.
+  rounds as well (`wlow`) lost: the rounds took 1.5-1.9x the iterations.
+  The schedule's other kinds and keys (`rb`, `f2`, `force`, `freeze`,
+  `nodes`) were removed on Dec 3, 2026 and are now an error.
 - `dnn.cross = 2` (unset): between two regular certificates (every 10
   iterations), certify once more at the iteration where the running best is
   predicted to cross the cutoff (`speed/nov6_admm/`): fathoms come 0-9
   iterations earlier (4.2 per fathom on 24 warm children, 1.05x their CPU),
   nothing else changes. In the search: 1.035x in DNN iterations and 1.04x in
-  DNN CPU (`pipeline_ab/`, Nov 6). `DNN_ADMM_CROSS_FIRST` and
-  `DNN_ADMM_WARM_DAMP` are the same study's other probes (measured not worth
-  it); all off by default.
-- `DNN_ADMM_WARM_BETA=F1:T:F2` (unset): a node's own warm solve runs at F1 x
-  the base penalty until the first full eigendecomposition at or after
-  iteration T, then at F2 x it, in place of `dnn.beta_sched`'s `w`; cut rounds
-  keep `w` or `wc`. Under test Nov 6 as `0.25:60:0.7` (`pipeline_ab/` arm
-  `wtwo`): children fathom as at 0.25, and a miss hands its cut phase a state
-  closer to 0.7's.
+  DNN CPU (`pipeline_ab/`, Nov 6). `dnn.cross_first` was the same study's
+  other probe (measured not worth it; off by default), with
+  `DNN_ADMM_WARM_DAMP` and `DNN_ADMM_WARM_BETA` (a warm solve's own penalty
+  schedule), both removed on Dec 3, 2026.
 - R's rank term in fp32 except on certificate iterations (was
   `DNN_R32_NONCERT=1`; unconditional since Nov 9; `speed/r32_noncert/`). 4.2% less per wil50 iteration without
   AMX, 2.5% on nug30; about 1% with `dnn.amx = 1` (the `fast` arm above).
@@ -793,9 +778,14 @@ items (defaults in parentheses; experiment reports in
   `DNN_CORE_NOSYMV=1` with `DNN_NOSYMW=1`; unconditional since Nov 9); the
   iterate is symmetric to rounding only and the certificate evaluates the
   symmetric part exactly (`speed/nov6_core/`).
-- `DNN_CORE_AMX_IB/KB/NT/ORDER` (unset): the AMX kernel's blocking, W load
-  hint and product order, for microbenchmarks; every setting gives the same
-  product bit for bit (`speed/nov6_core/`).
+- The AMX kernel's blocking, W load hint and product order were knobs for
+  microbenchmarks (`DNN_CORE_AMX_IB/KB/NT/ORDER`, `speed/nov6_core/`; every
+  setting gave the same product bit for bit) until Dec 3, 2026, when they
+  were fixed at the values every run used.
+- Removed on Dec 3, 2026, set by no recipe: the ADMM accelerations (Anderson,
+  Halpern, `dnn.momentum`), the diagonal scaling `dnn.dscale*`, `DNN_FUSE`
+  and `DNN_R32` (`docs/review_dec3.md`, B3). Their names are an error with a
+  note.
 
 Which branching rules the gap thresholds actually reach matters at the DNN
 depths. The gap thresholds in `nug_deep.par` send nearly every depth-3 and
@@ -933,9 +923,9 @@ default: without `sb.depths` the search is node for node what it was.
   coordinator does not manage this file: it helps where the file outlives the
   process (a laptop, an instance that restarts), not across a lost instance. The
   root's own pass is kept by the coordinator's root cache as before.
-- **The settings hash.** The `sb.*` keys are in the hash only when `sb.depths` is
-  set (then all of them, defaults included). A run without it has the hash it had
-  before these keys existed, so its state files resume as before.
+- **The settings hash.** The `sb.*` keys are hashed like every policy key,
+  defaults included. (Until Dec 3, 2026 they were hashed only with `sb.depths`
+  set, some of them only when set, so that older state files kept resuming.)
 - **The marginals.** The shortlist's marginal scores are the node's own copy:
   `sb.depths` does not change what rules 8 and 9 or the estimator's `est.xbar`
   see at a node where strong branching does not choose the line.

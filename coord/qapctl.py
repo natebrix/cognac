@@ -5,7 +5,7 @@ files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
 
   python3 -m coord.qapctl init RUN --backend B --instance qaplib/nug20.dat \\
         --params PARAM/default.par --ub 2570 --slots 4 [--extra "-x 0:4:1:300:1"] \\
-        [--env DNN_R32=1 ...] [--budget 1800] [--trace]
+        [--env QAP_EST_SEED=7 ...] [--budget 1800] [--trace]
       init RUN ... --sample-from SRC --sample 3:150,4:150 [--sample-by SRC-dives] [--sample-seed 1]
         (a sampled run, coord/sample.py: no frontier pass; its first units are a sample of the paused
         run SRC's open nodes at those depths, drawn in proportion to the dives run's estimates of

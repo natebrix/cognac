@@ -91,10 +91,6 @@ dnntest.o: dnntest.C dnn.h
 dnntest: $(OBJS) dnn.o dnncut.o amx_gemm.o dnntest.o
 	$(CPP) $(CFLAGS) $(OBJS) dnn.o dnncut.o amx_gemm.o dnntest.o -o dnntest $(LDLIBS) $(DNN_LAPACK)
 
-# prototype: the DNN bound strengthened by triangle inequalities (experiments/dnn_cuts)
-dnncuts: $(OBJS) dnn.o dnncut.o amx_gemm.o
-	$(CPP) $(CFLAGS) $(INCLUDES) ../experiments/dnn_cuts/dnncuts.C $(OBJS) dnn.o dnncut.o amx_gemm.o -o ../experiments/dnn_cuts/dnncuts $(LDLIBS) $(DNN_LAPACK)
-
 -include $(wildcard *.d)
 
 # Same-node continuation identity, rescaling, and exact-bound checks.

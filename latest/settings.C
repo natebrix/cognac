@@ -20,11 +20,8 @@ static const double INF = 1e300;
 // record recipe of Nov 8 2026 for the DNN bound). A policy entry has a key
 // and the environment name it had before Phase 2 (an error naming the key
 // now); experiment, run and diagnostic entries have an environment name.
-#define POLICY(key, old, type, def, lo, hi, desc) {key, NULL, old, type, def, lo, hi, SET_POLICY, desc, NULL}
-#define ENVVAR(env, type, def, lo, hi, cls, desc) {NULL, env, NULL, type, def, lo, hi, cls, desc, NULL}
-// A retired hashed entry (settings.h): keep it at its place, its key, type and default as they were.
-#define RETIRED_POLICY(key, old, type, def, why) {key, NULL, old, type, def, -INF, INF, SET_POLICY, "", why}
-#define RETIRED_ENVVAR(env, type, def, why) {NULL, env, NULL, type, def, -INF, INF, SET_EXPERIMENT, "", why}
+#define POLICY(key, old, type, def, lo, hi, desc) {key, NULL, old, type, def, lo, hi, SET_POLICY, desc}
+#define ENVVAR(env, type, def, lo, hi, cls, desc) {NULL, env, NULL, type, def, lo, hi, cls, desc}
 static Setting TABLE[] = {
   // ---- the DNN bound (bnb.C -x, dnn.C)
   POLICY("dnn.depths", NULL, 's', "", 0, 0, "-x dmin:dmax: the DNN bound's depth range (unset: no DNN bound)"),
@@ -40,16 +37,12 @@ static Setting TABLE[] = {
   POLICY("dnn.gap_ratio", "QAP_DNN_GAP_RATIO", 'd', "0", 0, INF, "gap-ratio give-up rule in place of the extrapolation (0: off)"),
   POLICY("dnn.gu_zone", "QAP_DNN_GU_ZONE", 'd', "0.003", 0, 1,
          "a give-up within this fraction of the cutoff is confirmed 100 iterations later (0: off)"),
-  POLICY("dnn.momentum", "QAP_DNN_MOMENTUM", 'd', "0", 0, 10, "fast ADMM with Goux's safeguards, restarted when the residual grows by this factor (1.05; 0: off)"),
   POLICY("dnn.beta", "QAP_DNN_BETA", 'd', "0.21", 1e-6, 100, "ADMM penalty, as a multiple of dnn.py's m/3"),
   POLICY("dnn.refresh", "QAP_DNN_REFRESH", 'i', "120", 1, 1000000, "full eigendecomposition every this many iterations"),
   POLICY("dnn.warm_y", "QAP_DNN_WARM_Y", 'i', "2", 0, 2,
          "a child starts from its parent's Y too: 0 Z only, 1 restricted, 2 conditioned on its assignment"),
   POLICY("dnn.beta_sched", "DNN_BETA_SCHED", 's', "w=0.36", 0, 0,
-         "ADMM penalty schedule, e.g. two,f=1.6667,t=60,w=0.25,wc=0.7 (\"\": off)"),
-  POLICY("dnn.dscale", "DNN_DSCALE", 'd', "0", 0, 4, "diagonal congruence scaling of the lifted variable: exponent on the row norms of A and B (0: off)"),
-  POLICY("dnn.dscale0", "DNN_DSCALE0", 'd', "1", 0, 1000, "with or without dnn.dscale: the scale of the homogenizing coordinate (1: unscaled)"),
-  POLICY("dnn.dscale_until", "DNN_DSCALE_UNTIL", 'i', "0", 0, 1000000, "with dnn.dscale: the scaled iteration for this many iterations of a call, the plain one after (0: throughout)"),
+         "ADMM penalty schedule: two,f=F,t=T (F x base until iteration T), w=FW (warm calls), wc=FC (a cut phase's solve); e.g. two,f=1.6667,t=60,w=0.25,wc=0.7 (\"\": off)"),
   POLICY("dnn.cross", "DNN_ADMM_CROSS", 'i', "2", 0, 100, "extra certificates at the predicted cutoff crossing (0: off)"),
   POLICY("dnn.cross_first", "DNN_ADMM_CROSS_FIRST", 'i', "0", 0, 1000, "with dnn.cross: one more extra certificate at this iteration of a warm call (0: off)"),
   POLICY("dnn.lazycert", "DNN_CORE_LAZYCERT", 'i', "1", 0, 1, "1: Rump's test only at checks that can decide something"),
@@ -63,37 +56,26 @@ static Setting TABLE[] = {
   POLICY("cut.grid", "QAP_DNN_CUT_GRID", 's', "", 0, 0, "R:C grid whose prefixes are the regions (unset: prefixes of the free elements)"),
   POLICY("cut.regions", "QAP_DNN_CUT_REGIONS", 's', "", 0, 0, "file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes)"),
   POLICY("cut.regions.hash", NULL, 's', "", 0, 0, "FNV-1a of the cut.regions file's bytes (set by bnbdrv; a resume with another file fails the -r check)"),
-  POLICY("cut.rounds", "QAP_DNN_CUT_ROUNDS", 'i', "12", 1, 1000, "cut rounds per phase"),
-  POLICY("cut.iters", "QAP_DNN_CUT_ITERS", 'i', "300", 1, 1000000, "ADMM iterations per cut round"),
-  POLICY("cut.k", "QAP_DNN_CUT_K", 'i', "1000", 0, 1000000, "new triangle cuts per round"),
-  POLICY("cut.k5", "QAP_DNN_CUT_K5", 'i', "0", 0, 1000000, "5-point count inequalities per round (0: off; rounds form only)"),
-  POLICY("cut.k7", "QAP_DNN_CUT_K7", 'i', "0", 0, 1000000, "local-7 inequalities per round (0: off; rounds form only)"),
-  POLICY("cut.sub7", "QAP_DNN_CUT_SUB7", 'i', "1000", 1, 10000000, "random 7-subsets sampled per region and round (rounds form only)"),
-  POLICY("cut.kbox", "QAP_DNN_CUT_KBOX", 's', "", 0, 0, "box inequalities per round, K[:QMAX] (unset: none; rounds form only)"),
-  POLICY("cut.delta", "QAP_DNN_CUT_DELTA", 'd', "50", 0, INF, "Polyak target: best + delta (rounds form only)"),
+  POLICY("cut.rounds", "QAP_DNN_CUT_ROUNDS", 'i', "12", 1, 1000, "R: with cut.iters I and cut.freeze F, the phase's iteration limit R x I + F when cut.cp_iters is 0"),
+  POLICY("cut.iters", "QAP_DNN_CUT_ITERS", 'i', "300", 1, 1000000, "I: see cut.rounds and cut.stall"),
+  POLICY("cut.k", "QAP_DNN_CUT_K", 'i', "1000", 0, 1000000, "triangle cuts separated on the first solve's Y before the phase starts"),
   POLICY("cut.stall", "QAP_DNN_CUT_STALL", 'i', "3", 0, 1000,
-         "after this many rounds, stop when the gap exceeds 3x the gain of the last that many (0: off)"),
-  POLICY("cut.pgate", "QAP_DNN_CUT_PGATE", 's', "", 0, 0, "primal gate R:M: stop after round R when the best primal is more than M below the cutoff (rounds form only)"),
-  POLICY("cut.nocap", "QAP_DNN_CUT_NOCAP", 'i', "1", 0, 1, "1: Polyak target uncapped at the cutoff; 0: capped (rounds form only)"),
-  POLICY("cut.freeze", "QAP_DNN_CUT_FREEZE", 'i', "600", 0, 1000000,
-         "iterations of the quiet round with frozen multipliers when a phase ends unfathomed with its primal above the cutoff (0: off)"),
-  POLICY("cut.warmy", "QAP_DNN_CUT_WARMY", 'i', "0", 0, 1, "1: cut rounds restart from the previous round's Y as well as its Z"),
-  POLICY("cut.damp1", "QAP_DNN_CUT_DAMP1", 's', "", 0, 0, "F[:G]: factor on the first (and later) Polyak steps of a phase that starts from a pool (rounds form only)"),
-  POLICY("cut.equip", "QAP_DNN_CUT_EQUIP", 's', "", 0, 0, "G:R: a phase more than G below the cutoff runs at most R rounds, to equip the children"),
-  POLICY("cut.cp", "QAP_DNN_CUT_CP", 's', "", 0, 0, "k:K: the phase as one CP-ADMM solve separating K triangles every k iterations"),
-  POLICY("cut.giveup", "QAP_DNN_CUT_GIVEUP", 's', "", 0, 0, "T:G,...: from iteration T a CP-ADMM phase stops when its gap to the cutoff is still above G (unset: the stall rule only)"),
+         "S: after W = S x cut.iters iterations, the phase stops when its gap exceeds 3x the gain of the last W (0: off)"),
+  POLICY("cut.freeze", "QAP_DNN_CUT_FREEZE", 'i', "600", 0, 1000000, "F: see cut.rounds"),
+  POLICY("cut.warmy", "QAP_DNN_CUT_WARMY", 'i', "0", 0, 1, "1: the phase starts from the first solve's Y as well as its Z"),
+  POLICY("cut.cp", "QAP_DNN_CUT_CP", 's', "100:1000", 0, 0, "k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations"),
+  POLICY("cut.giveup", "QAP_DNN_CUT_GIVEUP", 's', "", 0, 0, "T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only)"),
   POLICY("cut.giveup_depth", "QAP_DNN_CUT_GIVEUP_DEPTH", 'i', "0", 0, 1073741824, "cut.giveup applies at nodes of at least this depth (shallower phases stop by the stall rule only)"),
   POLICY("cut.cp_iters", "QAP_DNN_CUT_CP_ITERS", 'i', "0", 0, 100000000, "CP-ADMM iteration limit (0: rounds x iters + freeze)"),
-  POLICY("cut.handover", "QAP_DNN_CUT_HANDOVER", 's', "", 0, 0, "N0:A:B[:PHI[:W[:P[:KAPPA]]]]: a CP-ADMM phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule)"),
+  POLICY("cut.handover", "QAP_DNN_CUT_HANDOVER", 's', "", 0, 0, "N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule)"),
   POLICY("cut.cp_sweeps", "QAP_DNN_CUT_CP_SWEEPS", 's', "1:1", 0, 0, "S[:P]: Dykstra sweeps and passes per CP-ADMM iteration"),
-  POLICY("cut.cp_extrap", NULL, 's', "", 0, 0, "E:GAMMA[:GUARD[:MODE]]: every E iterations a CP-ADMM phase extrapolates its state by GAMMA times its change over the last E/2, guarded (unset: off)"),
-  POLICY("cut.cp_wc_gap", NULL, 'd', "0", 0, INF, "a CP-ADMM phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off)"),
-  POLICY("cut.cp_wc_deficit", NULL, 'd', "0", 0, 1, "a CP-ADMM phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off)"),
-  POLICY("cut.cp_lazycert", "DNN_CP_LAZYCERT", 'i', "0", 0, 1, "1: the lazy certificate in CP-ADMM solves too"),
+  POLICY("cut.cp_extrap", NULL, 's', "", 0, 0, "E:GAMMA[:GUARD[:MODE]]: every E iterations the phase extrapolates its state by GAMMA times its change over the last E/2, guarded (unset: off)"),
+  POLICY("cut.cp_wc_gap", NULL, 'd', "0", 0, INF, "a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off)"),
+  POLICY("cut.cp_wc_deficit", NULL, 'd', "0", 0, 1, "a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off)"),
+  POLICY("cut.cp_lazycert", "DNN_CP_LAZYCERT", 'i', "0", 0, 1, "1: the lazy certificate in the cut phase's solve too"),
   POLICY("cut.xbar", "QAP_DNN_CUT_XBAR", 'i', "0", 0, 1, "1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's)"),
   POLICY("pool.on", "QAP_DNN_POOL", 'i', "0", 0, 1, "1: a node hands its cut pool to its children"),
   POLICY("dnn.retry", "QAP_DNN_RETRY", 'i', "0", 0, 1, "1: a warm-started first solve that ends unfathomed more than 1% of the incumbent below the bound the node inherited is solved again, without its inherited pool and then cold (bound_lab/tai_solves; in the DNN trace as retry S rlb X)"),
-  POLICY("pool.cp", "QAP_DNN_POOL_CP", 'i', "0", 0, 1, "1: a pooled child's first solve in CP form"),
   // ---- branching (branch.C), Frank-Wolfe (fw.C), the estimator (estimate.C)
   POLICY("branch.weighted", NULL, 'i', "1", 0, 1, "rules 1, 3 and 4: weight the U sums by the row's gap fraction"),
   POLICY("branch.weight", NULL, 'd', "0.5", 0, 1, "the weight of that fraction"),
@@ -114,10 +96,7 @@ static Setting TABLE[] = {
   POLICY("est.xbar_mix", "QAP_EST_XBAR_MIX", 'd', "0.1", 0, 1, "estimator: uniform share mixed into the x_ij^a weights"),
   POLICY("par.hash", NULL, 's', "", 0, 0, "FNV-1a of the params file's bytes"),
   // ---- experiments in flight (environment)
-  ENVVAR("DNN_R32", 'i', "0", 0, 1, SET_EXPERIMENT, "1: R's rank term in fp32 on certificate iterations too"),
-  ENVVAR("DNN_FUSE", 'i', "0", 0, 1, SET_EXPERIMENT, "1: fuse the Y/Z step with the next forward's row phase"),
-  ENVVAR("DNN_ADMM_WARM_BETA", 's', "", 0, 0, SET_EXPERIMENT, "F1:T:F2[:force]: a warm call's own penalty schedule"),
-  ENVVAR("DNN_ADMM_WARM_DAMP", 's', "", 0, 0, SET_EXPERIMENT, "D:K: both dual steps scaled by D for the first K iterations of a warm call"),
+  // (none at present: the last ones were removed on Dec 3, 2026)
   // ---- this run (environment, -p)
   ENVVAR("QAP_EST_SEED", 's', "", 0, 0, SET_RUN, "estimator: seed for rand() (unset: the fixed sequence)"),
   ENVVAR("QAP_EST_SURV", 's', "", 0, 0, SET_RUN, "estimator: b, survivor dives with weights exp(b x); aBETA, survivor dives with weights exp(beta s), s the absolute shortfall; kQ, Knuth's dives inside each start node, g^Q of the child's QPB bound (estimate.C; unset: Knuth's dives from the root)"),
@@ -134,7 +113,7 @@ static Setting TABLE[] = {
   ENVVAR("QAP_SB_PROGRESS", 's', "", 0, 0, SET_RUN, "DNN strong branching: append every child solve to this file and reuse the ones already in it (a node whose process stopped mid-way repeats only what is missing)"),
   ENVVAR("QAP_DNN_WARM_DIR", 's', "", 0, 0, SET_RUN, "parent-state store: write each parent's DNN state to this directory and reference it from state files (unset: inline)"),
   ENVVAR("QAP_ALLOW_UNKNOWN", 'i', "0", 0, 1, SET_RUN, "1: an unknown or pre-Phase-2 QAP_DNN_/QAP_EST_/QAP_XBAR_/QAP_NODE_/DNN_ variable is a warning, not an error"),
-  {"par.file", NULL, NULL, 's', "", 0, 0, SET_RUN, "-p: the params file", NULL},
+  {"par.file", NULL, NULL, 's', "", 0, 0, SET_RUN, "-p: the params file"},
   // ---- diagnostics (environment)
   ENVVAR("QAP_DNN_TRACE", 's', "", 0, 0, SET_DIAGNOSTIC, "append a line per DNN node to this file"),
   ENVVAR("QAP_DNN_TRACE_HIST", 'i', "0", 0, 1, SET_DIAGNOSTIC, "1: the trace line carries the CP cut phase's running best at each check (| hist it:best ...)"),
@@ -142,14 +121,11 @@ static Setting TABLE[] = {
   ENVVAR("QAP_SB_TRACE", 's', "", 0, 0, SET_DIAGNOSTIC, "append a line per strong-branching node (the line chosen, every candidate's score, solves, iterations, CPU; bnb.C) to this file"),
   ENVVAR("QAP_DNN_POOL_CHECK", 'i', "0", 0, 1000000, SET_DIAGNOSTIC, "check each assembled pool term on this many random permutations"),
   ENVVAR("QAP_EST_HIST", 's', "dive_history_nug25_2.txt", 0, 0, SET_DIAGNOSTIC, "estimator: the per-dive history file"),
-  ENVVAR("QAP_EST_CHILD_DNN", 'i', "0", 0, 100000, SET_RUN, "estimator, Knuth's dives: weight each child a dive may take by its own short DNN solve of this many ADMM iterations, warm from its parent's state (experiments/estimates_nov19; 0: by QPB)"),
   ENVVAR("QAP_EST_CHILD_QPB", 'i', "0", 0, 1, SET_DIAGNOSTIC, "estimator: 1 weights each child a dive may take (and the first draw) by its own QPB bound, not the parent's prediction"),
   ENVVAR("QAP_XBAR_DEBUG", 'i', "0", 0, 2, SET_DIAGNOSTIC, "1: print the rule 8/9 line choice per node to stderr; 2: also every free line ranked by its marginal score"),
 };
 #undef POLICY
 #undef ENVVAR
-#undef RETIRED_POLICY
-#undef RETIRED_ENVVAR
 static const int NTABLE = (int)(sizeof TABLE / sizeof TABLE[0]);
 
 static const char *PREFIXES[] = {"QAP_DNN_", "QAP_EST_", "QAP_XBAR_", "QAP_NODE_", "QAP_SB_", "DNN_", NULL};
@@ -160,20 +136,50 @@ static const char *SOURCE_NAMES[] = {"default", "env", "flag", "par"};
 // docs/settings_plan.md step 1: the winning value is the only behaviour, or
 // the experiment was removed). Errors like any unknown name, with a message.
 // A hashed name removed this way changes the settings hash, so state files
-// written before resume only with --allow-settings-change; RETIRED_POLICY
-// above keeps the hash instead (for a removal while a run is paused).
-// Dec 3, 2026: fw.patience, at a pause with no run to resume.
+// written before resume only with --allow-settings-change: a hashed entry is
+// removed only at a pause, with no run to resume (settings.h).
+// Dec 3, 2026: fw.patience, the cut phase's rounds form, pool.cp and the ADMM
+// experiments (docs/review_dec3.md, B3), at a pause with no run to resume.
 struct Retired { const char *name; const char *what; };
 static const Retired RETIRED[] = {
   {"DNN_CHOLQR_PASSES", "one CholQR pass is the only behaviour"},
-  {"DNN_R32_NONCERT", "R's rank term in fp32 off certificate iterations is the only behaviour (DNN_R32 remains)"},
+  {"DNN_R32_NONCERT", "R's rank term in fp32 off certificate iterations is the only behaviour"},
   {"DNN_CORE_NOSYMV", "no symmetrisation pass is the only behaviour"},
   {"DNN_NOSYMW", "no symmetrisation of W is the only behaviour"},
   {"DNN_CORE_REFRESH_PARTIAL", "the partial refresh is the only behaviour"},
   {"DNN_GUARD_DIV", "the subspace guard is K/20"},
   {"DNN_CERTX", "the certificate experiment was removed (its report: experiments/wil50_feasibility/roadmap/certificate)"},
+#define ROUNDS_FORM "a setting of the cut phase's rounds form (Polyak rounds), removed on Dec 3, 2026: the phase is the CP-ADMM solve of cut.cp, which every recipe ran"
+#define POOL_CP "a pooled child's first solve in CP form (dnn_cp_bound) was removed on Dec 3, 2026, set by nothing"
+#define ADMM_EXP(what) "an ADMM experiment (" what ") removed on Dec 3, 2026: set by no recipe"
   {"fw.patience", "Frank-Wolfe patience (-w) was removed on Dec 3, 2026: neutral on the large suite (bench/LOG.csv, Oct 26), and set by nothing"},
+  {"cut.k5", ROUNDS_FORM}, {"QAP_DNN_CUT_K5", ROUNDS_FORM},
+  {"cut.k7", ROUNDS_FORM}, {"QAP_DNN_CUT_K7", ROUNDS_FORM},
+  {"cut.sub7", ROUNDS_FORM}, {"QAP_DNN_CUT_SUB7", ROUNDS_FORM},
+  {"cut.kbox", ROUNDS_FORM}, {"QAP_DNN_CUT_KBOX", ROUNDS_FORM},
+  {"cut.delta", ROUNDS_FORM}, {"QAP_DNN_CUT_DELTA", ROUNDS_FORM},
+  {"cut.pgate", ROUNDS_FORM}, {"QAP_DNN_CUT_PGATE", ROUNDS_FORM},
+  {"cut.nocap", ROUNDS_FORM}, {"QAP_DNN_CUT_NOCAP", ROUNDS_FORM},
+  {"cut.damp1", ROUNDS_FORM}, {"QAP_DNN_CUT_DAMP1", ROUNDS_FORM},
+  {"cut.equip", ROUNDS_FORM}, {"QAP_DNN_CUT_EQUIP", ROUNDS_FORM},
+  {"pool.cp", POOL_CP}, {"QAP_DNN_POOL_CP", POOL_CP},
+  {"dnn.momentum", ADMM_EXP("fast ADMM momentum")}, {"QAP_DNN_MOMENTUM", ADMM_EXP("fast ADMM momentum")},
+  {"dnn.dscale", ADMM_EXP("diagonal congruence scaling")}, {"DNN_DSCALE", ADMM_EXP("diagonal congruence scaling")},
+  {"dnn.dscale0", ADMM_EXP("diagonal congruence scaling")}, {"DNN_DSCALE0", ADMM_EXP("diagonal congruence scaling")},
+  {"dnn.dscale_until", ADMM_EXP("diagonal congruence scaling")}, {"DNN_DSCALE_UNTIL", ADMM_EXP("diagonal congruence scaling")},
+  {"DNN_R32", ADMM_EXP("R's rank term in fp32 on certificate iterations")},
+  {"DNN_FUSE", ADMM_EXP("the Y/Z step fused with the next forward's row phase")},
+  {"DNN_ADMM_WARM_BETA", ADMM_EXP("a warm call's own penalty schedule")},
+  {"DNN_ADMM_WARM_DAMP", ADMM_EXP("damped dual steps on warm calls")},
+  {"QAP_EST_CHILD_DNN", "the estimator's children weighted by short DNN solves (experiments/estimates_nov19, a negative "
+                        "result) were removed on Dec 3, 2026: Knuth's dives weight children by QPB"},
+#define AMX_KNOB "the AMX kernel's blocking and load knobs were fixed at the values every run used on Dec 3, 2026 (amx_gemm.c)"
+  {"DNN_CORE_AMX_IB", AMX_KNOB}, {"DNN_CORE_AMX_KB", AMX_KNOB}, {"DNN_CORE_AMX_NT", AMX_KNOB}, {"DNN_CORE_AMX_ORDER", AMX_KNOB},
+#undef AMX_KNOB
 };
+#undef ROUNDS_FORM
+#undef POOL_CP
+#undef ADMM_EXP
 
 static Setting *find(const char *name)
 {
@@ -242,16 +248,6 @@ static void assign(Setting &s, const std::string &value, SettingSource src)
   }
   s.text = value;
   s.src = src;
-  if (s.retired) {
-    // its default is the only value left: as if unset, so the record and the hash are the default's
-    const bool same = s.type == 's' ? value == s.def : s.type == 'i' ? s.i == strtol(s.def, NULL, 10)
-                                                                      : s.d == strtod(s.def, NULL);
-    if (!same)
-      die(std::string(s.name()) + "=" + value + ": retired (" + s.retired + "); only its default " +
-          (s.def[0] ? s.def : "(unset)") + " is accepted");
-    s.text = s.def;
-    s.src = SRC_DEFAULT;
-  }
 }
 
 static bool loaded = false;
@@ -275,7 +271,6 @@ void settings_load()
     Setting *s = find(name.c_str());
     if (s && s->env) { assign(*s, eq + 1, SRC_ENV); continue; }
     if (Setting *o = find_old(name)) {
-      if (o->retired) { unknown.push_back(name + " (retired: " + o->retired + "; unset it)"); continue; }
       unknown.push_back(name + " (now the params-file key " + o->key + ": write `" + o->key + " = " + (eq + 1) +
                         "` in a [settings] section; bench/envpar.py converts a recipe)");
       continue;
@@ -396,43 +391,24 @@ static std::string hex64(unsigned long long h)
 
 static bool recorded(const Setting &s) { return s.cls == SET_POLICY || s.cls == SET_EXPERIMENT; }
 
-// A family behind a switch is in the hash only when the switch is set: the sb.* keys do nothing
-// without sb.depths, and a run without it has the hash it had before they existed (its state files
-// still resume). With sb.depths set every sb.* key is hashed, defaults included.
-static bool hashed(const Setting &s)
-{
-  if (!recorded(s)) return false;
-  // sb.early and sb.reuse (Nov 27), sb.exp (Nov 29), sb.shortlist and sb.screen (Dec 1) are in the hash
-  // only when set: a run with sb.depths and none of them has the hash it had before they existed, so
-  // existing state files (wil50-261126, etc.) still resume
-  if (s.key && (strcmp(s.key, "sb.early") == 0 || strcmp(s.key, "sb.reuse") == 0 ||
-                strcmp(s.key, "sb.exp") == 0 || strcmp(s.key, "sb.shortlist") == 0 ||
-                strcmp(s.key, "sb.screen") == 0))
-    return !find("sb.depths")->text.empty() && s.text != s.def;
-  if (s.key && strncmp(s.key, "sb.", 3) == 0) return !find("sb.depths")->text.empty();
-  // the exponent of rules 10 and 11 has no default to drift: it is in the hash only when set, and they need it set
-  if (s.key && strcmp(s.key, "branch.la_exp") == 0) return s.text != s.def;
-  return true;
-}
-
+// The hash covers every recorded entry, defaults included, so a changed default changes it.
+// (Until Dec 3, 2026 the sb.* keys were hashed only with sb.depths set, some of them and
+// branch.la_exp only when set, so that older state files kept resuming as they were added.)
 static std::string hash_text()
 {
   settings_load();
   unsigned long long h = 1469598103934665603ULL;
   for (int k = 0; k < NTABLE; k++)
-    if (hashed(TABLE[k])) h = fnv1a(std::string(TABLE[k].name()) + "=" + TABLE[k].text + "\n", h);
+    if (recorded(TABLE[k])) h = fnv1a(std::string(TABLE[k].name()) + "=" + TABLE[k].text + "\n", h);
   return hex64(h);
 }
 
 void settings_dump(std::ostream &os)
 {
   settings_load();
-  int shown = 0;
-  for (int k = 0; k < NTABLE; k++) shown += !TABLE[k].retired;
-  os << "settings " << shown << " hash " << hash_text() << '\n';
+  os << "settings " << NTABLE << " hash " << hash_text() << '\n';
   for (int k = 0; k < NTABLE; k++) {
     const Setting &s = TABLE[k];
-    if (s.retired) continue;
     os << "setting " << s.name() << ' ' << (s.text.empty() ? "\"\"" : s.text) << ' '
        << SOURCE_NAMES[s.src] << ' ' << CLASS_NAMES[s.cls] << '\n';
   }
@@ -446,7 +422,6 @@ void settings_table(std::ostream &os)
   os << "| setting | where | type | default | range | class | what |\n|---|---|---|---|---|---|---|\n";
   for (int k = 0; k < NTABLE; k++) {
     const Setting &s = TABLE[k];
-    if (s.retired) continue;
     std::string where = s.key ? (strcmp(s.key, "par.file") == 0 ? "`-p`" : strcmp(s.key, "par.hash") == 0 ? "the `-p` file" : "par key")
                               : "environment";
     if (s.key && strncmp(s.key, "dnn.", 4) == 0 && (strcmp(s.key, "dnn.depths") == 0 || strcmp(s.key, "dnn.maxgap") == 0 ||
@@ -466,7 +441,7 @@ void settings_table(std::ostream &os)
 void settings_env_map(std::ostream &os)
 {
   for (int k = 0; k < NTABLE; k++)
-    if (TABLE[k].old_env && !TABLE[k].retired) os << TABLE[k].old_env << ' ' << TABLE[k].key << '\n';
+    if (TABLE[k].old_env) os << TABLE[k].old_env << ' ' << TABLE[k].key << '\n';
   os.flush();
 }
 

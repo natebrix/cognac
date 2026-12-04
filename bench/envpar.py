@@ -17,8 +17,8 @@ file's blocks, then a [settings] section with the keys.
 
 Values can also be given by key (--env cut.zone=0.005), and a base file that
 has a [settings] section already is merged (the new values win). Names the map
-does not know stay in the environment: the experiment switches (DNN_R32,
-DNN_ADMM_WARM_BETA, ...), the diagnostics (QAP_DNN_TRACE, QAP_DNN_POOL_CHECK),
+does not know stay in the environment: the experiment switches (DNN_*, none
+at present), the diagnostics (QAP_DNN_TRACE, QAP_DNN_POOL_CHECK),
 the thread variables; --shell leaves them exported, write_par() returns them.
 The map is `bnbdrv --settings-map` (latest/settings.C), so it is never stale.
 """

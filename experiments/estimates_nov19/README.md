@@ -184,9 +184,10 @@ node's full bound averages 25 s). It draws the 3 depth-1 nodes that branch four 
 does, but at depth 2 it picks the one child in 34 that branches no better than chance, and both arms
 see 2 of the tree's 382 nodes at depths 3-5 or none, after an estimator spend of about 60% of the
 whole tree's CPU. The likely reason is the recipe's cut phase: the probe measures the uncut shortfall,
-and here the cut phase decides which children fathom. So `QAP_EST_CHILD_DNN` stays in, off by
+and here the cut phase decides which children fathom. So `QAP_EST_CHILD_DNN` stayed in, off by
 default, as a negative result on a chain tree with cuts; the decision point above is what keeps such
-an estimate from costing more than the solve.
+an estimate from costing more than the solve. (It was removed on Dec 3, 2026, set by nothing:
+`latest/estimate.C` at 93fe85a1 has it.)
 
 ## Tuning on paired subtrees (Nov 19)
 

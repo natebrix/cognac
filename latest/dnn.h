@@ -85,14 +85,14 @@ enum DNNEig {
                         // iteration, full ssyevd every `refresh` iterations
 };
 
-// CP-ADMM (opt-in; experiments/wil50_feasibility/roadmap/admm/cpadmm): valid
+// CP-ADMM (the cut phase; experiments/wil50_feasibility/roadmap/admm/cpadmm): valid
 // cuts <G_t, Y> <= h_t taken into the Y-step as constraints. The Y-step then
 // returns an approximate projection of X = VRV' - (L/scale + Z)/beta onto
 // P ∩ {G Y <= h} (P: the box, Y_00 = 1, the gangster and eliminated zeros),
 // and the certificate at a check is GL(L + G'mu + scale Zc) - h'mu - (m+1)
 // scale lambda, with mu >= 0 the projection's current cut multipliers
 // (unscaled): valid for any mu >= 0, like DNNParams::L_add. dnncut.C
-// implements it for the regional cut pools (dnn_cp_bound).
+// implements it for the regional cut pools (dnn_cut_cp).
 struct DNNYCuts {
   virtual ~DNNYCuts() {}
   // Y <- the approximate projection of X (n1 x n1, row-major) at penalty beta;
@@ -130,27 +130,6 @@ struct DNNParams {
   double gamma;        // dual step length (1.618)
   double gamma1;       // Peaceman-Rachford: a first dual step of gamma1 * beta * (Y - VRV')
                        // between the R-step and the Y-step (0 = plain ADMM, the default)
-  int halpern;         // > 0: Halpern anchoring of the iteration: after each Y- and
-                       // Z-step, (Y, Z) <- (Y0, Z0)/(k+2) + (1 - 1/(k+2)) (Y, Z), k
-                       // iterations since the anchor (Y0, Z0) was set. The anchor
-                       // restarts at the current point when the fixed-point residual
-                       // |dY| + |dZ|/beta fell to 0.2x its value after the last
-                       // restart, or after `halpern` iterations. Only the iterates
-                       // move; certificates are unaffected. 0 = off (default)
-  double momentum;     // > 0: fast ADMM (Goldstein, O'Donoghue, Setzer, Baraniuk
-                       // 2014, as tuned by Goux): Nesterov momentum on (Y, Z),
-                       // restarted at the current point when the combined residual
-                       // grows by more than this factor (1.05); when a certificate
-                       // falls below the running best the iterate reverts to the
-                       // last true one and the momentum cap halves; within
-                       // 1e-3 |cutoff| of the cutoff plain iterations resume.
-                       // Certificates are unaffected (valid for any multiplier).
-                       // 0 = off (default)
-  double momentum_cap; // the largest momentum factor (1.0)
-  int anderson;        // > 0: type-II Anderson acceleration of the (Y, Z) iteration
-                       // with this memory, safeguarded (memory cleared when the
-                       // fixed-point residual doubles). Only the iterates move;
-                       // certificates are unaffected. 0 = off (default)
   double beta;         // ADMM penalty, as a multiple of dnn.py's m/3 for the problem
                        // scaled to max |L| = 1. dnn.py uses 1; 0.3 needs 2-3x fewer
                        // iterations to certify on nug20/nug30 nodes (0.3)
@@ -201,10 +180,11 @@ struct DNNParams {
                        // constants. NULL: none (default)
   double L_add_abs;    // sum of the magnitudes of the terms in L_add, for the
                        // rounding margin (0)
-  int cut_round;       // 1: this call is a round of a cut phase (dnncut.C's
-                       // dnn_cut_rounds), not a node's own solve; it selects
-                       // DNN_BETA_SCHED's wc factor. A pooled child also passes
-                       // L_add, so L_add alone cannot tell the two apart (0)
+  int cut_round;       // 1: this call is a cut phase (dnncut.C's dnn_cut_cp), not
+                       // a node's own solve; it selects DNN_BETA_SCHED's wc
+                       // factor (2: a phase that keeps w, cut.cp_wc_gap). A
+                       // pooled child also passes L_add, so L_add alone cannot
+                       // tell the two apart (0)
   const unsigned char *elim;  // optional m x m (row-major, local indices): 1 where
                        // x_ij = 0 in every solution of the node (eliminated
                        // assignments). The Y-step keeps their lifted rows and
@@ -226,9 +206,8 @@ struct DNNParams {
   double cp_extrap_gamma;
   DNNYCuts *ycuts;     // CP-ADMM (see DNNYCuts): cuts in the Y-step, certified with
                        // their multipliers at every check. NULL: off (default). Not
-                       // with prototype_cert, the accelerations or the child
-                       // bounds (DNN_ERROR); DNN_FUSE and DNN_CORE_LAZYCERT
-                       // are ignored (every check certifies)
+                       // with prototype_cert or the child bounds (DNN_ERROR);
+                       // dnn.lazycert only with cut.cp_lazycert as well
   int verbose;       // 1: print the certified bound at every check, 2: also a
                        // CPU profile at the end
 
@@ -244,11 +223,9 @@ struct DNNResult {
   int certificates;    // certified evaluations made
   int cert_failures;   // Cholesky checks that failed (bound not updated then)
   int refinements;     // double-precision re-projections (eig_mode != DOUBLE only)
-  int halpern_restarts;   // anchor restarts (par.halpern), memory resets (par.anderson)
-                          // or momentum restarts (par.momentum)
   double margin;       // largest safety margin subtracted from a certified value
   DNNResult() : lb(-HUGE_VAL), primal(HUGE_VAL), status(DNN_ERROR), iterations(0), cpu(0),
-                certificates(0), cert_failures(0), refinements(0), halpern_restarts(0), margin(0) {}
+                certificates(0), cert_failures(0), refinements(0), margin(0) {}
   // With par.child_bounds, unless fathomed: child_lb[i * m + j] is a certified
   // lower bound (shift included) on the node with its facility i at location j
   // (local indices, as reduceQAP numbers them), from the certificate that gave
