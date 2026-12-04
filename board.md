@@ -4,8 +4,8 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [sko42-261202-r12](runs/sko42-261202-r12/readout.md) | running | **RUNNING**: 2035 of 2242 units merged | - | 2026-12-02 21:00 | - |
-| [sko42-261202-base](runs/sko42-261202-base/readout.md) | running | **RUNNING**: 2401 of 2611 units merged | - | 2026-12-02 21:00 | - |
+| [sko42-261202-r12](runs/sko42-261202-r12/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-02 21:00 | 2026-12-03 02:35 |
+| [sko42-261202-base](runs/sko42-261202-base/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-02 21:00 | 2026-12-03 03:07 |
 | [tai50b-261202-r12](runs/tai50b-261202-r12/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-02 02:08 | 2026-12-02 06:14 |
 | [tai50b-261202-r9](runs/tai50b-261202-r9/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-02 02:06 | 2026-12-02 06:16 |
 | [wil50-261126](runs/wil50-261126/readout.md) | finished | **COMPLETE**: solved, best objective 48816 | - | 2026-11-26 15:12 | 2026-12-01 20:26 |
