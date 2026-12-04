@@ -56,14 +56,15 @@ family, and its QPB gap at the root (10.2%) is under the rule's 28% gate, as sko
 chooses at every node. wil50's other two changes of Nov 24 (`cut.cp_wc_gap = 150`, `cut.cp_extrap`) are not
 measured on sko49, whose phases use `wc=1.4` where wil50's use 0.7.
 
-**Choosing among them (proposed, Dec 3).** Two estimates, one a recipe, cannot tell a 10% difference: each is within
-20% 75-90% of the time at its spend, and their trees differ. A tuning run from the estimate's pause can, as
-wil50's did (`specs/wil50-tune.spec`: four arms solving the same 150 depth-4 nodes to the end, compared node by node;
-`branch.xbar_lines = 2` was worth 9% there and the cut-phase pair 10%). So: the estimate under the current recipe,
-then four arms on its frontier, each adding one change: base; `xl2` (rule 9 with `branch.xbar_lines = 2`, wil50's);
-`r12` (rule 12 with it, sko42's); `r12g` (and the cut-phase pair). About 175-400 CPU h an arm [e], a night. The run
-of record takes the best arm, its size the estimate times that arm's ratio to base. The arms act from depth 4 down,
-where most of the tree is; rule 12's choice at depth 3 is not in them.
+**Choosing among them (`infra/phase1/specs/sko49-tune.spec`, Dec 3; the estimate launched that night).** Two
+estimates, one a recipe, cannot tell a 10% difference: each is within 20% 75-90% of the time at its spend, and their
+trees differ. A tuning run from the estimate's pause can, as wil50's did (`specs/wil50-tune.spec`: four arms solving
+the same 150 depth-4 nodes to the end, compared node by node; the arm without `branch.xbar_lines = 2` took 1.09 of the
+CPU there, the arm without the cut-phase pair 1.17). So: the estimate under the current recipe, then four arms on its
+frontier, each adding one change: base; `xl2` (rule 9 with `branch.xbar_lines = 2`, wil50's); `r12` (rule 12 with it,
+sko42's); `r12g` (and the cut-phase pair). About 175-400 CPU h an arm [e], a night; the spec says how to size the
+sample from the estimate's dives first. The run of record takes the best arm, its size the estimate times that arm's
+ratio to base. The arms act from depth 4 down, where most of the tree is; rule 12's choice at depth 3 is not in them.
 
 ## sko42 again, with strong branching and rule 10 (Nov 24)
 

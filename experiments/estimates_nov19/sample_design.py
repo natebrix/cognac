@@ -4,8 +4,11 @@ collected dives run's strata.
 
     python3 experiments/estimates_nov19/sample_design.py infra/phase1/runs/tho40-est2-261119 [--depths 3,4]
 
-The population at each depth: the dives run's strata there whose first step was warm (the first 8 of
-their unit: see "Knuth dives from cold strata"), each sized by its estimate (exact part + dives' mean).
+The population at each depth: the dives run's strata there whose first step was warm, each sized by its
+estimate (exact part + dives' mean). A stratum record that says how it was kept (estimate.C's "warm": m in
+memory, s spilled and read back, c dropped) is warm unless c, and survivor dives ("mode": "surv") are
+warm whatever it says, their first bounds being the setup's; an older record is warm if among the first 8
+of its unit (README.md, "Knuth dives from cold strata"). coord/sample.py draws from every stratum.
 For a draw with pi ~ size^a (a = 0 uniform, 0.5, 1; coord/sample.py's inclusion, mix 0.1 for a > 0) and n
 nodes: the expected CPU of the sample (sum of pi x size), the Horvitz-Thompson total's relative standard
 error, and a ratio's between arms whose effect varies by a share sigma from node to node (about sigma
@@ -41,7 +44,9 @@ def main():
         for l in lines[int(r["line_from"]):int(r["line_to"])]:
             x = json.loads(l)
             if x["type"] == "stratum":
-                cur[x["key"]] = dict(depth=x["depth"], warm=n < 8, ec=x["exact_cpu"], dives=[])
+                kept = x.get("warm")
+                warm = n < 8 if kept is None else (x.get("mode") == "surv" or kept != "c")
+                cur[x["key"]] = dict(depth=x["depth"], warm=warm, ec=x["exact_cpu"], dives=[])
                 n += 1
             elif x["type"] == "dive":
                 cur[x["key"]]["dives"].append(x["cpu"])
