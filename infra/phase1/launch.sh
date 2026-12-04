@@ -25,8 +25,8 @@
 #   --worker-only   a worker for RUN, which another instance coordinates
 #   --workers N     with the coordinating instance: a worker group for RUN, the EC2 Auto Scaling
 #                   group qap-RUN (launch template qap-RUN), N instances at most, Spot, in every
-#                   zone of the region, of --worker-types (default c7a.16xlarge,m7a.16xlarge,
-#                   r7a.16xlarge: one CPU, AMD EPYC 9R14, so CPU totals and rounding agree). It is
+#                   zone of the region, of --worker-types (default c7a.12xlarge,m7a.12xlarge,
+#                   r7a.12xlarge: one CPU, AMD EPYC 9R14, so CPU totals and rounding agree). It is
 #                   created at 0 instances: the coordinator raises it to N once the run exists (the
 #                   root bounded) and sets it to 0 when the run is over; a reclaimed Spot worker is
 #                   replaced by the group; a worker whose run is over leaves the group. A scheduled
@@ -59,7 +59,7 @@ D=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$D/../.." && pwd)
 RUN=""; RECIPE=""; RECIPE_FILE=""; RUN_SLOTS=""; NO_UB=0; TYPE=c7g.4xlarge; REGION=eu-north-1; MARKET=spot; ROLE=all
 REFERENCE=1; GATES=""; LIMIT=120; DRY=0; VIS=public; NODE_ENV=""; DISK=32
-WORKERS=""; WTYPES=c7a.16xlarge,m7a.16xlarge,r7a.16xlarge; WSLOTS=""; WMARKET=spot; WENV=""
+WORKERS=""; WTYPES=c7a.12xlarge,m7a.12xlarge,r7a.12xlarge; WSLOTS=""; WMARKET=spot; WENV=""
 while [ $# -gt 0 ]; do
   case $1 in
     --recipe) RECIPE=$2; shift 2 ;;

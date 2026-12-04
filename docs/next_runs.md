@@ -5,6 +5,47 @@ cut phase (no solver change), against 1,308 as tho40-b runs, and tai50b at about
 with cluster-region cuts. This page decides what that means for tho40-b and plans a tai50b run of
 record. The subtree A/B in `experiments/tho40b_analysis/giveup_ab/` settles tho40's settings first.
 
+## sko49 next, on a Spot quota of 300 vCPUs (Dec 4)
+
+**The quota.** Spot is 300 vCPUs in eu-north-1 since Dec 4 (on demand, the coordinators', 256). `start.sh`'s
+default worker type is now `c7a.12xlarge`: six fill 288 of the 300, where four `c7a.16xlarge` filled 256 and left
+44 idle. With a `c7a.2xlarge` coordinator's 7, a run has 295 slots; the coordinator has run 263 (wil50-261126, 91.6%
+busy), so watch the merge backlog in a run's first hours (`coordinator_throughput.md`).
+
+**How long sko49 would take [e].** Four readings of the evidence:
+
+| basis | CPU h | wall on 295 slots |
+|---|---|---|
+| sko49's sampling estimate (Nov 13, arm Cw: 37,000-41,000) times what its recipe has gained since, as measured on sko42: the policy block 0.75, strong branching with rule 10 at depth 2 0.61, sb.early about 0.95; 0.43 in all | about 17,000 | 3 days |
+| the same, corrected by the plan's record on sko42: 506-549 against about 960-1,000 under the same settings, low by 1.8-1.9x | about 31,000 | 5.3 days |
+| corrected by its record on wil50 instead: 7,500-13,200 against wil50-261126's 30,118 on a better recipe, low by 2.3-4x at least | 40,000-70,000 | 7-11 days |
+| from wil50-261126 itself: the plan put sko49 at 2.8-5.5 times wil50 (zones of 421 and 366 short, alike), and sko49's frontier is the harder (21% of its depth-3 sample fathomed at the first solve, wil50's 74%); recipes of one generation | 85,000-165,000 | 14-26 days |
+
+Wall is the CPU at about 270 CPU h an hour (295 slots, 92% busy) and half a day at the start (the root's strong
+branching inside `qapctl init`, 2-4 h; the ten depth-1 firings, 5-8 h on ten slots). So: one to two and a half weeks
+most likely, five days at best, four weeks not ruled out. `start.sh`'s 240-hour limit would stop it part-way (a
+relaunch resumes); give the run of record 720.
+
+**The estimate run first** (`infra/phase1/specs/sko49-est.spec`, six workers since Dec 4): survivor dives `a0.03`,
+36 h at most, 2,000-3,000 CPU h [e] (the dives 1,000-1,500, the solve phase the rest), a few % of the run. It is gated on the replay of wil50-261126's trace (the
+estimator's design within 2x on the tree it missed by 1.7x and more); that trace is in the laptop's export only
+(over 25 MB gzipped):
+
+```
+T=${QAP_EXPORT_DIR:-infra/phase1/exports}/wil50-261126/nodes.txt.gz
+python3 -I experiments/estimator_replay/dive_budget.py $T --k 1 --designs knuth:1.5,surv:a0.027
+python3 -I experiments/estimator_replay/replay.py $T --k 1,2 --budget 0.03,0.1 --reps 20 --designs surv:a0.027
+python3 -I experiments/estimator_replay/flow.py $T --grid law --reps 20
+```
+
+**The recipe.** `sko49_d2r10_sb.par` has rule 9 from depth 3 down, where sko42's has had rule 12 with
+`branch.xbar_lines = 2` since Dec 2: 0.90 of the CPU and 0.85 of the nodes in a same-commit A/B of whole runs
+(`specs/sko42-ab.spec`), and 13-17% less CPU in the lab on tho30, nug30 and a tho40 subtree. sko49 is sko42's
+family, and its QPB gap at the root (10.2%) is under the rule's 28% gate, as sko42's (11.5%), so the rule
+chooses at every node. If it is taken, the estimate should run under it: the estimate cannot see a 10% difference
+itself, so it should size the recipe the run will use. wil50's other two changes of Nov 24 (`cut.cp_wc_gap = 150`,
+`cut.cp_extrap`) are not measured on sko49, whose phases use `wc=1.4` where wil50's use 0.7.
+
 ## sko42 again, with strong branching and rule 10 (Nov 24)
 
 **`sko42-261124`** (`infra/phase1/recipes/sko42_d2r10_sb.par`, cognac f801ef08; a c7a.2xlarge coordinator and two Spot
@@ -100,7 +141,8 @@ Starting a run); the cloud sessions make no AWS calls. Where things stand:
   and verified by the coordinator. A rehearsal on one machine, not yet a run of record.
 - **tai60b is solved** (Nov 18, above). Left to do: collect it with its traces (`collect.sh tai60b-261117`)
   and commit `infra/phase1/runs/tai60b-261117/`.
-- **The Spot quota is 256 vCPUs since Nov 18** (it was 128): four c7a.16xlarge at once.
+- **The Spot quota is 256 vCPUs since Nov 18** (it was 128): four c7a.16xlarge at once. (300 since Dec 4: six
+  c7a.12xlarge, above.)
 - **Then tho40:** `infra/phase1/start.sh tho40` (`recipes/tho40c.par`), four Spot instances (256 slots)
   once tai50b-r9 has ended and decided its bottom block.
 - **After tai60b, before or beside tho40 (Nov 17):** the rule 9 A/B on tai50b, one Spot c7a.16xlarge,

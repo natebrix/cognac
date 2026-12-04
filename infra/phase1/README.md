@@ -175,8 +175,8 @@ launching:
 | run name | `PROBLEM-YYMMDD`, the UTC date: `tho40-261117` |
 | params file | the one `recipes/defaults.txt` names for the problem, its next run's settings (tho40: `recipes/tho40c.par`; tai50b: `recipes/tai50b.par`), else `recipes/PROBLEM.par`, else the estimate's, `experiments/estimates/PROBLEM/PROBLEM.par` (wil50: `experiments/wil50_feasibility/fullrun/fullrun.par`); it must be committed |
 | incumbent | the best known (`QAPSOLN/PROBLEM.sln`) + the step of the objective's grid: + 2 where every value is even, else + 1 (`objstep.py`); `none` for no incumbent |
-| worker type, market | `c7a.16xlarge`, or the problem's `type=` in `recipes/defaults.txt` (tai60b: `m7a.16xlarge`); Spot |
-| worker group's types | the worker type and its siblings on the same CPU (AMD EPYC 9R14): `c7a.16xlarge,m7a.16xlarge,r7a.16xlarge` |
+| worker type, market | `c7a.12xlarge` (since Dec 4: six fill the Spot quota of 300 vCPUs, 288 slots, where four `c7a.16xlarge` left 44 idle), or the problem's `type=` in `recipes/defaults.txt` (tai60b: `m7a.16xlarge`); Spot |
+| worker group's types | the worker type and its siblings on the same CPU (AMD EPYC 9R14): `c7a.12xlarge,m7a.12xlarge,r7a.12xlarge` |
 | worker instances | 1 (it shows how many the quota has room for) |
 | slots per worker | the type's cores, or as many as its memory holds at the problem's `mem=` GiB a solver process, less 4 GiB (tai60b: 3 GiB, so 64 on an m7a.16xlarge's 256 GiB, 41 on a c7a.16xlarge's 128); `slots=` fixes it. Sized by the first type, which has the least memory of the three |
 | coordinator | `c7a.2xlarge` on demand (8 cores, 16 GiB): its cores but one run units, by the same memory rule |

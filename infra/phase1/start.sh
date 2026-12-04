@@ -19,7 +19,7 @@
 #       next value, so the run must find the best known itself and prove nothing is better;
 #     - the instances: a coordinator on demand (c7a.2xlarge: it bounds the root and merges, and is
 #       never reclaimed) and a worker group, EC2 Auto Scaling, of N workers (with the vCPU quota
-#       left) of the type (c7a.16xlarge, or the problem's in recipes/defaults.txt) and its siblings
+#       left) of the type (c7a.12xlarge, or the problem's in recipes/defaults.txt) and its siblings
 #       on the same CPU (m7a, r7a), Spot or on-demand, slots per worker (its cores, or the
 #       problem's slots= where a process needs more memory), and the time limit (240 hours; a
 #       relaunch, the run's own);
@@ -327,7 +327,9 @@ fi
 # --- the instances: a coordinator on demand (the root bound and the merges: never reclaimed, so a
 # run is never lost with its root; docs/review_nov18_runs.md) and a group of workers that EC2 Auto
 # Scaling keeps at N, Spot by default, replacing a reclaimed one (launch.sh --workers)
-TYPE=${DEF_TYPE:-c7a.16xlarge}; MARKET=spot
+# c7a.12xlarge since Dec 4 (c7a.16xlarge before): the Spot quota is 300 vCPUs, six 48-core workers (288 slots)
+# where four 64-core ones left 44 vCPUs idle (256 slots)
+TYPE=${DEF_TYPE:-c7a.12xlarge}; MARKET=spot
 while :; do
   ask TYPE "Worker instance type" "$TYPE"
   CPU=$(aws ec2 describe-instance-types --instance-types "$TYPE" --query 'InstanceTypes[0].[VCpuInfo.DefaultVCpus,VCpuInfo.DefaultCores,MemoryInfo.SizeInMiB]' --output text 2> /dev/null) || CPU=""

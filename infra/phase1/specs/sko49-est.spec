@@ -7,8 +7,8 @@
 # by exp(0.03 s). k1.5, which read wil50-261126 at under 0.57 of its tree, is not used. An estimate only: the
 # decision point off, the solve left paused and not resumed.
 #
-# Launch after wil50-261126 has finished (the Spot quota holds four 64-core workers, all of them its) and after
-# the replay of its collected trace (dive_budget.py, replay.py with beta 0.027) has come within a factor of 2.
+# Launch after the replay of wil50-261126's collected trace (finished Dec 1; dive_budget.py, replay.py and flow.py
+# with beta 0.027, on the laptop's export: the trace is too large to commit) has come within a factor of 2.
 # The name carries the planned UTC date of the launch; another day, change it and commit.
 #
 # The solve phase, 10 h of wall after qapctl init. The root's strong-branching firing runs inside init (490
@@ -32,7 +32,8 @@
 # sko42-261120b (flow.py --grid law: a 5-10% solve, 5-10% of the open nodes, these dives), the whole flow read
 # 0.91-1.02 of the tree's CPU at the median, 50-100% of draws within 20%, all within 2x.
 #
-# Four workers from the start (idle but ten slots during the depth-1 firings), private, 36 h at most.
+# Six workers from the start (start.sh's c7a.12xlarge, 48 slots each: the Spot quota is 300 vCPUs since Dec 4, 288
+# slots; four 64-slot workers until then), idle but ten slots during the depth-1 firings; private, 36 h at most.
 # The incumbent is start.sh's default (the best known 23,386 + 2).
 PROBLEM=sko49
 RUN=sko49-est-261201
@@ -41,5 +42,5 @@ ESTIMATE=10:900:a0.03
 ESTIMATE_ENV="QAP_EST_MIN_DIVES=2 QAP_EST_SAMPLE_DEPTHS=2:1,3:0.15,4:0.1,5:0.03,6:0.03,7:0.03,8:0.03,9:0.03,10:0.03,11:0.03,12:0.03"
 ESTIMATE_DECIDE=off
 VISIBILITY=private
-WORKERS=4
+WORKERS=6
 HOURS=36
