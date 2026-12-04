@@ -28,11 +28,19 @@ relaunch resumes); give the run of record 720.
 
 **The estimate run first** (`infra/phase1/specs/sko49-est.spec`, six workers since Dec 4): survivor dives `a0.03`,
 36 h at most, 2,000-3,000 CPU h [e] (the dives 1,000-1,500, the solve phase the rest), a few % of the run. It is gated on the replay of wil50-261126's trace (the
-estimator's design within 2x on the tree it missed by 1.7x and more); that trace is in the laptop's export only
-(over 25 MB gzipped):
+estimator's design within 2x on the tree it missed by 1.7x and more). The trace is over 25 MB gzipped, so not in
+git; Dec 1's collect exported it into the laptop's old `qap` checkout, and `qapctl nodes` would read its 157,418
+units from the store one at a time (hours). The tree the coordinator published is the same nodes (3,269,975, final,
+no orphans or missing units: 12,941 shards, about 0.4 GB [e]), which the replay reads directly. Its bounds are
+rounded to 0.01 and CPU to 0.0001 s; on sko42-261120b and nug30-c7a the tools gave the same output as on the trace
+rounded that way, and `flow.py`'s draws can part from the unrounded trace's after one flip, within its
+replications' noise. About 3-5 GB of memory [e] (185 MB on sko42-261120b's 128,431 nodes), minutes for the
+first two and about an hour for `flow.py` [e] (74 s on sko42-261120b):
 
 ```
-T=${QAP_EXPORT_DIR:-infra/phase1/exports}/wil50-261126/nodes.txt.gz
+ACCT=$(aws sts get-caller-identity --query Account --output text)
+T=infra/phase1/exports/wil50-261126/tree
+aws s3 sync "s3://qap-coord-$ACCT-eu-north-1/public/runs/wil50-261126/tree/" $T --region eu-north-1 --only-show-errors
 python3 -I experiments/estimator_replay/dive_budget.py $T --k 1 --designs knuth:1.5,surv:a0.027
 python3 -I experiments/estimator_replay/replay.py $T --k 1,2 --budget 0.03,0.1 --reps 20 --designs surv:a0.027
 python3 -I experiments/estimator_replay/flow.py $T --grid law --reps 20
