@@ -308,3 +308,29 @@ way 0.90-1.07, 50-95%. Sampling the open nodes by exp(0.03 s) of the parent's sh
 one level up) tightens it to 0.84-1.12 (10-90%) at 5% and 0.92-1.06 at 10%, 90-100% within 20%, but draws more
 nodes with survivors, so it costs more (0.16-0.29 of the tree here); the estimator samples only uniformly or by
 QPB today. `../../infra/phase1/specs/sko49-est.spec` uses `a0.03` with uniform sampling by depth.
+
+## Round 6: wil50-261126 whole (Dec 3)
+
+The gate for sko49's estimate run (`../../infra/phase1/specs/sko49-est.spec`): the survivor dives within 2x on the
+tree k1.5 missed, wil50-261126 finished (3,269,588 nodes, 30,117 CPU h, 15 strata at depth 1). Run on the laptop
+from the tree the coordinator published (its shards: the replay reads them as the trace rounded to 0.01 in the
+bounds and 0.0001 s in CPU, which gave the same output as that rounded trace on sko42-261120b and nug30-c7a).
+Output: `out/wil50_261126_law.md`. Passed, by a wide margin:
+
+- **What an estimate costs** (`dive_budget.py`, k = 1): a 25% relative standard error takes survivor dives
+  (`a0.027`, wil50-261126's own beta at depth 2) costing 0.9% of the tree, 47 dives of 5.6 CPU h; k1.5 would need
+  4.7 times the tree (19,329 dives). Both unbiased (mean 1.00 and 1.02): k1.5's miss was its spread, as round 5 said.
+- **The design** (`replay.py`, 20 replications): at 3% of the tree, k = 1 read 0.95 of the CPU at the median
+  (0.86-1.19), 90% within 20%, all within 2x; k = 2 1.01 (0.83-1.27), 75%. At 10%, 0.99-1.02 (0.96-1.05), all
+  within 20%.
+- **The whole flow** (`flow.py --grid law`, dives `a0.03`: sko49's beta, not this tree's): with the open nodes
+  sampled uniformly, as the spec does, every row 0.99-1.04 at the median, 0.88-1.18 at the widest (a 5% solve, 5%
+  sampled), all within 20%; on sko42-261120b the same rows were 50-100%. The larger tree gives the dives more strata
+  to spread over. Sampling by `pa0.03` tightens it to 0.96-1.02 at 5% and 0.99-1.01 at 30%, at 0.15-0.67 of the
+  tree. k1.5 in the same flow: 0.88-1.05, 70-100% within 20%, one row 90% within 2x (0.86-2.14).
+
+The replay spends 3-10% of the tree and more (the flow's `CPU spent / true`, the solve included); sko49's
+estimate run is to spend about 2,000-3,000 CPU h [e]: 1-18% of the tree by the readings in `../../docs/next_runs.md`,
+3-8% at the likeliest (40,000-70,000 CPU h), so the rows at 3% are its guide: 75-90% within 20%, all within
+2x. What the replay cannot see: the dives as estimate.C runs them on workers (`QAP_EST_SURV`, its first run
+at scale), and sko49's tree under its own recipe.

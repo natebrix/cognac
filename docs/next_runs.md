@@ -27,8 +27,11 @@ most likely, five days at best, four weeks not ruled out. `start.sh`'s 240-hour 
 relaunch resumes); give the run of record 720.
 
 **The estimate run first** (`infra/phase1/specs/sko49-est.spec`, six workers since Dec 4): survivor dives `a0.03`,
-36 h at most, 2,000-3,000 CPU h [e] (the dives 1,000-1,500, the solve phase the rest), a few % of the run. It is gated on the replay of wil50-261126's trace (the
-estimator's design within 2x on the tree it missed by 1.7x and more). The trace is over 25 MB gzipped, so not in
+36 h at most, 2,000-3,000 CPU h [e] (the dives 1,000-1,500, the solve phase the rest), a few % of the run. It was
+gated on the replay of wil50-261126's trace (the estimator's design within 2x on the tree it missed by 1.7x and more):
+passed on Dec 3 (`experiments/estimator_replay/README.md`, round 6): at 3% of the tree 75-90% of 20 replications
+within 20% and all within 2x, at 10% all within 20%; the flow with these dives 0.99-1.04 of the CPU at the median.
+How it was run: the trace is over 25 MB gzipped, so not in
 git; Dec 1's collect exported it into the laptop's old `qap` checkout, and `qapctl nodes` would read its 157,418
 units from the store one at a time (hours). The tree the coordinator published is the same nodes (3,269,975, final,
 no orphans or missing units: 12,941 shards, about 0.4 GB [e]), which the replay reads directly. Its bounds are
@@ -50,9 +53,17 @@ python3 -I experiments/estimator_replay/flow.py $T --grid law --reps 20
 `branch.xbar_lines = 2` since Dec 2: 0.90 of the CPU and 0.85 of the nodes in a same-commit A/B of whole runs
 (`specs/sko42-ab.spec`), and 13-17% less CPU in the lab on tho30, nug30 and a tho40 subtree. sko49 is sko42's
 family, and its QPB gap at the root (10.2%) is under the rule's 28% gate, as sko42's (11.5%), so the rule
-chooses at every node. If it is taken, the estimate should run under it: the estimate cannot see a 10% difference
-itself, so it should size the recipe the run will use. wil50's other two changes of Nov 24 (`cut.cp_wc_gap = 150`,
-`cut.cp_extrap`) are not measured on sko49, whose phases use `wc=1.4` where wil50's use 0.7.
+chooses at every node. wil50's other two changes of Nov 24 (`cut.cp_wc_gap = 150`, `cut.cp_extrap`) are not
+measured on sko49, whose phases use `wc=1.4` where wil50's use 0.7.
+
+**Choosing among them (proposed, Dec 3).** Two estimates, one a recipe, cannot tell a 10% difference: each is within
+20% 75-90% of the time at its spend, and their trees differ. A tuning run from the estimate's pause can, as
+wil50's did (`specs/wil50-tune.spec`: four arms solving the same 150 depth-4 nodes to the end, compared node by node;
+`branch.xbar_lines = 2` was worth 9% there and the cut-phase pair 10%). So: the estimate under the current recipe,
+then four arms on its frontier, each adding one change: base; `xl2` (rule 9 with `branch.xbar_lines = 2`, wil50's);
+`r12` (rule 12 with it, sko42's); `r12g` (and the cut-phase pair). About 175-400 CPU h an arm [e], a night. The run
+of record takes the best arm, its size the estimate times that arm's ratio to base. The arms act from depth 4 down,
+where most of the tree is; rule 12's choice at depth 3 is not in them.
 
 ## sko42 again, with strong branching and rule 10 (Nov 24)
 

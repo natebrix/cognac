@@ -7,8 +7,9 @@
 # by exp(0.03 s). k1.5, which read wil50-261126 at under 0.57 of its tree, is not used. An estimate only: the
 # decision point off, the solve left paused and not resumed.
 #
-# Launch after the replay of wil50-261126's collected trace (finished Dec 1; dive_budget.py, replay.py and flow.py
-# with beta 0.027, on the laptop's export: the trace is too large to commit) has come within a factor of 2.
+# The gate, the replay of wil50-261126's whole tree (dive_budget.py, replay.py and flow.py on its published shards,
+# Dec 3: experiments/estimator_replay, round 6), passed: at 3% of the tree 75-90% of 20 replications within 20%, all
+# within 2x; at 10% all within 20%. The flow with these dives (a0.03, uniform sampling) 0.99-1.04 at the median.
 # The name carries the planned UTC date of the launch; another day, change it and commit.
 #
 # The solve phase, 10 h of wall after qapctl init. The root's strong-branching firing runs inside init (490
@@ -36,7 +37,7 @@
 # slots; four 64-slot workers until then), idle but ten slots during the depth-1 firings; private, 36 h at most.
 # The incumbent is start.sh's default (the best known 23,386 + 2).
 PROBLEM=sko49
-RUN=sko49-est-261201
+RUN=sko49-est-261204
 PARAMS=infra/phase1/recipes/sko49_d2r10_sb.par
 ESTIMATE=10:900:a0.03
 ESTIMATE_ENV="QAP_EST_MIN_DIVES=2 QAP_EST_SAMPLE_DEPTHS=2:1,3:0.15,4:0.1,5:0.03,6:0.03,7:0.03,8:0.03,9:0.03,10:0.03,11:0.03,12:0.03"
