@@ -10,7 +10,8 @@ extended doubly nonnegative bound of a companion paper, with branching rules
 that use the information this bound provides, a revised estimator of the size
 of the search tree, and an implementation on interruptible cloud instances. The
 solution to optimality of the tho40, tai50b, tai60b and wil50 problems is
-reported, together with new solutions of sko42 and of the nug30 problem.
+reported, together with new solutions of sko42 and, with its optimal value
+given as the incumbent, of the nug30 problem.
 \end{abstract}
 
 \section{Introduction}
@@ -71,9 +72,12 @@ has three properties on which the present work depends. Its value is certified
 after any number of iterations, so that the computation at a node can be
 stopped as soon as the node is fathomed or is seen to be beyond fathoming. It
 is strengthened by regional triangle inequalities, which for the grid problems
-and for Taillard's ``b'' problems of QAPLIB close a quarter to nearly all of
-the gap that the DNN relaxation leaves at the root. And both its iterates and
+close 25\% to 33\% of the gap that the DNN relaxation leaves at the root, and
+for Taillard's ``b'' problems of QAPLIB 82\% to 99\% (88\% and 86\% for the
+two solved here). And both its iterates and
 its active inequalities can be passed from a node to its children.
+% SOURCE: companion paper, Table tab:large, column "Closed" (nug30 27%, sko42 33%, sko49 28%, tho40 29%,
+% wil50 25%; tai25b 98%, tai30b 99%, tai35b 82%, tai40b 96%, tai50b 88%, tai60b 86%).
 
 The algorithm described here is the B\&B code of \cite{ba01,abgl} with
 $\DNNp$ applied at the nodes that QPB does not fathom. Almost every part of
@@ -115,12 +119,20 @@ are those of the processor named in Section~\ref{sec:rules}. In each case the
 best known value was proved optimal. To our knowledge no proof of optimality
 for these four problems had been reported previously. \todo{Check against the
 current QAPLIB listing before submission.} The sko42 problem, first solved in
-\cite{fujii}, was solved four times, most recently in 279 core-hours, and nug30, with its optimal
-value given as the incumbent, in 83 seconds on a laptop computer.
+\cite{fujii}, was solved four times: in 539 core-hours in the first complete
+run, of November 20, 2026, which is the run of Table~\ref{tab:stats}, and in
+279 core-hours in one of two runs of December 2, made with strong branching
+at the top of the tree, Rule 12 below depth 2 and two candidate lines a side
+(Section~\ref{sec:results}). The nug30 problem, with its optimal value given
+as the incumbent and so without the search having to find it, was solved in
+83 seconds on a laptop computer.
 % SOURCE: notes/results.md 1.1 (tho40-261122: 2,720,424 nodes, 6,794.6 h, 27 h 34 min, 263 slots;
 % tai50b-261116: 132.7 h, 4.39 h, 64 slots; tai60b-261117: 3,596.9 h, 30.35 h, 128 slots;
-% wil50-261126: 30,117.7 h, 125 h 13 min, 263 slots; sko42-261202-r12: 278.7 h) and 1.2 (nug30, Nov 23:
-% 82.83 s wall, 8 workers, M2 Pro, optimum given as the incumbent).
+% wil50-261126: 30,117.7 h, 125 h 13 min, 263 slots; sko42-261120b: 539.3 h, results.txt;
+% sko42-261202-r12: 278.7 h, recipe sko42_d2r10_sb_early_r12.par = sb.depths 0:1, sb.early = 2, rule 10 at
+% depth 2, rule 12 from depth 3, branch.xbar_lines = 2; of the two Dec 2 runs it finished first, 6:35 pm
+% against 7:07 pm Pacific, experiments/sko42_ab/README.md) and 1.2 (nug30, Nov 23: 82.83 s wall, 8 workers,
+% M2 Pro, --ub 6124: optimum given as the incumbent; no run from 6,126, Section 6).
 
 \paragraph{Notation.} We use the notation of \cite{bound}. In particular
 $\tr(\cdot)$ denotes the trace of a matrix, $\inner{A}{B} = \tr(AB^T)$, $e$ is a

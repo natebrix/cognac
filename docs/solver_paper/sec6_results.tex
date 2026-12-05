@@ -3,7 +3,9 @@
 % Section 6 draft (Dec 5 2026). Evidence: notes/results.md (master tables, Appendix A), notes/coordinator.md
 % sections 2-4, notes/estimator.md section 3, and the run records infra/phase1/runs/RUN/{results.txt,
 % launches.tsv,hosts/*/out/{steps.txt,coordinator.log}} re-read for this draft. Times in the records are UTC;
-% the text gives Pacific Standard Time (UTC - 8 h) throughout.
+% the text gives Pacific Standard Time (UTC - 8 h) throughout. A run "started" at the launch of its first
+% machine (launches.tsv); it is "created" when its first units are queued, after the root (readout.md).
+% Ratios of an estimate to a run are estimate / actual, as in Section 3.
 %
 % NEW REFERENCES cited here and not yet in refs.tex (add; "(verify)" = bibliographic detail from memory):
 % \bibitem{nugent} C.E. Nugent, T.E. Vollmann and J. Ruml, An experimental comparison of techniques for the
@@ -51,7 +53,7 @@ Since the solution of nug30, kra30b, kra32 and tho30 in \cite{abgl}, few larger 
 have been solved. The tai35b and tai40b problems were solved with the level-2
 reformulation-linearization technique on graphics processors \cite{goncalves} and again in
 \cite{fujii} with a Lagrangian doubly nonnegative relaxation. The largest grid problem solved
-before this work is sko42, solved in \cite{fujii} with $6.0\times10^6$ nodes on 5,184 cores.
+before this work is, to our knowledge, sko42, solved in \cite{fujii} with $6.0\times10^6$ nodes on 5,184 cores.
 For tho40 the authors of \cite{fujii} estimate $3.7\times10^7$ nodes under one of their branching
 rules and do not attempt the problem.
 % SOURCE: experiments/bound_lab/literature/README.md Q1 (Fujii et al. Table 4: sko42 6,019,419 nodes,
@@ -82,9 +84,10 @@ sko42$^{a}$ & 42 & 128,431 & 4.63 & 539.3 & 0.062 & 135 & .86\\
 tho40 & 40 & 2,720,424 & 27.57 & 6,795 & 0.78 & 263 & .94\\
 wil50 & 50 & 3,269,588 & 125.23 & 30,118 & 3.44 & 263 & .91\\
 \bottomrule
-\multicolumn{8}{l}{\footnotesize $^{a}$ The run of November 20, the first complete solution of sko42;
-  Tables~\ref{tab:fleet} and~\ref{tab:eff}}\\
-\multicolumn{8}{l}{\footnotesize \phantom{$^{a}$} also report the run of November 24.}
+\multicolumn{8}{l}{\footnotesize $^{a}$ The run of November 20, the first complete solution of sko42,
+  without strong branching;}\\
+\multicolumn{8}{l}{\footnotesize \phantom{$^{a}$} Tables~\ref{tab:fleet} and~\ref{tab:eff} also report
+  the run of November 23--24.}
 \end{tabular}
 \end{table}
 % SOURCE: infra/phase1/runs/RUN/results.txt, "Nodes:" line and last line (slots, wall s, CPU s).
@@ -152,19 +155,30 @@ is the wall time of Section~\ref{sec:coordinator}, from the creation of a run to
 during which the coordinator or the workers were stopped included. A run is created after the root node has been processed on a
 single core, which took 71 minutes for tai50b, 89 minutes for tai60b and 3 hours 25 minutes for
 tho40, where strong branching is applied at the root; in the runs of sko42 and wil50 reported in the table the root
-is bounded by QPB alone in seconds. The CPU time is the solver's, summed over all nodes with the
-root included, in the EPYC core-hours of Section~\ref{sec:rules}; work that was lost to an
-interruption and repeated is not in it (Section~\ref{sec:coordinator}). The slots and the
-efficiency $\eta$ of~\eqref{eq:eta} are as defined in Section~\ref{sec:coordinator}. The settings
-used for each problem were chosen with the estimator and the tuning runs of Section~\ref{sec:est},
-and the record of the estimates is in Table~\ref{tab:record}. For the four runs that had a
-forecast, the ratio of the actual CPU time to the forecast ranges from 0.95 to 9.0, and we recall
+is bounded by QPB alone in seconds. The CPU time is that of Section~\ref{sec:coordinator}: the
+solver's, summed over all nodes of the merged units and the root node, in the EPYC core-hours of
+Section~\ref{sec:rules}; work that was lost to an
+interruption and repeated is not in it. The slots and the
+efficiency $\eta$ of~\eqref{eq:eta} are as defined in Section~\ref{sec:coordinator}; since the
+root's CPU time is counted and its wall time is not, $\eta$ is slightly overstated for the runs
+with a long root, by less than half a percentage point for those of Table~\ref{tab:stats}. The
+tuning runs of Section~\ref{sec:est} were made for tho40 and wil50. The settings of tai50b and
+tai60b were fixed before tuning runs were in use, and for sko42 the zone was chosen by the
+comparison described in Section~\ref{sec:policy}. The record
+of the estimates is in Table~\ref{tab:record}. For the four runs that had a
+forecast, the ratio of the forecast to the actual CPU time ranges from 0.11 to 1.05, and we recall
 each forecast with its run.
 % SOURCE: root times = level-0 "time" of results.txt (tai50b 4,286.17 s; tai60b 5,344.15 s; tho40
-% 12,309.74 s; sko42-261120b 1.16 s; wil50 1.57 s). Definitions: notes/coordinator.md 4.1.
-% Forecast ratios (actual / forecast, CPU): tai50b 133 / 140 = 0.95; tai60b 3,597 / 400 = 9.0; tho40
-% 6,795 / 6,844 = 0.99; wil50 30,118 / 10,145 = 2.97; sko42: no forecast for the run's settings was made
-% before it (notes/estimator.md 3.1).
+% 12,309.74 s; sko42-261120b 1.16 s; wil50 1.57 s). Definitions: notes/coordinator.md 4.1; the root's CPU is
+% in each run's total (first line of coordinator.log; Section 4's SOURCE comments). eta without the root:
+% tai50b 0.4675 against 0.4718, tai60b 0.9256 / 0.9260, tho40 0.9365 / 0.9370, sko42 and wil50 unchanged.
+% Tuning runs: runs/tho40-tune-261119-* and runs/wil50-tune-261125-* only (notes/estimator.md, table of
+% decisions); tai50b ran Nov 16 and tai60b Nov 16-18, before the first tuning run (Section 3: Nov 19).
+% sko42: experiments/estimates/sko42/sko42.par ("Nov 19: 0.025, from 0.010 ... zone_nov19/README.md"); no
+% runs/sko42-tune-* exists.
+% Forecast ratios (forecast / actual, CPU, as Table tab:record): tai50b 140 / 133 = 1.05; tai60b 400 / 3,597
+% = 0.11; tho40 6,844 / 6,795 = 1.01; wil50 10,145 / 30,118 = 0.34; sko42: no forecast for the run's settings
+% was made before it (notes/estimator.md 3.1).
 
 \paragraph{tai50b.} The tai50b computation was started on November 16, 2026 at 2:53 pm
 on a single 64-core Spot instance, which ran the coordinator and 64
@@ -192,7 +206,7 @@ Table~\ref{tab:stats}. The computation completed on November 18 at 5:11 am.
 \todo{The replacement was started from a later version of the code than the launch: state what
 differed, and that the bounding code did not.}
 The tree has the shape of two chains. The root has 60 children, of which 55 are fathomed, and two
-of the others hold 99.95\% of the nodes: the child on the path to the best known solution (155,549
+of the others hold 99.91\% of the nodes: the child on the path to the best known solution (155,549
 nodes) and a near copy of it in which two facilities of that solution are exchanged (175,311 nodes,
 with no solution under the cutoff). Below each of the two, one child per level continues toward the
 bottom of the tree, and the cost lies in the subtrees that hang off these chains: the branching
@@ -205,45 +219,62 @@ little about the size of the tree.
 % SOURCE: tai60b-261117/launches.tsv (05:14:11Z Nov 17 Spot x 2; 14:31:58Z on demand, commits 316361fc and
 % 8df95737); docs/next_runs.md "tai60b: solved" (interrupted 13:57 UTC, relaunched 14:31); status.json
 % (13:11:11Z Nov 18). Chains: experiments/tai60b_postmortem/README.md (44:45 155,549 nodes, 44:58 175,311;
+% (155,549 + 175,311) / 331,149 = 99.91%; the README's "99.95%" does not follow from its two counts;
 % depth 3: 44.1% of the CPU, depth 7: 24.3%). notes/results.md A.3 (level 1: 60 nodes, 51 + 4 fathomed;
 % cut phase 20,676 / 331,149 = 6.2%, 7,318,057.58 / 12,948,960.83 = 56.5%; qpb 5,088).
 % Forecast: notes/estimator.md 3.1 and 3.2 (29,357 nodes, "about 400 on c7a or m7a"; 331,149 / 29,357 =
 % 11.3; 3,597 / 400 = 9.0). Root gaps: companion Table tab:large. 3,596.93 / 132.66 = 27.1.
 % Memory: m7a.16xlarge, 256 GiB (notes/coordinator.md section 2).
 
-\paragraph{sko42.} A first run on sko42, started on November 19 at 5:13 pm on 135 slots, was
-stopped by hand after 12 hours 48 minutes, 756,482 nodes and 1,632 core-hours. One warm-started
+\paragraph{sko42.} A first run on sko42, started on November 19 at 5:07 pm on 135 slots, was
+stopped by hand 12 hours 48 minutes after its creation, at 756,482 nodes and 1,632 core-hours. One warm-started
 DNN solve had failed, returning a certified value of $-36{,}269$ at a node whose parent had the
 bound 15,640, and below that node the search grew a subtree of 236,000 nodes and 387 core-hours.
-The bound was valid; the tree was not small. The retry of Section~\ref{sec:policy} was added for this
-case. The run of Table~\ref{tab:stats} was started on November 20 at 6:40 am with the retry and
+The bound was valid; the tree was not small. The retry of Section~\ref{sec:policy} addresses this
+case. It had been introduced for the failed warm-started solves of tai35b and was already in
+the settings of the tai50b and tai60b runs; the settings of sko42 had left it off, and it was
+switched on after the stopped run. The run of Table~\ref{tab:stats} was started on November 20 at 6:40 am with the retry and
 otherwise the same settings, on a coordinating instance with 7 slots and two 64-core Spot workers,
-and completed at 11:24 am; two workers were reclaimed and replaced in its course. The first DNN
+and completed at 11:24 am; two workers were reclaimed and replaced in its course. Its strategy
+is that of Table~\ref{tab:bnb-stratA}, with Rule 9 in every row and no strong branching. The first DNN
 solve fathoms 93.6\% of the 128,431 nodes, and depths 3 to 5 take 84\% of the time. The estimator,
 applied afterwards to this run's own frontier, gave 324 core-hours, 0.60 of the actual.
-% SOURCE: sko42-261120/readout.md (created 01:13 UTC Nov 20, stopped 14:02, 12 h 48 min, 756,482 nodes,
-% 1,631.6 h); sko42-261120b/spec.txt (the failed solve at 36:7,28:0: -36,269 against 15,640; 236,000 nodes,
+% SOURCE: sko42-261120/launches.tsv (2026-11-20T01:07:02Z = Nov 19, 5:07 pm PST) and readout.md (created
+% 01:13 UTC Nov 20, stopped 14:02, 12 h 48 min, 756,482 nodes, 1,631.6 h). Retry: latest/bnb.C:1533-1546
+% ("tai_solves (pool_retry.patch) ... tai35b, depth 7"); dnn.retry = 1 in tai50b.par at 749b36b2 and
+% tai60b.par at 316361fc (/home/user/qap, read for this revision); experiments/estimates/sko42/sko42.par
+% ("Nov 20: dnn.retry = 1, as tho40c"). sko42-261120b/spec.txt (the failed solve at 36:7,28:0: -36,269 against 15,640; 236,000 nodes,
 % 387 CPU h); sko42-261120b/{launches.tsv (14:40:20Z), status.json (19:24:46Z), results.txt}; hosts: 5
 % directories, 2 with a Spot interruption notice. A.8: 120,211 / 128,431 = 93.6%; levels 3-5 451,133.65 +
 % 715,209.71 + 456,470.78 = 1,622,814 / 1,941,536 = 83.6%. Estimate: notes/estimator.md 3.1
 % (sko42-est-261121b, 324.1 CPU h, made after the run).
 
 Since sko42 can be solved in a few hours it has served as a test problem, and it has been solved
-three more times. A run of November 24 added strong branching on the DNN bound at the root and at
-depth 1 and Rule 10 at depth 2: 68,312 nodes and 326.9 core-hours, 0.53 and 0.61 of the first
-run's. As noted in Section~\ref{sec:rules}, the three changes came together, with later code and another
-branching row at the root, so their effects are not separated. This is the sko42 run of
-Tables~\ref{tab:fleet} and~\ref{tab:eff}. On December 2 two runs were made side by side with the
+three more times, so that four complete solutions are on record. The second, started on November 23
+at 6:33 pm and completed on November 24 at 4:45 am, added strong branching on the DNN bound at the
+root and at depth 1 and Rule 10 at depth 2: 68,312 nodes and 326.9 core-hours, 0.53 and 0.61 of
+those of the run of November 20. As noted in Section~\ref{sec:rules}, the three changes came together, with later code and another
+branching row at the root, so their effects are not separated. This is the second sko42 run of
+Tables~\ref{tab:fleet} and~\ref{tab:eff}, and the run that the sko42 column of
+Table~\ref{tab:bnb-const} describes. On December 2 two runs were made side by side with the
 same code on identical fleets of 71 slots; they are the two arms of the comparison of Rules 9 and
-12 in Section~\ref{sec:rules}. The first, which differs from the run of November 24 by early
-abandonment in strong branching, took 67,641 nodes and 310.4 core-hours. The second, which in
-addition replaces Rule 9 by Rule 12 from depth 3 down, took 57,451 nodes and 278.7 core-hours in
-5.58 hours ($\eta = .70$).
-Only this last comparison is of two runs that differ in one setting, and it rests on one run of
+12 in Section~\ref{sec:rules}. The first, which differs from the run of November 23--24 in its
+settings by early abandonment in strong branching, took 67,641 nodes and 310.4 core-hours. The
+second, which in addition replaces Rule 9 by Rule 12 from depth 3 down and takes two candidate
+lines a side where the first takes one, took 57,451 nodes and 278.7 core-hours in
+5.58 hours ($\eta = .70$); this is the 279 core-hours of the introduction.
+Only this last comparison is of two runs made at one time with one version of the code. Its two
+runs differ in the rule and in the number of candidate lines, so the effect of Rule 12 is not
+separated from that of the second candidate line, and it rests on one run of
 each. As a yardstick, the solution of sko42 in \cite{fujii} took 6,019,419 nodes, and its wall time
 multiplied by its 5,184 cores is about $7.4\times10^5$ core-hours. The machines differ and so do
 the accountings (ours is summed solver CPU time, which omits idle cores), so we do not give a ratio.
-% SOURCE: notes/results.md 1.7 and 1.1 (sko42-261124: 68,312 nodes, 1,176,911.67 s = 326.92 h, commit
+% SOURCE: sko42-261124/launches.tsv (2026-11-24T02:33:16Z = Nov 23, 6:33 pm PST) and readout.md (created
+% 07:32 UTC, finished 12:45 UTC Nov 24 = 4:45 am PST); the Dec 2 runs: launched 18:48Z and 18:49Z Dec 2,
+% finished 03:07Z and 02:35Z Dec 3 = 7:07 pm and 6:35 pm Dec 2 PST. The r12 arm's two differences from
+% base: diff of sko42_d2r10_sb_early.par and sko42_d2r10_sb_early_r12.par (rule 12 in the last two blocks;
+% branch.xbar_lines = 2), made for this revision.
+% notes/results.md 1.7 and 1.1 (sko42-261124: 68,312 nodes, 1,176,911.67 s = 326.92 h, commit
 % f801ef08; strong branching 110,891.26 s = 9.4%; sko42-261202-base: 67,641, 1,117,319.27 s = 310.37 h;
 % sko42-261202-r12: 57,451, 1,003,328.92 s = 278.70 h, wall 20,081.59 s = 5.58 h, 71 slots, eta = 0.7037;
 % both at commit 13a65628); experiments/sko42_ab/README.md ("10.2% less CPU and 15.1% fewer nodes"; one run
@@ -255,8 +286,9 @@ the accountings (ours is summed solver CPU time, which omits idle cores), so we 
 within half an hour and was abandoned. The second was started on November 14 at 8:46 am on a single
 64-core instance with the DNN bound but no cutting-plane phase, and was stopped by hand on
 November 16 at noon, after 51 hours, 3,325,118 nodes and 3,232 core-hours, with 61,541 open nodes
-and without having found a solution of value 240,516. Estimates made for those settings while it
-ran put the whole tree at 25,000 to 31,000 core-hours. The run of Table~\ref{tab:stats}, with the
+and without having found a solution of value 240,516. Two estimates made for those settings while it
+ran put the whole tree at about 25,000 core-hours, with a standard error of 45\%, and at about
+31,000, a figure that was read as low at the time. The run of Table~\ref{tab:stats}, with the
 policy of Section~\ref{sec:policy}, closed the tree in fewer nodes and 6,795 core-hours. The
 comparison is of an unfinished run and its estimates with a finished one, so it shows the direction
 of the effect of the cutting-plane phase on a whole tree and leaves its size open.
@@ -265,7 +297,8 @@ of the effect of the cutting-plane phase on a whole tree and leaves its size ope
 % (3,325,118 / 3,226,537 / 0; 11,636,678.85 s = 3,232.4 h; wall 183,990.31 s = 51.1 h; best objective
 % 240518)}; docs/next_runs.md "For the launcher" (61,541 open; stopped Nov 16 20:00 UTC). Estimates:
 % notes/estimator.md 3.1: 1,036 (se 463) and 1,310 (1,049-1,614) c7a CPU-days x 24 = 24,864 and 31,440 h,
-% the second "read as likely low"; never run to the end.
+% the second "read as likely low"; never run to the end. docs/next_runs.md l. 223-224: "1,308 (laptop,
+% 3,322 dives, read as low) and 1,036 (se 463; the bound lab's 48 dives)"; 463 / 1,036 = 45%.
 
 That computation was started on November 22 at 8:40 am. The root, with strong branching, took 3
 hours 25 minutes on one core, and the run proper began at 12:13 pm on a coordinating instance and
@@ -318,7 +351,8 @@ the first DNN solve fathoms 91.8\% of the nodes; the cutting-plane phase is ente
 them, fathoms 73\% of those and takes 45\% of the time. Strong branching at depth 1 took 102
 core-hours, 0.3\% of the total. The forecast made two days before the run, 10,145 core-hours with
 a 90\% interval of 7,013 to 14,443, was low by a factor of 2.97, and by 3.2 in nodes: the estimate
-was right for the top of the tree and missed its tail below depth 6 (Section~\ref{sec:est}). From
+was within 10\% of the node counts of depths 2, 4 and 5 (and 36\% high at depth 3) and missed
+the tail of the tree from depth 6 down (Section~\ref{sec:est}). From
 Table~\ref{tab:stats} it is clear that wil50 was the most difficult of the five problems. Its
 root gap under $\DNNp$, 1.06\%, is the smallest of the three grid problems. On the other hand its
 flow matrix is the densest, 90\% nonzero against 40\% for tho40, the regional inequalities close
@@ -331,16 +365,20 @@ at $n = 50$ a node costs 33 seconds on average where a node of tho40 costs 9.
 % = 91.8%; cut phase 269,576 = 8.2%, 195,511 fathomed = 72.5%, 49,031,822.05 s = 45.2%; strong branching
 % 365,728.87 s = 101.6 h = 0.34%. Forecast: wil50-est-261124/estimate.txt, 10,145.1 CPU h (7,012.6-
 % 14,442.8; the 5-95% band), 1,023,113 nodes; 30,117.7 / 10,145.1 = 2.97, 3,269,588 / 1,023,113 = 3.20;
-% experiments/estimates/README.md "The top of the tree was right and the tail was missed" (depths 2-5
-% within 10%; 153 dives reached depth 6, 2 went on). Density and share closed: companion, Table tab:large
+% estimate.txt by depth against the finished run's level table (estimate / run): depth 2 635 / 635,
+% depth 3 14,172 / 10,448 = 1.36, depth 4 117,158 / 129,528 = 0.90, depth 5 445,040 / 493,230 = 0.90,
+% depth 6 382,929 / 801,045 = 0.48, depth 7 63,164 / 860,244 = 0.07 (the README's "depths 2-5 within 10%"
+% is of the run when part-way, Nov 29, and does not hold for depth 3); 153 dives reached depth 6, 2 went on. Density and share closed: companion, Table tab:large
 % and the text after it. 108,423,880 / 3,269,588 = 33.2 s.
 
 \paragraph{The problems of 2000.} Table~\ref{tab:nug30} sets the nug30 computation of \cite{abgl}
 beside two runs of the present code. The first, on a laptop computer with an Apple M2 Pro processor
 and 8 solver processes, took 82.8 seconds. The second, through the coordinator on a 16-core EPYC
 instance with earlier settings, took 325 seconds. In both the optimal value 6,124 was given as the
-incumbent, whereas the computation of 2000 started from 6,126 and found the solution itself; a run
-of the present code from 6,126 has not been made. The CPU times are on three different machines
+incumbent, whereas the computation of 2000 started from 6,126 and found the solution itself. No run
+of the present code from 6,126, the optimal value${}+2$, has been made, so the two rows of 2026 are
+not comparable with the row of 2000 in this respect.
+\todo{Run nug30 from 6,126 with the present code and report it in Table~\ref{tab:nug30}.} The CPU times are on three different machines
 and are not normalized. The other problems of size 30 to 32 solved in \cite{abgl} have been solved
 again on the same laptop, each with its optimal value given: kra30b in 1,686 nodes and 651 CPU
 seconds, kra32 in 10,807 nodes and 5,603 seconds, and tho30 in 11,205 nodes and 3,942 seconds,
@@ -383,8 +421,9 @@ Computation & Incumbent & Nodes & Wall time & CPU seconds & Processes\\
 value above the BKV, so that the optimal solution is found by the search (Section~\ref{sec:twobounds}). Each new
 incumbent is re-evaluated from the original data by the coordinator before it is accepted
 (Section~\ref{sec:coordinator}). Every DNN and
-$\DNNp$ value that fathoms a node is a certified value in the sense of \cite{bound}; a few nodes
-deep in the tree are fathomed by QPB as in \cite{abgl}, 7 for wil50 and 6 for tho40. A run
+$\DNNp$ value that fathoms a node is a certified value in the sense of \cite{bound}. Deep in the
+tree, at depth 16 and below, some nodes are fathomed by QPB as in \cite{abgl}: 7 for wil50, 6 for
+tho40, 5 for sko42, 42 for tai50b and 5,088 for tai60b. A run
 completes only when no unit of work is pending. Before a run on a grid problem, its settings were
 applied node by node along the path from the root to a best known solution, to check that every
 node on the path branches and keeps the child on the path, and that no bound on the path exceeds
@@ -393,18 +432,23 @@ those of the runs) and for wil50, where it ended at a second solution of value 4
 and wil50 it was made without the strong branching of the runs, which changes the rows and columns
 chosen at the top of the tree and therefore the path. It covers one or two paths and was not made
 for tai50b and tai60b. For wil50 the tree that the coordinator published, rebuilt from the per-node
-records of all 157,418 units, has no node without a parent and no unit missing; it holds 3,269,975
-records, which is the 3,269,588 nodes of Table~\ref{tab:stats} and the 387 nodes that were discarded
-without a bound after the incumbent improved. The same statement cannot yet be made from the
+records of all 157,418 units, is recorded in the notes of the run as having no node without a
+parent and no unit missing. It holds 3,269,975 records. This number equals the 3,269,588 nodes of
+Table~\ref{tab:stats} plus the 387 nodes that were discarded without a bound after the incumbent
+improved, and we infer from the equality that the additional records are those nodes; they were
+not counted on the tree. The same statement cannot yet be made from the
 record for the other four runs. Finally, sko42 has been solved four times and tai50b six times with
 different settings, on two processor architectures in the case of tai50b, always with the same
 value, while tho40, tai60b and wil50 have been solved once each.
 \todo{Before submission: a second complete solve of tho40, tai60b and wil50, with another row at
 the root or another family of regions; the path check with the exact settings of the tho40 and
 wil50 runs, and one for tai50b and tai60b; the count of parentless nodes and missing units for the
-tho40, tai60b, tai50b and sko42 trees; the optimal permutations found by the runs.}
+tho40, tai60b, tai50b and sko42 trees, and for wil50 the output of that check and a count of the
+387 discarded nodes on the tree; the optimal permutations found by the runs.}
 % SOURCE: notes/results.md section 4 (items 1, 2, 4, 5, 7) and section 2 (fathoms by cause: qpb 7 for
-% wil50, 6 for tho40; popped 387 for wil50); coord/common.py verify_incumbent; notes/coordinator.md 3.5.
+% wil50, 6 for tho40; popped 387 for wil50); "Fathoms by cause" of each results.txt, column qpb, summed for
+% this revision: tai50b-261116 42 (levels 22-40), tai60b-261117 5,088 (16-53), sko42-261120b 5 (23-27),
+% tho40-261122 6 (21-28), wil50-261126 7 (27-38); coord/common.py verify_incumbent; notes/coordinator.md 3.5.
 % Path check: experiments/tho40b_analysis/path_check/README.md and its warm_*.tsv files (tho40c Nov 16,
 % cold and warm; sko42 Nov 17 with the Nov 12 sko42.par, zone 0.010; wil50_d2r10_g150xl2 Nov 24, "the leaf
 % enumerated 48,816 (another optimal permutation)"); no file for tai50b or tai60b (docs/next_runs.md l. 306:
@@ -416,7 +460,8 @@ tho40, tai60b, tai50b and sko42 trees; the optimal permutations found by the run
 
 \paragraph{Open problems.} The sko49 problem \cite{skorinkapov} is the next in the family of
 sko42, with a root gap under $\DNNp$ of 2.24\% against 2.03\% \cite{bound}. An estimate run for
-it was started on December 3, 2026, and we have no result to report. Our forecasts for its solution
+it was started on December 3, 2026 (Pacific time), and no result is available at the time of
+writing. Our forecasts for its solution
 range from 17,000 to 165,000 EPYC core-hours (Section~\ref{sec:est}), depending on which of the earlier forecasts'
 errors is taken as the guide; in view of the record above, this is a range of forecasts and should
 not be read as a confidence interval. The ste36a/b/c problems, which arose from the backboard
@@ -426,7 +471,8 @@ and ste36c by Nystr\"om}. We have prepared settings for them, with the Gilmore--
 place of QPB, which is negative at their roots, and have not yet attempted them.
 % SOURCE: docs/next_runs.md "sko49 next" (four readings: about 17,000; about 31,000; 40,000-70,000;
 % 85,000-165,000 CPU h, all [e]); infra/phase1/runs/sko49-est-261204/ holds launches.tsv, recipe.sh,
-% spec.txt, region.txt and no result (checked Dec 5). ste36: infra/phase1/recipes/defaults.txt l. 26-31,
+% spec.txt, region.txt and no result (checked Dec 5); launches.tsv 2026-12-04T05:02:08Z = Dec 3, 9:02 pm
+% PST (the run's name carries the UTC date). ste36: infra/phase1/recipes/defaults.txt l. 26-31,
 % path_check README (PASS, Nov 26); their solved status is from memory, not from the repository.
 
 The larger problems of these families are out of reach of the present method, for reasons that
@@ -435,13 +481,16 @@ the best published bound and the BKV at the root, where those of tai60b close 81
 attempted the problem. The tai$n$a problems of \cite{taillard} have dense, randomly generated flow
 and distance matrices and neither a grid nor clusters, so that we have no regions for them; the
 certified DNN bound of tai30a leaves a root gap of 6.1\% \cite{bound}, and the solution of that
-problem in \cite{fujii} required $3.4\times10^7$ nodes. To our knowledge tai35a and tai40a, the
-larger sko and wil problems (sko56 and above, wil100) and tho150 have no published proof of
+problem in \cite{fujii} required $3.4\times10^7$ nodes. To our knowledge sko49, sko56, tai35a,
+tai40a, tai50a, tai60a, tai80a, tai80b, tho150 and wil100 have no published proof of
 optimality. Among them tai35a presents an outstanding open challenge, which is likely to require a
 bound for unstructured problems that is as strong, relative to its cost, as $\DNNp$ is for grids
 and clusters.
 % SOURCE: experiments/bound_lab/tai80b_2d/README.md l. 3 (46% against tai60b's 81%; "tai80b stays out of
 % reach"). tai30a: companion Table tab:bounds (OPT 1,818,146; DNN 1,706,864; (1,818,146 - 1,706,864) /
 % 1,818,146 = 6.12%) and its remark that regional cuts need structure the tai-a problems lack; Fujii et al.
-% Table 4 via the literature README (tai30a 34,000,579 nodes). Unsolved list: literature README Q1 (not
-% checked against QAPLIB's current site: the \todo in the introduction covers it).
+% Table 4 via the literature README (tai30a 34,000,579 nodes). Unsolved list: literature README Q1, l. 49-51,
+% less the four problems solved here ("tho40, sko49, sko56, wil50, tai35a, tai40a, tai50a, tai50b, tai60a/b,
+% tai80a/b, tho150 and wil100 have no published proof"; sources through November 2026; not checked against
+% QAPLIB's current site: the \todo in the introduction covers it). The README does not list the sko
+% problems above sko56.

@@ -54,8 +54,11 @@ therefore still equips its children.
 % Two phases; Section 3.2: a certificate every 10 iterations).
 
 In the runs reported here $z^D$ is computed at every node that $\QPB$ leaves open, down to
-the leaves; for nug30 and wil50 it is omitted at the root, which cannot be fathomed.
-% SOURCE: notes/node_processing.md (section 3, row dnn.depths: 1:28, 0:38, 0:40, 1:48, 0:48, 0:58).
+the leaves; for nug30, for wil50 and in the sko42 run of November 20 (the run of
+Table~\ref{tab:stats}) it is omitted at the root, which cannot be fathomed.
+% SOURCE: notes/node_processing.md (section 3, row dnn.depths: 1:28, 0:38, 0:40, 1:48, 0:48, 0:58; the 0:40
+% is sko42_d2r10_sb.par, runs sko42-261124 and later). sko42-261120b: experiments/estimates/sko42/sko42.par
+% has dnn.depths = 1:40, and its results.txt has level 0 at 1.16 s with "nodes 1 (DNN 0" in coordinator.log.
 The $\DNN$ bound, as we use it, fathoms nodes but eliminates no individual child: the search
 has no counterpart of $U$ for it, and elimination is still by $z^Q + U_{ij}$. This is the
 reason $\QPB$ is retained at every node although it fathoms very few of them on the larger
@@ -103,17 +106,26 @@ $N_i' = \{j \in N : z^Q + U_{ij} < \bv\}$.
 $\sum_{j\in N} U_{ij}$, the entries being weighted as in \cite{thesis}. For each $i\in I$ and
 $j \in N$, form the reduced problem corresponding to $x_{ij} = 1$ and compute its bound
 $z_{ij}$ by $\QPB$ with NFW3 iterations. Let $U^{ij}$ be the dual matrix associated with
-$z_{ij}$, let $r_{ij}$ be the maximal row sum of $U^{ij}$, and let
-$w_{ij} = |J_{ij}|\, z_{ij} + r_{ij}$, where $J_{ij}\subseteq N$ is the set of locations
-admitted for the children of the child $(i,j)$. Branch on the row $i\in I$ having the highest
-value of $\sum_{j\in N} w_{ij}$.
-% SOURCE: notes/branching_code.md (section 1, Rules 2 and 4; "Weighted U sums"); latest/branch.C:1542-1794.
-% The multiplier in the code is |J'| (latest/branch.C:1723: J3_child_dim), which is n where no symmetry
-% applies; abgl and the thesis have |N| - 1.
+$z_{ij}$, let $r_{ij}$ be the larger of the best row sum and the best column sum of
+$U^{ij}$ (the best row sum alone at a node where symmetry restricts branching to rows), and
+let
+\[
+  w_{ij} = |J_{ij}|\,\max(z_{ij},\ z^Q + U_{ij}) + r_{ij},
+\]
+where $J_{ij}\subseteq N$ is the set of locations admitted for the children of the child
+$(i,j)$. Branch on the row $i\in I$ having the highest value of $\sum_{j\in N} w_{ij}$.
+% SOURCE: latest/branch.C:1703 (U_ij := max(U_ij, z_ij - z^Q)), 1718-1720 (best_u1_sum = max(best_row_sum,
+% best_col_sum)), 1723-1724 (J3_child_dim * (U_ij + bound) + best_u1_sum, added to the row's and the
+% column's score); rows only under symmetry: latest/branch.C:1476-1483 (row sums only). Read for this
+% revision. notes/branching_code.md (section 1, Rules 2 and 4; "Weighted U sums").
+% The multiplier in the code is |J'| (J3_child_dim), which is n where no symmetry applies; the thesis
+% (nb_thesis.txt:5357-5377) has (|N| - 1) z_ij + v^ij, v^ij the maximal row sum of U^ij.
 
 \medskip
-Rule 2 is unchanged from \cite{abgl}. In Rule 4 the multiplier in \cite{abgl} is $|N|-1$,
-and two things changed in the implementation. The prospective bounds $z_{ij}$ now start from
+Rule 2 is unchanged from \cite{abgl}. Rule 4 is stated here as the code has it. In
+\cite{abgl} the multiplier is $|N|-1$, and \cite{thesis} gives the score as
+$(|N|-1)\,z_{ij}$ plus the maximal row sum of $U^{ij}$. Two further things changed in the
+implementation. The prospective bounds $z_{ij}$ now start from
 the parent's FW point with row $i$ and column $j$ removed and their mass redistributed, as
 the bound at a node does. A defect in the ranking of the candidate rows, present in the
 version of the code from which we started, was corrected: with NBEST${}<m$ the rows actually
@@ -121,8 +133,9 @@ examined were not the set $I$ described above.
 \todo{It is not known whether the binary of the 2000 runs had the ranking defect.}
 % SOURCE: notes/branching_code.md (Rule 4 (e): commits f5bd6105 of Oct 25 2026 and 2c1e3997 of Oct 27 2026 in
 % /home/user/qap; section 6 item 2: origin/master is the 2023 upload, not a 2000 snapshot).
-Where a prospective bound is computed, the larger of $z_{ij}$ and $z^Q + U_{ij}$ is the
-child's predicted bound, so a child that its own prospective bound fathoms is not created.
+Where a prospective bound is computed, the larger of $z_{ij}$ and $z^Q + U_{ij}$, which is
+the quantity that enters $w_{ij}$, is the child's predicted bound, so a child that its own
+prospective bound fathoms is not created.
 
 The new rules use the primal matrix of the node's $\DNN$ solve. Let
 $\xbar_{ij} = Y_{0,(ij)}$ be the \emph{marginals} of the final iterate $Y$, and call
@@ -176,7 +189,7 @@ bounds of its children. Its counterpart for the second bound, which we call stro
 branching, is used at the top of the tree in place of the rule of the strategy. At a node of
 one of the chosen depths that is about to branch, the candidates are the NCAND${}=4$ rows and
 (where no symmetry is exploited) the 4 columns with the highest marginal scores; at the root
-of tho40 and of sko42 every row was a candidate. For each child of a candidate line that $U$
+of tho40 and of sko42 (in the runs of sko42 from November 23 on) every row was a candidate. For each child of a candidate line that $U$
 does not eliminate, one $\DNN$ solve of at most NSB${}=150$ iterations is made. It is started
 exactly as the child's own solve would be, from the node's $Z$ and conditioned $Y$ and under
 the node's pool, it stops at the cutoff, and it has no give-up rule and no cutting-plane
@@ -208,14 +221,16 @@ machine is named; they are not normalized to a benchmark, and we call an hour of
 EPYC core-hour.) For tho40 it was applied at the
 root and at the 12 nodes of depth 1: 3,216 child solves, 70,421 CPU seconds, 0.3\% of the
 run. For wil50 it was applied at the 15 nodes of depth 1: 4,080 child solves, 365,729 CPU
-seconds, again 0.3\%. For sko42, a much smaller tree, the 13 nodes took 3,590 child solves
-and 110,891 CPU seconds, 9.4\% of the run.
+seconds, again 0.3\%. For sko42, a much smaller tree, in the run of November 23--24
+(Section~\ref{sec:results}), the 13 nodes took 3,590 child solves and 110,891 CPU seconds,
+9.4\% of the run.
 % SOURCE: notes/branching_code.md (section 3, "Cost": tho40-261122 70,421 of 24,460,549 s; sko42-261124
 % 110,891 of 1,176,912 s; wil50-261126 365,729 of 108,423,880 s); infra/phase1/runs/RUN/results.txt.
 Its benefit on tho40 and wil50 was not measured. On tho40 it changed the row branched on at
 the root, and on wil50 the line at 2 of the 15 nodes, but in neither case was a tree solved
-under the line it replaced. On sko42 the run with strong branching at depths 0 and 1 and
-Rule 10 at depth 2 had 0.53 of the nodes of the run before it (68,312 against 128,431);
+under the line it replaced. On sko42 the run of November 23--24, with strong branching at
+depths 0 and 1 and Rule 10 at depth 2, had 0.53 of the nodes of the run of November 20
+(68,312 against 128,431);
 the two runs were made with different versions of the code and differ in three ways at once,
 and a separate examination of the 12 nodes of depth 1 found that strong branching chose the
 line of Rule 9 at 11 of them.
@@ -250,13 +265,17 @@ Rule 12 was compared with Rule 9 on two problems, each time by two complete runs
 side with the same code. On sko42, with Rule 12 from depth 3 down, the tree had 57,451 nodes
 against 67,641 (15.1\% fewer) and took 10.2\% less CPU time. On tai50b it had 7,135 nodes
 against 6,629 (7.6\% more) and took 9.5\% more; there the two trees differ at 13 branchings,
-and one of them accounts for more than half of the difference in time. In both comparisons
+and one of them accounts for 17,448 of the 30,728 CPU seconds by which the subtrees below
+those 13 differ, which is about half (49\%) of the difference of 35,732 seconds between the
+two runs. In both comparisons
 the Rule 12 arm also had two candidates a side where the Rule 9 arm had one, so the effect of
 the rule is not separated from that of NLINES. We conclude only that Rule 12 is not uniformly
 better.
 % SOURCE: notes/branching_evidence.md (section 2, Dec 1-3: experiments/sko42_ab/README.md, 67,641 nodes /
 % 1,117,319 s against 57,451 / 1,003,329 s, commit 13a65628; experiments/tai50b_ab/README.md, 6,629 / 374,220 s
 % against 7,135 / 409,952 s, commit b2b4c85a, +17,448 s of +30,728 s at one node; "Confound in both A/Bs").
+% 409,952.28 - 374,220.30 = 35,732 s between the runs (results.txt of tai50b-261202-r12 and -r9); 17,448 /
+% 30,728 = 56.8%, 17,448 / 35,732 = 48.8%; "the other 5,002 s ... the same nodes timed on two machines".
 The use of Rule 10 at depth 2 rests on five subtrees of sko42, where it gave 0.51 of the
 nodes of Rule 9, and it was not measured on wil50.
 \todo{The logs of the five-subtree comparison of Rules 9 and 10 on sko42 are not in the
@@ -389,15 +408,25 @@ predicted bound and the parent's best bound, the $\DNN$ or $\DNNp$ value include
 are scanned from the top until one is found whose Gap is below $g$, and from there until one
 whose Depth is at least the node's depth; the last row takes what remains.
 % SOURCE: notes/branching_code.md (section 2.2); latest/bnb.C:1071-1104.
-Table~\ref{tab:bnb-stratA} is the strategy used for tho40, tai50b and tai60b, and
-Table~\ref{tab:bnb-stratB} the one used for wil50; sko42 was solved with rows 1, 3, 6, 7
-and 8 of Table~\ref{tab:bnb-stratB}. Under Rule 9, NBEST matters only where the rule reverts
-to Rule 4, as at the root of wil50. Table~\ref{tab:bnb-const} gives the other parameters for
-each problem; the column for sko49, whose solution is in progress, is the planned one.
+Table~\ref{tab:bnb-stratA} is the strategy used for tho40, tai50b and tai60b, and for sko42
+in its first complete run, that of November 20, which is the run of Table~\ref{tab:stats}.
+Table~\ref{tab:bnb-stratB} is the one used for wil50. The later runs of sko42
+(Section~\ref{sec:results}), that of November 23--24 and the two of December 2, used rows 1,
+3, 6, 7 and 8 of Table~\ref{tab:bnb-stratB}, with Rule 12 in the place of Rule 9 in the last
+two rows for one of the runs of December 2. Under Rule 9, NBEST matters only where the rule
+reverts to Rule 4, as at the root of wil50. Table~\ref{tab:bnb-const} gives the other
+parameters for each problem. The column for sko49 is the planned one: an estimate run for
+that problem was started on December 3, 2026 (Pacific time), and no result is available at
+the time of writing.
 % SOURCE: notes/branching_code.md (section 2.3, tables T-A, T-B, T-C; which file each run used; wil50's root).
+% sko42 by run (recipe.sh PARAMS of each): sko42-261120b experiments/estimates/sko42/sko42.par (four rows,
+% those of Table stratA with Rule 9 in the last); sko42-261124 sko42_d2r10_sb.par; sko42-261202-base
+% sko42_d2r10_sb_early.par; sko42-261202-r12 sko42_d2r10_sb_early_r12.par (rule 12 in the last two blocks,
+% branch.xbar_lines = 2). Files diffed for this revision. sko49: runs/sko49-est-261204/launches.tsv
+% (2026-12-04T05:02:08Z = Dec 3, 9:02 pm PST), no result in the directory.
 
 \begin{table}[htb]\centering
-\caption{Branching strategy for tho40, tai50b and tai60b}\label{tab:bnb-stratA}
+\caption{Branching strategy for tho40, tai50b, tai60b and the sko42 run of November 20}\label{tab:bnb-stratA}
 \small
 \begin{tabular}{cccccccc}
 \toprule
@@ -414,6 +443,7 @@ Gap & Depth & Rule & NFW1 & NFW2 & NFW3 & NBEST & UPDATE\\
 % SOURCE: infra/phase1/recipes/tho40c_sb.par (identical at the run's commit 30b82149); tai50b.par at 749b36b2
 % and tai60b.par at 316361fc in /home/user/qap (they differ from today's files in the last rule only: 2;
 % diffed for this draft). The last row has no Gap or Depth in the file; "0, 50" follows abgl's convention.
+% sko42-261120b: experiments/estimates/sko42/sko42.par, the same four rows with Rule 9 in the last.
 
 \begin{table}[htb]\centering
 \caption{Branching strategy for wil50}\label{tab:bnb-stratB}
@@ -434,14 +464,15 @@ Gap & Depth & Rule & NFW1 & NFW2 & NFW3 & NBEST & UPDATE\\
 \end{tabular}
 \end{table}
 % SOURCE: infra/phase1/recipes/wil50_d2r10_g150xl2_sb.par (run wil50-261126); sko42_d2r10_sb.par (run
-% sko42-261124: five rows); sko49_d2r10_sb.par has the eight rows of wil50's.
+% sko42-261124: five rows; also the Dec 2 runs' files, the r12 arm with rule 12 in the last two);
+% sko49_d2r10_sb.par has the eight rows of wil50's.
 
 \begin{table}[htb]\centering
 \caption{Parameters of the bounding policy and of branching, by problem}\label{tab:bnb-const}
 \small
 \begin{tabular}{lrrrrrrr}
 \toprule
- & nug30 & tho40 & sko42 & wil50 & tai50b & tai60b & sko49\\
+ & nug30 & tho40 & sko42$^{a}$ & wil50 & tai50b & tai60b & sko49$^{b}$\\
 \midrule
 $\delta$ & 1.95 & 1.95 & 1.95 & 1.95 & 0.95 & 0.95 & 1.95\\
 NGIVEUP & 200 & 200 & 300 & 300 & 100 & 100 & 300\\
@@ -462,6 +493,11 @@ Inherited pool, retry & no & yes & yes & yes & yes & yes & yes\\
 NLINES & 1 & 2 & 1 & 2 & 1 & 1 & 1\\
 Strong branching at depths & -- & 0, 1 & 0, 1 & 1 & -- & -- & 0, 1\\
 \bottomrule
+\multicolumn{8}{@{}p{0.9\textwidth}@{}}{\footnotesize $^{a}$ The run of November 23--24 and, with early
+  abandonment in strong branching, the Rule 9 run of December 2. The run of November 20, which
+  Table~\ref{tab:stats} reports, had the same entries without strong branching. The Rule 12 run
+  of December 2 had NLINES${}=2$.}\\
+\multicolumn{8}{@{}p{0.9\textwidth}@{}}{\footnotesize $^{b}$ Planned; no run of sko49 has finished.}
 \end{tabular}
 \end{table}
 % SOURCE: notes/node_processing.md (section 3, table of the record recipes) and the files themselves:
@@ -470,6 +506,10 @@ Strong branching at depths & -- & 0, 1 & 0, 1 & 1 & -- & -- & 0, 1\\
 % (latest/dnncut.C:1089). tai50b, tai60b: the root's phase may run to 6,000 and 3,000 iterations.
 % NWARM for nug30 and tai50b is unset in the file, which means NGIVEUP. Not in the table: sko42, sko49 and
 % wil50 run a cold solve at 1.6667 beta for its first 60 iterations (dnn.beta_sched two,f=1.6667,t=60).
+% Footnote a: sko42.par (run sko42-261120b) against sko42_d2r10_sb.par, comments stripped and diffed for
+% this revision: the settings differ in dnn.depths (1:40 against 0:40), sb.depths / sb.all (absent),
+% branch.la_exp (absent: no Rule 10) and cut.damp1 = 0.3 (not a parameter of this table); _sb_early adds
+% sb.early = 2; _sb_early_r12 adds branch.xbar_lines = 2.
 
 Several entries of Table~\ref{tab:bnb-const} call for comment. The zone is 6\% of the
 incumbent value for tho40 and about 1\% for wil50; in units of the objective these are
@@ -487,26 +527,35 @@ iterations of a phase, with a safeguard, and made three sweeps of the projection
 % only). nug30: notes/branching_code.md (section 2.3, nug30).
 The runs of tai50b and tai60b were made with Rule 2 in the last row of
 Table~\ref{tab:bnb-stratA}, as in the strategies of \cite{abgl}. When tai50b was solved
-again with Rule 9 there, two days later and with a solver that had changed only in its
-estimator, the tree had 6,629 nodes in place of 8,216, a reduction of 19\%; the two trees are
-identical through depth 8. tai60b has not been solved again. A later run of sko42 used Rule
+again with Rule 9 there, two days later and with a later version of the code, the tree had
+6,629 nodes in place of 8,216, a reduction of 19\%; the two trees are identical through
+depth 8. The record of that experiment states that the code had changed only in its estimator.
+\todo{Confirm from the two versions that only the estimator differed: the later one is not in
+the repository.} tai60b has not been solved again. A later run of sko42 used Rule
 12 from depth 3 down, with NLINES${}=2$ and early abandonment in strong branching; it is the
 Rule 12 arm of the comparison of Section~\ref{sec:rules}.
 % SOURCE: notes/branching_evidence.md (section 2, Nov 16-18, "Whole-tree A/B on tai50b": tai50b-261116 8,216
 % nodes, tai50b-r9 6,629; not side by side; CPU 477,579 s against 419,520 s is within the 13-20% spread of two
 % non-simultaneous runs, so it is not quoted). sko42-261202-r12: notes/branching_code.md (section 2.3).
+% "Changed only in the estimator" is the statement of experiments/rule9_bottom/README.md; commit e406a047
+% (runs/tai50b-r9/launches.tsv) is in neither /home/user/cognac nor /home/user/qap, so no diff was made.
+% Node counts by level agree through depth 8 in the two results.txt (1, 50, 490, 576, 282, 782, 630, 484, 430).
 
 \paragraph{Measured effect of the policy.} Table~\ref{tab:bnb-effect} gives two comparisons
-in which the elements of the policy were added in turn, other settings being equal. The
+in which the elements of the policy were added in turn. The
 first is one subtree of tho40, below a node of depth 2, solved three times on an Apple M2
-Pro. A cutting-plane phase with a wide zone reduced the CPU time by a factor of 3.2, and the
-hand-over rule, the phase penalty and early entry together by a factor of 8.1. This is one
-subtree of the 468 at that depth.
+Pro; the first arm has the settings of the unfinished tho40 run of November 14
+(Section~\ref{sec:results}). A cutting-plane phase with a wide zone reduced the CPU time by a
+factor of 3.2, and the hand-over rule, the phase penalty and early entry together by a factor
+of 8.1. This is one subtree of the 468 at that depth, and a smaller one than the average, so
+the factors should not be read as those of the whole tree.
 The second is the whole search for nug30, from the optimal value as incumbent, on a 4-core
 Xeon machine; the phases below depth 1 were there ended by a fixed schedule in place of the
 hand-over rule, and a repeat of the first arm differed by less than 2\% in CPU time.
 % SOURCE: experiments/bound_lab/laptop/README.md ("Results on the M2 Pro": arms g200, cut06, comb; 10 slots);
 % notes/node_processing.md (section 4 and its caveats: "one depth-2 subtree of 468");
+% experiments/bound_lab/tho40_search/README.md l. 735, 1024 ("one depth-2 subtree of 468, smaller than
+% average"); the laptop README: arm g200 = "tho40-b's settings", all three arms in one table at 5f644a13;
 % experiments/bound_lab/nug30_phase/README.md (Answer: arms base, g5, g5w144, g5e; base2 3,083 CPU s).
 
 \begin{table}[htb]\centering
@@ -542,7 +591,8 @@ fathomed by their first solve.
 For wil50, the tuning run described in Section~\ref{sec:est} solved the subtrees below 133
 nodes of depth 4 under four settings, side by side. Against the setting used for the run,
 NLINES${}=1$ took 1.07 of the CPU time and omitting both NEAR and the extrapolation took 1.16;
-the intervals are given there.
+the intervals are given there, with the caution that a difference of the size of the first
+is at the level of the variation between two arms that build the same trees.
 % SOURCE: notes/branching_evidence.md (section 2, Nov 9, "wil50, 2 vs 1 lines, paired sample":
 % wil50-tune-261125, weighted paired estimate); infra/phase1/specs/sko49-tune.spec (header).
 The zones of wil50 and sko49 in Table~\ref{tab:bnb-const} are wider than the widest that was

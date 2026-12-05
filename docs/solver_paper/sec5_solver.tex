@@ -128,10 +128,11 @@ every bound that fathoms a node is certified, whatever state it started from.
 % SOURCE: coord notes sec. 3.4 (caveats), sec. 6.2 ("Reproducibility"); infra/phase1/README.md:38-40, 65-78.
 For the large runs no sequential reference exists, and the check at the end of a run is that it
 finished with no unit outstanding and found the expected value. For the wil50 run the tree was also
-rebuilt from the per-node records that the units returned; no node lacks its parent and no merged
-unit lacks its records. This is a check of the structure of the tree and not of each bound; the counts are given in
+rebuilt from the per-node records that the units returned; by the notes of the run no node lacks its
+parent and no merged unit lacks its records. This is a check of the structure of the tree and not of each bound; the counts are given in
 Section~\ref{sec:results}.
-\todo{read the same record for tai50b, tai60b, sko42 and tho40 from the store; none is in the repository}
+\todo{read the same record for tai50b, tai60b, sko42 and tho40 from the store; none is in the repository.
+For wil50 the result of the check is a sentence in the run's notes: rerun it and keep its output}
 % SOURCE: coord notes sec. 3.5 items 1, 4 and 5 (compare.txt "PASS: the optimum"; --no-reference; wil50 tree "final,
 % no orphans or missing units", docs/next_runs.md:36-37), sec. 6.2 (third bullet), sec. 6.3. No such record was
 % found for the other runs: see the summary to the caller.
@@ -142,9 +143,10 @@ The solver was not tuned on a test problem in the manner of \cite{abgl}. Each la
 solved once on the platform, and what follows is what those runs measured. Table~\ref{tab:eff}
 gives, for each run, the number of slots, the number of units merged, the wall time, the CPU time
 in EPYC core-hours, the mean CPU time of a unit, and the parallel efficiency $\eta$
-of~\eqref{eq:eta}. Two runs of sko42 appear, on the same fleet: the run of November 20, without strong
-branching, whose statistics are those of Section~\ref{sec:results}, and the run of November 24, with
-strong branching, which is the run of Table~\ref{tab:fleet}.
+of~\eqref{eq:eta}. Two runs of sko42 appear, on fleets of the same size, as in
+Table~\ref{tab:fleet}: the run of November 20, without strong branching, whose statistics are those
+of Table~\ref{tab:stats}, and the run that was started on November 23 and completed on November 24,
+with strong branching at the root and at depth 1.
 
 \begin{table}[t]
 \centering
@@ -163,14 +165,15 @@ wil50       & 263 & 157{,}418 & 125.23 & 30{,}117.7 & 689 & 91.4\% \\
 \bottomrule
 \multicolumn{7}{l}{\footnotesize $^{a}$ The run of November 20, without strong branching (the run of
   Table~\ref{tab:stats}).}\\
-\multicolumn{7}{l}{\footnotesize $^{b}$ The run of November 24, with strong branching (the run of
-  Table~\ref{tab:fleet}).}
+\multicolumn{7}{l}{\footnotesize $^{b}$ The run of November 23--24, with strong branching at the root
+  and at depth 1.}
 \end{tabular}
 % SOURCE: last line of results.txt in runs tai50b-261116, tai60b-261117, sko42-261120b, sko42-261124,
 % tho40-261122, wil50-261126 (slots, units, wall s, CPU s). Hours = seconds / 3600; CPU per unit = CPU s / units;
 % eta = CPU s / (slots x wall s), computed Dec 5: 477579.04/(64 x 15817.40), 12948960.83/(128 x 109253.29),
 % 1941536.07/(135 x 16650.32), 1176911.67/(135 x 18772.90), 24460548.59/(263 x 99262.15),
-% 108423880.37/(263 x 450812.74). coord notes sec. 4.2 has the same ratios.
+% 108423880.37/(263 x 450812.74). coord notes sec. 4.2 has the same ratios. The CPU seconds include the
+% root's (Section 4, second remark on eta): without it sko42-261124 is 45.7% and tai50b 46.8%.
 \end{table}
 
 \paragraph{Efficiency.} On the three largest runs between 91 and 94\% of the nominal slot time was
@@ -181,30 +184,37 @@ hours $\eta$ was 98.8\%.
 % SOURCE: runs/tho40-b/results_partial.txt last line (64 slots, wall 183990.31 s, CPU 11636678.85 s);
 % 11636678.85/(64 x 183990.31) = 0.988; coord notes sec. 4.2 and sec. 6.6 (no table of idle time by cause).
 The two small trees could not fill their fleets. The tai50b tree has 8{,}216 nodes, and its 64
-slots were busy less than half the time. For sko42 the cause is visible in the record. With strong
+slots were busy less than half the time. For sko42, in the run of November 23--24, the cause is visible in the record. With strong
 branching the first units are the 12 children of the root, each a single long node, and for about
-2.8 of the 5.2 hours at most 12 of the 135 slots had work. Without strong branching the same fleet
-reached 86.4\%, on a tree that took 1.65 times the CPU time. Strong branching thus saved CPU time
-and no wall time on this fleet, and a small tree should be given a small fleet.
-% SOURCE: tai50b-261116 results.txt (8,216 nodes); docs/next_runs.md:93-94 (2.8 h, at most 12 of 135 slots);
-% CPU ratio 1941536/1176912 = 1.65; coord notes sec. 4.2.
+2.8 of the 5.2 hours at most 12 of the 135 slots had work. In the run of November 20, without
+strong branching, a fleet of the same size reached 86.4\%, on a tree that took 1.65 times the CPU
+time. The later run thus took less CPU time and no less wall time. The two runs differ in more
+than strong branching (the row branched on at the root, Rule 10 at depth 2 and the version of the
+code also changed, Section~\ref{sec:rules}), so the saving in CPU time is not that of strong
+branching alone. What the record does show is that a small tree should be given a small fleet.
+% SOURCE: tai50b-261116 results.txt (8,216 nodes); docs/next_runs.md:83-94 (2.8 h, at most 12 of 135 slots;
+% "The three changes are not separated": root row r22 against r36, strong branching at depth 1, rule 10 at
+% depth 2; commits f801ef08 against 4c0e166a in the runs' launches.tsv); CPU ratio 1941536/1176912 = 1.65;
+% wall 18,772.90 s against 16,650.32 s (results.txt); coord notes sec. 4.2.
 
 \paragraph{Start-up.} Two serial phases precede the parallel search when strong branching is used
 at the top of the tree. The root node is bounded and branched by one process before the run is
 created, which took 3 hours 25 minutes for tho40 and about 4.9 hours for sko42 in the run of
-November 24. This time is outside the wall time; counted from the launch of the first machine, the tho40 run took 31.1 hours, of
+November 23--24. This time is outside the wall time, while its CPU time is in the CPU time of the
+run (Section~\ref{sec:coordinator}); counted from the launch of the first machine, the tho40 run took 31.1 hours, of
 which 27.6 are the wall time of Table~\ref{tab:eff}.
 % SOURCE: runs/tho40-261122/hosts/i-020055b1e71e3e7b6/out/steps.txt (init 16:47:49Z, frontier 20:13:04Z); coord notes
 % sec. 4.2 (31.1 h from launch) and sec. 4.3; docs/next_runs.md:83 (sko42).
 The second phase is inside the wall time. For wil50 the root was branched without strong branching,
-and the run began with 15 units, the children of the root, each one strong-branching node that
-took 6.8 hours of CPU time on average. For the first 2 hours 8 minutes these 15 units were the
+and the run began with 15 units, the children of the root, each one node whose strong branching
+took 6.8 hours of CPU time on average (7.2 hours for the node as a whole). For the first 2 hours 8 minutes these 15 units were the
 only work and nothing was merged; fewer than 50 slots were busy until almost three hours had
 passed; and all 263 slots first had work 3 hours 20 minutes after the start. The idle time of this
 phase is about 2\% of the slot time of the whole run.
 % SOURCE: runs/wil50-261126/hosts/i-0517e45442d730847/out/coordinator.log status lines (first merge at 2h08m04s; at
 % most 43 units held before 2h57m; 263 held first at 3h20m44s; read Dec 5); results.txt "Strong branching by level":
-% level 1, 15 nodes, 365728.87 s (24,382 s each); 2% is coord notes sec. 4.3 (about 3 x 248 of 32,900 slot-hours).
+% level 1, 15 nodes, 365728.87 s (24,382 s each = 6.77 h); level table: level 1 387,557.81 s = 7.18 h a node;
+% 2% is coord notes sec. 4.3 (about 3 x 248 of 32,900 slot-hours).
 % NOTE: coord notes sec. 4.3 give "nothing merged for about 2.5 hours" and "all slots busy after 3 h 38 min"; the log
 % read directly gives the figures in the text.
 The workers could have been started as the units appeared; this run was launched with all four.
@@ -261,11 +271,16 @@ replaced by a corrected version that was running at 10:00~pm.
 The cause was a single query. At each merge of a returned unit the coordinator counted the queued
 units by reading the ledger entry of every unit of the run, about 90{,}000 at that time, so the
 cost of a merge grew in proportion to the age of the run. With the count taken from an index a
-merge took 0.18 seconds: the corrected coordinator merged the 3{,}494 units that were waiting in
-10.4 minutes, and for the remaining 12.6 hours of the run it merged the 40 units a minute that the
-workers finished.
-% SOURCE: docs/coordinator_throughput.md "The cause" and "The open items, closed" (0.18 s a merge; 3,494 units in 10.4
-% minutes; 30,337 units in 12.6 hours); coord notes sec. 4.4.
+merge took 0.18 seconds. The corrected coordinator, running from 10:00~pm, first replayed the
+merges already made; between 11:35 and 11:45~pm it merged 3{,}494 waiting units in at most 10.4
+minutes; and in the 12.6 hours from then to the end of the run, at 12:26~pm on December 1, it
+merged 30{,}337 units, 40 a minute, which is the rate at which the workers finished them.
+% SOURCE: docs/coordinator_throughput.md "The cause" and "The open items, closed" (measured on the relaunched
+% coordinator's log, 10 pm Nov 30 to 12:26 pm Dec 1: replay 13,557 units in 11.1 minutes; "the backlog's round
+% (11:35 to 11:45 pm): 3,494 units in 10.4 minutes at most: 336 a minute, 0.18 s a merge"; "units merged, the
+% rest of the run: 30,337 in 12.6 hours, 40 a minute (the workers' rate; merging kept up)"). The 12.6 hours
+% run from the end of the backlog's round, not from the coordinator's start at 10:00 pm (14.4 hours before
+% the end). coord notes sec. 4.4.
 The lesson is general: every cost that the master pays per event must be independent of the size
 of the run. A test now adds 20{,}000 finished units to the ledger and requires that a merge reads
 none of them.
@@ -279,8 +294,9 @@ run finished with $\eta = 91.4\%$, stoppages included.
 % SOURCE: coord notes sec. 3.3 ("the proof was not at risk in either"), sec. 3.5, sec. 4.2; Table.
 
 \paragraph{Scale.} The largest fleet on which the solver has run is 263 slots. At that size, after
-the correction above, the coordinator merged units about eight times faster than the workers
-produced them at the end of the wil50 run. We make no claim for larger fleets: the third defect
+the correction above, the rate at which the coordinator merged a backlog (336 units a minute) was
+about eight times the rate at which the workers finished units at the end of the wil50 run (40 a
+minute). We make no claim for larger fleets: the third defect
 appeared only when a run had created 90{,}000 units.
 % SOURCE: docs/coordinator_throughput.md "The open items, closed" (336 against 40 a minute); coord notes sec. 4.4
 % ("Headroom now"), sec. 6.2 ("Scalability"), sec. 6.4.

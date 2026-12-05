@@ -3,8 +3,9 @@
 % Main source: notes/coordinator.md (cited below as "coord notes"); repository paths are relative to
 % /home/user/cognac. Run records: infra/phase1/runs/RUN/. Names of services, files and settings are kept
 % to these comments, except for the single naming of the services in Section 4.1.
-% The sko42 run used here and in Section 5 is sko42-261124 (strong branching at the root); Section 6
-% must name the same run or say which one it reports.
+% sko42: Table tab:fleet has both sko42-261120b (the run of Table tab:stats, Section 6) and sko42-261124
+% (strong branching at the root; launched 02:33 UTC Nov 24 = Nov 23, 6:33 pm PST, finished 12:45 UTC Nov 24
+% = 4:45 am PST: "the run of November 23--24" in the text). Dates in the text are Pacific.
 \section{The computing platform}\label{sec:platform}
 
 The computations of Section~\ref{sec:results} were run on rented processors of a commercial cloud provider, of the
@@ -68,22 +69,26 @@ Problem & (cores) & Slots & used & notices \\
 \midrule
 tai50b & $1 \times 64$     &  64 &  1 &  0 \\
 tai60b & $2 \times 64$     & 128 &  3 &  1 \\
-sko42$^{a}$ & $8 + 2 \times 64$ & 135 &  4 &  1 \\
+sko42$^{a}$ & $8 + 2 \times 64$ & 135 &  5 &  2 \\
+sko42$^{b}$ & $8 + 2 \times 64$ & 135 &  4 &  1 \\
 tho40  & $8 + 4 \times 64$ & 263 & 12 &  7 \\
 wil50  & $8 + 4 \times 64$ & 263 & 38 & 23 \\
 \bottomrule
-\multicolumn{5}{l}{\footnotesize $^{a}$ The run of November 24, with strong branching;
-  Table~\ref{tab:stats} reports the run of November 20.}
+\multicolumn{5}{l}{\footnotesize $^{a}$ The run of November 20, without strong branching (the run of
+  Table~\ref{tab:stats}).}\\
+\multicolumn{5}{l}{\footnotesize $^{b}$ The run of November 23--24, with strong branching at the root.}
 \end{tabular}
-% SOURCE: runs tai50b-261116, tai60b-261117, sko42-261124, tho40-261122, wil50-261126: slots from the last
-% line of results.txt; instances used = number of directories under hosts/; notices = lines "Spot
-% interruption notice" in hosts/*/out/steps.txt (counted Dec 5: 0, 1, 1, 7, 23). coord notes sec. 2.
+% SOURCE: runs tai50b-261116, tai60b-261117, sko42-261120b, sko42-261124, tho40-261122, wil50-261126: slots
+% from the last line of results.txt; instances used = number of directories under hosts/; notices = lines
+% "Spot interruption notice" in hosts/*/out/steps.txt (recounted for this revision: 0, 1, 2, 1, 7, 23;
+% host directories 1, 3, 5, 4, 12, 38). coord notes sec. 2.
 \end{table}
 
-Table~\ref{tab:fleet} lists the machines of one run for each of the five problems of
-Section~\ref{sec:results}, in the order in which the problems were solved. For sko42 it is the run
-of November 24, which used strong branching at the root; the statistics of
-Section~\ref{sec:results} are those of an earlier run on a fleet of the same size. For tai50b a single Spot instance held both the coordinating process and the
+Table~\ref{tab:fleet} lists the machines of the runs of the five problems of
+Section~\ref{sec:results}, in the order in which the problems were solved. For sko42 it has two
+runs on fleets of the same size: the run of November 20, whose statistics are those of
+Table~\ref{tab:stats}, and the run that was started on November 23 and completed on November 24,
+which used strong branching at the root. For tai50b a single Spot instance held both the coordinating process and the
 solver processes, and for tai60b one of two did. That instance of the tai60b run was reclaimed 8 hours 43 minutes
 after its launch, and the run continued from the store 34 minutes later on a replacement that was
 not a Spot instance. All later runs keep the coordinating process off Spot instances.
@@ -197,7 +202,8 @@ run are the number of solver processes for which it was sized, as in Table~\ref{
 number is fixed when the run is created and does not change when an instance is reclaimed. The
 \emph{wall time} is measured from the creation of the run, which is the moment the first units are
 queued, to the merge of the last unit. The \emph{CPU time} is the sum of the CPU seconds of the
-solver processes over all merged units. It is reported in the EPYC core-hours of
+solver processes over all merged units, together with the CPU seconds of the root node, which one
+process bounds and branches before the run is created. It is reported in the EPYC core-hours of
 Section~\ref{sec:rules}, without normalization. In \cite{abgl} the workers differed widely in speed, and CPU times were scaled to a reference
 machine, the HP-C3000, by a benchmark task that each worker ran when it joined. Here all workers
 of all runs have the same processor, and no scaling is needed to compare our runs with one
@@ -207,7 +213,10 @@ with those of \cite{abgl}. Even on one processor model the same nodes have cost 
 one run than in another, and we draw no conclusions from differences of that size between runs made
 at different times.
 % SOURCE: coord notes sec. 4.1, sec. 5 (normalization row), sec. 6.2 (13-20%: infra/phase1/README.md:271-273,
-% docs/next_runs.md:88-89); coord/worker.py:104-113, 407-409.
+% docs/next_runs.md:88-89); coord/worker.py:104-113, 407-409. The root's CPU is in the total: the first
+% line of each run's coordinator.log, at 0h00m00s with "nodes 1", has CPU 4286 s (tai50b-261116), 5344 s
+% (tai60b-261117), 1 s (sko42-261120b), 17523 s (sko42-261124), 12310 s (tho40-261122), 2 s (wil50-261126),
+% the level-0 time of each results.txt (read for this revision).
 
 We define the \emph{parallel efficiency} of a run as
 \begin{equation}\label{eq:eta}
@@ -215,13 +224,23 @@ We define the \emph{parallel efficiency} of a run as
 \end{equation}
 Four remarks on this definition are needed. First, the number of slots is the nominal one, so the
 slots of an instance that has been reclaimed count as idle until its replacement has work. Second,
-the wall time begins when the run is created. The bounding and branching of the root node, which is
-done by one process before any worker is started, lies outside it and is reported separately. Third,
-the wall time runs through every stoppage of the coordinator and of the workers. Fourth, the CPU
-time contains only merged units. The CPU time of an attempt that was discarded, and the work between
-the last checkpoint of a unit and the loss of its worker, are in neither the numerator nor the node
-counts; we did not measure this loss for any run.
+the wall time begins when the run is created, after the root node has been bounded and branched by
+one process. The CPU time of the root is therefore in the numerator while its wall time is not in
+the denominator, so $\eta$ slightly overstates the efficiency of a run with a long serial root. The
+effect is largest for the sko42 run of November 23--24, whose root took 4.9 hours with strong
+branching: $\eta$ is 46.4\% with the root's CPU time and 45.7\% without it. For tai50b the two
+figures are 47.2\% and 46.8\%, and for the other runs of Table~\ref{tab:eff} they differ by less
+than 0.1 of a percentage point. Third,
+the wall time runs through every stoppage of the coordinator and of the workers. Fourth, apart from
+the root the CPU time contains only merged units. The CPU time of an attempt that was discarded, and
+the work between the last checkpoint of a unit and the loss of its worker, are in neither the
+numerator nor the node counts; we did not measure this loss for any run.
 % SOURCE: coord notes sec. 4.1 (three bullets), sec. 6.2 first bullet; coord/coordinator.py:62, 452-455, 561-562.
+% eta with and without the root's CPU (level-0 time of results.txt), computed for this revision:
+%   tai50b-261116   0.4718 / 0.4675 (root 4,286.17 s);    tai60b-261117 0.9260 / 0.9256 (5,344.15 s);
+%   sko42-261120b   0.8638 / 0.8638 (1.16 s);             sko42-261124  0.4644 / 0.4575 (17,523.39 s = 4.87 h);
+%   tho40-261122    0.9370 / 0.9365 (12,309.74 s);        wil50-261126  0.9145 / 0.9145 (1.57 s).
+% The coordinator's own "slots busy" for sko42-261124 is 45.9%.
 The efficiency reported in \cite{abgl} is a different ratio: the CPU time of the tasks divided by
 the total time that the workers were available to the master. Its denominator contains only
 machines that were present, while ours charges every slot of the planned fleet for the whole wall
