@@ -46,7 +46,12 @@ technique on graphics processors \cite{goncalves}, and these and sko42 with a
 Lagrangian doubly nonnegative relaxation on several thousand cores
 \cite{fujii}. A number of QAPLIB problems with $40\le n\le 60$ have had
 neither a proof of optimality nor, in several cases, a lower bound within a few
-per cent of the best known value.
+per cent of the best known value. Concurrently with this work, Hou, Nguyen and
+Toh \cite{quads} have described a B\&B solver based on the doubly nonnegative
+relaxation that searches best-first on a single workstation with graphics
+processors; it solves nug30 in about a minute, and the largest problem it
+solves by search is tai40b.
+% SOURCE: arXiv:2611.37131v1 (Nov 27 2026), Tables 5 and 7.
 
 Exact methods for the QAP are almost exclusively branch-and-bound (B\&B)
 algorithms, and their performance is governed by the relationship between the

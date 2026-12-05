@@ -118,6 +118,12 @@ Since 2000 few larger QAPLIB problems have been solved. The tai35b and tai40b pr
 with the level-2 reformulation-linearization technique on graphics processors \cite{goncalves},
 and these two and sko42 with a Lagrangian doubly nonnegative relaxation
 \cite{fujii}; sko42 is, to our knowledge, the largest grid problem solved before this work.
+The solver of \cite{quads}, which appeared while this paper was in preparation, reports
+solutions of previously solved problems with $n\le40$ on a workstation with 16 cores and two
+graphics processors: nug30 in 67 seconds and 2,788 nodes, tai35b in 8,129 seconds and
+180,000 nodes, and tai40b in 272 seconds and 161 nodes. None of the problems of
+Table~\ref{tab:stats} is among those it reports.
+% SOURCE: arXiv:2611.37131v1 Table 7 (every instance QUADS solves; no sko*, tho40, wil50, tai50b, tai60b).
 Table~\ref{tab:prev} sets the figures of \cite{fujii} beside ours.
 \todo{Add the nodes and resources reported in \cite{goncalves} for tai35b and tai40b; they are not
 in our notes.}

@@ -2,7 +2,7 @@
 % Section 2 of the solver paper. Draft of Dec 5 2026.
 % Paths in SOURCE comments are relative to /home/user/cognac unless they start with notes/ (this directory)
 % or qap: (/home/user/qap). Code line numbers are those of commit 851e1122.
-% No reference beyond the keys bound, ab01, ba01, abgl, fujii, thesis, qaplib is cited here.
+% No reference beyond the keys bound, ab01, ba01, abgl, fujii, quads, thesis, qaplib is cited here.
 % Paper names of the parameters and the settings they stand for:
 %   NGIVEUP dnn.giveup | NWARM dnn.giveup_warm | CONFIRM dnn.gu_zone | ZONE cut.zone
 %   NPHASE  cut.rounds x cut.iters + cut.freeze, or cut.cp_iters; for tai-b below the root cut.giveup = T:0
@@ -172,8 +172,26 @@ its own prospective bound fathoms is not created.
 
 The new rules use the primal matrix of the node's $\DNN$ solve. Let
 $\xbar_{ij} = Y_{0,(ij)}$ be the \emph{marginals} of the final iterate $Y$, and call
+<<<<<<< Updated upstream
 $\sigma_i = \sum_{j\in N} \xbar_{ij}^2$ the marginal score of row $i$; it is large for a
 facility whose location the relaxation has nearly decided.
+=======
+$\sigma_i = \sum_{j\in N} \xbar_{ij}^2$ the marginal score of row $i$. It is large for a
+facility whose location the relaxation has nearly decided. The primal solution of a
+doubly nonnegative relaxation, and bounds for the children computed from the dual solution of
+their parent, were used to choose the branching facility in \cite{fujii} (rules P and D
+there). The solver of \cite{quads} carries the second idea further: an assignment whose
+child bound from the parent's multiplier exceeds the cutoff is excluded from the whole
+subtree, and a tenfold reduction in the number of nodes is reported for kra30a. We measured
+the corresponding bound, from the multiplier of the certificate of \cite{bound}, on a
+subproblem of nug30 with $m = 28$ and one of wil50 with $m = 47$; it fathomed none of the 784
+and none of the 2,209 children, and it is not used here. \todo{Repeat the measurement on
+kra30a, the problem of \cite{quads}, before submission.}
+% SOURCE: experiments/nug30_solve/SUMMARY.md l. 223 ("0 of 784 children fathomed", commit 0a179fc);
+% experiments/wil50_feasibility/new_cuts/facility/REPORT.md ll. 202-203 (0 of 2,209 at nodes 10 and 13).
+% Fujii et al. arXiv:2101.09629 section 5.3 (branching rules M, P, D); QUADS arXiv:2611.37131v1
+% section 4.1 and Figure 3 (kra30a: 93 nodes with dual fixing, 924 without).
+>>>>>>> Stashed changes
 
 Three of the new rules share one score. Let $z_{ij}$ be a bound for the child $(i,j)$ and
 $s_{ij} = \max(0,\ \bv - z_{ij})$ its \emph{shortfall}. The \emph{size score} of row $i$ with
