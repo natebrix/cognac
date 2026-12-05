@@ -9,14 +9,14 @@
 \section{The parallel QAP solver}\label{sec:solver}
 
 Our aim is a parallel solver that keeps a fleet of reclaimable processors busy on the algorithm of
-Section~2 and that produces, whatever fails, the totals of one valid search of the tree. The
+Section~\ref{sec:bnb} and that produces, whatever fails, the totals of one valid search of the tree. The
 parallelization is the one of \cite{abgl} in outline. The details differ because the nodes differ:
 in \cite{abgl} a node was a small record that was bounded in well under a second, and here a node
 carries the state of a semidefinite bound and takes from seconds to hours.
 % SOURCE: thesis Table 5.7 (nug30: 11,892,208,412 nodes in 346,640,860 CPU s, 0.03 s a node); coord notes sec. 5;
 % here: wil50 108,423,880 s / 3,269,588 nodes = 33 s a node, longest node 13.5 h (coord/worker.py:284-291).
 In this section we
-explain the design choices, and we report what the large runs of Section~6 measured, including the
+explain the design choices, and we report what the large runs of Section~\ref{sec:results} measured, including the
 defects that those runs exposed.
 
 \subsection{Considerations for reclaimable processors}\label{sec:considerations}
@@ -32,8 +32,8 @@ platform, and with the present bound, the parallel algorithm should strive to:
 \item[(IV)] leave no slot idle.
 \end{itemize}
 Goal~I follows from the second property of the platform in Section~\ref{sec:platform}. Goals~II
-and~III follow from the bound. As described in Section~2, the bound at a node starts from the final
-state of the bound at its parent and inherits the parent's pool of cuts, so the children of one
+and~III follow from the bound. As described in Section~\ref{sec:twobounds}, the bound at a node starts from the final
+state of the bound at its parent and inherits the parent's pool, so the children of one
 node share a starting point that is expensive to hold. This state consists of two symmetric
 matrices of order $m^2+1$. At $m = 40$ their upper triangles are $1601 \times 1602$ numbers, 10.3~MB
 in single precision, and a returned list of several hundred open nodes with a copy for each would
@@ -42,8 +42,8 @@ occupy gigabytes.
 Goal~IV is a concern of all parallel algorithms, and on a metered platform an idle slot is also a
 cost.
 
-The design that addresses these goals works as follows. A unit is a set of open nodes that are
-consecutive in stack order. A solver process works on its unit depth-first for a budget of 1{,}200
+The design that addresses these goals works as follows. A solver process works on its unit
+(Section~\ref{sec:coordinator}) depth-first for a budget of 1{,}200
 CPU seconds and then returns the nodes that are still open. A process cannot stop inside a node, so
 a unit that holds a long node exceeds its budget.
 % SOURCE: coord notes sec. 1.2 (budget; record recipes use 1200 s; coord/worker.py:284-287); runs/*/recipe.sh.
@@ -100,10 +100,9 @@ the master of \cite{abgl} gave out its deepest node first, or the node of larges
 was small, where the queue here has only its two lanes.
 % SOURCE: abgl preprint sec. 5.1-5.2; thesis sec. 5.2.3.2; coord notes sec. 1.3 and sec. 5 (task, grain, pool rows).
 As observed in \cite{abgl}, a parallel depth-first search can in general explore many more nodes
-than a sequential one, and the remedy is the same. Every run was started with an incumbent value
-one step of the objective's grid above the best known value, 2 where every objective value is even
-and 1 otherwise, so the run had to find a solution of the best known value itself, while the cutoff
-was nearly final from the first node. In the wil50 run that solution was merged about two hours
+than a sequential one, and the remedy is the same. Every run was started with the incumbent value
+of Section~\ref{sec:twobounds}, one step above the BKV, so the run had to find a solution of value
+BKV itself, while the cutoff was nearly final from the first node. In the wil50 run that solution was merged about two hours
 before the run ended.
 % SOURCE: coord notes sec. 1.7 ("How the record runs used it"; wil50: merged Dec 1, 10:15 am Pacific, run ended 12:26 pm);
 % infra/phase1/README.md:194-208; runs/wil50-261126/hosts/i-0230fc0b9031aa779/out/coordinator.log.
@@ -130,7 +129,8 @@ every bound that fathoms a node is certified, whatever state it started from.
 For the large runs no sequential reference exists, and the check at the end of a run is that it
 finished with no unit outstanding and found the expected value. For the wil50 run the tree was also
 rebuilt from the per-node records that the units returned; no node lacks its parent and no merged
-unit lacks its records. This is a check of the structure of the tree and not of each bound.
+unit lacks its records. This is a check of the structure of the tree and not of each bound; the counts are given in
+Section~\ref{sec:results}.
 \todo{read the same record for tai50b, tai60b, sko42 and tho40 from the store; none is in the repository}
 % SOURCE: coord notes sec. 3.5 items 1, 4 and 5 (compare.txt "PASS: the optimum"; --no-reference; wil50 tree "final,
 % no orphans or missing units", docs/next_runs.md:36-37), sec. 6.2 (third bullet), sec. 6.3. No such record was
@@ -142,8 +142,9 @@ The solver was not tuned on a test problem in the manner of \cite{abgl}. Each la
 solved once on the platform, and what follows is what those runs measured. Table~\ref{tab:eff}
 gives, for each run, the number of slots, the number of units merged, the wall time, the CPU time
 in EPYC core-hours, the mean CPU time of a unit, and the parallel efficiency $\eta$
-of~\eqref{eq:eta}. The row sko42$^{a}$ is an earlier solution of sko42 without strong branching, on
-the same fleet.
+of~\eqref{eq:eta}. Two runs of sko42 appear, on the same fleet: the run of November 20, without strong
+branching, whose statistics are those of Section~\ref{sec:results}, and the run of November 24, with
+strong branching, which is the run of Table~\ref{tab:fleet}.
 
 \begin{table}[t]
 \centering
@@ -156,10 +157,14 @@ Problem & Slots & Units & (hours)   & (hours)  & unit (s) & $\eta$ \\
 tai50b      &  64 &   7{,}151 &   4.39 &      132.7 &  67 & 47.2\% \\
 tai60b      & 128 &  41{,}784 &  30.35 &  3{,}596.9 & 310 & 92.6\% \\
 sko42$^{a}$ & 135 &  14{,}423 &   4.63 &      539.3 & 135 & 86.4\% \\
-sko42       & 135 &  12{,}670 &   5.21 &      326.9 &  93 & 46.4\% \\
+sko42$^{b}$ & 135 &  12{,}670 &   5.21 &      326.9 &  93 & 46.4\% \\
 tho40       & 263 &  60{,}793 &  27.57 &  6{,}794.6 & 402 & 93.7\% \\
 wil50       & 263 & 157{,}418 & 125.23 & 30{,}117.7 & 689 & 91.4\% \\
 \bottomrule
+\multicolumn{7}{l}{\footnotesize $^{a}$ The run of November 20, without strong branching (the run of
+  Table~\ref{tab:stats}).}\\
+\multicolumn{7}{l}{\footnotesize $^{b}$ The run of November 24, with strong branching (the run of
+  Table~\ref{tab:fleet}).}
 \end{tabular}
 % SOURCE: last line of results.txt in runs tai50b-261116, tai60b-261117, sko42-261120b, sko42-261124,
 % tho40-261122, wil50-261126 (slots, units, wall s, CPU s). Hours = seconds / 3600; CPU per unit = CPU s / units;
@@ -186,8 +191,8 @@ and no wall time on this fleet, and a small tree should be given a small fleet.
 
 \paragraph{Start-up.} Two serial phases precede the parallel search when strong branching is used
 at the top of the tree. The root node is bounded and branched by one process before the run is
-created, which took 3 hours 25 minutes for tho40 and about 4.9 hours for sko42. This time is outside
-$\tau_{\rm wall}$; counted from the launch of the first machine, the tho40 run took 31.1 hours, of
+created, which took 3 hours 25 minutes for tho40 and about 4.9 hours for sko42 in the run of
+November 24. This time is outside the wall time; counted from the launch of the first machine, the tho40 run took 31.1 hours, of
 which 27.6 are the wall time of Table~\ref{tab:eff}.
 % SOURCE: runs/tho40-261122/hosts/i-020055b1e71e3e7b6/out/steps.txt (init 16:47:49Z, frontier 20:13:04Z); coord notes
 % sec. 4.2 (31.1 h from launch) and sec. 4.3; docs/next_runs.md:83 (sko42).
@@ -237,7 +242,7 @@ suffix. After 126 generations, reached after about 42 hours of 20-minute units, 
 255 characters that the workers' file system allows. Every attempt at that unit failed, the unit
 was declared dead after three, and the coordinator stopped the run and released the workers, as it
 is designed to do when a unit cannot be completed. This happened on November 28 shortly after 5~pm
-Pacific time. The run was resumed from the store with shortened names, and the workers had work
+(clock times in this paper are Pacific Standard Time). The run was resumed from the store with shortened names, and the workers had work
 again from 9:22~pm. The fleet was idle for about four hours, which are inside the wall time of
 Table~\ref{tab:eff}.
 % SOURCE: coord notes sec. 3.3 (second defect: exits 5:04-5:26 pm, relaunch 9:14 pm, workers 9:22 pm Pacific);
@@ -248,7 +253,7 @@ The third concerned the service rate of the master, which was Goal~II of \cite{a
 30, the fifth day of the run, the coordinator needed 4.7 seconds to merge a unit and merged 12.6 to
 12.8 units a minute, while the workers finished 14.8 to 17.6 a minute. The units waiting to be
 merged grew from 851 at 5:02~am to 2{,}086 at 11:20~am. Their open nodes could not be queued, slots
-fell idle, and the CPU time merged per hour fell from about 263 hours to about 217. In the evening
+fell idle, and the CPU time merged per hour fell from about 263 hours to about 217. At 7:59~pm
 the coordinator failed on an error of the ledger service, was restarted automatically, and was
 replaced by a corrected version that was running at 10:00~pm.
 % SOURCE: docs/coordinator_throughput.md "What happened" (table and first bullet; 7:59 pm exit; 10:00 pm resumed);

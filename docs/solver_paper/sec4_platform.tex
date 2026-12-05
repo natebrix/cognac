@@ -7,7 +7,7 @@
 % must name the same run or say which one it reports.
 \section{The computing platform}\label{sec:platform}
 
-The computations of Section~6 were run on rented processors of a commercial cloud provider, of the
+The computations of Section~\ref{sec:results} were run on rented processors of a commercial cloud provider, of the
 kind that the provider sells from its spare capacity and may take back at any time. Our interest in
 this platform is the same as the interest of \cite{abgl} in the computational grid: it can supply a
 few hundred processors for several days to a user who owns none. For our purposes the platform has
@@ -47,7 +47,7 @@ The workers of the large runs were instances with 64 physical cores of one proce
 EPYC 9R14, without simultaneous multithreading, and with 128, 256 or 512~GiB of memory depending on
 the type.
 % SOURCE: coord notes sec. 2 (CPU, cores, memory rows); "physical_cores 64 ... vcpus 64" and sysinfo.txt in every host record.
-The sequential algorithm of Section~2 runs as a single-threaded process, and each worker runs one
+The sequential algorithm of Section~\ref{sec:bnb} runs as a single-threaded process, and each worker runs one
 such process per physical core. We call the place of one solver process a \emph{slot}. Memory decides
 which type is used: a process is allowed 2~GiB by default, which suffices for all problems solved
 here except tai60b, whose processes were measured at 2.3~GiB and were run on the 256~GiB type.
@@ -68,18 +68,22 @@ Problem & (cores) & Slots & used & notices \\
 \midrule
 tai50b & $1 \times 64$     &  64 &  1 &  0 \\
 tai60b & $2 \times 64$     & 128 &  3 &  1 \\
-sko42  & $8 + 2 \times 64$ & 135 &  4 &  1 \\
+sko42$^{a}$ & $8 + 2 \times 64$ & 135 &  4 &  1 \\
 tho40  & $8 + 4 \times 64$ & 263 & 12 &  7 \\
 wil50  & $8 + 4 \times 64$ & 263 & 38 & 23 \\
 \bottomrule
+\multicolumn{5}{l}{\footnotesize $^{a}$ The run of November 24, with strong branching;
+  Table~\ref{tab:stats} reports the run of November 20.}
 \end{tabular}
 % SOURCE: runs tai50b-261116, tai60b-261117, sko42-261124, tho40-261122, wil50-261126: slots from the last
 % line of results.txt; instances used = number of directories under hosts/; notices = lines "Spot
 % interruption notice" in hosts/*/out/steps.txt (counted Dec 5: 0, 1, 1, 7, 23). coord notes sec. 2.
 \end{table}
 
-Table~\ref{tab:fleet} lists the machines of the five runs of Section~6, in the order in which the
-problems were solved. For tai50b a single Spot instance held both the coordinating process and the
+Table~\ref{tab:fleet} lists the machines of one run for each of the five problems of
+Section~\ref{sec:results}, in the order in which the problems were solved. For sko42 it is the run
+of November 24, which used strong branching at the root; the statistics of
+Section~\ref{sec:results} are those of an earlier run on a fleet of the same size. For tai50b a single Spot instance held both the coordinating process and the
 solver processes, and for tai60b one of two did. That instance of the tai60b run was reclaimed 8 hours 43 minutes
 after its launch, and the run continued from the store 34 minutes later on a replacement that was
 not a Spot instance. All later runs keep the coordinating process off Spot instances.
@@ -90,7 +94,7 @@ The wil50 run used 38 instances over five days, 35 of them workers.
 
 Every run used one processor architecture throughout. The reason is reproducibility. The linear
 algebra kernels of different processor families round differently, the bound computations of
-Section~2 are iterative, and a difference in the last digit of a bound can change which nodes are
+Section~\ref{sec:bnb} are iterative, and a difference in the last digit of a bound can change which nodes are
 fathomed. Every bound is certified on whatever machine computes it, so a proof does not depend on
 the architecture, but the node counts and CPU times of two runs can be compared only within one.
 For example, tai50b required 8{,}216 nodes on the EPYC instances and 8{,}206 on an Apple M2 Pro
@@ -127,7 +131,7 @@ what it guarantees. Figure~\ref{fig:coordinator} shows the components.
 
 The \emph{unit} of work is a file of open nodes, consecutive in the order of the depth-first stack
 that produced them. A solver process that receives a unit resumes the depth-first search of
-Section~2 on these nodes for a fixed budget of CPU time. It ends when all its nodes
+Section~\ref{sec:bnb} on these nodes for a fixed budget of CPU time. It ends when all its nodes
 and their descendants are fathomed, or when the budget is spent, and it then returns the nodes that
 are still open. In both cases it returns the statistics of the nodes it processed and the best
 solution it found. The queue holds a message for each unit that is waiting, the ledger an entry for
@@ -188,14 +192,13 @@ been merged, which can take as long as the unit's budget and longer if the unit 
 node. Units that are waiting in the queue are not examined when the incumbent improves; their nodes
 are fathomed when a solver reaches them.
 
-\paragraph{Statistics.} The following quantities are reported for each run. The \emph{slots} of a
+\paragraph{Statistics.} The following quantities are reported for each run. The slots of a
 run are the number of solver processes for which it was sized, as in Table~\ref{tab:fleet}; this
 number is fixed when the run is created and does not change when an instance is reclaimed. The
 \emph{wall time} is measured from the creation of the run, which is the moment the first units are
 queued, to the merge of the last unit. The \emph{CPU time} is the sum of the CPU seconds of the
-solver processes over all merged units. It is measured on cores of the EPYC 9R14 with all cores of
-the machine loaded, and we report it in hours of such a core, ``EPYC core-hours'', without
-normalization. In \cite{abgl} the workers differed widely in speed, and CPU times were scaled to a reference
+solver processes over all merged units. It is reported in the EPYC core-hours of
+Section~\ref{sec:rules}, without normalization. In \cite{abgl} the workers differed widely in speed, and CPU times were scaled to a reference
 machine, the HP-C3000, by a benchmark task that each worker ran when it joined. Here all workers
 of all runs have the same processor, and no scaling is needed to compare our runs with one
 another. We have not measured the speed of an EPYC core relative to the HP-C3000
@@ -206,12 +209,11 @@ at different times.
 % SOURCE: coord notes sec. 4.1, sec. 5 (normalization row), sec. 6.2 (13-20%: infra/phase1/README.md:271-273,
 % docs/next_runs.md:88-89); coord/worker.py:104-113, 407-409.
 
-Let $\tau_{\rm cpu}$ be the CPU time of a run, $\tau_{\rm wall}$ its wall time and $\kappa$ its
-number of slots. We define the \emph{parallel efficiency} of the run as
+We define the \emph{parallel efficiency} of a run as
 \begin{equation}\label{eq:eta}
-  \eta \;=\; \frac{\tau_{\rm cpu}}{\kappa\,\tau_{\rm wall}} .
+  \eta \;=\; \frac{\text{CPU time}}{\text{slots}\times\text{wall time}} .
 \end{equation}
-Four remarks on this definition are needed. First, $\kappa$ is the nominal number of slots, so the
+Four remarks on this definition are needed. First, the number of slots is the nominal one, so the
 slots of an instance that has been reclaimed count as idle until its replacement has work. Second,
 the wall time begins when the run is created. The bounding and branching of the root node, which is
 done by one process before any worker is started, lies outside it and is reported separately. Third,

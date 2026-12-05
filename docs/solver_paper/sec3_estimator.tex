@@ -19,16 +19,15 @@
 % actual/estimate (6,795/6,844); estimate/actual is 1.01.
 % ----------------------------------------------------------------------------------------------------------
 
-In this section we consider the estimation of the size of the tree that the algorithm of Section~2 generates on
+In this section we consider the estimation of the size of the tree that the algorithm of Section~\ref{sec:bnb} generates on
 a given problem, before the problem is solved. The ability to make such estimates was important in the
 2000 work \cite{abgl} for two reasons, and both hold here. First, the branching rules and the bounding policy of
-Section~2 have parameters whose good values are problem-specific, and to evaluate a choice of parameters we need
+Section~\ref{sec:bnb} have parameters whose good values are problem-specific, and to evaluate a choice of parameters we need
 to approximate the algorithm's performance without solving the problem. Second, the problems of
-Section~6 took between one hundred and thirty thousand hours of processor time, on machines that are rented by
+Section~\ref{sec:results} took between one hundred and thirty thousand hours of processor time, on machines that are rented by
 the hour, so the cost of a run has to be known before the machines are committed.
 % SOURCE: notes/estimator.md 3.1 (tai50b-261116 133 h, wil50-261126 30,117.7 h)
-All processor times in this section are solver CPU hours on one core of an AMD EPYC 9R14 with all cores loaded
-(EPYC core-hours); they are not normalized to a benchmark.
+Processor times in this section are the EPYC core-hours defined in Section~\ref{sec:rules}.
 % SOURCE: PLAN.md, evidence rules (say once where first used; move to Section 2 if it is used there first)
 
 The estimator of \cite{abgl} is a refinement of a procedure due to Knuth \cite{knuth}. Let $\alpha$ denote a node
@@ -70,7 +69,7 @@ The 2000 work made two refinements \cite{abgl,thesis}. A child $\alpha$ of $\alp
 \begin{equation}\label{eq:gq}
 p(\alpha)=\frac{g(\alpha)^q}{\sum_{\gamma\in D(\alpha_k)}g(\gamma)^q},
 \end{equation}
-where $g$ is the relative gap of Section~2 computed from a bound predicted for the child from the parent's bound
+where $g$ is the relative gap of Section~\ref{sec:policy} computed from a bound predicted for the child from the parent's bound
 and the dual matrix $U$, and $q\ge 0$; values of $q$ between 1 and 2 were used. In addition the algorithm is
 first run breadth-first to a prescribed depth, usually 3, and each dive starts from a node of that depth, itself
 chosen by (\ref{eq:gq}). With $M=10{,}000$ dives the estimated solution time of every problem solved in
@@ -98,7 +97,7 @@ cutoff at every child and nearly equal among siblings. In the finished trees a d
 and at depth 7 of wil50, where weights proportional to the sizes of the children's subtrees would have given
 0.16 and 0.22.
 % SOURCE: experiments/estimator_replay/README.md, round 5 (notes 3.2, wil50 item 5)
-Third, node costs differ by orders of magnitude. In the wil50 run each node at depth 1 took between 8.1 and 13.5
+Third, node costs differ very widely. In the wil50 run each node at depth 1 took between 8.1 and 13.5
 EPYC core-hours, against a mean of 33 seconds per node over the tree, so the few nodes that a dive visits near
 the top decide what an estimate costs.
 % SOURCE: infra/phase1/specs/sko49-est.spec, comment (depth-1 firings of wil50-261126, 8.1-13.5 CPU h each);
@@ -114,7 +113,7 @@ passed it, while the run had 424,836 nodes at depth 7 against 63,164 estimated a
 at depths 8 to 12.
 % SOURCE: infra/phase1/runs/wil50-est-261124/estimate.txt ("dives going deeper": 6: 153/2, 7: 2/0);
 % experiments/estimates/README.md, "Read first" (notes 3.2, wil50 items 1-3)
-Replaying the 2000 design on the finished tree of tai60b (Section~6), with the recorded bound of each node in
+Replaying the 2000 design on the finished tree of tai60b (Section~\ref{sec:results}), with the recorded bound of each node in
 place of a computation, 20,000 dives costing 2.6\% of the tree gave a median of 0.09 of the true time over 20
 replications, with a 10--90\% range of 0.06 to 0.12, and the deepest level reached was 7 of 57.
 % SOURCE: experiments/estimator_replay/README.md, Results (y2000 on tai60b-261117; notes 4)
@@ -125,7 +124,7 @@ the 2000 estimator is of no use on these trees, either for a forecast or for cho
 
 \paragraph{Survivor dives from a paused solve.}
 The estimator now used differs from the 2000 design in where a dive starts and in what a step of it does. The
-breadth-first start is replaced by the solve itself: the parallel solver of Sections~4 and~5 runs for a fixed
+breadth-first start is replaced by the solve itself: the parallel solver of Sections~\ref{sec:platform} and~\ref{sec:solver} runs for a fixed
 wall time and is paused, and the nodes it has processed are known exactly, with total cost $C_{\mathrm{done}}$.
 Let $F$ be the set of its open nodes, which lie at several depths. Each $\alpha\in F$ is kept independently
 with a known inclusion probability $\rho(\alpha)$, which depends on the depth of $\alpha$ only; for sko49 the
@@ -136,13 +135,13 @@ Let $F'$ be the set of nodes kept.
 
 A node of $F'$ and each of its children are bounded as the search bounds them. For any node $\alpha$ so
 processed let $S(\alpha)\subseteq D(\alpha)$ be the children that branch, the \emph{survivors}, and let
-$E(\alpha)$ be the cost of $\alpha$ plus that of its children that do not branch. A dive from $\alpha\in F'$
+$C^{+}(\alpha)$ be the cost of $\alpha$ plus that of its children that do not branch. A dive from $\alpha\in F'$
 chooses a survivor $\alpha_1\in S(\alpha)$, and then repeats one step: at $\alpha_k$ all the children are
 bounded, those that do not branch are counted with the weight $d_k$, and one survivor $\alpha_{k+1}\in
 S(\alpha_k)$ is chosen, with $d_{k+1}=d_k/p(\alpha_{k+1})$ and $d_1=1/p(\alpha_1)$. The dive ends when no child
 branches, and returns
 \begin{equation}\label{eq:dive}
-C=\sum_{k\ge 1}d_k\,E(\alpha_k).
+C=\sum_{k\ge 1}d_k\,C^{+}(\alpha_k).
 \end{equation}
 A dive of this kind never ends on a child that one bound fathoms, as most of Knuth's dives do in these
 trees; it ends where the tree does. This is Purdom's partial backtracking \cite{purdom} with one child kept at
@@ -159,7 +158,7 @@ p(\alpha)=(1-\epsilon)\,\frac{e^{\lambda s(\alpha)}}{\sum_{\gamma\in S(\alpha_k)
 +\frac{\epsilon}{|S(\alpha_k)|},\qquad s(\alpha)=\bv-z(\alpha),
 \end{equation}
 where $z(\alpha)$ is the bound the search has just computed for $\alpha$ and $s(\alpha)$ is its shortfall to the
-cutoff, in units of the objective. The uniform share $\epsilon=0.1$ keeps every probability away from zero.
+cutoff, as in Section~\ref{sec:rules} but written for a node, in units of the objective. The uniform share $\epsilon=0.1$ keeps every probability away from zero.
 % SOURCE: latest/estimate.C, draw_survivor (absolute): w = exp(beta (s - s_max)), pr = (1 - mix) w / sum w +
 % mix / count; mix = est.xbar_mix, default 0.1 (RUNNING.md). The code takes s from the incumbent value v, not
 % from \bar v: the constant \delta cancels in (eq:law), and s_max only guards the exponential.
@@ -177,11 +176,11 @@ With $M_\alpha$ dives from $\alpha\in F'$ returning $C_1(\alpha),\ldots,C_{M_\al
 the work done plus the weighted sum over the nodes kept,
 \begin{equation}\label{eq:est}
 \hat C=C_{\mathrm{done}}+\sum_{\alpha\in F'}\frac{1}{\rho(\alpha)}
-\Bigl(E(\alpha)+\frac{1}{M_\alpha}\sum_{i=1}^{M_\alpha}C_i(\alpha)\Bigr),
+\Bigl(C^{+}(\alpha)+\frac{1}{M_\alpha}\sum_{i=1}^{M_\alpha}C_i(\alpha)\Bigr),
 \end{equation}
 which is unbiased for $C(\mathcal{T})$ as a Horvitz--Thompson estimate \cite{ht} of a sum over $F$ of unbiased
 terms. It is computed for nodes and for time, level by level, so that an estimate can be set beside its run in
-the layout of the per-level table of Section~2.
+the layout of Table~\ref{tab:bnb-levels}.
 % SOURCE: coord/dives.py, combine ("SRC's totals plus every stratum's exact part and the mean of its dives, each
 % weighted 1/pi"); latest/estimate.C header; notes 2.2, 2.4
 Every node of $F'$ with survivors receives two dives, and further dives go to the nodes where the standard
@@ -191,13 +190,13 @@ deviation of the dives so far is largest for the cost of a dive.
 for (\ref{eq:est}) needs a qualification for this}
 The variance is assessed in two ways. A bootstrap of 400 replications resamples the dives within each node of
 $F'$ and the nodes of $F'$ themselves, and gives the 5--95\% ranges quoted below. A jackknife deletes one of 20
-groups of work units at a time and gives a standard error. Both resample the dives that were made. Neither can
+groups of work units (Section~\ref{sec:coordinator}) at a time and gives a standard error. Both resample the dives that were made. Neither can
 see a level that no dive reached, and as in 2000 the spread of a skewed sample is a poor indicator of its
 accuracy; the range of the wil50 estimate in Table~\ref{tab:record} ends below half of the actual time.
 % SOURCE: coord/dives.py, combine (reps=400, 5-95%) and jackknife (groups=20); experiments/estimates/README.md,
 % "Read first" (notes 2.7); 14,443 / 30,118 = 0.48, derived
 
-On the platform of Section~4 the sequence is as follows. The solve runs for a fixed wall time, between 0.3 and
+On the platform of Section~\ref{sec:platform} the sequence is as follows. The solve runs for a fixed wall time, between 0.3 and
 10 hours in the runs so far, and is paused; the dives are distributed over the same machines, one work unit of
 dives for each unit of the paused solve; and the estimate (\ref{eq:est}) is formed as the units return. The
 paused solve is kept. Its open nodes then supply the tuning runs described below, and the solve can be resumed.
@@ -245,8 +244,9 @@ end. Estimates for settings that were never run to the end are omitted.
 
 \begin{table}[t]
 \centering\small
-\caption{Estimates and the runs of record. Times in EPYC core-hours; ranges are 5--95\% unless noted.}
+\caption{Estimates and the runs of record}
 \label{tab:record}
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lllrlrrrr@{}}
 \toprule
  & & & \multicolumn{2}{c}{Estimate} & \multicolumn{2}{c}{Run} & \multicolumn{2}{c}{Estimate/run}\\
@@ -264,8 +264,10 @@ sko42 & Nov 21$^{c}$ & Q & 1.02E5 & 324 (273--404) & 128,431 & 539 & 0.79 & 0.60
 wil50 & Nov 11 & P & 1.2E6--3.0E6 & 7,500--18,600$^{d}$ & 3,269,588 & 30,118 & 0.37--0.92 & 0.25--0.62\\
  & Nov 24 & Q & 1.02E6 & 10,145 (7,013--14,443) & & & 0.31 & 0.34\\
 \bottomrule
+\multicolumn{9}{@{}l}{\footnotesize Times in EPYC core-hours; ranges are 5--95\% unless noted.}\\
 \multicolumn{9}{@{}l}{\footnotesize $^{a}$ The authors' range, converted from another machine. \quad
-$^{b}$ Standard error; 39 dives. \quad $^{c}$ Made after the run, as a check.}\\
+$^{b}$ Standard error; 39 dives.}\\
+\multicolumn{9}{@{}l}{\footnotesize $^{c}$ Made after the run (that of November 20), as a check.}\\
 \multicolumn{9}{@{}l}{\footnotesize $^{d}$ Three readings of one sample (7,500, 13,200 and 18,600), for
 earlier parameter settings.}
 \end{tabular}
@@ -308,7 +310,7 @@ reading 0.42, 0.63 and 0.80 of the time below the open nodes of depths 2, 3 and 
 % item 2); runs/sko42-est2-261122 readout (one dive 85% of the rest's CPU; notes 7, item 7)
 For tho40 the first estimate by method Q gave one dive to 828 of the 1,108 nodes from which it dived. The
 second read high through an error in the estimator, since corrected: 44\% of the sampled nodes had the first
-bound of their dives computed without the parent's starting point and cuts. Corrected for this, it reads about
+bound of their dives computed without the parent's starting point and pool. Corrected for this, it reads about
 4,700 EPYC core-hours, 0.69 of the actual time.
 % SOURCE: experiments/tho40_est_diag/README.md s.3; experiments/estimates_nov19/README.md, "Knuth dives from cold
 % strata" (2,795 of 6,307 strata; corrected 196 CPU-days, "about 4,700 CPU h"); 4,700 / 6,795 derived
@@ -343,13 +345,13 @@ subtree, and every candidate parameter set solves the subtrees of the same sampl
 side on machines of one type. The sets are compared node by node: the ratio of the weighted times of two sets
 is computed over the common nodes, with a 5--95\% interval from a bootstrap that resamples the nodes in pairs.
 % SOURCE: coord/sample.py (power 0.5, mix 0.2, weight 1/(pi_dives pi)); experiments/estimates_nov19/paired.py (notes 2.5)
-For wil50, 133 nodes of depth 4 were solved under four sets. Relative to the set adopted, the set without
-the second row and column in the shortlist of Rule~9 took 1.07 times the time (1.02--1.14), the set without
-the two cut-phase parameters 1.16 times (1.13--1.18), and the set without either 1.25 times (1.20--1.32).
+For wil50, 133 nodes of depth 4 were solved under four sets. Relative to the set adopted, the set with
+NLINES${}=1$ in place of 2 took 1.07 times the time (1.02--1.14), the set without NEAR and without the
+extrapolation of the multipliers (Section~\ref{sec:policy}) 1.16 times (1.13--1.18), and the set with both
+changes 1.25 times (1.20--1.32).
 % SOURCE: infra/phase1/specs/sko49-tune.spec, comment, and paired.py on runs/wil50-tune-261125-* (notes 5;
 % docs/next_runs.md says 1.09 and 1.17: notes 7, item 5). Settings: branch.xbar_lines = 2; cut.cp_wc_gap,
 % cut.cp_extrap.
-\todo{name these two changes as Section~2 names them}
 For tho40, 137 nodes, 48 of depth 3 and 89 of depth 4, were solved under four sets; the three alternatives took
 1.04 (0.98--1.09), 1.05 (1.03--1.08) and 1.61 (1.57--1.67) times the time of the set in use, which was kept.
 % SOURCE: experiments/estimates_nov19/README.md, "The arms' result" (tho40-tune-261119: xbar4, z03, cross5; notes 5)
@@ -358,7 +360,7 @@ unbiased estimate of the part of the tree below the sampled nodes, which we use 
 % SOURCE: the intervals above (1.03-1.08, 1.02-1.14 exclude 1); notes 2.5 (solved sample)
 
 \paragraph{Forecast for sko49.}
-At the time of writing the solution of sko49 is in progress (Section~6), and what follows is a forecast and
+At the time of writing the solution of sko49 is in progress (Section~\ref{sec:results}), and what follows is a forecast and
 not a result. Four readings of the evidence available before the estimate run give about 17,000, about 31,000,
 40,000--70,000 and 85,000--165,000 EPYC core-hours. The first is an estimate by method P scaled by the gains
 measured since on sko42; the second and third correct it by the record of method P on sko42 and on wil50; the

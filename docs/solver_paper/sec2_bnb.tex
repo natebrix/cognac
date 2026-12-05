@@ -14,9 +14,9 @@
 The search is the serial algorithm of \cite{ba01}, with the strategies based on gap and depth
 of \cite{abgl}, and with a second, stronger bound computed at the nodes that the first does
 not fathom. A node of the tree corresponds to a set of fixed assignments and to a QAP over
-the $m$ remaining facilities and locations; its depth is $d = n - m$. We describe the two
+the $m$ remaining facilities and locations. We describe the two
 bounds and what the search takes from each, the branching rules, and the rules that decide
-how much bounding is done at a node, with the strategies used for the problems of Section~6.
+how much bounding is done at a node, with the strategies used for the problems of Section~\ref{sec:results}.
 Throughout, we say which elements are those of \cite{ba01,abgl} and which are new.
 
 \subsection{Two bounds at a node}\label{sec:twobounds}
@@ -28,8 +28,8 @@ $U \ge 0$ such that
 \[
   \tr (AXB + C)X^T \;\ge\; z^Q + \inner{U}{X}
 \]
-for any permutation matrix $X$. Let $v$ be the incumbent value, $\delta \ge 0$ a fathoming
-tolerance defined below, and $\bv = v - \delta$ the \emph{cutoff}. A node whose bound exceeds
+for any permutation matrix $X$. Let $\delta \ge 0$ be a fathoming
+tolerance, defined below, and $\bv = v - \delta$ the \emph{cutoff}. A node whose bound exceeds
 $\bv$ is fathomed, and a child that sets $x_{ij} = 1$ need not be created when
 $z^Q + U_{ij} \ge \bv$. See \cite{ba01} for details. Two points of the computation differ from
 \cite{abgl}: the FW iteration at a node starts from the parent's final FW point with the
@@ -80,10 +80,10 @@ of each problem.
 The tree is searched depth first. The children of a node are placed on a stack in the order
 of their index and are not sorted by bound. A node with three or fewer free facilities is
 enumerated. There is no heuristic: the incumbent improves only at an enumerated leaf, or when
-another process of the parallel search (Section~5) reports a better one, and a node taken
+another process of the parallel search (Section~\ref{sec:solver}) reports a better one, and a node taken
 from the stack is discarded if the bound it inherited now exceeds the cutoff. Each search is
-started from an incumbent value one step of the objective grid above the best known value
-(BKV): BKV${}+2$ where all objective values are even, BKV${}+1$ otherwise. The search must
+started from an incumbent value one step of the objective grid above the BKV:
+BKV${}+2$ where all objective values are even, BKV${}+1$ otherwise. The search must
 then find a solution of value BKV itself and prove that none is better.
 % SOURCE: notes/node_processing.md (1.9; section 2, Order and Incumbent); latest/bnb.C:1277-1283, 1339-1344,
 % 2049-2071; infra/phase1/objstep.py.
@@ -103,8 +103,8 @@ $N_i' = \{j \in N : z^Q + U_{ij} < \bv\}$.
 $\sum_{j\in N} U_{ij}$, the entries being weighted as in \cite{thesis}. For each $i\in I$ and
 $j \in N$, form the reduced problem corresponding to $x_{ij} = 1$ and compute its bound
 $z_{ij}$ by $\QPB$ with NFW3 iterations. Let $U^{ij}$ be the dual matrix associated with
-$z_{ij}$, let $v_{ij}$ be the maximal row sum of $U^{ij}$, and let
-$w_{ij} = |J_{ij}|\, z_{ij} + v_{ij}$, where $J_{ij}\subseteq N$ is the set of locations
+$z_{ij}$, let $r_{ij}$ be the maximal row sum of $U^{ij}$, and let
+$w_{ij} = |J_{ij}|\, z_{ij} + r_{ij}$, where $J_{ij}\subseteq N$ is the set of locations
 admitted for the children of the child $(i,j)$. Branch on the row $i\in I$ having the highest
 value of $\sum_{j\in N} w_{ij}$.
 % SOURCE: notes/branching_code.md (section 1, Rules 2 and 4; "Weighted U sums"); latest/branch.C:1542-1794.
@@ -180,7 +180,7 @@ of tho40 and of sko42 every row was a candidate. For each child of a candidate l
 does not eliminate, one $\DNN$ solve of at most NSB${}=150$ iterations is made. It is started
 exactly as the child's own solve would be, from the node's $Z$ and conditioned $Y$ and under
 the node's pool, it stops at the cutoff, and it has no give-up rule and no cutting-plane
-phase. Let $z^D_{ij}$ be the bound reached. The shortfall of the child is $s_{ij} = 0$ if it
+phase. Let $z^D_{ij}$ be the bound reached. The shortfall of the child is here $s_{ij} = 0$ if it
 is eliminated or fathomed, and otherwise $\bv$ less the largest of $z^D_{ij}$,
 $z^Q + U_{ij}$ and the node's own bound. The node branches on the candidate line with the
 least value of $\sum_j s_{ij}^P$, with $P = 8$ at the root and $P = 1$ below; ties go to the
@@ -202,9 +202,10 @@ code.
 % SOURCE: notes/branching_code.md (section 3, "Reuse afterwards", "sb.early", "Cost" table: sko42-261124 root
 % 504 solves, sko42-261202-r12 root 213); infra/phase1/runs/*/results.txt.
 
-The cost of strong branching was measured in the runs of Section~6. (CPU times in this paper
+The cost of strong branching was measured in the runs of Section~\ref{sec:results}. (CPU times in this paper
 are solver CPU seconds on one core of an AMD EPYC 9R14 with all cores loaded, unless another
-machine is named; they are not normalized to a benchmark.) For tho40 it was applied at the
+machine is named; they are not normalized to a benchmark, and we call an hour of such time an
+EPYC core-hour.) For tho40 it was applied at the
 root and at the 12 nodes of depth 1: 3,216 child solves, 70,421 CPU seconds, 0.3\% of the
 run. For wil50 it was applied at the 15 nodes of depth 1: 4,080 child solves, 365,729 CPU
 seconds, again 0.3\%. For sko42, a much smaller tree, the 13 nodes took 3,590 child solves
@@ -295,13 +296,13 @@ NLINES: & Candidate lines a side in Rules 9 and 12.\\
 
 \paragraph{The first solve.} The first solve at a node is the ADMM for $\DNN$, under the
 inherited pool if there is one. It stops when its certified value exceeds $\bv$, when it
-converges, or when it gives up. Let $z_t$ be the best certified value after $t$ iterations,
-and let $a_1 = z_t - z_{t-50}$ and $a_2 = z_{t-50} - z_{t-100}$ be its gains over the last
+converges, or when it gives up. Let $z^D_t$ be the best certified value after $t$ iterations,
+and let $a_1 = z^D_t - z^D_{t-50}$ and $a_2 = z^D_{t-50} - z^D_{t-100}$ be its gains over the last
 two windows of 50 iterations. With $\omega = \min(a_1/a_2,\ 0.95)$ (and $\omega = 0.95$ if
 $a_2 \le 0 < a_1$, $\omega = 0$ if $a_1\le 0$), the node gives up at a check with
 $t \ge \mathrm{NGIVEUP}$ if
 \[
-  z_t + 5\,a_1\,\frac{\omega}{1-\omega} \;<\; \bv ,
+  z^D_t + 5\,a_1\,\frac{\omega}{1-\omega} \;<\; \bv ,
 \]
 that is, if five times the geometric tail of its recent gains does not reach the cutoff.
 The rule needs 100 iterations of history, so no node gives up before iteration 110. A solve
@@ -320,20 +321,20 @@ A wide zone also admits nodes that it cannot, and the purpose of a phase there i
 that it hands to the children. The phase continues from the first solve's $Z$ and $Y$. It
 stops when its certified value exceeds $\bv$, at NPHASE iterations, or by the following
 \emph{hand-over rule}, which compares the cost of finishing the node with the cost of
-leaving it to its $m$ children. Let $\mathit{gap}_t = \bv - z_t$, let
-$\mathit{rate}_t = (z_t - z_{t-\mathrm{HW}})/\mathrm{HW}$ be the gain per iteration over the
-last HW iterations, and let $g_t$ be the gap in units of $10^{-3}|\bv|$. The cost of the
+leaving it to its $m$ children. Let $\mathit{gap}_t = \bv - z^D_t$, let
+$\mathit{rate}_t = (z^D_t - z^D_{t-\mathrm{HW}})/\mathrm{HW}$ be the gain per iteration over the
+last HW iterations, and let $h_t$ be the gap in units of $10^{-3}|\bv|$. The cost of the
 children, in ADMM iterations, is modelled as
 \[
-  H(g) = m\,\big(\mathrm{HN0} + \mathrm{HB}\; g^{\mathrm{HP}}\big),
+  H(h) = m\,\big(\mathrm{HN0} + \mathrm{HB}\; h^{\mathrm{HP}}\big),
 \]
 where HN0 is the number of iterations a child needs when its parent stops at the cutoff and
 HB, HP describe how that number grows with the gap the parent leaves. The phase is ended at
 the first check at which
 \[
-  \mathrm{HPHI}\cdot\frac{\mathit{gap}_t}{\mathit{rate}_t} \;>\; H(g_t)
+  \mathrm{HPHI}\cdot\frac{\mathit{gap}_t}{\mathit{rate}_t} \;>\; H(h_t)
   \qquad\text{and}\qquad
-  \mathit{rate}_t\cdot\frac{dH}{d\,\mathit{gap}}(g_t) \;<\; \mathrm{HKAPPA},
+  \mathit{rate}_t\cdot\frac{dH}{d\,\mathit{gap}}(h_t) \;<\; \mathrm{HKAPPA},
 \]
 the second condition being omitted when HKAPPA${}=0$. The first says that finishing at the
 present rate, inflated by HPHI because the rate decays, would take more iterations than the
@@ -396,7 +397,7 @@ each problem; the column for sko49, whose solution is in progress, is the planne
 % SOURCE: notes/branching_code.md (section 2.3, tables T-A, T-B, T-C; which file each run used; wil50's root).
 
 \begin{table}[htb]\centering
-\caption{Branching strategy for tho40, tai50b and tai60b.}\label{tab:bnb-stratA}
+\caption{Branching strategy for tho40, tai50b and tai60b}\label{tab:bnb-stratA}
 \small
 \begin{tabular}{cccccccc}
 \toprule
@@ -415,7 +416,7 @@ Gap & Depth & Rule & NFW1 & NFW2 & NFW3 & NBEST & UPDATE\\
 % diffed for this draft). The last row has no Gap or Depth in the file; "0, 50" follows abgl's convention.
 
 \begin{table}[htb]\centering
-\caption{Branching strategy for wil50.}\label{tab:bnb-stratB}
+\caption{Branching strategy for wil50}\label{tab:bnb-stratB}
 \small
 \begin{tabular}{cccccccc}
 \toprule
@@ -436,7 +437,7 @@ Gap & Depth & Rule & NFW1 & NFW2 & NFW3 & NBEST & UPDATE\\
 % sko42-261124: five rows); sko49_d2r10_sb.par has the eight rows of wil50's.
 
 \begin{table}[htb]\centering
-\caption{Parameters of the bounding policy and of branching, by problem.}\label{tab:bnb-const}
+\caption{Parameters of the bounding policy and of branching, by problem}\label{tab:bnb-const}
 \small
 \begin{tabular}{lrrrrrrr}
 \toprule
@@ -475,7 +476,7 @@ incumbent value for tho40 and about 1\% for wil50; in units of the objective the
 14,431 and 586. The constants of the hand-over rule for sko42 and wil50 make it much less
 patient far from the cutoff than those for tho40. The column for nug30 has no cutting-plane
 phase; a policy with one is measured below.
-\todo{Decide with Section~6 which nug30 run the nug30 column should describe: the column is
+\todo{Decide with Section~\ref{sec:results} which nug30 run the nug30 column should describe: the column is
 the current strategy, and the run of November 8 used Rule 2 in the last row and the DNN bound
 at depths 1 to 7 only.}
 The wil50 run in addition extrapolated the multipliers of the inequalities every 100
@@ -510,7 +511,7 @@ hand-over rule, and a repeat of the first arm differed by less than 2\% in CPU t
 
 \begin{table}[htb]\centering
 \caption{Effect of the bounding policy on one subtree of tho40 and on the whole search for
-nug30.}\label{tab:bnb-effect}
+nug30}\label{tab:bnb-effect}
 \small
 \begin{tabular}{llrr}
 \toprule
@@ -538,10 +539,10 @@ types with the same processor. The wider zone ran phases at more parents and yet
 nodes in all (2.7\% against 9.1\%), because children that inherit a pool are more often
 fathomed by their first solve.
 % SOURCE: experiments/estimates/sko42/zone_nov19/README.md ("Paired subtrees", "Why", "The caveat").
-For wil50, 133 nodes of depth 4 were sampled and the subtree below each was solved under
-four settings, side by side. Against the setting used for the run, NLINES${}=1$ took 1.07
-of the CPU time (5\% to 95\% interval 1.02 to 1.14), and omitting both NEAR and the
-extrapolation took 1.16 (1.13 to 1.18).
+For wil50, the tuning run described in Section~\ref{sec:est} solved the subtrees below 133
+nodes of depth 4 under four settings, side by side. Against the setting used for the run,
+NLINES${}=1$ took 1.07 of the CPU time and omitting both NEAR and the extrapolation took 1.16;
+the intervals are given there.
 % SOURCE: notes/branching_evidence.md (section 2, Nov 9, "wil50, 2 vs 1 lines, paired sample":
 % wil50-tune-261125, weighted paired estimate); infra/phase1/specs/sko49-tune.spec (header).
 The zones of wil50 and sko49 in Table~\ref{tab:bnb-const} are wider than the widest that was
@@ -551,7 +552,7 @@ measured on those problems.
 \paragraph{Summary output.} As in \cite{abgl}, the code reports for each level of the tree
 the number of nodes and the time spent, now with the number of nodes fathomed by each of
 the three bound computations. Table~\ref{tab:bnb-levels} is this summary for the solution of
-wil50 (Section~6). Levels 5 to 7 hold 66\% of the nodes and 68\% of the time, and levels 4
+wil50 (Section~\ref{sec:results}). Levels 5 to 7 hold 66\% of the nodes and 68\% of the time, and levels 4
 to 8 hold 88\% and 91\%; the tree is nearly exhausted by level 12. The first $\DNN$ solve
 fathomed 92\% of the nodes. At every level from 1 to 46 the number of phases equals the
 number of nodes that the first solve left open, so no node of this run fell outside the
@@ -565,7 +566,7 @@ branching.
 % first-solve fathoms at levels 1 to 46, checked by script on the table.
 
 \begin{table}[htb]\centering
-\caption{Summary output from the solution of wil50.}\label{tab:bnb-levels}
+\caption{Summary output from the solution of wil50}\label{tab:bnb-levels}
 \small
 \begin{tabular}{rrrrrrr}
 \toprule
@@ -605,6 +606,6 @@ when read, after a malformed one was found to have produced an invalid search. T
 state of a search, with the open nodes, the incumbent, the statistics and the settings, can
 be written to a file between two nodes and the search resumed from it; values are written
 with 17 significant digits, so that a resumed search makes the same decisions as an
-uninterrupted one. This last change is the basis of the parallel search of Sections~4 and~5.
+uninterrupted one. This last change is the basis of the parallel search of Sections~\ref{sec:platform} and~\ref{sec:solver}.
 % SOURCE: notes/node_processing.md (section 2: Fathoming tolerance, Symmetry, State files and resumption);
 % latest/util.h:25-31; latest/branch.C:179-185; latest/state.h:1-66.
