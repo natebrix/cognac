@@ -1102,25 +1102,10 @@ The $\DNNp$ figures in Table~\ref{tab:large} do not represent the exact optimum
 of the relaxation with all regional triangle inequalities: all eleven bounds
 were still climbing slowly at iteration 6,000 (by $10^{-5}$ to $10^{-4}$ of BKV
 over the final 500 iterations). Extending the cutting-plane phase to 20,000
-iterations (Figure~\ref{fig:hist}) shows that relatively little remains: \texttt{wil50}
-rises from 48,299 to 48,303, \texttt{tho40} from 230,634 to 230,660, and \texttt{tai50b} from
-455,449,197 to 455,919,511 (narrowing its gap from 0.73\% to 0.63\%).
+iterations shows that relatively little remains: \texttt{wil50} rises from
+48,299 to 48,303, \texttt{tho40} from 230,634 to 230,660, and \texttt{tai50b}
+from 455,449,197 to 455,919,511 (narrowing its gap from 0.73\% to 0.63\%).
 % SOURCE: runs_long/results.txt (laptop, Nov 25): 48,302.31; 230,659.65; 455,919,510.84.
-
-\begin{figure}[t]\centering
-\IfFileExists{fig_history.pdf}{%
-  \includegraphics[width=\textwidth]{fig_history.pdf}%
-}{%
-  \fbox{\parbox{0.92\textwidth}{\centering\vspace{1.2cm}\small
-  \todo{Place \texttt{fig\_history.pdf} alongside \texttt{dnn\_plus.tex} to
-  render the 20,000-iteration cutting-plane convergence histories for \texttt{wil50},
-  \texttt{tho40}, and \texttt{tai50b}.}\vspace{1.2cm}}}%
-}
-\caption{Certified $\DNNp$ bound at each check over a 20,000-iteration
-cutting-plane phase, plotted as the relative gap to BKV. The dashed line marks
-the certified $\DNN$ bound after 4,000 iterations.}\label{fig:hist}
-\end{figure}
-% SOURCE: fig_history.py from runs_long/*/plus.trace and runs_serial/results.txt.
 
 \subsection{Computational cost}
 
