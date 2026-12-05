@@ -1197,24 +1197,73 @@ Gold~6154.}
 
 \subsection{Solution of previously open QAPLIB problems}\label{sec:open}
 
-Table~\ref{tab:large} summarizes our cloud solves with \cognac under \candor for
-four QAPLIB problems for which, to the best of our knowledge, no optimality
-proof had previously been published---tai50b, tai60b, tho40, and wil50---together
-with sko42 for comparison. Before committing full fleets to these runs, we used
-a revised branch-and-bound tree estimator (extending \cite{abgl,knuth} to
-handle $\DNNp$'s 95\%--99\% fathoming rates via frontier sampling and
-survivor-only dives) to gauge run sizes, paired with side-by-side evaluations
-on identical sampled frontier subtrees to select parameter settings. Every run
-in Table~\ref{tab:large} started from $\mathrm{BKV}+1$ (tai50b, tai60b) or
+Table~\ref{tab:solns} summarizes solutions for four QAPLIB instances for which,
+to the best of our knowledge, no optimality proof had previously been
+published: tai50b, tai60b, tho40, and wil50. Table~\ref{tab:large} summarizes
+solution statistics for these instances, together with sko42 for comparison.
+Before committing full fleets to these runs, we used a revised
+branch-and-bound tree estimator (extending \cite{abgl,knuth} to handle
+$\DNNp$'s 95\%--99\% fathoming rates via frontier sampling and survivor-only
+dives) to gauge run sizes, paired with side-by-side evaluations on identical
+sampled frontier subtrees to select parameter settings. Every run in
+Table~\ref{tab:large} started from $\mathrm{BKV}+1$ (tai50b, tai60b) or
 $\mathrm{BKV}+2$ (tho40, wil50, sko42), discovered an optimal permutation, and
 proved that no better solution exists. All four newly proved optimal values
-equal the long-standing QAPLIB best-known values. Table~\ref{tab:solns} lists
-the corresponding best-known permutations distributed with QAPLIB (each
+equal the long-standing QAPLIB best-known values. The optimal permutations in
+Table~\ref{tab:solns} are the corresponding best-known QAPLIB solutions (each
 re-evaluated against the original data files and now proved optimal).
 \todo{Before submission, retrieve the exact permutations emitted by each run
 from the run stores and confirm whether each matches Table~\ref{tab:solns}, a
 symmetry image, or (for wil50) the second 48,816 optimum encountered during the
 path check.}
+
+\begin{table}[t]\centering
+\caption{Previously open QAPLIB problems solved to proven optimality. Optimal
+solutions are given as 1-based facility-to-location permutations
+$\pi(1),\dots,\pi(n)$ (re-evaluated against the original QAPLIB data files).
+Dates and commit hashes refer to the first cloud run of record.}\label{tab:solns}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllr>{\raggedright\arraybackslash}p{3.25in}}
+\toprule
+Problem & Source & Date Solved & Value & Optimal Solution\\
+\midrule
+tai50b & 1995~\cite{taillard} &
+  \begin{tabular}[t]{@{}l@{}}Nov 16, 2026\\\texttt{749b36b2}\end{tabular} &
+  458,821,517 &
+  6, 24, 15, 13, 22, 5, 30, 41, 14, 9, 17, 20, 26, 19, 47, 12, 16, 38, 18, 31,
+  48, 21, 34, 27, 37, 49, 23, 11, 4, 32, 3, 8, 1, 33, 7, 43, 25, 29, 45, 28,
+  40, 36, 44, 46, 2, 35, 50, 39, 10, 42\\
+\midrule
+tai60b & 1995~\cite{taillard} &
+  \begin{tabular}[t]{@{}l@{}}Nov 18, 2026\\\texttt{316361fc}$^*$\end{tabular} &
+  608,215,054 &
+  33, 34, 50, 36, 24, 58, 25, 20, 30, 56, 40, 60, 1, 37, 55, 13, 18, 26, 44, 14,
+  22, 10, 32, 19, 3, 49, 12, 47, 51, 21, 8, 11, 41, 17, 9, 23, 54, 15, 42, 2,
+  38, 6, 28, 59, 46, 27, 39, 48, 7, 5, 57, 31, 4, 45, 52, 29, 43, 35, 53, 16\\
+\midrule
+tho40 & 1994~\cite{thonemann} &
+  \begin{tabular}[t]{@{}l@{}}Nov 23, 2026\\\texttt{30b82149}\end{tabular} &
+  240,516 &
+  40, 2, 19, 23, 24, 7, 34, 3, 39, 14, 20, 15, 1, 10, 11, 17, 18, 28, 33, 16,
+  30, 6, 12, 36, 9, 4, 22, 32, 21, 8, 29, 25, 38, 37, 5, 13, 26, 27, 35, 31\\
+\midrule
+wil50 & 1987~\cite{wilhelm} &
+  \begin{tabular}[t]{@{}l@{}}Dec 1, 2026\\\texttt{28177ac8}$^\dagger$\end{tabular} &
+  48,816 &
+  1, 48, 40, 31, 15, 33, 47, 19, 9, 27, 14, 5, 32, 44, 3, 24, 38, 23, 12, 25,
+  35, 29, 30, 16, 41, 45, 49, 43, 2, 20, 22, 10, 21, 6, 11, 37, 39, 8, 13, 26,
+  46, 28, 42, 50, 17, 4, 34, 36, 18, 7\\
+\bottomrule
+\end{tabular}
+\\[2pt]
+{\footnotesize Commit hashes give the launch revision in \texttt{natebrix/qap}
+(now \texttt{natebrix/cognac}). $^*$Coordinator relaunched at \texttt{8df95737}
+after Spot reclamation. $^\dagger$Coordinator relaunched at \texttt{125ff0f7}
+and \texttt{2b81342a}. An M2~Pro rehearsal of tai50b also closed on Nov 16,
+2026 (\texttt{11094c69}); the best tai50b cloud run in Table~\ref{tab:large}
+used \texttt{b2b4c85a}.}
+\end{table}
+% SOURCE: QAPSOLN/{tai50b,tai60b,tho40,wil50}.sln, verified against qaplib/{tai50b,tai60b,tho40,wil50}.dat; infra/phase1/runs/{tai50b-261116,tai60b-261117,tho40-261122,wil50-261126}/{launches.tsv,status.json}.
 
 \begin{table}[t]\centering
 \caption{Solution statistics for large QAPLIB problems solved by \cognac under
@@ -1242,34 +1291,6 @@ $^\dagger$Bounded nodes; 3,269,975 including 387 nodes discarded at pop after
 incumbent discovery.}
 \end{table}
 % SOURCE: infra/phase1/runs/{tai50b-261202-r9,tai60b-261117,tho40-261122,wil50-261126,sko42-261202-r12}/{results.txt,steps.txt,status.json}.
-
-\begin{table}[t]\centering
-\caption{Best-known QAPLIB solutions (1-based facility-to-location permutations,
-re-evaluated against the original data files) now proved optimal for four
-previously open problems.}\label{tab:solns}
-\footnotesize
-\begin{tabular}{lrl}
-\toprule
-Problem & Value & Optimal permutation $\pi(1),\dots,\pi(n)$\\
-\midrule
-tho40 & 240,516 & 40, 2, 19, 23, 24, 7, 34, 3, 39, 14, 20, 15, 1, 10, 11, 17, 18, 28, 33, 16,\\
- & & 30, 6, 12, 36, 9, 4, 22, 32, 21, 8, 29, 25, 38, 37, 5, 13, 26, 27, 35, 31\\
-\midrule
-wil50 & 48,816 & 1, 48, 40, 31, 15, 33, 47, 19, 9, 27, 14, 5, 32, 44, 3, 24, 38, 23, 12, 25,\\
- & & 35, 29, 30, 16, 41, 45, 49, 43, 2, 20, 22, 10, 21, 6, 11, 37, 39, 8, 13, 26,\\
- & & 46, 28, 42, 50, 17, 4, 34, 36, 18, 7\\
-\midrule
-tai50b & 458,821,517 & 6, 24, 15, 13, 22, 5, 30, 41, 14, 9, 17, 20, 26, 19, 47, 12, 16, 38, 18, 31,\\
- & & 48, 21, 34, 27, 37, 49, 23, 11, 4, 32, 3, 8, 1, 33, 7, 43, 25, 29, 45, 28,\\
- & & 40, 36, 44, 46, 2, 35, 50, 39, 10, 42\\
-\midrule
-tai60b & 608,215,054 & 33, 34, 50, 36, 24, 58, 25, 20, 30, 56, 40, 60, 1, 37, 55, 13, 18, 26, 44, 14,\\
- & & 22, 10, 32, 19, 3, 49, 12, 47, 51, 21, 8, 11, 41, 17, 9, 23, 54, 15, 42, 2,\\
- & & 38, 6, 28, 59, 46, 27, 39, 48, 7, 5, 57, 31, 4, 45, 52, 29, 43, 35, 53, 16\\
-\bottomrule
-\end{tabular}
-\end{table}
-% SOURCE: QAPSOLN/{tho40,wil50,tai50b,tai60b}.sln, verified against qaplib/{tho40,wil50,tai50b,tai60b}.dat.
 
 \paragraph{tai50b.}
 Posed by Taillard \cite{taillard}, tai50b has 50 locations in tight, nearly
