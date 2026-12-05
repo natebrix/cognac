@@ -2,7 +2,7 @@
 
 **Preprint:** D. Hou, T. P. D. Nguyen, and K.-C. Toh, *QUADS: An SDP-Based Branch-and-Bound Solver for the Quadratic Assignment Problem*, arXiv:2611.37131v1 [math.OC], 27 November 2026 (National University of Singapore).
 
-These notes record the relationship between QUADS and our work (`dnn_plus.tex`, `bnb_paper.tex`, and `natebrix/cognac`) for future literature integration and generous, accurate citation.
+These notes record the relationship between QUADS and our work (`brixius_goux_dnn_plus.tex`, `brixius_goux_dnn_bnb.tex`, and `natebrix/cognac`) for future literature integration and generous, accurate citation.
 
 ---
 
@@ -25,13 +25,13 @@ These notes record the relationship between QUADS and our work (`dnn_plus.tex`, 
 
 1. **Gilmore–Lawler evaluation specifically at the $W$/$R$-step implied multiplier (QUADS Sec. 3.2, eq. (3.8), p. 12; Contribution 2):**
    - Evaluates $\varphi_0(Z) = c_0 + \mathrm{GL}(L + Z) - (m+1)t$ at the $W$-step implied multiplier $Z = Z^k + \beta(Y^k - W^{k+1})$, avoiding an extra NSD projection.
-   - Matches `dnn_plus.tex` Sec. 3.1 (eqs. (8)–(10)): $s + \mathrm{GL}(L + Z') - (m+1)\lambda$ at $Z' = Z + \beta(Y - VRV^T)$.
+   - Matches `brixius_goux_dnn_plus.tex` Sec. 3.1 (eqs. (8)–(10)): $s + \mathrm{GL}(L + Z') - (m+1)\lambda$ at $Z' = Z + \beta(Y - VRV^T)$.
 2. **Mixed-precision certification with Lanczos + Rump's Cholesky criterion (QUADS Sec. 5.1; Contribution 6):**
    - Runs ADMM in single precision and evaluates the certificate in double precision at $\mathrm{sym}(Z)$ using a Lanczos estimate $\hat{\lambda}$ verified by Rump's (2006) Cholesky test on $\hat{\lambda}I - PZP$ plus explicit rounding margin $\rho$, and dual-feasible LAP potentials.
-   - Matches `dnn_plus.tex` Sec. 3.1–3.2 and Appendix A.
+   - Matches `brixius_goux_dnn_plus.tex` Sec. 3.1–3.2 and Appendix A.
 3. **Chebyshev-filtered partial subspace iteration on the smaller sign side (QUADS Remark 3.2, p. 10):**
    - Tracks whichever sign side of $PMP$ has fewer eigenvalues, reconstructs $S_+ = S - S_-$ when the negative side is smaller, and refreshes periodically with a full eigendecomposition.
-   - Matches `dnn_plus.tex` Sec. 3.2.
+   - Matches `brixius_goux_dnn_plus.tex` Sec. 3.2.
 4. **Geometric-tail (Aitken) early termination with confirmation zone (QUADS Sec. 3.3, p. 12):**
    - Uses $\Delta_1 = \max(0, h_k - h_{k-w})$, $\Delta_2 = \max(0, h_{k-w} - h_{k-2w})$, three-branch ratio $\kappa = \min\{\Delta_1/\Delta_2, \bar\kappa\}$ (if $\Delta_2 > 0$), $\bar\kappa$ (if $\Delta_2 = 0 < \Delta_1$), or $0$ (if $\Delta_1 = \Delta_2 = 0$), optimistic factor $\xi > 1$, and confirmation zone $\theta - h_k \le \tau_{\mathrm{gap}}\max(1, |\theta|)$ requiring a second failure near the cutoff.
    - Matches `latest/dnn.C:2094-2112` formula-for-formula (the confirmation zone `dnn.gu_zone` was ported into `cognac` from `jpgoux/nug30` journal item D6 of 31 October 2026).
@@ -48,7 +48,7 @@ These notes record the relationship between QUADS and our work (`dnn_plus.tex`, 
    - Propagates exclusions via perfect-matching checks and **deletes excluded assignments from $Y$**, shrinking the SDP cone dimension deeper in the tree (e.g., $10\times$ fewer nodes and $6\times$ less time on `kra30a`). *Worth testing in `cognac` in future work.*
 2. **Root-only aggregated level-2 RLT / ST-inequalities via facility $k$-medoids clustering (Sec. 4.2, Prop. 4.4–4.5):**
    - Partitions facilities by $k$-medoids on flow matrix $A$, separates aggregated Jünger–Kaibel ST-inequalities at the root via dual coordinate ascent, and freezes them into $L_\mu$ for the entire tree (leaving below-root separation to future work).
-   - Distinct from and much weaker than `dnn_plus`'s dynamic regional location triangle cuts in CP-ADMM on large clustered and grid instances: QUADS needs **180,000 nodes / 8,129 s** (16 Xeon cores + 2 RTX 6000 Ada GPUs) on `tai35b` vs. `cognac`'s **922 nodes / 1.47 CPU-h** (4 CPU cores), and does not solve `sko42`, `tho40`, `wil50`, `tai50b`, or `tai60b` (its largest non-root solve is `tai40b` in 161 nodes / 272 s).
+   - Distinct from and much weaker than `brixius_goux_dnn_plus`'s dynamic regional location triangle cuts in CP-ADMM on large clustered and grid instances: QUADS needs **180,000 nodes / 8,129 s** (16 Xeon cores + 2 RTX 6000 Ada GPUs) on `tai35b` vs. `cognac`'s **922 nodes / 1.47 CPU-h** (4 CPU cores), and does not solve `sko42`, `tho40`, `wil50`, `tai50b`, or `tai60b` (its largest non-root solve is `tai40b` in 161 nodes / 272 s).
 3. **Broad automated structural reductions for general QAPLIB families (Sec. 4.3–4.4):**
    - Zero-flow facility elimination; automatic automorphism-group detection, orbital branching, and Margot isomorphism/dominance pruning; symmetry block-diagonalization of the PSD cone ($1+m^2 \to 1+Km$, Prop. 4.8); greedy flow-clique decomposition bound (closing `esc16*`, `esc32e/g/h`, `esc64a`, `tai64c`, `esc128` at the root in 0.1–1.7 s); and root level-1 RLT dual ascent (closing `lipa50a`–`lipa90a` at the root).
 4. **Matrix-free $O(N^2)$ projector $P$ + formal proofs (Sec. 3.1–3.4):**
@@ -60,7 +60,7 @@ These notes record the relationship between QUADS and our work (`dnn_plus.tex`, 
 
 ---
 
-## 4. Suggested framing when citing QUADS in `bnb_paper.tex`
+## 4. Suggested framing when citing QUADS in `brixius_goux_dnn_bnb.tex`
 
 - Position QUADS and `cognac` as **complementary recent advances in certified SDP/DNN branch-and-bound**:
   - Credit QUADS generously for its breadth across QAPLIB (104+ instances on one CPU+GPU workstation), its DNN-multiplier child dual fixing + SDP shrinking, its automated symmetry/block-diagonalization/clique reductions, its formal tightness and KKT warm-start theorems (Thm. 3.5, Prop. 3.6), and its batched GPU architecture.
