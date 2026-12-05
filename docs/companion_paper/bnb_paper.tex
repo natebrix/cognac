@@ -61,16 +61,16 @@ tree sizes are estimated, and how parallel work is distributed. We develop a
 three-stage node bounding policy pairing $\QPB$, $\DNN$, and cutting-plane
 $\DNNp$; a family of branching rules combining $\DNN$ marginals, full-matrix
 covariance energy, self-calibrating exponential size scores, and $\DNN$ strong
-branching with exact early abandonment and two-stage ADMM continuation; a
-two-stage stratified survivor-dive estimator that replaces importance-sampled
-Knuth dives where flat $\QPB$ gaps miss the deep tail; and a fault-tolerant
-parallel solver on reclaimable cloud instances with a deduplicated store for
-multi-megabyte parent warm-start states. The resulting code solves the classic
-2000 landmark nug30 (with its optimal value given as incumbent) in 82.8 seconds
-on a single laptop, reduces the search tree for sko42 by $105\times$ compared
-to the 2021 proof of Fujii et al.\ (57,451 nodes in 279 EPYC core-hours), and
-proves optimality for four previously unsolved QAPLIB problems: tho40
-(240,516), wil50 (48,816), tai50b (458,821,517), and tai60b (608,215,054).
+branching with exact early abandonment; a two-stage stratified survivor-dive
+estimator that replaces importance-sampled Knuth dives where flat $\QPB$ gaps
+miss the deep tail; and a fault-tolerant parallel solver on reclaimable cloud
+instances with a deduplicated store for multi-megabyte parent warm-start
+states. The resulting code solves the classic 2000 landmark nug30 (with its
+optimal value given as incumbent) in 82.8 seconds on a single laptop, reduces
+the search tree for sko42 by $105\times$ compared to the 2021 proof of Fujii
+et al.\ (57,451 nodes in 279 EPYC core-hours), and proves optimality for four
+previously unsolved QAPLIB problems: tho40 (240,516), wil50 (48,816), tai50b
+(458,821,517), and tai60b (608,215,054).
 \end{abstract}
 
 \section{Introduction}
@@ -144,8 +144,7 @@ shape the algorithm presented here:
   outer-assignment reduced costs vanish near optimality by complementary
   slackness. We develop branching rules that use $\DNN$ marginals, full-matrix
   covariance energy, exponential size scores on child $\QPB$ bounds, and
-  $\DNN$ strong branching with exact early abandonment and two-stage ADMM
-  continuation.
+  $\DNN$ strong branching with exact early abandonment.
 \item \emph{Reworked tree-size estimation.} The importance-sampled Knuth
   estimator of \cite{abgl,brixius2000} fails on $\DNNp$ trees---under-predicting
   tai60b by $11\times$ and wil50 by $3\times$---because flat $\QPB$ gaps fail
@@ -163,7 +162,7 @@ shape the algorithm presented here:
 
 The paper follows the organization of \cite{abgl}. Section~\ref{sec:bnb}
 describes the B\&B algorithm: the three-stage bounding policy, the branching
-rules, $\DNN$ strong branching, and controlled whole-run ablations.
+rules, $\DNN$ strong branching, and whole-run branching experiments.
 Section~\ref{sec:est} treats tree-size estimation and paired parameter tuning.
 Section~\ref{sec:cloud} contrasts reclaimable cloud computing with the
 computational grids of 2000 and defines our parallel performance metrics, and
@@ -218,7 +217,7 @@ child nodes and attaches a shared parent warm-start record.
 \item \emph{Stage~1 ($\QPB$):} Compute $(z_{\QPB}, U, X)$ by Frank--Wolfe (warm-started from parent $X$); set $z_{\text{node}} \leftarrow \max(z_{\text{inh}}(\alpha), z_{\QPB})$. If $z_{\text{node}} > \tau$, fathom.
 \item \emph{Stage~2 ($\DNN$):} If depth, gap, and finite-$v$ gates hold, build warm start $(Z^c, Y^c)$ and remapped inherited cut pool from parent, run certified Phase-1 $\DNN$ (retrying without pool, then cold, if $z_{\DNN} < z_{\text{node}} - 0.01\max(1,|v|)$). Set $z_{\text{node}} \leftarrow \max(z_{\text{node}}, z_{\DNN})$. If $z_{\text{node}} > \tau$, fathom.
 \item \emph{Stage~3 ($\DNNp$):} If $\tau - z_{\DNN} \le \zeta\max(1,|v|)$ and depth permits, run CP-ADMM from Phase-1 state with scheduled give-up, handover, or stall stop. Set $z_{\text{node}} \leftarrow \max(z_{\text{node}}, z_{\DNNp})$. If $z_{\text{node}} > \tau$, fathom; else export active cuts ($\mu_t > 0$) and final $(Z, Y)$.
-\item \emph{Branch:} Select a line via $\DNN$ strong branching (if active) or the active rule of Table~\ref{tab:rules}; eliminate children with $z_{\QPB} + U_{ij} \ge \tau$ (and, when strong-branching reuse is enabled, children certified fathomed during strong branching); attach shared warm-start record to surviving children and push onto the stack.
+\item \emph{Branch:} Select a line via $\DNN$ strong branching (if active) or the active rule of Table~\ref{tab:rules}; eliminate children with $z_{\QPB} + U_{ij} \ge \tau$; attach shared warm-start record to surviving children and push onto the stack.
 \end{enumerate}
 \end{minipage}}
 \caption{Three-stage node evaluation and branching lifecycle.}\label{fig:nodeloop}
@@ -264,19 +263,14 @@ and setting
 $X^1_{rc} = X_{ij} + X_{i,d_j}X_{d_i,j}/(1 - X_{d_i,d_j})$ when
 $X_{d_i,d_j} < 1$;
 (ii) the solver tracks and returns the best paired $(z_{\QPB}, U)$ across all
-$(S_{\QPB}, T_{\QPB})$ refresh phases rather than only the final iterate
-(saving 13\% on nug24); (iii) the legacy Meschach linear algebra library and
-integer assignment code were replaced by native symmetric eigensolvers (with
-per-size spectral caches) and a floating-point Jonker--Volgenant LAP solver
-with infinite sentinels; (iv) a latent 2000 bug in the $(S_{\QPB}, T_{\QPB})$
-update that formed $U^T X_1$ instead of $U X_1^T$ was fixed, raising root
-$\QPB$ across QAPLIB and shrinking $\QPB$-only trees by 2\% to 16\%; and (v)
-the reduced shift $s$ and linear term $C$ are accumulated in extended precision
-with directed downward rounding so that cancellation cannot inflate subproblem
-bounds. On nug25, these changes alone reduced the $\QPB$-only search from
-$7.1\times 10^7$ nodes in \cite{abgl} to $5.30\times 10^7$ nodes
-($4.02\times 10^7$ with eccentric branching below).
-% SOURCE: docs/dnn_bound/dnn_bound.tex §3.1; docs/review_nov8.md B1; latest/fw.C, assign.C.
+$(S_{\QPB}, T_{\QPB})$ refresh phases rather than only the final iterate;
+(iii) the legacy Meschach linear algebra library and integer assignment code
+were replaced by native symmetric eigensolvers (with per-size spectral caches)
+and a floating-point Jonker--Volgenant LAP solver with infinite sentinels; and
+(iv) the reduced shift $s$ and linear term $C$ are accumulated in extended
+precision with directed downward rounding so that cancellation cannot inflate
+subproblem bounds.
+% SOURCE: docs/dnn_bound/dnn_bound.tex §3.1; latest/fw.C, assign.C.
 
 \paragraph{Why $\QPB$ and $\DNN$ divide labor.}
 Although $\QPB$ rarely fathoms nodes at the top of large trees (and eliminates
@@ -534,9 +528,7 @@ under symmetry), with $m = |N_f|$.
   $U_{ij} \leftarrow \max(U_{ij}, z^{ij} - z_{\QPB})$, let $u_1^*(i,j)$ be the
   largest active line sum in $U^{(ij)}$ (respecting child symmetry $J_3'$, rows
   only while symmetry remains), and maximize the Rule-1 parent baseline plus
-  $\sum (|J_3'|(z_{\QPB} + U_{ij}) + u_1^*(i,j))$. (In the legacy code from
-  which we started, a ranking defect caused $\mathrm{NBEST} < m$ not to select
-  the top Rule-1 rows; this was corrected before our runs.)
+  $\sum (|J_3'|(z_{\QPB} + U_{ij}) + u_1^*(i,j))$.
 \end{itemize}
 When $\QPB$ sits 18\% to 28\% below the incumbent, as on tai50b, Rule~2
 produces zero fathoms on every line and degenerates into picking the same
@@ -735,131 +727,55 @@ branching highly profitable. When active at a node whose $\DNN$ solve did not
 fathom (and optionally gated by minimum $\DNN$ relative gap), our strong
 branching procedure operates as follows.
 
-\paragraph{Shortlist and child evaluation.}
-It selects $\mathrm{take}$ rows (and $\mathrm{take}$ columns when symmetry is
-broken), where $\mathrm{take} = m$ at depths where every line is evaluated
-(such as the roots of tho40 and sko42) and $\mathrm{take} = \min(k_{\text{sb}},
-m)$ deeper (typically $k_{\text{sb}} = 4$). Candidate lines are ranked by
-$\bar{x}$ concentration (default), $U_{\text{dB}}$, $y^{\text{cov}}$, or a
-rank-interleaved hybrid of $y^{\text{cov}}$ and $U_{\text{dB}}$ (which falls
-back to pure $y^{\text{cov}}$ when the 28\% loose-$\QPB$ gate triggers). Each
-candidate cell $(a,b)$ (respecting symmetry mask $J_3$ and skipping cells
-already eliminated by $\QPB$) is bounded by a warm-started $\DNN$ solve
-(inheriting the parent's active cut pool, if any, and retrying without the pool
-or cold whenever the certified bound falls below the predicted child $\QPB$
-bound $z_{\QPB} + U_{ab}$) for a fixed limit $T_{\text{sb}}$ (default 150
-iterations), with no give-up and no cut phase. Cells shared by a candidate row
-and column are evaluated at most once per stage. Each evaluated child yields
-shortfall $r_{ab} = 0$ if fathomed, else
+\paragraph{Shortlist, scoring, and exact early abandonment.}
+The procedure selects $\mathrm{take}$ rows (and $\mathrm{take}$ columns when
+symmetry is broken) with the highest marginal score $\sum_j \bar{x}_{ij}^2$,
+where $\mathrm{take} = m$ at the roots of tho40 and sko42 (evaluating every
+row) and $\mathrm{take} = \min(k_{\text{sb}}, m)$ at depth~1 (with
+$k_{\text{sb}} = 4$). Each candidate cell $(a,b)$ (respecting symmetry mask
+$J_3$ and skipping cells already eliminated by $\QPB$) is bounded by a
+warm-started $\DNN$ solve (inheriting the parent's active cut pool, if any, and
+retrying without the pool or cold whenever the certified bound falls below
+$z_{\QPB} + U_{ab}$) for at most $T_{\text{sb}} = 150$ iterations, stopping if
+it fathoms, with no give-up and no cut phase. Cells shared by a candidate row
+and column are evaluated at most once. Each evaluated child yields shortfall
+$r_{ab} = 0$ if fathomed, else
 $\max(0,\, \tau - \max(z_{\text{inh}}, z_{\DNN}^{(ab)}))$.
 
-\paragraph{Scoring functions.}
 Let $d_{\max} = \max(\tau - z_{\text{node}}, 10^{-9})$ be the parent's known
-shortfall. Lower line score wins. Three scoring formulas are implemented
-(configurable by depth):
-\begin{enumerate}
-\item \emph{Power score:} $S_{\text{pow}}(\ell) = \sum_{c\in\ell,\, r_c > 0}
-  (r_c / d_{\max})^P$. All production cloud solves in Section~\ref{sec:results}
-  use $P = 8$ at the root (where no child fathoms and the worst-child tail
-  dominates) and $P = 1$ (plain shortfall sum) at depth~1.
-\item \emph{Fixed exponential:} $S_{\text{exp}}(\ell) =
-  \sum_{c\in\ell,\, r_c > 0} (\exp(\rho_{\text{exp}}\, r_c/d_{\max}) - 1)$.
-\item \emph{Bellman characteristic root:} Modeling subtree work at normalized
-  shortfall $u = r/d_{\max} \in [0,1]$ as $T(u) = e^{\rho u}$ (so
-  $T(1) = e^\rho$ at the parent and $T(0) = 1$ at a leaf) with each surviving
-  child incurring an effective step reduction
-  $\delta_i = 1 - \min(r_i / d_{\max}, 1) + \epsilon$ (where $\epsilon > 0$
-  is a per-level discount, default $\epsilon = 0.10$) yields the recurrence
-  $e^\rho = 1 + \sum_{i:\, r_i > 0} e^{\rho(1-\delta_i)}$. Dividing by $e^\rho$
-  defines the characteristic equation
-  \begin{equation}\label{eq:bellman}
-    G(\rho) \;\equiv\; e^{-\rho} + \sum_{i:\, r_i > 0} e^{-\rho\delta_i} \;=\; 1,
-    \qquad
-    \delta_i = 1 - \min(r_i / d_{\max}, 1) + \epsilon,
-  \end{equation}
-  solved by safeguarded Newton--bisection (tolerance $10^{-13}$).
-\end{enumerate}
+shortfall. Each candidate line $\ell$ is scored by the power sum
+\begin{equation}\label{eq:sbscore}
+  S_{\text{pow}}(\ell) \;=\;
+  \sum_{c\in\ell,\, r_c > 0} \left(\frac{r_c}{d_{\max}}\right)^{\!P},
+\end{equation}
+and the line with the smallest score wins (ties broken by higher marginal
+score). Our cloud runs use $P = 8$ at the root (where no child fathoms and the
+worst-child tail dominates) and $P = 1$ (plain shortfall sum) at depth~1.
+The children of the chosen line are then bounded in the ordinary way.
 
-\begin{proposition}\label{prop:bellman}
-For any $\epsilon > 0$ and any finite set of child shortfalls
-$\{r_i\}_{i=1}^q$, equation~\eqref{eq:bellman} has a unique root
-$\rho^* \ge 0$, with $\rho^* = 0$ if and only if all children fathom. Moreover,
-for any threshold $\theta > 0$ and any subset $E \subseteq \{1,\dots,q\}$ of
-already evaluated children,
-$e^{-\theta} + \sum_{i\in E,\, r_i > 0} e^{-\theta\delta_i} > 1$ implies
-$\rho^* > \theta$.
-\end{proposition}
-\begin{proof}
-Since $\delta_i \ge \epsilon > 0$ for every $i$, $G$ is continuous and strictly
-decreasing on $[0,\infty)$ with $G(0) = 1 + |\{i : r_i > 0\}| \ge 1$ and
-$\lim_{\rho\to\infty} G(\rho) = 0$; hence a unique root $\rho^*\ge 0$ exists
-(equal to $0$ iff no $r_i > 0$). Because every term $e^{-\theta\delta_i}$ is
-positive, $G(\theta) \ge e^{-\theta} + \sum_{i\in E,\, r_i > 0}
-e^{-\theta\delta_i} > 1 = G(\rho^*)$, whence $\rho^* > \theta$ by strict
-monotonicity.
-\end{proof}
+Because every term in \eqref{eq:sbscore} is nonnegative, strong-branching work
+can be cut with \emph{zero approximation error} by \emph{exact early
+abandonment}: candidate lines are examined in decreasing marginal score, cells
+within each line are ordered by increasing predicted child $\QPB$ bound
+$z_{\QPB} + U_{ab}$ (so that the largest shortfalls appear first), and a line
+is abandoned as soon as its partial sum exceeds the best complete line's score.
+On the sko42 root, exact early abandonment reduced depth-0 node time by 57.8\%
+(from 17,523~s to 7,386~s across two runs at different commits;
+strong-branching time dropped from 17,452~s to 7,314~s, evaluating 213 of 504
+possible child solves).
 
-Unlike fixed $P$ or $\rho_{\text{exp}}$, the Bellman root $\rho^*$
-self-calibrates across depths and instances (yielding $\rho^* = 1.79$ at tho40
-depth~3 up to $8.59$ at tai60b depth~2). On a 31-node offline frontier
-benchmark, \eqref{eq:bellman} achieved $1.019\times$ geometric-mean regret
-(worst $1.22\times$, Spearman $+0.915$), beating $P = 1$ ($1.095\times$) and
-$P = 4$ ($1.068\times$, worst $1.84\times$).
-
-\paragraph{Exact early abandonment, two-stage continuation, and reuse.}
-Two optimizations reduce strong-branching cost substantially with zero or
-negligible change in line selection:
-\begin{itemize}
-\item \emph{Exact early abandonment:} Candidate lines are evaluated in
-  decreasing shortlist priority, and cells within each line in decreasing
-  $\bar{x}_{ab}$ or increasing predicted child $\QPB$ bound $z_{\QPB} + U_{ab}$
-  (after prioritizing already-evaluated cells and, in Stage~2, decreasing
-  Stage-1 shortfall) so that the largest shortfalls appear first. Because every
-  child term in $S_{\text{pow}}$ and $S_{\text{exp}}$ is nonnegative, and by
-  Proposition~\ref{prop:bellman} for \eqref{eq:bellman}, a line is abandoned
-  with \emph{zero approximation error} as soon as its partial score exceeds the
-  $K$-th best complete line's score $\theta$ (for \eqref{eq:bellman}, as soon
-  as $e^{-\theta} + \sum_{i\in E,\, r_i > 0} e^{-\theta\delta_i} > 1 + 10^{-12}$).
-  On the sko42 root, exact early abandonment cut depth-0 node time by 57.8\%
-  (from 17,523~s to 7,386~s across two runs at different commits;
-  strong-branching time dropped from 17,452~s to 7,314~s, evaluating 213 of 504
-  possible child solves).
-\item \emph{Two-stage screening with ADMM continuation:} When at least $2K$
-  candidate lines compete, Stage~1 runs every line for $I < T_{\text{sb}}$
-  iterations (e.g.\ 40 or 50) using exact top-$K$ early abandonment (typically
-  $K = 2$), and Stage~2 finishes only the $K$ surviving lines to $T_{\text{sb}}$.
-  Each unfathomed Stage-1 child saves its ADMM state $(Z, Y)$---in memory for
-  $m \le 20$, or spilled to a temporary file for $m > 20$, with states of
-  abandoned lines evicted immediately---and Stage~2 resumes from that state for
-  only the remaining $T_{\text{sb}} - I$ iterations (verified to $10^{-15}$
-  against uninterrupted solves). On tho30 depth~1 ($m = 29$), two-stage
-  continuation cut strong-branching iterations by 38.7\% over single-stage
-  (10,240 to 6,278 iterations, 408.6~s to 340.9~s) while picking the identical
-  line.
-\end{itemize}
-In all production cloud solves of Section~\ref{sec:results}, strong branching
-used the single-stage power score ($P = 8$ at depth~0, $P = 1$ at depth~1;
-with exact early abandonment enabled in the December~2 sko42 runs) and
-re-solved the children of the chosen line in the ordinary way without carrying
-forward strong-branching bounds or ADMM states. The Bellman score
-\eqref{eq:bellman}, two-stage ADMM continuation, and an optional reuse flag
-(omitting children certified fathomed during strong branching and passing their
-certified bounds to survivors) were developed and validated on offline and
-small-tree studies after the tho40 and wil50 solves. We also tested handing off
-the winning children's full 150-iteration ADMM states to the search stack, but
-the roughly $36\times$ increase in stored parent-state volume outweighed the
-$\sim 1\%$ total CPU saving and the option was removed. Empirically, strong
-branching pays net CPU whenever the subtree below a node costs at least 5 to 8
-times a single firing---easily satisfied at depths 0--1 of tho40 (0.29\% of
-total CPU), sko42 (9.4\% in our November~23--24 run; 7.4\% in our December~2
-run with early abandonment), and wil50 (0.34\%), but not on small trees such as
-tho30 (where it cut nodes by 22.2\% over Rule~12 while increasing total CPU by
-13.6\%). Note that on tho40 and wil50 strong branching's tree-size benefit was
-not measured directly (no full solve was run under the lines it replaced).
-% SOURCE: docs/strong_branching_findings.md; latest/bnb.C:218-240, 361-434, 485-978; commits 2e1640ac, 41399d4f, bb03c708.
+Empirically, strong branching pays net CPU whenever the subtree below a node
+costs at least 5 to 8 times a single firing---easily satisfied at depths 0--1
+of tho40 (0.29\% of total CPU), sko42 (9.4\% in our November~23--24 run; 7.4\%
+in our December~2 run with early abandonment), and wil50 (0.34\%), but not on
+small trees such as tho30 (where it cut nodes by 22.2\% over Rule~12 while
+increasing total CPU by 13.6\%). Note that on tho40 and wil50 strong
+branching's tree-size benefit was not measured directly (no full solve was run
+under the lines it replaced).
+% SOURCE: docs/strong_branching_findings.md; latest/bnb.C:485-978; infra/phase1/runs/*/results.txt.
 
 % -------------------------------------------------------------------------
-\subsection{Complete strategies and controlled ablations}\label{sec:strategies}
+\subsection{Complete strategies and branching experiments}\label{sec:strategies}
 
 Unless another machine is named, all CPU times reported in this paper are
 unnormalized solver CPU hours on one core of a fully loaded AMD EPYC~9R14
@@ -2072,12 +1988,11 @@ fathoming above 95\% at peak depths (and over 97\% overall). Every layer of the
 2000 architecture had to adapt: three-stage bounding with geometric give-ups
 and economic cut-phase handovers; branching rules combining full-matrix
 covariance, smooth dual scores, self-calibrating exponential size scores, and
-$\DNN$ strong branching with exact early abandonment and two-stage ADMM
-continuation; stratified survivor-dive estimation driven by an empirical
-shortfall law, paired with common-random-numbers frontier tuning; and a
-stateless reclaimable-cloud architecture backed by a deduplicated parent-state
-store capable of handling multi-megabyte warm states at over 91\% parallel
-efficiency.
+$\DNN$ strong branching with exact early abandonment; stratified survivor-dive
+estimation driven by an empirical shortfall law, paired with
+common-random-numbers frontier tuning; and a stateless reclaimable-cloud
+architecture backed by a deduplicated parent-state store capable of handling
+multi-megabyte warm states at over 91\% parallel efficiency.
 
 Several directions remain open. First, while every $\DNN$ and $\DNNp$ fathom
 carries explicit floating-point safety margins, our $\QPB$ bounds, $\QPB$
