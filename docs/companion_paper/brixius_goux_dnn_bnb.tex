@@ -87,7 +87,7 @@ facility $i$ to location $j$, and $\pi(i) = j$ if facility $i$ is assigned to
 location $j$. In matrix form,
 \begin{equation}\label{eq:qap}
   \begin{array}{rl}
-  \mathrm{QAP}(A,B,C): & \min\ \tr(AXB + C)X^T\\
+  \mathrm{QAP}(A,B,C): & \min\ \tr(AXB^T + C)X^T\\
   & \ \text{s.t.}\ \ X\in\Pi,
   \end{array}
 \end{equation}
@@ -243,7 +243,7 @@ Frank--Wolfe (FW) iterations, periodically refreshing $(S_{\QPB}, T_{\QPB})$ to
 tighten the relaxation. Any number of FW iterations yields a valid lower bound
 $z_{\QPB}$ and a nonnegative dual matrix $U\in\R^{m\times m}$ satisfying
 \begin{equation}\label{eq:qpbdual}
-  s + \tr(AXB + C)X^T \;\ge\; z_{\QPB} + \inner{U}{X}
+  s + \tr(AXB^T + C)X^T \;\ge\; z_{\QPB} + \inner{U}{X}
   \qquad\text{for all } X\in\Pi.
 \end{equation}
 Consequently, fixing facility $i$ to location $j$ gives a child lower bound of
@@ -1528,9 +1528,9 @@ Third, finding valid cutting-plane families for unstructured distance matrices
 instances (such as tai80b) remains a compelling challenge.
 
 \section*{Acknowledgments}
-The authors wish to extend their thanks and gratitude to Kurt Anstreicher,
-Jeffrey Linderoth, and Stephen Wright for useful suggestions regarding the
-approach employed in this work.
+We extend our sincere thanks and gratitude to Kurt Anstreicher, Jeffrey
+Linderoth, and Stephen Wright not only for useful suggestions regarding this
+work, but for many years of mentorship and guidance.
 
 \section*{Declaration on the Use of Artificial Intelligence}
 During the development of the methods, software, and manuscript, the authors
@@ -1560,7 +1560,6 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
 
 {\small
 \begin{thebibliography}{99}
-% Entries marked (verify) should be checked against the published record before submission.
 \bibitem{ab01} K.M. Anstreicher and N.W. Brixius, A new bound for the quadratic
   assignment problem based on convex quadratic programming, \emph{Mathematical
   Programming} 89 (2001) 341--357.
@@ -1588,7 +1587,7 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
 \bibitem{datenagi} K. Date and R. Nagi, Level 2 reformulation linearization
   technique-based parallel algorithms for solving large quadratic assignment
   problems on graphics processing unit clusters, \emph{INFORMS Journal on
-  Computing} 31 (2019) 771--789. (verify)
+  Computing} 31 (2019) 771--789.
 \bibitem{dmswz} F. de Meijer, R. Sotirov, A. Wiegele and S. Zhao, Partitioning
   through projections: strong SDP bounds for large graph partition problems,
   \emph{Computers \& Operations Research} 151 (2023) 106088.
@@ -1607,7 +1606,7 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
 \bibitem{hhjgr} P.M. Hahn, W.L. Hightower, T.A. Johnson, M. Guignard-Spielberg
   and C. Roucairol, Tree elaboration strategies in branch and bound algorithms
   for solving the quadratic assignment problem, \emph{Yugoslav Journal of
-  Operations Research} 11 (2001) 41--60. (verify)
+  Operations Research} 11 (2001) 41--60.
 \bibitem{quads} D. Hou, T.P.D. Nguyen and K.-C. Toh, QUADS: an SDP-based
   branch-and-bound solver for the quadratic assignment problem,
   arXiv:2611.37131 (2026).

@@ -58,21 +58,23 @@ that a facility is assigned to a given subset of locations. When the subsets
 are chosen to decompose the distance matrix---row and column prefixes of a
 rectangular grid, or half-planes and clusters for near-planar clustered
 distances---these inequalities constrain the exact aggregates entering the
-objective, remain linear in the lifted DNN matrix, and are strictly not implied
-by the DNN relaxation. To make the relaxation fast inside search, we construct
+objective, remain linear in the lifted DNN matrix, and strictly strengthen
+the DNN relaxation. To make the relaxation fast inside search, we construct
 a \emph{certified} lower bound from the multiplier implied by the semidefinite
 projection step of an alternating direction method of multipliers (ADMM),
 evaluated by a two-level Gilmore--Lawler computation on the lifted cost matrix
-with explicit floating-point safety margins. Every iterate yields a valid lower
-bound, allowing a node solve to stop as soon as it clears the branch-and-bound
-cutoff. Regional inequalities are enforced directly inside the ADMM via a
-cutting-plane projection on the small regional moment matrices, adding 4\% to
-13\% per iteration while preserving any-iterate certification. At the root, $\DNNp$ closes 25\% to 33\% of the remaining DNN gap on large
+with explicit backward-error floating-point safety margins. Every iterate
+yields a valid lower bound in exact arithmetic (safeguarded numerically in
+double precision), allowing a node solve to stop as soon as it clears the
+branch-and-bound cutoff. Regional inequalities are enforced directly inside
+the ADMM via a cutting-plane projection on the small regional moment matrices,
+adding 4\% to 13\% per iteration while preserving any-iterate certification.
+At the root, $\DNNp$ closes 25\% to 33\% of the remaining DNN gap on large
 QAPLIB grid problems and 82\% to 99.5\% on Taillard's clustered \texttt{tai}$n$\texttt{b}
 problems, each in under an hour on a single core. Within branch and bound,
-parent-to-child warm starting reduces child iterations by factors of $3.7\times$
-to $5.3\times$, and cut-pool inheritance raises child fathoming rates while
-roughly halving child iterations.
+parent-to-child warm starting (with adjusted ADMM penalty) reduces child
+iterations by factors of $3.7\times$ to $5.3\times$, and cut-pool inheritance
+raises child fathoming rates while roughly halving child iterations.
 \end{abstract}
 
 % =========================================================================
@@ -90,7 +92,7 @@ facility $i$ to location $j$, and $\pi(i) = j$ if facility $i$ is assigned to
 location $j$. In matrix form,
 \begin{equation}\label{eq:qap}
   \begin{array}{rl}
-  \mathrm{QAP}(A,B,C): & \min\ \tr(AXB + C)X^T\\
+  \mathrm{QAP}(A,B,C): & \min\ \tr(AXB^T + C)X^T\\
   & \ \text{s.t.}\ \ X\in\Pi,
   \end{array}
 \end{equation}
@@ -107,12 +109,12 @@ to its children. The classical Gilmore--Lawler bound ($\GL$)
 \cite{gilmore,lawler} is inexpensive but weak for moderate and large $n$.
 Bounds based on eigenvalues \cite{hrw}, convex quadratic programming ($\QPB$)
 \cite{ab01}, the level-2 reformulation--linearization technique (RLT2)
-\cite{datenagi}, and semidefinite programming (SDP) \cite{zkrw} form a
-hierarchy of progressively stronger and more expensive relaxations. Among
-bounds computable for $n \ge 30$, the tightest come from the doubly nonnegative
-(DNN) relaxation of Zhao, Karisch, Rendl, and Wolkowicz \cite{zkrw}: the
-facially reduced SDP relaxation of the lifted rank-one matrix $yy^T$,
-$y = (1, \vecop(X))$, augmented with ``gangster'' zero constraints and
+\cite{datenagi}, and semidefinite programming (SDP) \cite{zkrw} provide
+progressively stronger (though not strictly nested) and more expensive
+relaxations. Among bounds computable for $n \ge 30$, the tightest come from
+the doubly nonnegative (DNN) relaxation of Zhao, Karisch, Rendl, and Wolkowicz
+\cite{zkrw}: the facially reduced SDP relaxation of the lifted rank-one matrix
+$yy^T$, $y = (1, \vecop(X))$, augmented with ``gangster'' zero constraints and
 elementwise nonnegativity. First-order splitting and Lagrangian methods made
 this relaxation tractable for $n = 30$ to $60$, notably the ADMM of Oliveira,
 Wolkowicz, and Xu \cite{owx}, the restricted Peaceman--Rachford splitting
@@ -121,8 +123,9 @@ method (rPRSM) of Graham et al.\ \cite{graham}, and the bisection--projection
 \cite{bbcpop,kkt}. Fujii et al.\ \cite{fujii} deployed the Lagrangian-DNN
 bound at every node of a parallel supercomputer search to solve \texttt{tai30a}, \texttt{tai35b},
 \texttt{tai40b}, and \texttt{sko42}. For the remaining large open QAPLIB instances, however, the
-best published lower bounds had all plateaued at the value of this single
-relaxation.
+best published single-node (root) lower bounds had plateaued at the value of
+this single relaxation, with tighter global bounds available only through
+branching.
 
 In this paper we extend the DNN relaxation in two complementary directions: we
 make the bound \emph{stronger} by adding a new family of valid linear
@@ -134,7 +137,7 @@ and bound. Four ingredients combine to form our bound, which we denote $\DNNp$:
   facility $i$ is placed in $S$ is binary, and its first and second moments are
   linear functions of the lifted matrix $Y$. The triangle inequalities of the
   Boolean quadric polytope \cite{padberg} on these regional moments are valid
-  for the QAP and strictly not implied by the DNN relaxation. When the regions
+  for the QAP and strictly strengthen the DNN relaxation. When the regions
   $S$ are chosen so that the distance matrix $B$ decomposes into their cut
   semimetrics---exact for Manhattan grids and approximate for Taillard's
   clustered \texttt{tai}$n$\texttt{b} distances---the inequalities constrain the exact aggregates
@@ -149,9 +152,10 @@ and bound. Four ingredients combine to form our bound, which we denote $\DNNp$:
   semidefinite on the minimal face by construction, avoiding an extra
   eigendecomposition---realize an unimplemented polyhedral strengthening
   remarked in \cite{graham} via a two-level Gilmore--Lawler computation, and
-  account explicitly for floating-point rounding via Rump's Cholesky criterion
-  \cite{rump}. Every check yields a valid lower bound, so a B\&B node solve
-  stops as soon as it clears the cutoff, long before convergence.
+  incorporate backward-error floating-point safety margins based on Rump's
+  Cholesky criterion \cite{rump}. Every check yields a valid lower bound in
+  exact arithmetic (safeguarded numerically in double precision), so a B\&B
+  node solve stops as soon as it clears the cutoff, long before convergence.
 \item \emph{Cutting-plane ADMM in moment space} (Section~\ref{sec:cpadmm}).
   Following the cutting-plane ADMM of de Meijer et al.\ \cite{dmswz} for graph
   partitioning, we enforce the regional inequalities directly inside the
@@ -164,12 +168,12 @@ and bound. Four ingredients combine to form our bound, which we denote $\DNNp$:
   certified.
 \item \emph{Parent-to-child warm starting and cut-pool inheritance}
   (Section~\ref{sec:bnb}). At each B\&B child, the ADMM starts from the
-  parent's folded dual multiplier and conditioned primal matrix and inherits
-  all active regional inequalities whose facilities remain free. Even an
-  unfathomed parent therefore equips its children, reducing child iterations to
-  fathom by $3.7\times$ to $5.3\times$ via warm starts and raising child
-  fathoming from 95 to 127 of 136 children across our test nodes via inherited
-  cuts.
+  parent's folded dual multiplier and conditioning-inspired primal initializer
+  and inherits all active regional inequalities whose facilities remain free.
+  Even an unfathomed parent therefore equips its children, reducing child
+  iterations to fathom by $3.7\times$ to $5.3\times$ via warm starts with
+  penalty adjustment and raising child fathoming from 95 to 127 of 136 children
+  across our test nodes via inherited cuts.
 \end{enumerate}
 
 The bound was developed for a branch-and-bound solver descended from
@@ -196,7 +200,8 @@ Kronecker product, $\vecop(A)$ for column-stacked vectorization, $e$ for the
 vector of ones, $\Sym^N$ for the symmetric $N\times N$ matrices, and
 $\lmax(\cdot)$ for the largest eigenvalue of a symmetric matrix. For
 convenience, the name of an optimization problem, such as $\mathrm{QAP}(A,B,C)$
-or $\DNN(A,B,C)$, also denotes its optimal value.
+or $\DNN(A,B,C)$, also denotes its optimal value (with the subproblem constant
+shift $s$ included where stated).
 
 % =========================================================================
 \section{The DNN relaxation}\label{sec:dnn}
@@ -221,7 +226,7 @@ Then for every permutation matrix $X \in \Pi$,
 \[
   \inner{L}{yy^T}
   \;=\; \sum_{i,j,k,l} a_{ik} b_{jl} x_{ij} x_{kl} + \sum_{i,j} c_{ij} x_{ij}
-  \;=\; \tr(AXB + C)X^T,
+  \;=\; \tr(AXB^T + C)X^T,
 \]
 giving the subproblem objective (excluding $s$) for arbitrary $A$ and $B$,
 symmetric or not.
@@ -250,6 +255,14 @@ relaxation is
 where $\mathcal{G}$ extracts the ``gangster'' entries $Y_{(ij),(il)}$
 ($l \ne j$) and $Y_{(ij),(kj)}$ ($k \ne i$), which vanish for every permutation
 since each facility receives one location and each location hosts one facility.
+Every $Y$ feasible for \eqref{eq:dnn} automatically satisfies the face and
+gangster identities
+\begin{equation}\label{eq:dnn-id}
+  Y_{0,(ij)} = Y_{(ij),(ij)}, \qquad
+  \sum_{l} Y_{(ij),(kl)} = Y_{0,(ij)}, \qquad
+  \sum_{k} Y_{(ij),(kl)} = Y_{0,(ij)},
+\end{equation}
+as well as $\tr(R) = \tr(Y) = m + 1$.
 
 Oliveira, Wolkowicz, and Xu \cite{owx} solve \eqref{eq:dnn} by applying ADMM to
 the splitting $Y = VRV^T$, alternating the three updates
@@ -340,7 +353,8 @@ because $\Pspd(W)$ is formed as $W$ minus its computed negative part
 $\sum_{w_k < 0} w_k v_k v_k^T$, the difference $W - \Pspd(W)$ is identically
 that negative semidefinite sum. In floating-point arithmetic,
 $\lmax(V^T Z' V)$ is at most a tiny positive rounding residual, which we bound
-rigorously below.
+below using Rump's Cholesky criterion and backward-error margins
+(Appendix~\ref{sec:fp}).
 
 \paragraph{The polyhedral evaluation.}
 Taking $\mathcal{P} = \mathcal{Y}$ in \eqref{eq:cert} gives the separable box
@@ -377,13 +391,13 @@ forecast-based early stopping, folded-dual parent-to-child warm starts, and
 Lagrangian cut strengthening with inheritance. Our work was conducted
 independently and introduced into \cognac on October~28, 2026 (GitHub commit
 \texttt{a57cc962}).} Indeed, $\GL(M)$ equals the minimum of $\inner{M}{Y}$ over the
-asymmetric polyhedron in which each column $(ij)$ of $Y$ (restricted to
-$k \ne i$, $l \ne j$) is $x_{ij}$ times a doubly stochastic matrix with
-$x_{ij} = Y_{0,(ij)}$ doubly stochastic---a relaxation of the symmetric
-row-and-column set remarked in \cite{graham}---and therefore bounds the DNN
-relaxation \eqref{eq:dnn} itself, not merely permutations (since every feasible
-$Y$ of \eqref{eq:dnn} satisfies these row and column sums, so assignment
-duality applies at both levels). The bound \eqref{eq:glbound} is never weaker than the box evaluation over $\mathcal{Y}$ and reaches a given
+asymmetric polyhedron $\mathcal{P}_{\GL}$ in which each column $(ij)$ of $Y$
+(restricted to $k \ne i$, $l \ne j$) is $x_{ij}$ times a doubly stochastic
+matrix with $x_{ij} = Y_{0,(ij)}$ doubly stochastic---a relaxation of the
+symmetric row-and-column set remarked in \cite{graham}---and therefore bounds
+the DNN relaxation \eqref{eq:dnn} itself, not merely permutations (by
+\eqref{eq:dnn-id}, every feasible $Y$ of \eqref{eq:dnn} lies in
+$\mathcal{P}_{\GL}$, so assignment duality applies at both levels). The bound \eqref{eq:glbound} is never weaker than the box evaluation over $\mathcal{Y}$ and reaches a given
 certified value $1.5\times$ to $6\times$ sooner in \texttt{nug20} benchmarks. Moreover,
 any valid dual lower bound on $\LAP_{ij}$ may substitute for an exact solve---in
 particular, simple row-then-column matrix reduction costs only $O(m^2)$ per
@@ -401,12 +415,12 @@ evaluated in double precision.
 \end{remark}
 
 \paragraph{Floating-point safety.}
-The certified bound is evaluated in double precision with explicit safety
-margins covering cancellation in the subproblem data $(C, s)$, the upper bound
-on $\lmax(V^T Z' V)$ via Rump's Cholesky criterion \cite{rump}, and rounding
-errors in forming $M = L + Z'$ and evaluating \eqref{eq:glbound}.
-Appendix~\ref{sec:fp} records the exact expressions; at $m = 28$, the largest
-total margin observed is roughly $10^{-7}$ in objective units.
+The certified bound is evaluated in double precision with backward-error
+safety margins covering cancellation in $(C, s)$, the upper bound on $\lmax(V^T Z' V)$ via Rump's Cholesky criterion \cite{rump}, and
+rounding errors in forming $M = L + Z'$ and evaluating \eqref{eq:glbound}.
+Appendix~\ref{sec:fp} records the margin formulas and their caveats; the total
+margin scales linearly with problem magnitude (roughly $10^{-7}$ in objective
+units on $m = 28$ grid subproblems).
 
 \subsection{Fast ADMM iterations}\label{sec:impl}
 
@@ -426,9 +440,9 @@ The projected matrix $W = V^T(Y + Z/\beta)V$ has order $K = (m-1)^2 + 1$ and
 hundreds of eigenvalues of each sign, yet its eigenspaces evolve slowly across
 iterations. We track the negative eigenspace by Chebyshev-filtered subspace
 iteration in single precision, refreshing with a full eigendecomposition every
-20 to 120 iterations. Because $R = \Pspd(W)$ is formed as $W$ minus the
-computed negative part, subspace inaccuracy affects only convergence speed and
-never the validity of the certificate. Similar polynomial-filtered projections
+20 to 120 iterations. Because the approximate projection $\tilde{R}$ is formed
+as $W$ minus the computed negative part, subspace inaccuracy affects only
+convergence speed and never the validity of the certificate. Similar polynomial-filtered projections
 have recently been explored for GPU-based first-order SDP solvers
 \cite{kang,sunkang}.
 
@@ -449,8 +463,9 @@ individual entries: at the root of \texttt{nug30}, the maximum entrywise violati
 only $0.004$, and adding entrywise triangle cuts raised the bounds of two
 difficult \texttt{nug30} subproblems by $0.2$ and $0.4$ against gaps of $76$ and $29$.
 % SOURCE: experiments/dnn_cuts/README.md
-The remaining relaxation gap does not reside in triples of individual
-assignments, but in \emph{aggregates} of assignments over subsets of locations.
+On these structured instances, the remaining relaxation gap resides not in
+triples of individual assignments, but in \emph{aggregates} of assignments over
+subsets of locations.
 
 \subsection{Regional moments and triangle inequalities}
 
@@ -500,8 +515,11 @@ vector $z^S$. By symmetry, the same construction applies with the roles of
 facilities and locations exchanged ($S$ a set of facilities and $i,j,k$
 locations), and at any node of a branch-and-bound tree with $S$ restricted to
 the free locations. We call \eqref{eq:t1}--\eqref{eq:t2} \emph{regional
-triangle inequalities} and $S$ a \emph{region}; the special case $|S| = 1$
-recovers entrywise triangle inequalities on $Y$.
+triangle inequalities} and $S$ a \emph{region}. For singleton regions
+$|S| = 1$, the gangster constraints force $W_{ij}^S = 0$ for distinct
+facilities $i \ne j$, so \eqref{eq:t1}--\eqref{eq:t2} collapse to redundant
+same-location constraints already implied by \eqref{eq:dnn}; the additional
+strength comes from aggregating multiple locations.
 
 The proof also clarifies how \eqref{eq:t1}--\eqref{eq:t2} constrain fractional
 relaxation points. Viewing $(p^S, W^S)$ as first and second moments of a
@@ -516,20 +534,41 @@ require these four event weights to be nonnegative.
 
 \begin{proposition}\label{prop:strict}
 There exists a QAP with nonnegative data for which the DNN relaxation
-\eqref{eq:dnn} has optimal value at most $9$, the integer optimum is $10$, and
+\eqref{eq:dnn} has optimal value $9$, the integer optimum is $10$, and
 \eqref{eq:dnn} augmented with a single regional triangle inequality
 \eqref{eq:t2} has optimal value $10$.
 \end{proposition}
 \begin{proof}
-Take $n = 6$, partition the facilities into two groups of three and the
-locations into two groups of three, and let $A = B$ be the adjacency matrix of
-$K_{3,3}$ (entries $1$ across groups and $0$ within groups). If $t \in \{0,1,2,3\}$
-facilities of the first group occupy the first group of locations, the
-objective is $2(t^2 + (3-t)^2) = 9 + 4(t - \tfrac{3}{2})^2$, whose minimum over
-integers is $10$. Let $S$ be the first group of locations and define
-$Q \in \Sym^6$ with unit diagonal, $-\tfrac{1}{2}$ between distinct facilities
-of the same group, and $0$ across groups; set $p_i = \tfrac{1}{2}$ and
-$W = \tfrac{1}{4}(ee^T + Q)$. Define $Y \in \Sym^{37}$ by $Y_{00} = 1$,
+Take $n = 6$ with $C = 0$ and $s = 0$, partition the facilities into two groups
+of three and the locations into two groups of three, and let $A = B$ be the
+adjacency matrix of $K_{3,3}$ (entries $1$ across groups and $0$ within
+groups). Let $F$ be the first three facilities and $S$ the first three
+locations. For any permutation placing $t \in \{0,1,2,3\}$ facilities of $F$
+into $S$, the objective is $2(t^2 + (3-t)^2) = 9 + 4(t - \tfrac{3}{2})^2$,
+whose minimum over integers is $10$.
+
+For any $Y$ feasible for \eqref{eq:dnn}, define $t = \sum_{i\in F} p_i^S$ and
+$u = \sum_{i<j,\,i,j\in F} W_{ij}^S$. By the assignment identities
+\eqref{eq:dnn-id}, every DNN-feasible $Y$ satisfies
+$\sum_{i=1}^6 p_i^S = 3$, $\sum_{j=1}^6 W_{ij}^S = 3p_i^S$, and
+$W_{ii}^S = p_i^S$, whence
+$\sum_{i\in F,\,k\notin F} W_{ik}^S = 2t - 2u$ and the lifted objective is
+\[
+  \inner{L}{Y} \;=\; 2 \sum_{i\in F,\,k\notin F} (p_i^S + p_k^S - 2W_{ik}^S)
+  \;=\; 18 - 8t + 8u \;=\; 10 + 8g(Y),
+\]
+where $g(Y) = 1 - t + u$ is the slack of \eqref{eq:t2} on $F$ and $S$.
+Imposing $g(Y) \ge 0$ therefore lifts the relaxation lower bound to $10$,
+attained by any integer optimum. Moreover, positive semidefiniteness of the
+compressed regional moment matrix implies that the quadratic form for
+$(\sum_{i\in F} z_i^S - \tfrac{3}{2})^2$ has nonnegative moment value
+$2u - 2t + \tfrac{9}{4} \ge 0$, so
+$\inner{L}{Y} = 9 + 4(2u - 2t + \tfrac{9}{4}) \ge 9$ on all of \eqref{eq:dnn}.
+
+To see that the plain DNN optimum attains $9$, define $Q \in \Sym^6$ with unit
+diagonal, $-\tfrac{1}{2}$ between distinct facilities of the same group, and
+$0$ across groups; set $p_i = \tfrac{1}{2}$ and $W = \tfrac{1}{4}(ee^T + Q)$.
+Define $Y \in \Sym^{37}$ by $Y_{00} = 1$,
 $Y_{0,(ia)} = Y_{(ia),(ia)} = \tfrac{1}{6}$, zero on the gangster entries, and
 for $i \ne j$, $a \ne b$,
 \[
@@ -541,13 +580,9 @@ for $i \ne j$, $a \ne b$,
 This $Y$ is feasible for \eqref{eq:dnn} (its eigenvalues are $2$,
 $\tfrac{1}{4}$ with multiplicity $8$, $\tfrac{3}{16}$ with multiplicity $16$,
 and $0$ with multiplicity $12$), satisfies every entrywise triangle inequality
-on $Y$ with slack at least $\tfrac{1}{12}$, and achieves objective value $9$.
-For the three facilities of the first group, however, it violates \eqref{eq:t2}
-by $\tfrac{1}{8}$. Letting
-$g = 1 - z_1 - z_2 - z_3 + z_1 z_2 + z_1 z_3 + z_2 z_3$ denote the slack of
-that inequality, the objective equals $10 + 8g$ on all permutations, so with
-multiplier $8$ the Lagrangian is constant and equal to $10$. Every step above
-is verified in exact rational arithmetic by the accompanying script
+on $Y$ with slack at least $\tfrac{1}{12}$, violates \eqref{eq:t2} on $F$ and
+$S$ by $g(Y) = -\tfrac{1}{8}$, and achieves $\inner{L}{Y} = 9$. Every step
+above is verified in exact rational arithmetic by the accompanying script
 \texttt{k33\_check.py}.
 \end{proof}
 
@@ -610,20 +645,29 @@ through a different property---positive semidefiniteness of
 $\alpha ee^T - XBX^T$---to build compact SDP relaxations; that constraint is
 already implied by \eqref{eq:dnn}, so their bounds lie below DNN (46,526 on
 \texttt{wil50}). Box inequalities for the QAP polytope \cite{jk} take the form
-$(q - \beta)(q - \beta - 1) \ge 0$ for integer counts $q$ of assignments; the
-three-facility regional triangle inequalities are related to them, and we
-evaluate larger members of that family in Section~\ref{sec:other}. De Meijer
-et al.\ \cite{dmswz} enforce triangle inequalities inside a cutting-plane ADMM
-for graph partitioning; compressing \eqref{eq:dnn} to a single region $S$
-yields precisely such a bisection relaxation. To our knowledge, regional
-triangle inequalities derived from cut-semimetric decompositions of the
-distance matrix have not previously been applied to the QAP.
+$(q - r)(q - r - 1) \ge 0$ for integer counts $q$ of assignments and integers
+$r$; the three-facility all-positive regional triangle inequality \eqref{eq:t2}
+is precisely the count inequality $(q - 1)(q - 2) \ge 0$ for
+$q = z_i^S + z_j^S + z_k^S$ divided by two, and we evaluate larger members of
+that family in Section~\ref{sec:other}. De Meijer et al.\ \cite{dmswz} enforce
+triangle inequalities inside a cutting-plane ADMM for graph partitioning;
+compressing \eqref{eq:dnn} to a single region $S$ yields a graph-partitioning
+relaxation with prescribed part sizes $|S|$ and $m - |S|$. To our knowledge,
+regional triangle inequalities derived from cut-semimetric decompositions of
+the distance matrix have not previously been applied to the QAP.
 
 \subsection{Extending the certificate to cuts}\label{sec:certcuts}
 
-Write the active regional inequalities as $\inner{G_t}{Y} \le h_t$ for
-$t = 1, \dots, T$, where each $G_t \in \Sym^N$ is sparse and
-$h_t \in \{0, 1\}$.
+For a fixed region family $\mathcal{S}$, define the extended relaxation optimum
+\begin{equation}\label{eq:dnnp-def}
+  \DNNp(\mathcal{S}) \;=\; s + \min\big\{\inner{L}{Y} : Y \text{ satisfies }
+  \eqref{eq:dnn} \text{ and } \eqref{eq:t1}\text{--}\eqref{eq:t2}
+  \text{ for all } S \in \mathcal{S}\big\}.
+\end{equation}
+In practice, our algorithm maintains an active subset of regional inequalities
+$\inner{G_t}{Y} \le h_t$ for $t = 1, \dots, T$, where each $G_t \in \Sym^N$ is
+sparse and $h_t \in \{0, 1\}$, and computes a finite-budget lower bound
+$\ell_k \le \DNNp(\mathcal{S}) \le \mathrm{QAP}(A,B,C)$ at check iteration $k$.
 
 \begin{proposition}\label{prop:certcuts}
 For any $Z \in \Sym^N$, $\lambda \ge \lmax(V^T Z V)$, and $\mu \in \R^T$ with
@@ -656,7 +700,7 @@ the final $Y$, take a subgradient step in $\mu$, and repeat. That approach
 requires many rounds of several hundred iterations each. Following de Meijer
 et al.\ \cite{dmswz}, imposing the inequalities directly inside the polyhedral
 ADMM step \eqref{eq:ystep} reaches a given bound roughly five times faster,
-replacing the box projection of $X = VRV^T - (L + Z)/\beta$ onto $\mathcal{Y}$
+replacing the box projection of $U = VRV^T - (L + Z)/\beta$ onto $\mathcal{Y}$
 by an approximate projection onto
 \[
   \mathcal{Y} \cap \big\{Y \in \Sym^N : \inner{G_t}{Y} \le h_t,\ t = 1,\dots,T\big\}
@@ -669,12 +713,13 @@ $\nu_t G_t$ ($\nu_t \ge 0$) updated by Hildreth's step:
   \qquad
   Y \;\leftarrow\; Y - (\nu_t' - \nu_t)\,G_t .
 \end{equation}
-Because $\mathcal{Y}$ is projected onto first in each sweep, its update is
-simply $Y = \Pi_{\mathcal{Y}}\!\big(X - \sum_{t=1}^T \nu_t G_t\big)$ regardless
-of its previous correction. The entire projection state therefore reduces to
-the vector $\nu \in \R^T_+$, which is carried forward from one ADMM iteration
-to the next. By default we perform one sweep per ADMM iteration (and three
-sweeps on \texttt{wil50}).
+Maintaining Dykstra's invariant $U = Y + Q_{\mathcal{Y}} + \sum_{t=1}^T \nu_t G_t$
+(where $Q_{\mathcal{Y}}$ is the box correction), the box projection step
+reduces to $Y = \Pi_{\mathcal{Y}}\!\big(U - \sum_{t=1}^T \nu_t G_t\big)$
+without storing $Q_{\mathcal{Y}}$ explicitly. The entire projection state
+therefore reduces to the vector $\nu \in \R^T_+$, which is carried forward from
+one ADMM iteration to the next. By default we perform one sweep per ADMM
+iteration (and three sweeps on \texttt{wil50}).
 
 \begin{figure}[t]
 \centering
@@ -682,12 +727,12 @@ sweeps on \texttt{wil50}).
 \small
 \textbf{Procedure} \textsc{CP-ADMM-Step}($Y, Z, \nu$, active cuts $\{(G_t, h_t)\}_{t=1}^T$, penalty $\beta$):
 \begin{enumerate}\setlength{\itemsep}{2pt}
-\item \emph{Semidefinite step ($R$-step):} Form $W = V^T(Y + Z/\beta)V$ in $O(m^4)$ via Householder transforms; compute $R = \Pspd(W)$ via single-precision Chebyshev-filtered subspace iteration (with periodic full refresh).
+\item \emph{Semidefinite step ($R$-step):} Form $W = V^T(Y + Z/\beta)V$ in $O(m^4)$ via Householder transforms; compute approximate projection $\tilde{R} = W - W_-$ via single-precision Chebyshev-filtered subspace iteration (with periodic full refresh) and set $R \leftarrow \tilde{R}$.
 \item \emph{First dual update (Peaceman--Rachford):} Set $Z' = Z + \beta(Y - VRV^T)$ and update $Z \leftarrow Z'$.
-\item \emph{Polyhedral and cut projection ($Y$-step):} Form $X = VRV^T - (L + Z)/\beta$, clip $Y \leftarrow \Pi_{\mathcal{Y}}(X - \sum_{t=1}^T \nu_t G_t)$, accumulate regional moments $(p^S, W^S)$ via \eqref{eq:moments}, and run Dykstra sweep(s) \eqref{eq:hildreth} on the regional moment matrices to update $\nu \ge 0$; reconstruct $Y \leftarrow \Pi_{\mathcal{Y}}(X - \sum_{t=1}^T \nu_t G_t)$.
+\item \emph{Polyhedral and cut projection ($Y$-step):} Form $U = VRV^T - (L + Z)/\beta$, clip $Y \leftarrow \Pi_{\mathcal{Y}}(U - \sum_{t=1}^T \nu_t G_t)$, accumulate regional moments $(p^S, W^S)$ via \eqref{eq:moments}, and run Dykstra sweep(s) \eqref{eq:hildreth} on the regional moment matrices to update $\nu \ge 0$; reconstruct $Y \leftarrow \Pi_{\mathcal{Y}}(U - \sum_{t=1}^T \nu_t G_t)$.
 \item \emph{Second dual update:} Update $Z \leftarrow Z + \beta(Y - VRV^T)$.
 \item \emph{Certification (every 10 iterations):} Using $\mu = \beta\nu \ge 0$ (rescaled by $\max|L|$) and $Z'$ from step~2, evaluate \eqref{eq:certcuts} in double precision with the Rump Cholesky bound and rounding margins of Appendix~\ref{sec:fp}.
-\item \emph{Separation (every 100 iterations):} Enumerate regional triples on $(p^S, W^S)$ and append up to 1,000 newly violated inequalities (violation $> 10^{-4}$) with $\nu_t = 0$.
+\item \emph{Separation (every 100 iterations):} Recompute $(p^S, W^S)$ on the current $Y$, enumerate regional triples, and append up to 1,000 newly violated inequalities (violation $> 10^{-4}$) with $\nu_t = 0$.
 \end{enumerate}
 \end{minipage}}
 \caption{One iteration of certified cutting-plane ADMM for $\DNNp$.}\label{fig:cpadmm}
@@ -700,13 +745,13 @@ moments of any other region $S'$ by multiples depending solely on the overlap
 cardinality $|S \cap S'|$. The Hildreth updates \eqref{eq:hildreth} can
 therefore execute entirely on the small regional moment matrices---roughly $80$
 floating-point operations per inequality---touching the full matrix $Y$ only
-once per sweep to form $X - \sum_t \nu_t G_t$, clip onto $\mathcal{Y}$, and
+once per sweep to form $U - \sum_t \nu_t G_t$, clip onto $\mathcal{Y}$, and
 accumulate the moments. With $13{,}000$ active inequalities on a \texttt{wil50}
 subproblem ($m = 47$), the cut projection adds only 4\% to 13\% to the time per
 iteration, depending on certificate frequency.
 % SOURCE: experiments/wil50_feasibility/roadmap/admm/cpadmm/README.md
 
-\paragraph{Certification, separation, and convergence.}
+\paragraph{Certification and separation.}
 From the optimality conditions of the projection, the scaled Dykstra variables
 $\mu = \beta\nu$ (multiplied by $\max|L|$ in original objective units) serve as
 dual multipliers satisfying $\mu \ge 0$ by construction. At every check,
@@ -728,9 +773,9 @@ against $4{,}860$ iterations on the first) and continued to a higher bound.
 
 The regional triangle inequalities are the smallest members of broader valid
 families on the same moments $(p^S, W^S)$: general count inequalities
-$(q - \beta)(q - \beta - 1) \ge 0$ for $q = \sum_{i\in T} z_i^S$ (yielding the
-pentagonal inequalities of \cite{padberg} for $|T| = 5$ and the box
-inequalities of \cite{jk} for general $T$), as well as all valid inequalities
+$(q - r)(q - r - 1) \ge 0$ for $q = \sum_{i\in T} z_i^S$ and integers $r$
+(yielding the pentagonal inequalities of \cite{padberg} for $|T| = 5$ and the
+box inequalities of \cite{jk} for general $T$), as well as all valid inequalities
 on seven indicators separated by projection onto the convex hull of feasible
 $\{0,1\}^7$ configurations. We implemented and tested each of these families
 and found none competitive once regional triangles were present: on a \texttt{tho40}
@@ -770,8 +815,10 @@ parent lifted index $r = 1 + im + j$, and let $\sigma$ map each free child
 assignment index $a \in \{1,\dots,(m-1)^2\}$ to its index in the parent. Rather
 than starting cold, the child initializes its dual multiplier $Z^c$ by folding
 row and column $r$ into coordinate $0$ (preserving $\inner{Z}{Y}$ identically
-on every child permutation), and initializes its primal matrix $Y^c$ by
-conditioning the parent's final $Y$ on $y_r = 1$:
+on every child permutation), and initializes its primal matrix $Y^c$ via a
+conditioning-inspired heuristic from the parent's final $Y$ (since intermediate
+ADMM iterates need not be moment matrices of a distribution and third moments
+are unavailable):
 \begin{align}
   Z^c_{ab} &= Z_{\sigma(a),\sigma(b)}, \qquad
   Z^c_{0a} = Z^c_{a0} = Z_{0,\sigma(a)} + Z_{r,\sigma(a)}, \qquad
@@ -780,20 +827,30 @@ conditioning the parent's final $Y$ on $y_r = 1$:
     \mathrm{clip}_{[0,1]}(Y_{r,\sigma(a)} / Y_{rr}), & Y_{rr} \ge 0.05,\\
     \mathrm{clip}_{[0,1]}(Y_{0,\sigma(a)}), & \text{otherwise},
   \end{cases} \nonumber\\
-  Y^c_{0a} &= Y^c_{a0} = Y^c_{aa} = q_a, \qquad
+  Y^c_{00} &= 1, \qquad
+  Y^c_{0a} = Y^c_{a0} = Y^c_{aa} = q_a, \qquad
   Y^c_{ab} = \mathrm{clip}_{[0,1]}\!\left(Y_{\sigma(a),\sigma(b)}
     \sqrt{\frac{q_a q_b}{Y_{\sigma(a),\sigma(a)}Y_{\sigma(b),\sigma(b)}}}\right)
   \quad (a \ne b), \label{eq:warmy}
 \end{align}
-with $Y^c_{ab} = 0$ whenever the denominator falls below $10^{-12}$. Because
-the certificate is valid from any starting iterate, warm-start states are
-stored compactly as single-precision upper triangles of $(Z, Y)$ so children
-may be solved on other processes or machines. As reported in the left half of
-Table~\ref{tab:warm}, starting from $Z^c$ reduces iterations to fathom by
-factors of $3.7\times$ to $5.3\times$, and adding conditioned $Y^c$ yields a
-further 3\% to 20\% reduction, with no change in which children fathom (these
-figures include running warm-started solves at a smaller penalty: $0.36\beta$
-for \texttt{nug30} and \texttt{tho40}, $0.25\beta$ for \texttt{wil50}).
+with $Y^c_{ab} = 0$ whenever the denominator falls below $10^{-12}$, and with
+all child gangster entries remaining zero (inherited from the parent and
+reimposed at the child's first $Y$-step). Writing \eqref{eq:warmz} as
+$Z^c = T^T Z T$ (where $T$ copies coordinate $0$ into parent coordinate $r$),
+multipliers are kept in common objective units across nodes: when parent and
+child lifted objectives are normalized by $\alpha_p = \max(1,\max|L_p|)$ and
+$\alpha_c = \max(1,\max|L_c|)$, the scaled child multiplier is initialized as
+$Z^c_{\mathrm{scaled}} = (\alpha_p/\alpha_c)\,T^T Z^p_{\mathrm{scaled}} T$
+(with $\alpha_p$ stored alongside the warm state), independent of $\beta$.
+Because the certificate is valid from any starting iterate, warm-start states
+are stored compactly as single-precision upper triangles of $(Z, Y)$ together
+with $\alpha_p$, so children may be solved on other processes or machines. As
+reported in the left half of Table~\ref{tab:warm} for a measured sample of four
+parent nodes (one per problem), warm starting from $Z^c$ combined with a
+reduced ADMM penalty ($0.36\beta$ for \texttt{nug30} and \texttt{tho40},
+$0.25\beta$ for \texttt{wil50}) reduces iterations to fathom by factors of
+$3.7\times$ to $5.3\times$, and adding the heuristic $Y^c$ yields a further
+3\% to 20\% reduction, with no change in which children fathom.
 
 \paragraph{Cut-pool inheritance and two-phase bounding.}
 Because Proposition~\ref{prop:tri} holds for any region and any triple of free
@@ -801,26 +858,32 @@ facilities, every active inequality in a parent's pool remains valid at a child
 provided none of its three facilities is the newly fixed facility $i$, with its
 region $S$ simply restricted to the child's free locations and right-hand side
 $h_t$ unchanged. Each child therefore inherits its parent's active cuts and
-multipliers $\mu_t > 0$ alongside $(Z^c, Y^c)$: even an unfathomed parent
-strengthens its children. In the right half of
-Table~\ref{tab:warm}, after the parent runs a 2,000-iteration cutting-plane
-phase and the children run \emph{without} separating new cuts of their own,
-inheriting the pool raises child fathoms from 95 to 127 out of 136 across the
-four instances (and from 17 to 31 of 35 depth-1 children on \texttt{tai35b}) while
-roughly halving total child iterations. In a full search, each node runs a
-fast first phase without new cut separation (under the inherited pool, if any),
-entering a cutting-plane phase only if it fails to fathom and finishes within a
-specified gap \emph{zone} of $\tau$; the zone, handover rules, and penalty
-schedules are detailed in \cite{companion}.
+multipliers $\mu_t = \alpha_p \beta_p \nu^p_t > 0$ (stored in original
+objective units) alongside $(Z^c, Y^c)$, initializing its Dykstra dual
+variables to $\nu^c_t = \mu_t / (\alpha_c \beta_c)$ at the first $Y$-step (and
+rescaling $\nu$ by $\beta_{\mathrm{old}}/\beta_{\mathrm{new}}$ whenever $\beta$
+changes): even an unfathomed parent strengthens its children. In the right half
+of Table~\ref{tab:warm}, measuring child-side marginal cost after an unfathomed
+parent completes a 2,000-iteration cutting-plane phase and the children run
+\emph{without} separating new cuts of their own, inheriting the pool raises
+child fathoms from 95 to 127 out of 136 across the four sampled parent nodes
+(and from 17 to 31 of 35 depth-1 children on \texttt{tai35b}) while roughly
+halving total child iterations (excluding the parent's cut phase). In a full
+search, each node runs a fast first phase without new cut separation (under the
+inherited pool, if any), entering a cutting-plane phase only if it fails to
+fathom and finishes within a specified gap \emph{zone} of $\tau$; the zone,
+handover rules, and penalty schedules are detailed in \cite{companion}.
 
 \begin{table}[t]\centering
-\caption{Effect of warm starts and inherited cut pools on the children of one
-node per problem. Left: no cuts anywhere; ADMM iterations summed over the
-children fathomed by all three starts. Right: the parent ran a 2,000-iteration
-cutting-plane phase and children start from $(Z^c, Y^c)$ without versus with
-the inherited pool (no new cut separation at the children); children fathomed
-and iterations summed over all children. Every solve uses the same give-up
-rule.}\label{tab:warm}
+\caption{Effect of warm starts (with reduced penalty) and inherited cut pools
+on the children of a measured sample of four parent nodes (one per problem).
+Left: no cuts anywhere; ADMM iterations summed over the children fathomed by
+all three starts (warm starts run at $0.36\beta$ on \texttt{nug30} and
+\texttt{tho40}, $0.25\beta$ on \texttt{wil50}). Right: child-side marginal
+outcomes (excluding the parent's 2,000-iteration cutting-plane phase) when
+children start from $(Z^c, Y^c)$ without versus with the inherited pool (no new
+cut separation at the children); children fathomed and iterations summed over
+all children. Every solve uses the same give-up rule.}\label{tab:warm}
 \small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrr@{\quad}rrrr@{\quad}rrrr}
 \toprule
@@ -840,17 +903,19 @@ Problem & Depth & Children & Fath.\ & Cold & $Z^c$ & $Z^c,Y^c$ & No pool & Pool 
 
 \paragraph{Impact on branch-and-bound trees.}
 Tables~\ref{tab:trees} and~\ref{tab:ab} illustrate the search-tree impact of
-regional cuts. Table~\ref{tab:trees} compares $\DNNp$ (with cluster regions,
-starting from $\mathrm{OPT} + 1$) on \texttt{tai35b} and \texttt{tai40b} against the plain-DNN
-branch-and-bound runs of Fujii et al.\ \cite[Table~4]{fujii}: cluster regions
-reduce the trees by factors of $2{,}840\times$ and $380\times$ (because the
-hardware, accounting, and branching rules differ, Table~\ref{tab:trees} is a
-comparison of relaxation strength rather than codes). Table~\ref{tab:ab} holds
-hardware and branching rules fixed within our own solver, switching only the
-cutting-plane phase on: on the full search for \texttt{nug30}, $\DNNp$ cuts nodes by
-$2.8\times$ and CPU time nearly in half, while on a depth-2 subtree of \texttt{tho40} it
-cuts nodes by $17\times$ ($26\times$ with the full handover policy of
-\cite{companion}) and CPU time by $3.2\times$ ($8.1\times$).
+regional cuts. Table~\ref{tab:trees} places our $\DNNp$ searches (with cluster
+regions, starting from $\mathrm{OPT} + 1$) on \texttt{tai35b} and
+\texttt{tai40b} alongside the plain-DNN branch-and-bound runs of Fujii et al.\
+\cite[Table~4]{fujii}: the observed searches visit $2{,}840\times$ and
+$380\times$ fewer nodes, though this is a historical cross-solver comparison
+with different branching rules, incumbents, symmetry handling, and hardware;
+Table~\ref{tab:ab} provides a controlled attribution within our own solver.
+Holding hardware and branching rules fixed and switching only the cutting-plane
+phase on, $\DNNp$ cuts nodes on the full \texttt{nug30} search by $2.8\times$
+and CPU time nearly in half, while on a depth-2 subtree of \texttt{tho40} it
+cuts nodes by $17\times$ and CPU time by $3.2\times$; combining the cut phase
+with the full handover policy of \cite{companion} (final row) yields a combined
+reduction of $26\times$ in nodes and $8.1\times$ in CPU time.
 
 \begin{table}[t]\centering
 \caption{Branch-and-bound trees for \texttt{tai35b} and \texttt{tai40b} using $\DNNp$ at every
@@ -876,7 +941,8 @@ Problem & Nodes & CPU hours & Nodes & Core hours\\
 \caption{Effect of enabling the cutting-plane phase on branch-and-bound trees,
 holding hardware and branching rules fixed. \texttt{nug30}: complete search from the
 optimal value as incumbent (4-core Xeon). \texttt{tho40}: complete subtree below one
-depth-2 node (Apple M2~Pro).}\label{tab:ab}
+depth-2 node (Apple M2~Pro); the final row shows the combined effect of the cut
+phase and the handover policy of \cite{companion}.}\label{tab:ab}
 \small
 \begin{tabular}{llrr}
 \toprule
@@ -1001,11 +1067,12 @@ column prefixes of the $3 \times 10$ grid as regions lifts \texttt{tho30} furthe
 \subsection{Large grid and clustered problems}
 
 Table~\ref{tab:large} compares $\DNN$ and $\DNNp$ at the root against the best
-published lower bounds for eleven large grid and \texttt{tai}$n$\texttt{b} benchmarks from
-QAPLIB. All published figures represent values of the plain DNN relaxation
-\eqref{eq:dnn} computed by rPRSM \cite{graham}, Newton-bracketing (NB)
-\cite{kkt}, and BBCPOP \cite{bbcpop}. Figure~\ref{fig:gapclosure} displays the
-resulting root gap reduction visually across both problem families.
+published root-relaxation lower bounds for eleven large grid and
+\texttt{tai}$n$\texttt{b} benchmarks from QAPLIB. All published figures in the
+table represent values of the plain DNN relaxation \eqref{eq:dnn} computed by
+rPRSM \cite{graham}, Newton-bracketing (NB) \cite{kkt}, and BBCPOP
+\cite{bbcpop}. Figure~\ref{fig:gapclosure} displays the resulting root gap
+reduction visually across both problem families.
 
 \begin{table}[t]\centering
 \caption{Root lower bounds for large QAPLIB problems. BKV: best known value
@@ -1013,8 +1080,9 @@ resulting root gap reduction visually across both problem families.
 \texttt{sko42}). Published DNN bounds from \cite{graham} (rPRSM), \cite{kkt} (NB), and
 \cite{bbcpop} (BBCPOP); --: not reported. $\DNN$ and $\DNNp$: certified bounds
 of this paper without and with regional cuts, rounded up.
-Gap: $(\mathrm{BKV}-\DNNp)/\mathrm{BKV}$.
-Closed: $(\DNNp-\DNN)/(\mathrm{BKV}-\DNN)$.}\label{tab:large}
+Gap: $(\mathrm{BKV}-\DNNp)/\mathrm{BKV}$; Closed:
+$(\DNNp-\DNN)/(\mathrm{BKV}-\DNN)$, both computed from unrounded bounds before
+integer rounding.}\label{tab:large}
 \small\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lrrrrrrrr}
 \toprule
@@ -1088,9 +1156,10 @@ on \texttt{tai}$n$\texttt{b}.}\label{fig:gapclosure}
 The published DNN values were obtained by iterating first-order solvers to a
 relative residual tolerance (typically $10^{-5}$) and evaluating a dual bound
 at convergence, rounded up for integer data \cite{owx,graham,kkt,bbcpop}. Our
-fixed-budget certified $\DNN$ column reproduces them within 0.04\%, sitting
-slightly lower solely because it is evaluated after 4,000 iterations rather
-than at full convergence. Adding regional cuts improves the bound on every
+fixed-budget certified $\DNN$ column closely matches them (within 0.04\%, with
+minor differences arising from the 4,000-iteration budget and numerical
+procedures; on \texttt{nug30} and \texttt{tai30b} our 4,000-iteration bound
+slightly exceeds BBCPOP). Adding regional cuts improves the bound on every
 instance. On the six \texttt{tai}$n$\texttt{b} problems, $\DNNp$ closes 82\% to 99.5\% of the
 remaining DNN gap, bringing every instance within 1\% of BKV. On the grid
 problems, $\DNNp$ closes 25\% to 33\% of the gap: \texttt{wil50} drops from 1.42\% to
@@ -1099,16 +1168,22 @@ from 5.82\% to 4.11\%. The share closed is smallest on \texttt{wil50}, whose flo
 is the densest (90\% nonzero, compared with 69\% on \texttt{sko49} and 40\% on \texttt{tho40}),
 consistent with the observation of \cite{dmswz} that triangle inequalities on
 partition relaxations yield their largest gains on sparse graphs. On all eight
-instances with $n \ge 35$, $\DNNp$ exceeds the best published lower bound we
-have found in the literature.
+instances with $n \ge 35$, $\DNNp$ exceeds the best published root-relaxation
+lower bound we have found in the literature. (Stronger global bounds obtained
+by branching appear in public benchmark logs: depth-one Newton-bracketing
+bounds of $228{,}079$ on \texttt{tho40} and $595{,}752{,}237$ on
+\texttt{tai60b} are both surpassed at the root alone by $\DNNp$, whereas
+multi-thousand-node QapNB runs reach $22{,}941$ on \texttt{sko49} after
+$4{,}235$ nodes and $48{,}397$ on \texttt{wil50} after $3{,}750$ nodes.)
 
 The $\DNNp$ figures in Table~\ref{tab:large} do not represent the exact optimum
 of the relaxation with all regional triangle inequalities: all eleven bounds
 were still climbing slowly at iteration 6,000 (by $10^{-5}$ to $10^{-4}$ of BKV
 over the final 500 iterations). Extending the cutting-plane phase to 20,000
-iterations shows that relatively little remains: \texttt{wil50} rises from
-48,299 to 48,303, \texttt{tho40} from 230,634 to 230,660, and \texttt{tai50b}
-from 455,449,197 to 455,919,511 (narrowing its gap from 0.73\% to 0.63\%).
+iterations produced modest additional improvement under this continuation:
+\texttt{wil50} rises from 48,299 to 48,303, \texttt{tho40} from 230,634 to
+230,660, and \texttt{tai50b} from 455,449,197 to 455,919,511 (narrowing its gap
+from 0.73\% to 0.63\%).
 % SOURCE: runs_long/results.txt (laptop, Nov 25): 48,302.31; 230,659.65; 455,919,510.84.
 
 \subsection{Computational cost}
@@ -1156,24 +1231,25 @@ Problem & Iterations & CPU s & Iterations & CPU s & ms/it.\\
 
 For over a decade, the facially reduced DNN relaxation \eqref{eq:dnn} stood as
 the tightest lower bound computable for large quadratic assignment problems,
-and published bounds across QAPLIB had converged on its value. We have shown
-that this bound can be tightened at a per-iteration overhead of $1.0\times$ to
-$1.3\times$. On
-structured instances, the slack of the DNN relaxation lies not in triples of
-individual assignments but in aggregates measuring how many facilities of a
-subset occupy a given region of locations. When the regions come from a
-cut-semimetric decomposition of the distance matrix, those aggregates are the
-exact quantities entering the objective, their binary integrality is captured
-by regional triangle inequalities linear in $Y$, and those inequalities can be
-enforced inside a first-order splitting solver via moment-space Dykstra
-projections. At the root, $\DNNp$ closes a quarter to a third of the remaining
-DNN gap on grid instances up to $n = 50$ and 82\% to 99.5\% on Taillard's
-clustered instances up to $n = 60$.
+and published root-relaxation bounds across QAPLIB had converged on its value.
+We have shown that this bound can be tightened at a per-iteration overhead of
+$1.0\times$ to $1.3\times$. On structured instances, the slack of the DNN
+relaxation lies not in triples of individual assignments but in aggregates
+measuring how many facilities of a subset occupy a given region of locations.
+When the regions come from a cut-semimetric decomposition of the distance
+matrix, those aggregates are the exact quantities entering the objective,
+necessary conditions for their binary integrality are enforced by regional
+triangle inequalities linear in $Y$, and those inequalities can be enforced
+inside a first-order splitting solver via moment-space Dykstra projections. At
+the root, $\DNNp$ closes a quarter to a third of the remaining DNN gap on grid
+instances up to $n = 50$ and 82\% to 99.5\% on Taillard's clustered instances
+up to $n = 60$.
 
 Equally important for branch and bound is that the bound is valid when stopped
 early, inexpensive to restart, and hereditary across tree levels. Our
 two-level Gilmore--Lawler certificate evaluated at the implied $R$-step
-multiplier makes every iterate a valid lower bound with or without cuts, while
+multiplier makes every iterate a valid lower bound in exact arithmetic with or
+without cuts (numerically safeguarded in double precision), while
 parent-to-child warm starting and cut-pool inheritance allow unfathomed parents
 to accelerate and strengthen their children. The complete branch-and-bound
 algorithm built on $\DNNp$---including optimality proofs for \texttt{tho40}, \texttt{wil50},
@@ -1184,47 +1260,66 @@ finite-budget certified bounds rather than the exact optima of the full
 regional-triangle relaxation, whose exact limits remain to be determined.
 Second, our regions exploit structure in the distance matrix $B$; finding
 effective cutting-plane families for unstructured instances such as \texttt{tai}$n$\texttt{a}
-(or exploiting the flow matrix $A$) remains open, and the gain from regional
-triangles diminishes as flow density increases. Third, our floating-point
-safety margins are backward-error bounds with generous constants rather than
-formal interval arithmetic; evaluating each fathoming certificate with directed
-rounding or interval arithmetic would close that gap completely. Finally,
-because an ADMM iteration consists almost entirely of dense single-precision
-level-3 linear algebra, the method is naturally suited to graphics processors.
+(or exploiting the flow matrix $A$) remains open, and on the tested grids the
+share of the gap closed by regional triangles was smallest on the densest flow
+matrix. Third, our floating-point safety margins are backward-error bounds with
+generous constants rather than formal interval arithmetic; evaluating each
+fathoming certificate with directed rounding or interval arithmetic would close
+that gap completely. Finally, because an ADMM iteration consists almost
+entirely of dense single-precision level-3 linear algebra, the method is
+naturally suited to graphics processors.
 
 % =========================================================================
 \appendix
 \section{Floating-point safety}\label{sec:fp}
 % =========================================================================
 
-We assume IEEE binary64 arithmetic with round-to-nearest, an extended type
-(\texttt{long double}) with a $p$-bit significand ($p = 64$ on x86), and no
-overflow or underflow; any non-finite value aborts certification. The
-certified lower bound is computed as $s + \GL(L + Z') - \varepsilon_{\text{fp}}$
-(or, with cuts, \eqref{eq:certcuts} minus $\varepsilon_{\text{fp}}$), rounded
-downward, where the subproblem inputs and the floating-point margin
-$\varepsilon_{\text{fp}}$ account for three error sources:
+We assume IEEE binary64 arithmetic with round-to-nearest (unit roundoff
+$u = 2^{-53}$ and smallest positive subnormal $\eta = 2^{-1074}$), an
+accumulation type (\texttt{long double}) with a $p$-bit significand ($p = 64$
+on x86-64 Linux; on Apple Silicon ARM64, where the root experiments of
+Section~\ref{sec:results} were run, \texttt{long double} coincides with IEEE
+binary64, so $p = 53$ and the margin formulas use the platform's actual
+\texttt{LDBL\_MANT\_DIG}), and no overflow or underflow; any non-finite value
+aborts certification. The safeguarded lower bound is computed as
+$s + \GL(L + Z') - \varepsilon_{\text{fp}}$ (or, with cuts, \eqref{eq:certcuts}
+minus $\varepsilon_{\text{fp}}$), rounded downward, where the subproblem inputs
+and the floating-point margin $\varepsilon_{\text{fp}}$ account for three error
+sources:
 \begin{itemize}
 \item[(o)] \emph{Subproblem reduction:} The shift $s$ and reduced linear term
   $C$---sums of products that can cancel---are replaced by guaranteed lower
   bounds (exact whenever all operands are multiples of $\tfrac{1}{2}$ and the
   sum of magnitudes lies below $2^{p-2}$, as for QAPLIB integer data;
-  otherwise, the extended-precision sum minus $(k + 2)\,2^{-p}\sum |t|$ over
+  otherwise, the \texttt{long double} sum minus $(k + 2)\,2^{-p}\sum |t|$ over
   $k$ terms $t$, rounded downward). Because assignment variables are
   nonnegative, any lower bound for the lowered subproblem is valid for the
   exact subproblem.
 \item[(i)] \emph{Semidefinite term:} The penalty $(m + 1)\lambda$ uses an upper
   bound $\lambda \ge \lmax(V^T Z' V)$ verified by Rump's criterion
-  \cite{rump}: if floating-point Cholesky factorization of $\delta I - S$
-  succeeds for the computed $S \approx V^T Z' V$, then
-  $\lmax(S) \le \delta + c$ for an explicit constant $c$ depending on the
-  matrix order, the unit roundoff $u$, and $\tr(\delta I - S)$. To this we add
+  \cite{rump} at order $K = (m - 1)^2 + 1$. Set
+  $g = (K + 1)u / \bigl(1 - (K + 1)u\bigr)$ (requiring $(K + 1)u < 1$ and
+  $Kg / (1 - g) < 1$). If floating-point Cholesky factorization of
+  $A = \delta I - S$ succeeds for the computed $S \approx V^T Z' V$, then
+  \[
+    \lmax(S) \le \delta + c + u\max_i |A_{ii}|,
+    \qquad
+    c = 1.25\,\frac{g/(1-g)}{1 - Kg/(1-g)}\,\tr(A)
+        + 4K\bigl(2(K+1) + \max_i |A_{ii}|\bigr)\eta,
+  \]
+  where $\tr(A)$ is accumulated in \texttt{long double} and rounded upward, the
+  factor $1.25$ provides slack for reciprocal scaling in BLAS/LAPACK, and
+  $u\max_i |A_{ii}|$ covers rounding in forming $\delta I - S$. To this we add
   $64\,m\,u\,\|Z'\|_F$ to cover backward error in computing $S$ via Householder
   transforms rather than an exact basis $V$.
-\item[(ii)] \emph{Lifted cost and assignment evaluation:} Summation and
-  rounding errors in forming $M = L + Z'$ (or $L + \sum_t \mu_t G_t + Z'$) and
-  evaluating \eqref{eq:glbound} in extended precision are bounded by
-  $8(m + 2)\,u\,\|M\|_1$ plus
+\item[(ii)] \emph{Lifted cost and assignment evaluation:} Each inner and outer
+  linear assignment problem returns dual potentials $(\phi, \psi)$ whose sum
+  $\sum_i \phi_i + \sum_j \psi_j$ bounds the assignment minimum below whenever
+  $\phi_i + \psi_j \le c_{ij}$. Summation and rounding errors in forming
+  $M = L + Z'$ (or $L + \sum_t \mu_t G_t + Z'$) and evaluating
+  \eqref{eq:glbound} in \texttt{long double} are bounded by
+  $8(m + 2)\,u\,\|M\|_1$---where $\|M\|_1 = \sum_{p,q} |M_{pq}|$ is the
+  \emph{entrywise} $1$-norm---plus
   $(m + 2)\,u \sum_{(ij),(kl)} \tfrac{1}{2}(|a_{ik}b_{jl}| + |a_{ki}b_{lj}|)$
   for forming and scaling $L$ (extended by the magnitudes of any added cut
   terms, with $\sum_t \mu_t h_t$ rounded upward).
@@ -1233,9 +1328,17 @@ These margins are standard backward-error bounds with generous constants rather
 than interval arithmetic, and not every constant is proved formally: the
 $64\,m\,u\,\|Z'\|_F$ Householder allowance rests on a standard backward-error
 argument and was checked empirically (observed errors at most
-$2.1\,u\,\|Z'\|_F$). At $m = 28$, the largest total margin observed is roughly
-$10^{-7}$ in objective units, six to seven orders of magnitude below integer
-objective spacings.
+$2.1\,u\,\|Z'\|_F$). For integer problem data and incumbent $U$, any valid
+lower bound strictly above $U - 1$ excludes a better integer solution; in
+branch and bound, a node is fathomed when the safeguarded bound exceeds
+$U - 1 + \epsilon_{\text{tol}}$ (with $\epsilon_{\text{tol}} = 0.05$ on QAPLIB
+instances whose data and objective products are exact below $2^{53}$, and $0$
+otherwise), and integer table entries are rounded up only after subtracting
+$\varepsilon_{\text{fp}}$. The total margin scales linearly with problem
+magnitude: roughly $10^{-7}$ in objective units on $m = 28$ grid subproblems
+and proportionally larger on higher-scale instances such as
+\texttt{tai}$n$\texttt{b}, still many orders of magnitude below unit integer
+spacing and the $0.05$ fathoming cushion.
 
 \section{Validation}\label{sec:validation}
 
@@ -1323,9 +1426,9 @@ directed-rounding or interval evaluation of each fathoming certificate would be
 preferable.
 
 \section*{Acknowledgments}
-The authors wish to extend their thanks and gratitude to Kurt Anstreicher,
-Jeffrey Linderoth, and Stephen Wright for useful suggestions regarding the
-approach employed in this work.
+We extend our sincere thanks and gratitude to Kurt Anstreicher, Jeffrey
+Linderoth, and Stephen Wright not only for useful suggestions regarding this
+work, but for many years of mentorship and guidance.
 
 \section*{Declaration on the Use of Artificial Intelligence}
 During the development of the methods, software, and manuscript, the authors
@@ -1341,12 +1444,13 @@ from archived run outputs.
 No AI system is an author of this paper. No mathematical claim, citation, or
 computational result relies on unverified AI output. All theorems, derivations,
 and rounding analyses were checked directly by the authors; every reported
-optimality proof rests on independently certified lower bounds and exact
-integer re-evaluation of incumbent permutations against the original QAPLIB
-data files; and all literature citations and benchmark figures were verified
-against primary sources. The authors directed all technical and editorial
-decisions, reviewed and edited all code and prose, and take full
-responsibility for the accuracy, originality, and integrity of this work.
+optimality proof rests on numerically safeguarded lower bounds
+(Appendix~\ref{sec:fp}) and exact integer re-evaluation of incumbent
+permutations against the original QAPLIB data files; and all literature
+citations and benchmark figures were verified against primary sources. The
+authors directed all technical and editorial decisions, reviewed and edited all
+code and prose, and take full responsibility for the accuracy, originality, and
+integrity of this work.
 
 The complete history of the work, including every commit, run log, and the
 requests that led to each change, is public at
@@ -1355,7 +1459,6 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
 
 {\small
 \begin{thebibliography}{99}
-% Entries marked (verify) should be checked against the published record before submission.
 \bibitem{ab01} K.M. Anstreicher and N.W. Brixius, A new bound for the quadratic
   assignment problem based on convex quadratic programming, \emph{Mathematical
   Programming} 89 (2001) 341--357.
@@ -1378,7 +1481,7 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
 \bibitem{datenagi} K. Date and R. Nagi, Level 2 reformulation linearization
   technique-based parallel algorithms for solving large quadratic assignment
   problems on graphics processing unit clusters, \emph{INFORMS Journal on
-  Computing} 31 (2019) 771--789. (verify)
+  Computing} 31 (2019) 771--789.
 \bibitem{dmswz} F. de Meijer, R. Sotirov, A. Wiegele and S. Zhao, Partitioning
   through projections: strong SDP bounds for large graph partition problems,
   \emph{Computers \& Operations Research} 151 (2023) 106088.
@@ -1402,7 +1505,7 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
 \bibitem{bbcpop} N. Ito, S. Kim, M. Kojima, A. Takeda and K.-C. Toh, Algorithm
   996: BBCPOP: a sparse doubly nonnegative relaxation of polynomial
   optimization problems with binary, box and complementarity constraints,
-  \emph{ACM Transactions on Mathematical Software} 45 (2019) 34. (verify)
+  \emph{ACM Transactions on Mathematical Software} 45 (2019) Article~34.
 \bibitem{jk} M. J\"unger and V. Kaibel, Box-inequalities for quadratic
   assignment polytopes, \emph{Mathematical Programming} 91 (2001) 175--197.
 \bibitem{kang} S. Kang, H. Han, A. Groudiev and H. Yang, Factorization-free
@@ -1410,7 +1513,7 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
   polynomial filtering, arXiv:2507.09165 (2025).
 \bibitem{kkt} S. Kim, M. Kojima and K.-C. Toh, A Newton-bracketing method for a
   simple conic optimization problem, \emph{Optimization Methods and Software} 36
-  (2021) 371--388. (verify)
+  (2021) 371--388.
 \bibitem{lawler} E.L. Lawler, The quadratic assignment problem,
   \emph{Management Science} 9 (1963) 586--599.
 \bibitem{loiola} E.M. Loiola, N.M.M. de Abreu, P.O. Boaventura-Netto, P. Hahn
@@ -1419,7 +1522,7 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
 \bibitem{mp} H. Mittelmann and J. Peng, Estimating bounds for quadratic
   assignment problems associated with Hamming and Manhattan distance matrices
   based on semidefinite programming, \emph{SIAM Journal on Optimization} 20
-  (2010) 3408--3426. (verify)
+  (2010) 3408--3426.
 \bibitem{owx} D.E. Oliveira, H. Wolkowicz and Y. Xu, ADMM for the SDP
   relaxation of the QAP, \emph{Mathematical Programming Computation} 10 (2018)
   631--658.
