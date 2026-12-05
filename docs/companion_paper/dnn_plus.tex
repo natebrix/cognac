@@ -141,12 +141,14 @@ and bound. Four ingredients combine to form our bound, which we denote $\DNNp$:
   itself yield almost no improvement.
 \item \emph{Any-iterate certified lower bounds} (Section~\ref{sec:cert0}).
   Because first-order iterates are neither primal feasible nor dual optimal,
-  published DNN bounds typically run to a tight residual tolerance before
-  evaluating a dual function. Starting from the dual bound of \cite{graham}, we
-  evaluate a two-level Gilmore--Lawler lower bound at the multiplier implied by
-  the semidefinite projection step---negative semidefinite on the minimal face
-  by construction, avoiding an extra eigendecomposition---and account
-  explicitly for floating-point rounding via Rump's Cholesky criterion
+  Graham et al.\ \cite{graham} introduced a trace-penalized dual lower bound
+  valid at any multiplier iterate (used in the same form for graph
+  partitioning in \cite{dmswz}). Building on \cite{graham}, we evaluate this
+  bound at the multiplier implied by the semidefinite projection step---negative
+  semidefinite on the minimal face by construction, avoiding an extra
+  eigendecomposition---realize an unimplemented polyhedral strengthening
+  remarked in \cite{graham} via a two-level Gilmore--Lawler computation, and
+  account explicitly for floating-point rounding via Rump's Cholesky criterion
   \cite{rump}. Every check yields a valid lower bound, so a B\&B node solve
   stops as soon as it clears the cutoff, long before convergence.
 \item \emph{Cutting-plane ADMM in moment space} (Section~\ref{sec:cpadmm}).
@@ -305,13 +307,17 @@ Therefore,
 \]
 \end{proof}
 
-The bound \eqref{eq:cert} coincides with the dual function of Graham et al.\
-\cite[eq.~(3.11), Theorem~3.4]{graham}, who include the redundant trace
-constraint $\tr(R) = m + 1$ in their subproblems. Proposition~\ref{prop:cert}
-holds for \emph{every} symmetric $Z$, regardless of whether the splitting
-algorithm has converged. Making \eqref{eq:cert} both tight and inexpensive
-enough to evaluate every few iterations rests on two choices: the multiplier
-$Z$ and the polyhedral relaxation $\mathcal{P}$.
+The trace-penalized dual formula \eqref{eq:cert}, valid at any iterate $Z$ via
+the redundant trace constraint $\tr(R) = m + 1$, is established in Graham et
+al.\ \cite{graham} (strengthening the bound of \cite{owx}; they evaluate it
+over the separable gangster-and-box set $\mathcal{Y}$ every 100 iterations)
+and appears in the same form for graph partitioning in de Meijer et al.\
+\cite[eq.~(32)]{dmswz} (where the polyhedral minimum is evaluated over a linear
+programming relaxation). Proposition~\ref{prop:cert} holds for \emph{every}
+symmetric $Z$, regardless of whether the splitting algorithm has converged.
+Making \eqref{eq:cert} both tight and inexpensive enough to evaluate every few
+iterations inside branch and bound rests on two choices: the multiplier $Z$ and
+the polyhedral relaxation $\mathcal{P}$.
 
 \paragraph{The implied $R$-step multiplier.}
 To obtain a small $\lambda \ge \lmax(V^TZV)$, Oliveira et al.\ \cite{owx}
@@ -334,12 +340,16 @@ $\lmax(V^T Z' V)$ is at most a tiny positive rounding residual, which we bound
 rigorously below.
 
 \paragraph{The polyhedral evaluation.}
-Taking $\mathcal{P} = \mathcal{Y}$ in \eqref{eq:cert} gives the simplest
-evaluation: for $M = L + Z'$, $\min_{Y \in \mathcal{Y}} \inner{M}{Y}$ is
-$M_{00}$ plus the sum of all negative non-gangster entries of $M$. A far
-tighter---and still inexpensive---choice exploits the fact that every
-permutation is a linear assignment at two levels. Writing $M_{(ij),\cdot}$ for
-row $(ij)$ of $M$, any permutation $\sigma$ satisfies
+Taking $\mathcal{P} = \mathcal{Y}$ in \eqref{eq:cert} gives the separable box
+evaluation used in \cite{graham}: for $M = L + Z'$,
+$\min_{Y \in \mathcal{Y}} \inner{M}{Y}$ is $M_{00}$ plus the sum of all
+negative non-gangster entries of $M$. In an unimplemented remark, Graham et
+al.\ \cite{graham} observed that this polyhedral set could be strengthened by
+restricting each row and column of $Y$ (ignoring the first) to be a scalar
+multiple of a vectorized doubly stochastic matrix. We realize that
+strengthening directly---without solving a general linear program---by
+exploiting that every permutation is a linear assignment at two levels. Writing
+$M_{(ij),\cdot}$ for row $(ij)$ of $M$, any permutation $\sigma$ satisfies
 \begin{equation}\label{eq:gl}
   \inner{M}{yy^T} \;=\; M_{00}
   + \sum_{i}\Big( 2M_{0,(i\sigma_i)} + M_{(i\sigma_i),(i\sigma_i)}
@@ -356,12 +366,14 @@ Consequently,
   c_{ij} = 2M_{0,(ij)} + M_{(ij),(ij)} + \LAP_{ij},
 \end{equation}
 which is a Gilmore--Lawler bound \cite{gilmore,lawler} on the lifted matrix
-$M$. Notably, $\GL(M)$ bounds the DNN relaxation \eqref{eq:dnn} itself, not
-merely permutations: for any $Y$ feasible for \eqref{eq:dnn}, column $(ij)$
-restricted to $k \ne i$, $l \ne j$ is nonnegative with all row and column sums
-equal to $x_{ij} = Y_{0,(ij)}$, so it is $x_{ij}$ times a doubly stochastic
-matrix and assignment duality applies at both levels. The bound \eqref{eq:glbound}
-is never weaker than the box evaluation over $\mathcal{Y}$ and reaches a given
+$M$. Indeed, $\GL(M)$ equals the minimum of $\inner{M}{Y}$ over the
+asymmetric polyhedron in which each column $(ij)$ of $Y$ (restricted to
+$k \ne i$, $l \ne j$) is $x_{ij}$ times a doubly stochastic matrix with
+$x_{ij} = Y_{0,(ij)}$ doubly stochastic---a relaxation of the symmetric
+row-and-column set remarked in \cite{graham}---and therefore bounds the DNN
+relaxation \eqref{eq:dnn} itself, not merely permutations (since every feasible
+$Y$ of \eqref{eq:dnn} satisfies these row and column sums, so assignment
+duality applies at both levels). The bound \eqref{eq:glbound} is never weaker than the box evaluation over $\mathcal{Y}$ and reaches a given
 certified value $1.5\times$ to $6\times$ sooner in nug20 benchmarks. Moreover,
 any valid dual lower bound on $\LAP_{ij}$ may substitute for an exact solve---in
 particular, simple row-then-column matrix reduction costs only $O(m^2)$ per

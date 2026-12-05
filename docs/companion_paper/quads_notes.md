@@ -15,13 +15,17 @@ These notes record the relationship between QUADS and our work (`dnn_plus.tex`, 
 
 ---
 
-## 2. Algorithmic components closely mirroring our Oct 28–31, 2026 work
+## 2. Prior art vs. components mirroring our Oct 28–31, 2026 work
 
-The following ideas appear in QUADS Sections 3 and 5.1 (without citing Goux or Brixius there, despite Section 6.2 using `jpgoux/nug30` commit `4dbaac3` of 31 October 2026):
+**Shared prior art outside both groups:**
+- The general trace-penalized any-iterate dual formula $\min_{Y \in \mathcal{P}} \langle L + Z, Y \rangle - (m+1)\lambda_{\max}(V^T Z V)$ is prior art in **Graham et al.** (arXiv:2006.01529 §3.3.1 eq. (3.7); *INFORMS JOC* 2022), who state it is valid at every iterate $Z^k$ over the separable gangster+box set $\mathcal{Y}$, and in **de Meijer, Sotirov, Wiegele, and Zhao** (arXiv:2205.06788 eq. (32); *COR* 2023), who attribute the form to Li–Pong–Sun–Wolkowicz.
+- **Graham et al.** also include an unimplemented remark (after Prop. 2.8 in arXiv:2006.01529) noting that the polyhedral set could be strengthened by restricting each row/column (ignoring the first) to be a multiple of a vectorized doubly stochastic matrix—the exact polyhedron that both our code and QUADS realize via Gilmore–Lawler.
 
-1. **Certified Gilmore–Lawler lower bound at any ADMM iterate (QUADS Sec. 3.2, eq. (3.8), p. 12; Contribution 2):**
+**Specific implementation/algorithmic components in QUADS Sections 3 and 5.1 that mirror our Oct 28–31 work (without citing Goux or Brixius there, despite Section 6.2 benchmarking `jpgoux/nug30` commit `4dbaac3` of 31 October 2026):**
+
+1. **Gilmore–Lawler evaluation specifically at the $W$/$R$-step implied multiplier (QUADS Sec. 3.2, eq. (3.8), p. 12; Contribution 2):**
    - Evaluates $\varphi_0(Z) = c_0 + \mathrm{GL}(L + Z) - (m+1)t$ at the $W$-step implied multiplier $Z = Z^k + \beta(Y^k - W^{k+1})$, avoiding an extra NSD projection.
-   - Matches `dnn_plus.tex` Sec. 3.1 (Prop. 2 & eq. (9)): $s + \mathrm{GL}(L + Z') - (m+1)\lambda$ at $Z' = Z + \beta(Y - VRV^T)$.
+   - Matches `dnn_plus.tex` Sec. 3.1 (eqs. (8)–(10)): $s + \mathrm{GL}(L + Z') - (m+1)\lambda$ at $Z' = Z + \beta(Y - VRV^T)$.
 2. **Mixed-precision certification with Lanczos + Rump's Cholesky criterion (QUADS Sec. 5.1; Contribution 6):**
    - Runs ADMM in single precision and evaluates the certificate in double precision at $\mathrm{sym}(Z)$ using a Lanczos estimate $\hat{\lambda}$ verified by Rump's (2006) Cholesky test on $\hat{\lambda}I - PZP$ plus explicit rounding margin $\rho$, and dual-feasible LAP potentials.
    - Matches `dnn_plus.tex` Sec. 3.1–3.2 and Appendix A.
