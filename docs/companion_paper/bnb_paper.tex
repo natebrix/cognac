@@ -17,6 +17,7 @@
 \usepackage{xcolor}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\usepackage{xspace}
 \usepackage[hidelinks]{hyperref}
 
 \newtheorem{proposition}{Proposition}
@@ -37,6 +38,8 @@
 \newcommand{\DNNp}{\mathrm{DNN}^{+}}
 \newcommand{\GL}{\mathrm{GL}}
 \newcommand{\LAP}{\mathrm{LAP}}
+\newcommand{\cognac}{\texttt{cognac}\xspace}
+\newcommand{\candor}{\texttt{candor}\xspace}
 \newcommand{\todo}[1]{{\color{red}[#1]}}
 
 \title{Solving large quadratic assignment problems\\ with extended doubly nonnegative bounds}
@@ -51,8 +54,8 @@ The quadratic assignment problem (QAP) remains among the hardest combinatorial
 optimization problems to solve to proven optimality. In a companion paper
 \cite{dnnplus} we introduced $\DNNp$, a certified doubly nonnegative lower bound
 strengthened by regional triangle inequalities and warm-started from parent to
-child. Here we describe cognac, the complete branch-and-bound solver built
-around $\DNNp$, together with Candor, its parallel execution layer on
+child. Here we describe \cognac, the complete branch-and-bound solver built
+around $\DNNp$, together with \candor, its parallel execution layer on
 reclaimable cloud platforms. Moving from a tens-of-milliseconds quadratic
 programming bound ($\QPB$) to a multi-second semidefinite bound that fathoms
 95\% to 99\% of subproblems at peak depths (over 97\% overall) changes every
@@ -63,9 +66,9 @@ $\DNNp$; a family of branching rules combining $\DNN$ marginals, full-matrix
 covariance energy, self-calibrating exponential size scores, and $\DNN$ strong
 branching with exact early abandonment; and a fault-tolerant parallel cloud
 architecture with a deduplicated store for multi-megabyte parent warm-start
-states. On a single laptop, cognac solves the classic 2000 landmark nug30
+states. On a single laptop, \cognac solves the classic 2000 landmark nug30
 (with its optimal value given as incumbent) in 82.8 seconds; on cloud fleets
-under Candor, it reduces the search tree for sko42 by $105\times$ compared to
+under \candor, it reduces the search tree for sko42 by $105\times$ compared to
 the 2021 proof of Fujii et al.\ (57,451 nodes in 279 EPYC core-hours) and
 proves optimality for four previously unsolved QAPLIB problems: tho40
 (240,516), wil50 (48,816), tai50b (458,821,517), and tai60b (608,215,054).
@@ -120,9 +123,9 @@ pool. At the root, $\DNNp$ closes 25\% to 33\% of the remaining DNN gap on
 large grid instances and 82\% to 99.5\% on Taillard's clustered tai$n$b
 instances.
 
-Putting $\DNNp$ to work inside a complete B\&B solver, which we call cognac, is
-not a matter of substituting one bounding subroutine for another. In the 2000
-solver \cite{abgl}, a $\QPB$ node on nug30 took roughly 18~ms of reference
+Putting $\DNNp$ to work inside a complete B\&B solver, which we call \cognac,
+is not a matter of substituting one bounding subroutine for another. In the
+2000 solver \cite{abgl}, a $\QPB$ node on nug30 took roughly 18~ms of reference
 HP9000~C3000 time (29~ms raw worker time), reduced costs eliminated a large
 share of children during branching, and fathoming rose gradually through depth
 10 to 12. With $\DNNp$ on problems of size $n = 40$ to $60$, a node takes 9 to
@@ -143,7 +146,7 @@ shape the algorithm presented here:
   slackness. We develop branching rules that use $\DNN$ marginals, full-matrix
   covariance energy, exponential size scores on child $\QPB$ bounds, and
   $\DNN$ strong branching with exact early abandonment.
-\item \emph{Reclaimable cloud execution with large warm states (Candor).}
+\item \emph{Reclaimable cloud execution with large warm states (\candor).}
   Replacing a free, heterogeneous computational grid (Condor/MW) with metered,
   homogeneous, reclaimable cloud instances eliminates processor normalization
   and silent preemption, while multi-megabyte parent warm-start states require
@@ -152,47 +155,47 @@ shape the algorithm presented here:
 \end{enumerate}
 
 The remainder of this paper is organized as follows. Section~\ref{sec:bnb}
-describes the B\&B algorithm in cognac: the three-stage bounding policy, the
-branching rules, $\DNN$ strong branching, and whole-run branching experiments.
-Section~\ref{sec:parallel} describes Candor, our parallel cloud execution layer
-for reclaimable instances, and summarizes parallel performance on the large
-runs. Section~\ref{sec:results} reports computational results on the 2000
+describes the B\&B algorithm in \cognac: the three-stage bounding policy, the
+branching rules, $\DNN$ strong branching, and complete search strategies.
+Section~\ref{sec:parallel} describes \candor, our parallel cloud execution
+layer for reclaimable instances, and summarizes parallel performance on the
+large runs. Section~\ref{sec:results} reports computational results on the 2000
 landmarks, on previously solved larger benchmarks, on four previously open
 QAPLIB instances (tho40, wil50, tai50b, and tai60b), and on the remaining
 frontier. Section~\ref{sec:concl} concludes.
 
-\paragraph{Notation.} We follow the notation of \cite{dnnplus}. We write
-$\tr(\cdot)$ for the trace of a matrix, $\inner{A}{B} = \tr(AB^T)$ for the
-matrix inner product, $A\otimes B$ for the Kronecker product, $\vecop(A)$ for
-column-stacked vectorization, $e$ for the vector of ones, $\Sym^N$ for the
-$N\times N$ symmetric matrices, and $\lmax(\cdot)$ for the largest eigenvalue.
-At a B\&B node with $m$ free facilities, the reduced subproblem has matrices
-$A, B \in \R^{m\times m}$, linear cost $C\in\R^{m\times m}$, and constant shift
-$s$. Its lifted representation has dimension $N = m^2+1$, lifted cost
-$L\in\Sym^N$, primal matrix $Y\in\Sym^N$, dual multiplier $Z\in\Sym^N$, and face
-basis $V\in\R^{N\times K}$ with $K = (m-1)^2+1$; we write
-$\bar{x}_{ij} = Y_{0,(ij)}$ to distinguish relaxation marginals from binary
-assignment variables $x_{ij}$, and use 0-based local indices
-$i,j\in\{0,\dots,m-1\}$ for subproblem entries. We denote the incumbent value
-by $v$, the fathoming tolerance by $\Delta$, the \emph{cutoff} by
-$\tau = v - \Delta$, the root cheap lower bound by $z_0$, and the optimal value
-of a problem by its name, such as $\mathrm{QAP}(A,B,C)$.
+\paragraph{Notation.} We use $\tr A$ to denote the trace of a square matrix
+$A$, and $\inner{A}{B} = \tr(AB^T)$. For symmetric matrices $A$ and $B$ we use
+$B \succeq A$ to denote that $B - A$ is positive semidefinite, and $B \succ A$
+to denote that $B - A$ is positive definite. We use $e$ to denote a vector of
+arbitrary dimension with each component equal to one. The Kronecker product of
+matrices $A$ and $B$ is denoted $A \otimes B$. For an $n\times n$ matrix $X$,
+$\vecop(X)$ denotes the vector in $\R^{n^2}$ obtained by stacking the columns
+of $X$ atop one another, in the natural order. For an $N\times N$ symmetric
+matrix $A$, $\lmax(A)$ denotes the largest eigenvalue of $A$, and $\Sym^N$
+denotes the set of $N\times N$ symmetric matrices. At a B\&B node with $m$ free
+facilities, the reduced subproblem has matrices $A, B \in \R^{m\times m}$,
+linear cost $C\in\R^{m\times m}$, and constant shift $s$. Its lifted
+representation has dimension $N = m^2+1$, lifted cost $L\in\Sym^N$, primal
+matrix $Y\in\Sym^N$, dual multiplier $Z\in\Sym^N$, and face basis
+$V\in\R^{N\times K}$ with $K = (m-1)^2+1$; we write $\bar{x}_{ij} = Y_{0,(ij)}$
+to distinguish relaxation marginals from binary assignment variables $x_{ij}$,
+and use 0-based local indices $i,j\in\{0,\dots,m-1\}$ for subproblem entries.
+We denote the incumbent value by $v$, the fathoming tolerance by $\Delta$, the
+\emph{cutoff} by $\tau = v - \Delta$, the root cheap lower bound by $z_0$, and
+the optimal value of a problem by its name, such as $\mathrm{QAP}(A,B,C)$.
 
 % =========================================================================
 \section{The branch-and-bound algorithm}\label{sec:bnb}
 % =========================================================================
 
-The cognac solver descends directly from the serial B\&B code of \cite{ba01,abgl}.
-Each node of the search tree corresponds to a partial assignment fixing
-$n - m$ facilities to locations, leaving a reduced problem
-$\mathrm{QAP}(A,B,C)$ of size $m$ plus an accumulated constant $s$. Nodes are
-held on a depth-first stack; any subproblem with $m \le 3$ is solved directly
-by enumerating at most $3! = 6$ completions. When a node is popped, if its
-inherited bound already exceeds $\tau = v - \Delta$ (because the incumbent
-improved while the node waited on the stack), it is discarded immediately.
-Otherwise it enters the three-stage bounding pipeline summarized in
-Figure~\ref{fig:nodeloop} and, if not fathomed, a branching step that produces
-child nodes and attaches a shared parent warm-start record.
+The \cognac solver descends directly from the serial B\&B code of
+\cite{ba01,abgl}. Each node of the search tree corresponds to a partial
+assignment fixing $n - m$ facilities to locations, leaving a reduced problem
+$\mathrm{QAP}(A,B,C)$ of size $m$ plus an accumulated constant $s$. Subproblems
+with $m \le 3$ are solved directly by enumeration; larger subproblems enter the
+three-stage bounding and branching pipeline summarized in
+Figure~\ref{fig:nodeloop}.
 
 \begin{figure}[t]
 \centering
@@ -201,10 +204,10 @@ child nodes and attaches a shared parent warm-start record.
 \textbf{Procedure} \textsc{EvaluateNode}($\alpha$, incumbent $v$, tolerance $\Delta$):
 \begin{enumerate}\setlength{\itemsep}{2pt}
 \item Let $\tau = v - \Delta$. If $z_{\text{inh}}(\alpha) > \tau$, discard $\alpha$ and return.
-\item If $m \le 3$, enumerate all $m!$ completions, update $v$, and return.
+\item If $m \le 3$, solve directly by enumeration, update $v$, and return.
 \item Reduce $(A, B, C, s)$ using extended-precision downward rounding.
 \item \emph{Stage~1 ($\QPB$):} Compute $(z_{\QPB}, U, X)$ by Frank--Wolfe (warm-started from parent $X$); set $z_{\text{node}} \leftarrow \max(z_{\text{inh}}(\alpha), z_{\QPB})$. If $z_{\text{node}} > \tau$, fathom.
-\item \emph{Stage~2 ($\DNN$):} If depth, gap, and finite-$v$ gates hold, build warm start $(Z^c, Y^c)$ and remapped inherited cut pool from parent, run certified Phase-1 $\DNN$ (retrying without pool, then cold, if $z_{\DNN} < z_{\text{node}} - 0.01\max(1,|v|)$). Set $z_{\text{node}} \leftarrow \max(z_{\text{node}}, z_{\DNN})$. If $z_{\text{node}} > \tau$, fathom.
+\item \emph{Stage~2 ($\DNN$):} If depth, gap, and finite-$v$ gates hold, build warm start $(Z^c, Y^c)$ and remapped inherited cut pool from parent, run certified Phase-1 $\DNN$, and set $z_{\text{node}} \leftarrow \max(z_{\text{node}}, z_{\DNN})$. If $z_{\text{node}} > \tau$, fathom.
 \item \emph{Stage~3 ($\DNNp$):} If $\tau - z_{\DNN} \le \zeta\max(1,|v|)$ and depth permits, run CP-ADMM from Phase-1 state with scheduled give-up, handover, or stall stop. Set $z_{\text{node}} \leftarrow \max(z_{\text{node}}, z_{\DNNp})$. If $z_{\text{node}} > \tau$, fathom; else export active cuts ($\mu_t > 0$) and final $(Z, Y)$.
 \item \emph{Branch:} Select a line via $\DNN$ strong branching (if active) or the active rule of Table~\ref{tab:rules}; eliminate children with $z_{\QPB} + U_{ij} \ge \tau$; attach shared warm-start record to surviving children and push onto the stack.
 \end{enumerate}
@@ -215,11 +218,9 @@ child nodes and attaches a shared parent warm-start record.
 \subsection{Three-stage node bounding: \texorpdfstring{$\QPB$, $\DNN$, and $\DNNp$}{QPB, DNN, and DNN+}}\label{sec:bounding}
 
 \paragraph{Stage 1: The quadratic programming bound.}
-For symmetric $A$ and $B$ (if only one of $A, B$ is symmetric, the other is
-symmetrized without changing the objective on permutations), every node with
-$m \ge 4$ is first bounded by the convex quadratic programming bound
-$\QPB(A,B,C)$ of \cite{ab01} (or by $\GL$ on instances such as ste36a/b/c where
-$\QPB$ is negative at the root):
+For symmetric $A$ and $B$, every node with $m \ge 4$ is first bounded by the
+convex quadratic programming bound $\QPB(A,B,C)$ of \cite{ab01} (or by $\GL$ on
+instances such as ste36a/b/c where $\QPB$ is negative at the root):
 \begin{equation}\label{eq:qpb}
   \begin{array}{rl}
   \QPB(A,B,C) = s + \min & \vecop(X)^T Q\,\vecop(X) + \inner{C}{X}
@@ -252,34 +253,26 @@ and setting
 $X^1_{rc} = X_{ij} + X_{i,d_j}X_{d_i,j}/(1 - X_{d_i,d_j})$ when
 $X_{d_i,d_j} < 1$;
 (ii) the solver tracks and returns the best paired $(z_{\QPB}, U)$ across all
-$(S_{\QPB}, T_{\QPB})$ refresh phases rather than only the final iterate;
-(iii) the legacy Meschach linear algebra library and integer assignment code
-were replaced by native symmetric eigensolvers (with per-size spectral caches)
-and a floating-point Jonker--Volgenant LAP solver with infinite sentinels; and
-(iv) the reduced shift $s$ and linear term $C$ are accumulated in extended
+$(S_{\QPB}, T_{\QPB})$ refresh phases rather than only the final iterate; and
+(iii) the reduced shift $s$ and linear term $C$ are accumulated in extended
 precision with directed downward rounding so that cancellation cannot inflate
 subproblem bounds.
 % SOURCE: docs/dnn_bound/dnn_bound.tex §3.1; latest/fw.C, assign.C.
 
 \paragraph{Why $\QPB$ and $\DNN$ divide labor.}
-Although $\QPB$ rarely fathoms nodes at the top of large trees (and eliminates
-0\% of children through depth~17 on tho40 and depth~21 on wil50), it remains
+Although $\QPB$ rarely fathoms nodes at the top of large trees, it remains
 essential for two reasons. First, $\QPB$ is two to three orders of magnitude
 cheaper than $\DNN$, so it handles easy deep subproblems and provides cheap
 one-step child bounds for lookahead branching. Second, the reduced-cost matrix
 $U$ of \eqref{eq:qpbdual} can be paired \emph{only} with $z_{\QPB}$ and never
 with a $\DNN$ bound, while the dual reduced costs of $\DNN$'s own outer
 assignment certificate \cite[Section~3.1, eq.~(9)]{dnnplus} are nearly flat at
-convergence by complementary slackness: on five wil50 near-misses, the
-outer-LAP reduced costs eliminated 0 of 2,209 assignments (maximum gain 2.8 to
-6.5 against gaps of 43 to 84), and on nine nug30 depth-1 and depth-2 misses
-they eliminated 0 of 784 to 841 children each. Conversely, $\QPB$ predicts
-$\DNN$ fathoming remarkably well: across all 225 depth-2 nodes of nug30, $\QPB$
-achieves an area under the ROC curve of 0.990 (0.994 with parametric refreshes)
-for predicting which nodes $\DNN$ fathoms. Our code therefore keeps $\QPB$'s
-$(z_{\QPB}, U, X)$ for elimination, branching lookahead, and deep tails, while
-using $\DNN$ and $\DNNp$ to fathom and to supply primal branching signals
-($\bar{x}$ and full-$Y$ covariance).
+convergence by complementary slackness. Conversely, $\QPB$ predicts $\DNN$
+fathoming well: across all 225 depth-2 nodes of nug30, $\QPB$ achieves an area
+under the ROC curve of 0.990 for predicting which nodes $\DNN$ fathoms. Our
+code therefore keeps $\QPB$'s $(z_{\QPB}, U, X)$ for elimination, branching
+lookahead, and deep tails, while using $\DNN$ and $\DNNp$ to fathom and to
+supply primal branching signals ($\bar{x}$ and full-$Y$ covariance).
 % SOURCE: docs/dnn_bound/dnn_bound.tex §3.3; experiments/wil50_feasibility/tuning/README.md.
 
 \paragraph{Stage 2: Phase-1 $\DNN$ bound.}
@@ -317,17 +310,7 @@ whose three facilities remain free is remapped to the child's free indices
 (restricting each region $S$ to the free locations and dropping empty or full
 regions), and Phase~1 solves the $\DNN$ relaxation with the frozen lifted cost
 $L + \sum_t \mu_t G_t$ and adjusted shift $s - \sum_t \mu_t h_t$.
-
-An operational safeguard proved critical on large runs: because the ADMM uses
-platform BLAS in single precision, a rare borderline pooled solve can suffer a
-negative certified bound or fall far below the node's inherited bound,
-poisoning warm starts for thousands of descendants (an event observed on an
-early sko42 run and on one nug30 node under Apple Accelerate). With automatic
-retry enabled, whenever an unfathomed Phase-1 solve returns a certified bound
-$z_{\DNN} < z_{\text{node}} - 0.01\max(1,|v|)$ (or $-\infty$), the node is
-retried without the inherited pool and, if still failing, from a cold start,
-adding near-zero overhead when not triggered.
-% SOURCE: latest/bnb.C:1543-1570; latest/dnn.C:1361-1428; experiments/nug30_record/README.md; infra/phase1/runs/sko42-261120.
+% SOURCE: latest/bnb.C:1543-1570; latest/dnn.C:1361-1428.
 
 \paragraph{Stage 2 early stopping: give-up, confirmation, and crossing checks.}
 As noted in \cite{dnnplus}, the certified bound is evaluated every 10
@@ -359,8 +342,8 @@ triggers while the remaining gap $\tau - b(t)$ is within a confirmation zone
 prevent premature abandonment of slowly converging near-fathoms. Conversely,
 when recent gains suggest the bound will cross $\tau$ before the next regular
 check, up to two extra crossing certificates are scheduled within the
-10-iteration interval (plus an optional check at iteration~5 on warm starts,
-used on wil50), saving several iterations on quick fathoms.
+10-iteration interval (plus an optional check at iteration~5 on warm starts),
+saving several iterations on quick fathoms.
 % SOURCE: latest/dnn.C:2037-2112.
 
 \paragraph{Stage 3: The $\DNNp$ cutting-plane phase.}
@@ -374,19 +357,19 @@ cutting-plane ADMM (CP-ADMM) of \cite[Section~4.5]{dnnplus}, warm-started from
 Phase~1's $(Z, Y)$ and any inherited pool. Every 100 iterations, up to 1,000
 most-violated regional triangle inequalities (violation $>10^{-4}$) are added
 to the pool, and each $Y$-step applies Dykstra sweeps over the box and active
-half-spaces: three sweeps per iteration on wil50, and one elsewhere (matching
-\cite[Section~6]{dnnplus}). On wil50, a guarded linear extrapolation on the
+half-spaces, with the number of sweeps per iteration a configurable parameter
+(matching \cite[Section~6]{dnnplus}). A guarded linear extrapolation on the
 scaled cut multipliers and $Z$ every 100 iterations (reverted with halved step
-if the certified bound drops after 30 guard iterations) accelerates progress
-further.
+if the certified bound drops after 30 guard iterations) is an optional
+acceleration hyperparameter.
 
 A cut phase that does not fathom must be stopped before its marginal bound gain
 costs more than branching. Let $\delta_b(t) = \tau - b(t)$ denote the remaining
 gap to the cutoff. Three stopping rules are checked in priority order:
 \begin{enumerate}
 \item \emph{Scheduled give-up:} stop if $t \ge T_k$ and $\delta_b(t) > G_k$ for
-  any configured checkpoint $(T_k, G_k)$ above a minimum depth (used on tai50b,
-  tai60b, and the nug30 speed record).
+  any configured checkpoint $(T_k, G_k)$ above a minimum depth (used on the
+  clustered tai$n$b instances and nug30).
 \item \emph{Economic handover:} let $u_{\text{ho}} = 10^{-3}\max(1, |\tau|)$,
   define the per-mille gap $\tilde{g} = \delta_b(t)/u_{\text{ho}}$, and model
   the expected work of the $m$ children (in iteration-equivalents) as
@@ -403,10 +386,8 @@ gap to the cutoff. Three stopping rules are checked in priority order:
     \dot{b}\,\frac{dC}{d\delta_b} \;<\; \kappa
   \end{equation}
   (omitting the second condition when $\kappa = 0$). Economic handover governs
-  our three large grid runs: tho40
-  ($c_0=20, c_1=0, c_2=0.22, \Phi=1.5, W=100, P=3, \kappa=1.25$), sko42
-  ($c_0=27, c_1=0, c_2=5, \Phi=1.5, W=200, P=2, \kappa=0$), and wil50
-  ($c_0=32, c_1=0, c_2=25, \Phi=1.5, W=200, P=2, \kappa=0$).
+  our large grid runs (Table~\ref{tab:recipes}), with
+  $(c_0, c_1, c_2, \Phi, W, P, \kappa)$ configured by instance family.
 \item \emph{Default stall rule:} when handover is not set, stop for $t \ge W$
   (default $W = 900$) if $\delta_b(t) > 3\max(0, b(t) - b(t-W))$.
 \end{enumerate}
@@ -420,24 +401,20 @@ the active cuts.
 
 \paragraph{Penalty schedules.}
 With the lifted cost scaled to $\max|L| = 1$ and base penalty
-$\beta_0 = \theta\,m/3$ ($\theta = 0.21$ for nug30, tho40, and tai$n$b;
-$\theta = 0.30$ for sko42, sko49, and wil50), the ADMM penalty $\beta$ is
-scheduled by phase using multipliers $(\omega, \omega_c)$:
+$\beta_0 = \theta\,m/3$ (with $\theta$ and multipliers $(\omega, \omega_c)$
+summarized in Table~\ref{tab:recipes}), the ADMM penalty $\beta$ is scheduled
+by phase:
 \begin{itemize}
-\item \emph{Cold Phase~1:} fixed at $\beta_0$ (nug30, tho40, tai$n$b), or
-  starting at $\frac{5}{3}\beta_0$ and dropping to $\beta_0$ at the first
-  eigensolver refresh after iteration~60 (sko42, sko49, wil50).
-\item \emph{Warm Phase~1:} fixed at $\omega\,\beta_0$ ($\omega = 0.36$ on
-  nug30, tho40, and tai$n$b; $\omega = 0.25$ on sko42, sko49, and wil50),
+\item \emph{Cold Phase~1:} fixed at $\beta_0$, or optionally starting at
+  $\frac{5}{3}\beta_0$ and dropping to $\beta_0$ at the first eigensolver
+  refresh after iteration~60.
+\item \emph{Warm Phase~1:} fixed at $\omega\,\beta_0$ ($\omega \in [0.25, 0.36]$),
   taking larger dual steps from a warm multiplier.
-\item \emph{Cut phase:} fixed at $\omega_c\,\beta_0$ ($\omega_c = 2.88$ on
-  tho40 and tai$n$b; $\omega_c = 1.44$ on the nug30 search record, vs.\ $0.36$
-  in the untuned root table of \cite{dnnplus}; $\omega_c = 1.40$ on sko42 and
-  sko49; $\omega_c = 0.70$ on wil50), stabilizing dual updates as thousands of
-  inequalities enter. On near-misses whose Phase-1 gap $\tau - z_{\DNN}$ is
-  already below a threshold (300 on tho40, 150 on wil50), the cut phase stays
-  at $\omega\,\beta_0$ to avoid the 30--150 iteration transient of a penalty
-  jump.
+\item \emph{Cut phase:} fixed at $\omega_c\,\beta_0$ ($\omega_c \in [0.70, 2.88]$),
+  stabilizing dual updates as thousands of inequalities enter. On near-misses
+  whose Phase-1 gap $\tau - z_{\DNN}$ already lies below a configurable
+  threshold, the cut phase stays at $\omega\,\beta_0$ to avoid the 30--150
+  iteration transient of a penalty jump.
 \end{itemize}
 Because $Z$ is stored unscaled by $\beta$ and Dykstra corrections rescale by
 $\beta_{\text{last}}/\beta$ on entry, penalty changes preserve multiplier
@@ -464,13 +441,13 @@ $\DNNp$ fathom carries the explicit floating-point certificate of
 eliminations, and static symmetry reductions remain standard floating-point
 computations as in \cite{abgl}. On the large grid instances solved here,
 however, $\QPB$ accounts for at most 7 of 3.27 million fathoms (all deep in
-the tree, at depths 21--38 where $m \in [12, 23]$) and 0\% of child
-eliminations through depth~17 (tho40) or depth~21 (wil50).
+the tree, at depths 21--38 where $m \in [12, 23]$) and eliminates no children
+across the upper levels of the search.
 
 % -------------------------------------------------------------------------
 \subsection{Branching rules}\label{sec:branching}
 
-As in \cite{ba01,abgl}, the solver uses polytomic branching: selecting either a
+As in \cite{ba01,abgl}, \cognac uses polytomic branching: selecting either a
 free facility $i$ (row branching, creating children $x_{ij} = 1$ for free
 locations $j$) or a free location $j$ (column branching, creating children
 $x_{ij} = 1$ for free facilities $i$). For problems with grid symmetries,
@@ -480,20 +457,18 @@ locations to $J_3^{(k)}$) eliminate symmetric children in $O(n)$ time. While
 any symmetry remains active ($|J_3| < n$), only row branching is permitted and
 all child sets, lookahead child evaluations, and $U$-based sums are restricted
 to $j \in J_3$, whereas primal $\DNN$ line scores ($\sum_j \bar{x}_{ij}^2$ and
-$y^{\text{cov}}$ below) sum over all $m$ free locations. Once symmetry is broken, both rows and columns compete. All symmetry files are
-validated on load (a safeguard added after a malformed file produced an invalid
-search).
+$y^{\text{cov}}$ below) sum over all $m$ free locations. Once symmetry is
+broken, both rows and columns compete.
 % SOURCE: latest/branch.C:187-244, 982-991, 1810-1895; latest/bnb.C:470-482.
 
 The 2000 solver relied on two $\QPB$ dual rules, Rules~2 and~4 (out of Rules
 1--4 in \cite{ba01}). Introducing $\DNN$ and $\DNNp$ exposed two structural
-changes that drove the evolution of Rules~6 through~12 in our current code:
-first, $\QPB$ reduced costs no longer fathom children near the top or middle of
-large trees; second, $\DNN$ produces rich primal information---the marginals
+changes that drove the evolution of Rules~8 through~12 in \cognac: first,
+$\QPB$ reduced costs no longer fathom children near the top or middle of large
+trees; second, $\DNN$ produces rich primal information---the marginals
 $\bar{x}_{ij} = Y_{0,(ij)}$ and the full lifted matrix $Y$---at every
-unfathomed node. Below we summarize all branching rules currently implemented
-in the solver (Rule~5, a 2023 learned-branching experiment, was removed as
-unused and unmaintained).
+unfathomed node. Below we summarize the branching rules used in our
+experiments.
 
 \paragraph{Classic $\QPB$ rules (Rules~1--4).}
 Let $N_f$ and $N_\ell$ denote the free facilities and active locations ($J_3$
@@ -526,18 +501,6 @@ bottom block of tai50b reduced total nodes by 19.3\% (from 8,216 to 6,629),
 total CPU by 12.2\% (132.7 to 116.5~h), and bottom-block CPU by 42\%. Rule~2
 was therefore retired from all $\DNN$ recipes.
 % SOURCE: experiments/rule9_bottom/README.md.
-
-\paragraph{Eccentricity rules (Rules~6--7).}
-Define the eccentricity of a free location $j$ by
-$\mathrm{ecc}(j) = \max\{b_{jl} : l\in N_\ell,\, l\ne j\}$. \emph{Rule~6}
-branches on a column maximizing $\mathrm{ecc}(j)$ (ties by Rule~2, falling back
-to Rule~2 under symmetry or uniform eccentricity), and \emph{Rule~7} runs
-Rule~4's two-step lookahead over the $\mathrm{NBEST}$ most eccentric columns
-plus $\mathrm{NBEST}-1$ best $U$-sum rows (falling back to Rule~4 under
-symmetry). Rule~7 is the default for $\QPB$-only searches (cutting
-geometric-mean CPU by 16\% on large $\QPB$ benchmarks without Rule~6's
-regression on sparse/hypercube instances), but under $\DNNp$ it is superseded
-by Rules~8--12.
 
 \paragraph{$\DNN$ marginal rules (Rules~8--9).}
 At an unfathomed $\DNN$ node, the marginals $\bar{x}_{ij} = Y_{0,(ij)}$ form a
@@ -649,13 +612,20 @@ by a factor of three. \emph{Rule~12} addresses both with three ingredients:
   available and $\tau - z_{\QPB} > 0.28\max(|\tau|, 1)$, it delegates to
   Rule~9 with $k = 1$ (or Rule~4 under symmetry).
 \end{enumerate}
-Table~\ref{tab:rules} summarizes the full suite of branching rules.
+In simultaneous same-commit fleet runs on sko42, replacing Rule~9 ($k = 1$)
+from depth~3 down with Rule~12 ($k = 2$) cut nodes by 15.1\% (67,641 to
+57,451) and CPU by 10.2\% (310.4 to 278.7 EPYC core-hours); on single-machine
+benchmarks it likewise reduced nodes and CPU on tho30 (31.2\% / 16.5\%) and
+nug30 (19.9\% / 13.3\%). On tai50b, where the $\QPB$ gap exceeds 28\% through
+depth~4, Rule~12 ($k = 2$) increased nodes by 7.6\% (6,629 to 7,135), so we use
+Rule~12 on grid instances and keep Rule~9 on tai$n$b. Table~\ref{tab:rules}
+summarizes the branching rules.
 
 \begin{table}[t]\centering
-\caption{Summary of branching rules implemented in the solver. Under active
-symmetry ($|J_3| < n$), all rules branch on rows only and restrict child sets,
-lookahead evaluations, and $U$-based sums to $J_3$ (primal $\DNN$ scores sum
-over all $m$ locations; Rules~7 and~9 fall back to Rule~4, Rule~11 to Rule~10).}\label{tab:rules}
+\caption{Summary of branching rules used in \cognac. Under active symmetry
+($|J_3| < n$), all rules branch on rows only and restrict child sets, lookahead
+evaluations, and $U$-based sums to $J_3$ (primal $\DNN$ scores sum over all $m$
+locations; Rule~9 falls back to Rule~4, Rule~11 to Rule~10).}\label{tab:rules}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{rllll}
 \toprule
@@ -666,8 +636,6 @@ Rule & Era & Signals used & Candidate lines & Selection criterion\\
 3 & 2000 & $U, X$, child $\QPB$ $z^{ij}$ & Top $\mathrm{NBEST}$ by Rule~1 & Rule~1 on updated $U_{ij} = z^{ij}-z_{\QPB}$\\
 4 & 2000 & $U, X$, child $z^{ij}, U^{(ij)}$ & Top $\mathrm{NBEST}$ by Rule~1 & Max 2-step $\QPB$ lookahead score\\
 \midrule
-6 & 2026 & Distance $B$, $U$ & Free cols only & Max eccentricity $\max_{l\ne j} b_{jl}$ (ties: Rule~2)\\
-7 & 2026 & $B, U, X$, child $\QPB$ & $\mathrm{NBEST}$ ecc.\ cols + rows & Rule~4 2-step lookahead\\
 8 & 2026 & $\DNN$ marginals $\bar{x}$ & All free rows/cols & Max $\sum \bar{x}_{ij}^2$ (zero extra cost)\\
 9 & 2026 & $\bar{x}$, child $\QPB$ & Top $k$ rows/cols by $\sum\bar{x}_{ij}^2$ & Rule~4 2-step lookahead\\
 10 & 2026 & $U, X$, child $\QPB$ & Top $\mathrm{NBEST}$ (typ.\ all) & Min exponential size score \eqref{eq:sizescore}\\
@@ -678,43 +646,16 @@ Rule & Era & Signals used & Candidate lines & Selection criterion\\
 \end{table}
 % SOURCE: latest/util.h:59-88; latest/branch.C:1879-2028.
 
-\paragraph{Ideas tested and rejected.}
-Three natural alternatives were tested and discarded. First, \emph{region
-branching}---partitioning a facility's candidate locations into grid blocks to
-fathom entire blocks at once---failed on nug30 (530 vs.\ 440 CPU~s) because
-every block's $\DNN$ bound matched its weakest constituent cell within 10
-units, so a block fathomed only when every cell already fathomed individually.
-Second, branching on $\DNN$'s outer-LAP reduced costs performed $2.80\times$
-worse than the oracle best on wil50 tail nodes (barely better than random at
-$2.91\times$) because of the complementary-slackness flatness noted above.
-Third, the barycenter rule of \cite{fujii} and a $\GL$ rule gave $1.12\times$
-and $1.15\times$ geometric-mean regret on the same wil50 tail against
-$1.05\times$ for Rule~9.
-% SOURCE: experiments/region_branching/README.md; experiments/wil50_feasibility/tuning/lines/README.md.
-
 % -------------------------------------------------------------------------
 \subsection{Doubly nonnegative strong branching}\label{sec:sb}
 
-Exhaustive ``line-truth'' studies---solving the complete subtree below every
-candidate line of six benchmark nodes (three depth-1 nodes of tho30 and three
-depth-3 nodes of tho40) plus one heavy node of tai60b---revealed a sharp limit
-to cheap signals. Against true subtree size, marginal concentration
-$\sum\bar{x}_{ij}^2$ had mean Spearman correlation $-0.07$ (mean ratio of
-top-ranked to best line $1.52\times$), Rules~1 and~2 had $+0.06$ ($2.44\times$),
-and $\QPB$ lookahead had $+0.34$ ($1.67\times$). By contrast, running a short
-warm-started $\DNN$ solve on each child of each candidate line achieved
-Spearman correlation $+0.71$ to $+0.93$ (mean $+0.80$) and picked the exact
-optimal line at five of six nodes, provided the iteration budget scaled with
-$m$: 30 warm iterations sufficed at $m \le 33$ but failed at $m \ge 39$ (leaving
-all children unconverged on tai40b), whereas 150 warm iterations cleanly
-separated the best lines at $m = 40$ to $58$.
-% SOURCE: experiments/line_signals/README.md; experiments/tai60b_lines/README.md.
-
-At the top of a large tree (depths~0 and~1), a single branching decision
-governs tens to thousands of CPU-hours, making the upfront cost of $\DNN$
-strong branching small relative to the subtrees below it. When active at a node
-whose $\DNN$ solve did not fathom (and optionally gated by minimum $\DNN$
-relative gap), our strong branching procedure operates as follows.
+As in \cite{brixius2000,ba01}, we observe that strong branching is effective in
+making improved branching choices at the top of the tree. At depths~0 and~1 of
+a large search, a single branching decision governs tens to thousands of
+CPU-hours, making the upfront cost of $\DNN$ strong branching small relative to
+the subtrees below it. When active at a node whose $\DNN$ solve did not fathom
+(and optionally gated by minimum $\DNN$ relative gap), our strong branching
+procedure operates as follows.
 
 \paragraph{Shortlist, scoring, and exact early abandonment.}
 The procedure selects $\mathrm{take}$ rows (and $\mathrm{take}$ columns when
@@ -723,13 +664,11 @@ where $\mathrm{take} = m$ at the roots of tho40 and sko42 (evaluating every
 row) and $\mathrm{take} = \min(k_{\text{sb}}, m)$ at depth~1 (with
 $k_{\text{sb}} = 4$). Each candidate cell $(a,b)$ (respecting symmetry mask
 $J_3$ and skipping cells already eliminated by $\QPB$) is bounded by a
-warm-started $\DNN$ solve (inheriting the parent's active cut pool, if any, and
-retrying without the pool or cold whenever the certified bound falls below
-$z_{\QPB} + U_{ab}$) for at most $T_{\text{sb}} = 150$ iterations, stopping if
-it fathoms, with no give-up and no cut phase. Cells shared by a candidate row
-and column are evaluated at most once. Each evaluated child yields shortfall
-$r_{ab} = 0$ if fathomed, else
-$\max(0,\, \tau - \max(z_{\text{inh}}, z_{\DNN}^{(ab)}))$.
+warm-started $\DNN$ solve (inheriting the parent's active cut pool, if any) for
+at most $T_{\text{sb}} = 150$ iterations, stopping if it fathoms, with no
+give-up and no cut phase. Cells shared by a candidate row and column are
+evaluated at most once. Each evaluated child yields shortfall $r_{ab} = 0$ if
+fathomed, else $\max(0,\, \tau - \max(z_{\text{inh}}, z_{\DNN}^{(ab)}))$.
 
 Let $d_{\max} = \max(\tau - z_{\text{node}}, 10^{-9})$ be the parent's known
 shortfall. Each candidate line $\ell$ is scored by the power sum
@@ -749,41 +688,29 @@ within each line are ordered by increasing predicted child $\QPB$ bound
 $z_{\QPB} + U_{ab}$ (so that the largest shortfalls appear first), and a line
 is abandoned as soon as its partial sum exceeds the best complete line's score.
 On the sko42 root, exact early abandonment reduced depth-0 node time by 57.8\%
-(from 17,523~s to 7,386~s across two runs at different commits;
-strong-branching time dropped from 17,452~s to 7,314~s, evaluating 213 of 504
-possible child solves).
+(from 17,523~s to 7,386~s, evaluating 213 of 504 possible child solves).
 
 Empirically, strong branching pays net CPU whenever the subtree below a node
-costs at least 5 to 8 times a single firing---a threshold satisfied at depths
-0--1 of tho40 (0.29\% of total CPU), sko42 (9.4\% in our November~23--24 run;
-7.4\% in our December~2 run with early abandonment), and wil50 (0.34\%), but
-not on small trees such as tho30 (where it cut nodes by 22.2\% over Rule~12
-while increasing total CPU by 13.6\%). Note that on tho40 and wil50 strong
-branching's tree-size benefit was not measured directly (no full solve was run
-under the lines it replaced).
+costs at least 5 to 8 times a single firing; on small trees such as tho30 it
+cut nodes by 22.2\% over Rule~12 while increasing total CPU by 13.6\%. Note
+that on tho40 and wil50 strong branching's tree-size benefit was not measured
+directly (no full solve was run under the lines it replaced).
 % SOURCE: docs/strong_branching_findings.md; latest/bnb.C:485-978; infra/phase1/runs/*/results.txt.
 
 % -------------------------------------------------------------------------
-\subsection{Complete strategies and branching experiments}\label{sec:strategies}
+\subsection{Complete strategies}\label{sec:strategies}
 
 Unless another machine is named, all CPU times reported in this paper are
 unnormalized solver CPU hours on one core of a fully loaded AMD EPYC~9R14
-processor, which we call \emph{EPYC core-hours}. Even on one processor model,
-identical trees timed in separate runs at different dates can vary by 13\% to
-20\% in CPU time (e.g.\ the two identical 6,629-node tai50b runs in
-Table~\ref{tab:ab_branch}), so we distinguish carefully between side-by-side
-comparisons made at one commit on identical fleets, paired-subtree comparisons,
-and multi-change progressions across dates.
-
-In \cite{abgl}, gap-dependent strategy blocks drove the entire search,
-dynamically stepping down FW budgets and switching between Rules~4 and~2 as
-relative gaps shrank. With $\DNNp$ active across nearly all depths, strategy
-selection simplifies into clean depth tiers: $\DNN$ strong branching at
-depths~0--1, full-line Rule~10 at depth~2, and Rule~9 or Rule~12 from depth~3
-down (Table~\ref{tab:recipes}). On wil50, root strong branching was omitted
-(Rule~4 picked the root facility in 1.6~s, whereas root strong branching cost
-14.7 serial CPU-hours to decide a near-tie), while depth-1 strong branching ran
-in parallel across all 15 depth-1 orbits.
+processor, which we call \emph{EPYC core-hours}. In \cite{abgl}, gap-dependent
+strategy blocks drove the entire search, dynamically stepping down FW budgets
+and switching between Rules~4 and~2 as relative gaps shrank. With $\DNNp$
+active across nearly all depths, strategy selection simplifies into clean depth
+tiers: $\DNN$ strong branching at depths~0--1, full-line Rule~10 at depth~2,
+and Rule~9 or Rule~12 from depth~3 down (Table~\ref{tab:recipes}). On wil50,
+root strong branching was omitted (Rule~4 picked the root facility in 1.6~s,
+whereas root strong branching cost 14.7 serial CPU-hours to decide a near-tie),
+while depth-1 strong branching ran in parallel across all 15 depth-1 orbits.
 
 \begin{table}[t]\centering
 \caption{Production bounding and branching strategies for large QAPLIB
@@ -804,78 +731,15 @@ tai60b & $0\text{--}58$ & 0.21 & $(0.36, 2.88)$ & 1.000 & Give-up 1000 & none & 
 \bottomrule
 \end{tabular}
 \\[2pt]
-{\footnotesize $^*$At launch of our tai60b solve, depth $\ge 7$ still used
-Rule~2; the default recipe was updated to Rule~9 afterward.}
+{\footnotesize $^*$\todo{At launch of our tai60b solve, depth $\ge 7$ still
+used Rule~2; the default recipe was updated to Rule~9 afterward. Re-run tai60b
+with Rule~9 throughout before submission.}}
 \end{table}
 % SOURCE: infra/phase1/recipes/{tho40c_sb,sko42_d2r10_sb_early_r12,wil50_d2r10_g150xl2_sb,tai50b_r9,tai60b}.par.
 
-Table~\ref{tab:ab_branch} summarizes whole-run experiments on AMD EPYC~9R14
-fleets measuring the impact of our branching rules. On sko42, the first two
-rows compare runs made three days apart with different code revisions that
-changed three choices together---strong branching at depths~0--1 (changing the
-root row), Rule~10 at depth~2, and a later solver build---reducing nodes by
-46.8\% (128,431 to 68,312) and total CPU by 39.4\% (539.3 to 326.9 EPYC
-core-hours; those three changes are not separated, and at depth~1 strong
-branching matched Rule~9 at 11 of 12 nodes). Adding exact early abandonment
-reduced strong-branching CPU from 30.8 to 20.7~h with nearly the same tree
-(67,641 nodes). The final two sko42 rows are a simultaneous, same-commit
-head-to-head comparison on identical 71-slot fleets: switching depth~3 and
-below from Rule~9 ($k = 1$) to Rule~12 ($k = 2$) cut nodes by 15.1\% (67,641 to
-57,451) and CPU by 10.2\% (310.4 to 278.7~h). The two trees agreed identically
-through depth~3 and diverged at 447 topmost nodes, with the Rule~12 arm winning
-at 305 of 447 (two-sided sign test $p = 9\times 10^{-15}$; adjusting for a 0.8\%
-speed difference on 17,763 shared nodes gives $-9.5\%$). Because the Rule~12
-arm also widened the shortlist from $k = 1$ to $k = 2$, this experiment
-measures the combined effect of Rule~12 and $k = 2$ rather than isolating the
-scoring rule alone. Across single-machine laptop benchmarks (same commit),
-Rule~12 likewise cut tho30 by 31.2\% nodes and 16.5\% CPU, nug30 by 19.9\% and
-13.3\%, kra30b by 2.4\% and 9.8\%, and a tho40 depth-2 subtree by 7.8\% and
-13.4\%.
-
-On tai50b, the corresponding experiments draw a clear boundary. Replacing
-Rule~2 at depths~$\ge 7$ with Rule~9 ($k = 1$) reduced the tree by 19.3\%
-(8,216 to 6,629 nodes, identical through depth~8), and re-running the same
-Rule~9 recipe two weeks later reproduced the exact 6,629-node tree in 104.0
-EPYC core-hours (versus 116.5~h in November, illustrating run-to-run timing
-spread). In the simultaneous, same-commit December A/B pair, however, switching
-to Rule~12 ($k = 2$) increased nodes by 7.6\% (7,135) and CPU by 9.5\%
-(113.9~h): because tai50b's $\QPB$ gap exceeds 28\% through depth~4, the gate
-delegated all top decisions to Rule~9, and the trees differed at only 13
-branchings at depths~5--6 (where one branching accounted for roughly half of
-the CPU difference, and the Rule~12 arm lost 10 of 13, $p = 0.09$). Again the
-Rule~12 arm had $k = 2$ versus $k = 1$; we conclude conservatively that
-Rule~12 is not uniformly better across problem families, proving effective on
-grid instances with tight $\QPB$ gaps while tai$n$b remains on Rule~9.
-
-\begin{table}[t]\centering
-\caption{Whole-run branching experiments on AMD EPYC~9R14 fleets (all runs
-starting from $\mathrm{BKV}+2$ for sko42 and $\mathrm{BKV}+1$ for tai50b).
-Pairs marked ``side-by-side'' ran simultaneously at the same commit on
-identical fleets; other rows are sequential progressions across dates.}\label{tab:ab_branch}
-\small\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{llrrr}
-\toprule
-Problem & Branching configuration (design) & Nodes & EPYC h & Change\\
-\midrule
-sko42 & Rule~9 everywhere ($k{=}1$, Nov~20) & 128,431 & 539.3 & ---\\
- & + SB d0--1, Rule~10 d2 (Nov~23--24, multi-change) & 68,312 & 326.9 & $-39.4\%$\\
- & + exact early abandonment in SB (Dec~2, side-by-side base) & 67,641 & 310.4 & ---\\
- & + Rule~12 from d3 down, $k{=}2$ (Dec~2, side-by-side) & 57,451 & 278.7 & $-10.2\%$\\
-\midrule
-tai50b & Rule~9 d0--6, Rule~2 d7+ (Nov~16) & 8,216 & 132.7 & ---\\
- & Rule~9 everywhere ($k{=}1$, Nov~18) & 6,629 & 116.5 & $-12.2\%$\\
- & Rule~9 everywhere ($k{=}1$, Dec~2, side-by-side base) & 6,629 & 104.0 & ---\\
- & Rule~12 everywhere ($k{=}2$, Dec~2, side-by-side) & 7,135 & 113.9 & $+9.5\%$\\
-\bottomrule
-\end{tabular}
-\end{table}
-% SOURCE: experiments/sko42_ab/README.md (sko42-261120b, 261124, 261202-base, 261202-r12);
-% experiments/tai50b_ab/README.md (tai50b-261116, tai50b-r9, tai50b-261202-r9, tai50b-261202-r12);
-% experiments/rule9_bottom/README.md.
-
 
 % =========================================================================
-\section{Parallel execution with Candor}\label{sec:parallel}
+\section{Parallel execution with \texorpdfstring{\candor}{candor}}\label{sec:parallel}
 % =========================================================================
 
 \subsection{From computational grids to reclaimable cloud computing}\label{sec:cloud}
@@ -891,7 +755,7 @@ varied by $24\times$, requiring per-worker benchmark tasks to normalize CPU
 time).
 
 Twenty-six years later, the computations of Section~\ref{sec:results} ran under
-Candor on rented processors of a commercial cloud provider, sold from spare
+\candor on rented processors of a commercial cloud provider, sold from spare
 capacity that the provider may reclaim at short notice. For our purposes this
 platform has four defining properties:
 \begin{itemize}\setlength{\itemsep}{2pt}
@@ -909,7 +773,7 @@ Every $\DNN$ and $\DNNp$ bound is certified independently on whatever machine
 computes it, so proof validity does not depend on architecture, but node
 counts and CPU times are directly comparable only within one processor family.
 
-Our cloud runs execute under Candor on homogeneous 64-core AMD EPYC~9R14
+Our cloud runs execute under \candor on homogeneous 64-core AMD EPYC~9R14
 reclaimable instances (one single-threaded solver process, or \emph{slot}, per
 core, alongside a dedicated coordinating host), backed by three persistent
 services used as abstract building blocks: a message \emph{queue}, a key-value
@@ -924,11 +788,11 @@ its active cut pool. Table~\ref{tab:grid_vs_cloud} summarizes the contrast.
 
 \begin{table}[t]\centering
 \caption{Architectural comparison between the 2000 Condor/MW computational grid
-\cite{abgl} and Candor.}\label{tab:grid_vs_cloud}
+\cite{abgl} and \candor.}\label{tab:grid_vs_cloud}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{6.0cm}>{\raggedright\arraybackslash}p{6.2cm}}
 \toprule
-Dimension & 2000 Condor/MW Grid \cite{abgl} & Candor\\
+Dimension & 2000 Condor/MW Grid \cite{abgl} & \candor\\
 \midrule
 Compute substrate & Heterogeneous opportunistic workstations across 8 sites ($24\times$ speed spread, free) & Homogeneous reclaimable cloud instances (AMD EPYC~9R14, on-demand and metered)\\
 Orchestration & Stateful C++ master (MWDriver); task pool in master memory & Stateless coordinator backed by a persistent queue, ledger, and object store\\
@@ -965,7 +829,7 @@ The master--worker solver of \cite{abgl} was organized around four goals:
 keeping the arrival rate of worker requests small, keeping the master's service
 rate high, avoiding large messages, and balancing the load. On a metered,
 reclaimable cloud platform with multi-second $\DNNp$ nodes and multi-megabyte
-warm-start states, Candor instead strives to:
+warm-start states, \candor instead strives to:
 \begin{itemize}\setlength{\itemsep}{2pt}
 \item[(I)] lose little work when a worker is reclaimed;
 \item[(II)] keep sibling nodes together;
@@ -976,7 +840,7 @@ Goal~(I) follows from short-notice reclamation, Goals~(II) and~(III) from the
 size of the parent warm-start state, and Goal~(IV) from the fact that every
 idle slot on a metered fleet is paid for.
 
-To address these four goals, Candor decouples coordination from computation
+To address these four goals, \candor decouples coordination from computation
 behind a stateless \emph{coordinator} interacting with workers exclusively
 through the persistent queue, ledger, and object store. A \emph{work unit} is a
 list of consecutive open nodes from a depth-first stack. A solver process works
@@ -1027,7 +891,7 @@ independent of the cumulative number of finished units in the run.
 
 \paragraph{Exactness and reproducibility.}
 Every unit file embeds a hash over all bounding and branching settings, and
-cognac refuses to resume under mismatched settings. Under a fixed incumbent on
+\cognac refuses to resume under mismatched settings. Under a fixed incumbent on
 one processor family, when parent warm-start states are shipped in exact double
 precision, serial, resumed, and fault-injected distributed runs produce
 bit-for-bit identical node, fathom, and iteration totals (verified across
@@ -1045,8 +909,8 @@ point \cite{dnnplus}.
 \subsection{Parallel performance on the large runs}\label{sec:throughput}
 
 Table~\ref{tab:eff} summarizes the parallel execution of our five headline
-cloud solves under Candor (Section~\ref{sec:results}). On the three largest
-computations (tai60b, tho40, and wil50), Candor sustained parallel efficiencies
+cloud solves under \candor (Section~\ref{sec:results}). On the three largest
+computations (tai60b, tho40, and wil50), \candor sustained parallel efficiencies
 $\eta$ between 91.4\% and 93.7\% across 128 to 263 slots over 1 to 5 days,
 absorbing up to 23 worker reclamations and all coordinator restarts inside the
 reported wall time. For comparison, an earlier uninterrupted 64-slot run of
@@ -1056,7 +920,7 @@ roughly 1\%.
 
 \begin{table}[t]\centering
 \caption{Parallel performance statistics for the five headline cloud solves
-under Candor (AMD EPYC~9R14). Efficiency $\eta$ is defined by \eqref{eq:eta};
+under \candor (AMD EPYC~9R14). Efficiency $\eta$ is defined by \eqref{eq:eta};
 interruption notices count two-minute reclamations absorbed during each
 run.}\label{tab:eff}
 \small\setlength{\tabcolsep}{5pt}
@@ -1106,7 +970,7 @@ tai50b, and tai60b), and characterizing the remaining frontier.
 \subsection{Revisiting the 2000 landmarks}\label{sec:landmarks}
 
 Table~\ref{tab:landmarks} compares the classic $n = 30$--32 problems solved by
-\cite{abgl} on a 2,500-CPU computational grid in 2000--2002 with cognac running
+\cite{abgl} on a 2,500-CPU computational grid in 2000--2002 with \cognac running
 on a single Apple M2~Pro laptop (8 worker processes, Accelerate BLAS). Every one
 of those multi-year computations now finishes in seconds to minutes on one
 machine. On nug30, the tree shrinks from $1.19\times 10^{10}$ nodes to 856 nodes
@@ -1115,10 +979,10 @@ relative to normalized HP9000~C3000 time, and wall time falls from 6.92~days
 across 653 average workers to 82.8~seconds. On kra30b, nodes drop by
 $3.05\times 10^6$ (from $5.14\times 10^9$ to 1,686) and wall time from
 3.79~days to 110.1~seconds. On tho30---which required $3.43\times 10^{10}$
-nodes and 17.48~C3000-years in \cite{abgl}---cognac proves optimality in 11,205
+nodes and 17.48~C3000-years in \cite{abgl}---\cognac proves optimality in 11,205
 nodes and 9.1~minutes of wall time (or 10,196 nodes with Rule~12, and 7,935
 nodes with strong branching). One caveat applies to Table~\ref{tab:landmarks}:
-the 2000 runs started from $\mathrm{BKV}+2$, whereas the 2026 laptop runs of
+the 2000 runs started from $\mathrm{BKV}+2$, whereas the 2026 M2 runs of
 Table~\ref{tab:landmarks} started from the optimal value itself (proving
 optimality only); all larger $n \ge 35$ runs in Sections~\ref{sec:fujii}
 and~\ref{sec:open} start from $\mathrm{BKV}+1$ or $\mathrm{BKV}+2$ and must
@@ -1127,13 +991,13 @@ also discover an optimal permutation.
 \begin{table}[t]\centering
 \caption{Comparison on the classic $n = 30$--32 QAPLIB landmarks. 2000--2002
 figures from \cite[Table~7]{abgl} (C3000-years normalized to an HP9000~C3000;
-kra30a first solved in \cite{hhjgr}). 2026 figures from cognac on an Apple
+kra30a first solved in \cite{hhjgr}). 2026 figures from \cognac on an Apple
 M2~Pro (8 workers, starting from the optimal value; kra instances scaled by
 $1/5$; kra32 solved without a symmetry file).}\label{tab:landmarks}
 \small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lr@{\quad}rrr@{\quad}rrr}
 \toprule
- & & \multicolumn{3}{c}{2000--2002 grid \cite{abgl}} & \multicolumn{3}{c}{2026 laptop (8 workers)}\\
+ & & \multicolumn{3}{c}{2000--2002 grid \cite{abgl}} & \multicolumn{3}{c}{2026 M2 (8 workers)}\\
 Problem & OPT & Nodes & C3000 yr & Wall (d) & Nodes & CPU s & Wall s\\
 \midrule
 nug30 & 6,124 & $1.19\times 10^{10}$ & 6.94 & 6.92 & 856 & 587 & 82.8\\
@@ -1174,7 +1038,7 @@ with Rule~11 (Apple M2~Pro, $\mathrm{UB}=6{,}124$).}\label{tab:nug30levels}
 \small\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{r@{\quad}rrr@{\quad}rrr@{\quad}rrr}
 \toprule
- & \multicolumn{3}{c}{2000 grid ($\QPB$)} & \multicolumn{3}{c}{2026 AWS ($\DNN$)} & \multicolumn{3}{c}{2026 laptop ($\DNNp$)}\\
+ & \multicolumn{3}{c}{2000 grid ($\QPB$)} & \multicolumn{3}{c}{2026 AWS ($\DNN$)} & \multicolumn{3}{c}{2026 M2 ($\DNNp$)}\\
 Depth & Nodes & \%Fath. & CPU s & Nodes & \%Fath. & CPU s & Nodes & \%Fath. & CPU s\\
 \midrule
 0 & 1 & 0.0 & 25 & 1 & 0.0 & 1.7 & 1 & 0.0 & 0.1\\
@@ -1283,7 +1147,7 @@ peaks at depths~11 and~22 separated by a trough at depth~19.}\label{fig:alltrees
 
 \subsection{Previously solved larger benchmarks}\label{sec:fujii}
 
-Table~\ref{tab:fujii} compares cognac against the Lagrangian-DNN
+Table~\ref{tab:fujii} compares \cognac against the Lagrangian-DNN
 branch-and-bound code of Fujii et al.\ \cite{fujii} (which ran on 1,728 to
 5,184 Xeon Gold~6154 cores) on the three largest previously solved QAPLIB
 problems in their Table~4: tai35b and tai40b (first solved via RLT2 on GPUs
@@ -1313,7 +1177,7 @@ $\mathrm{BKV}+1$ or $\mathrm{BKV}+2$.}\label{tab:fujii}
 \small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lr@{\quad}rr@{\quad}rr@{\quad}r}
 \toprule
- & & \multicolumn{2}{c}{Fujii et al.\ \cite{fujii}} & \multicolumn{2}{c}{cognac ($\DNNp$)} & Node\\
+ & & \multicolumn{2}{c}{Fujii et al.\ \cite{fujii}} & \multicolumn{2}{c}{\cognac ($\DNNp$)} & Node\\
 Problem & OPT & Nodes & Core h & Nodes & CPU h & reduction\\
 \midrule
 nug30$^*$ & 6,124 & 26,181 & 1,507 & 856 & 0.16 & $31\times$\\
@@ -1333,7 +1197,7 @@ Gold~6154.}
 
 \subsection{Solution of previously open QAPLIB problems}\label{sec:open}
 
-Table~\ref{tab:large} summarizes our cloud solves with cognac under Candor for
+Table~\ref{tab:large} summarizes our cloud solves with \cognac under \candor for
 four QAPLIB problems for which, to the best of our knowledge, no optimality
 proof had previously been published---tai50b, tai60b, tho40, and wil50---together
 with sko42 for comparison. Before committing full fleets to these runs, we used
@@ -1353,8 +1217,8 @@ symmetry image, or (for wil50) the second 48,816 optimum encountered during the
 path check.}
 
 \begin{table}[t]\centering
-\caption{Solution statistics for large QAPLIB problems solved by cognac under
-Candor on AMD EPYC~9R14 fleets. Wall time is post-initialization coordinator
+\caption{Solution statistics for large QAPLIB problems solved by \cognac under
+\candor on AMD EPYC~9R14 fleets. Wall time is post-initialization coordinator
 wall time; serial root initialization time is shown in parentheses (its CPU is
 included in EPYC core-h). Efficiency $\eta$ is defined by \eqref{eq:eta}. Newly
 proved open instances are listed first.}\label{tab:large}
@@ -1407,7 +1271,7 @@ tai60b & 608,215,054 & 33, 34, 50, 36, 24, 58, 25, 20, 30, 56, 40, 60, 1, 37, 55
 \end{table}
 % SOURCE: QAPSOLN/{tho40,wil50,tai50b,tai60b}.sln, verified against qaplib/{tho40,wil50,tai50b,tai60b}.dat.
 
-\paragraph{tai50b (November~16, 2026).}
+\paragraph{tai50b.}
 Posed by Taillard \cite{taillard}, tai50b has 50 locations in tight, nearly
 collinear clusters. The best published lower bound was 431,245,612 (6.01\%
 gap), and Fujii et al.\ \cite{fujii} projected $5.5\times 10^7$ nodes with the
@@ -1421,7 +1285,7 @@ $\mathrm{UB} = 458{,}821{,}518$: first on a laptop rehearsal (8,206 nodes,
 nodes / 104.0~EPYC core-h with Rule~9 everywhere, and 5,085 nodes / 50.7~M2~Pro
 core-h (7.6~h wall) on an M2~Pro laptop with tuned cut give-ups.
 
-\paragraph{tai60b (November~17--18, 2026).}
+\paragraph{tai60b.}
 With 86 cluster regions and a 3,000-iteration cut phase at the root, $\DNNp$
 lifted tai60b's root bound from the best published 592,829,061 to 605,315,697
 (closing 81.2\% of the gap; at 6,000 iterations it reaches 606,041,781 / 86\%
@@ -1436,7 +1300,7 @@ depths~9--14 and 13\% at depths~20--23 (including 24.3\% from 18 off-chain
 depth-7 subtrees across both chains where the launch recipe still used Rule~2
 at the bottom).
 
-\paragraph{tho40 (November~22--23, 2026).}
+\paragraph{tho40.}
 Posed by Thonemann and B\"olte \cite{thonemann}, tho40 places 40 facilities on
 a $5\times 8$ Manhattan grid (12 root symmetry orbits; best published lower
 bound 226,522, 5.82\% gap; Fujii et al.\ projected $3.7\times 10^7$ nodes). An
@@ -1451,7 +1315,7 @@ serial root pass, $\eta = 93.7\%$, 7 worker replacements). Phase-1 $\DNN$ took
 146,190 fathoms), strong branching 0.29\% (13 nodes, 3,216 child solves), and
 $\QPB$ 6 fathoms at depths 21--28 ($m \in [12, 19]$).
 
-\paragraph{wil50 (November~26--December~1, 2026).}
+\paragraph{wil50.}
 Posed by Wilhelm and Ward \cite{wilhelm}, wil50 is a dense $5\times 10$ grid
 problem (90\% nonzero flows, 15 root symmetry orbits; best published lower
 bound 48,126, 1.41\% gap; Fujii et al.\ projected $2.1\times 10^7$ nodes). Our
@@ -1620,8 +1484,8 @@ remaining QAPLIB problems mark the frontier of our approach:
 In 2000 \cite{abgl}, solving nug30 and tho30 required three reinforcing
 advances: a stronger lower bound ($\QPB$), a branch-and-bound algorithm
 engineered around that bound, and an efficient parallel implementation on
-computational grids. The same triad---evolved in \cite{dnnplus}, cognac, and
-Candor for a different algorithmic regime---brought tho40, wil50, tai50b, and
+computational grids. The same triad---evolved in \cite{dnnplus}, \cognac, and
+\candor for a different algorithmic regime---brought tho40, wil50, tai50b, and
 tai60b within reach.
 
 Moving from $\QPB$ to $\DNNp$ \cite{dnnplus} shifted every scale of the search:
@@ -1630,11 +1494,11 @@ to seven orders of magnitude, $\QPB$ reduced-cost pruning vanished across the
 top half of the tree, and fathoming exceeded 95\% at peak depths (and 97\%
 overall). Every layer of the 2000 architecture had to adapt: three-stage
 bounding with geometric give-ups and economic cut-phase handovers; branching
-rules in cognac combining full-matrix covariance, smooth dual scores,
+rules in \cognac combining full-matrix covariance, smooth dual scores,
 self-calibrating exponential size scores, and $\DNN$ strong branching with
-exact early abandonment; and Candor's stateless reclaimable-cloud architecture
-backed by a deduplicated parent-state store capable of handling multi-megabyte
-warm states at over 91\% parallel efficiency.
+exact early abandonment; and the stateless reclaimable-cloud architecture of
+\candor, backed by a deduplicated parent-state store capable of handling
+multi-megabyte warm states at over 91\% parallel efficiency.
 
 Several directions remain open. First, while every $\DNN$ and $\DNNp$ fathom
 carries explicit floating-point safety margins, our $\QPB$ bounds, $\QPB$
