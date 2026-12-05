@@ -15,9 +15,8 @@ The search is the serial algorithm of \cite{ba01}, with the strategies based on 
 of \cite{abgl}, and with a second, stronger bound computed at the nodes that the first does
 not fathom. A node of the tree corresponds to a set of fixed assignments and to a QAP over
 the $m$ remaining facilities and locations; its depth is $d = n - m$. We describe the two
-bounds and what the search takes from each (Section~\ref{sec:twobounds}), the branching rules
-(Section~\ref{sec:rules}), and the rules that decide how much bounding is done at a node,
-with the strategies used for the problems of Section~6 (Section~\ref{sec:policy}).
+bounds and what the search takes from each, the branching rules, and the rules that decide
+how much bounding is done at a node, with the strategies used for the problems of Section~6.
 Throughout, we say which elements are those of \cite{ba01,abgl} and which are new.
 
 \subsection{Two bounds at a node}\label{sec:twobounds}
@@ -162,9 +161,7 @@ Rules 9 and 12 take NLINES rows and NLINES columns as candidates, and Rules 4 an
 NBEST of each; a child common to a candidate row and a candidate column is bounded once. At
 a node where symmetry is exploited, and at a node with no $\DNN$ solve, Rule 9 is Rule 4: the
 marginals are not used there. With NBEST${}\ge m$ every line is a candidate in Rule 10, which
-is how we use it. In Rule 12 the first ranking prefers a facility whose assignments are the
-most correlated with the rest of $Y$, and the second a line whose surviving children $\QPB$
-already brings close to the cutoff.
+is how we use it.
 % SOURCE: notes/branching_code.md (Rule 9 "Symmetry left"; Rule 10 (f): NBEST = 99 in every strategy).
 
 Rule 4 scores a line by the sum of the bounds of its children, with a second term that looks
@@ -398,7 +395,7 @@ to Rule 4, as at the root of wil50. Table~\ref{tab:bnb-const} gives the other pa
 each problem; the column for sko49, whose solution is in progress, is the planned one.
 % SOURCE: notes/branching_code.md (section 2.3, tables T-A, T-B, T-C; which file each run used; wil50's root).
 
-\begin{table}[t]\centering
+\begin{table}[htb]\centering
 \caption{Branching strategy for tho40, tai50b and tai60b.}\label{tab:bnb-stratA}
 \small
 \begin{tabular}{cccccccc}
@@ -417,7 +414,7 @@ Gap & Depth & Rule & NFW1 & NFW2 & NFW3 & NBEST & UPDATE\\
 % and tai60b.par at 316361fc in /home/user/qap (they differ from today's files in the last rule only: 2;
 % diffed for this draft). The last row has no Gap or Depth in the file; "0, 50" follows abgl's convention.
 
-\begin{table}[t]\centering
+\begin{table}[htb]\centering
 \caption{Branching strategy for wil50.}\label{tab:bnb-stratB}
 \small
 \begin{tabular}{cccccccc}
@@ -438,7 +435,7 @@ Gap & Depth & Rule & NFW1 & NFW2 & NFW3 & NBEST & UPDATE\\
 % SOURCE: infra/phase1/recipes/wil50_d2r10_g150xl2_sb.par (run wil50-261126); sko42_d2r10_sb.par (run
 % sko42-261124: five rows); sko49_d2r10_sb.par has the eight rows of wil50's.
 
-\begin{table}[t]\centering
+\begin{table}[htb]\centering
 \caption{Parameters of the bounding policy and of branching, by problem.}\label{tab:bnb-const}
 \small
 \begin{tabular}{lrrrrrrr}
@@ -501,9 +498,9 @@ Rule 12 arm of the comparison of Section~\ref{sec:rules}.
 \paragraph{Measured effect of the policy.} Table~\ref{tab:bnb-effect} gives two comparisons
 in which the elements of the policy were added in turn, other settings being equal. The
 first is one subtree of tho40, below a node of depth 2, solved three times on an Apple M2
-Pro. A cutting-plane phase with a wide zone reduced it from 22,895 nodes to 1,312 and the
-CPU time by a factor of 3.2; the hand-over rule, the phase penalty and early entry together
-brought it to 877 nodes and a factor of 8.1. This is one subtree of the 468 at that depth.
+Pro. A cutting-plane phase with a wide zone reduced the CPU time by a factor of 3.2, and the
+hand-over rule, the phase penalty and early entry together by a factor of 8.1. This is one
+subtree of the 468 at that depth.
 The second is the whole search for nug30, from the optimal value as incumbent, on a 4-core
 Xeon machine; the phases below depth 1 were there ended by a fixed schedule in place of the
 hand-over rule, and a repeat of the first arm differed by less than 2\% in CPU time.
@@ -511,7 +508,7 @@ hand-over rule, and a repeat of the first arm differed by less than 2\% in CPU t
 % notes/node_processing.md (section 4 and its caveats: "one depth-2 subtree of 468");
 % experiments/bound_lab/nug30_phase/README.md (Answer: arms base, g5, g5w144, g5e; base2 3,083 CPU s).
 
-\begin{table}[t]\centering
+\begin{table}[htb]\centering
 \caption{Effect of the bounding policy on one subtree of tho40 and on the whole search for
 nug30.}\label{tab:bnb-effect}
 \small
@@ -567,7 +564,7 @@ branching.
 % 58,489,254 s; level 1: 387,558 s of which strong branching 365,729 s. Phases = nodes - QPB fathoms -
 % first-solve fathoms at levels 1 to 46, checked by script on the table.
 
-\begin{table}[t]\centering
+\begin{table}[htb]\centering
 \caption{Summary output from the solution of wil50.}\label{tab:bnb-levels}
 \small
 \begin{tabular}{rrrrrrr}
