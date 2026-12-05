@@ -47,31 +47,32 @@
 
 \begin{abstract}
 We introduce $\DNNp$, an extended doubly nonnegative (DNN) lower bound for the
-quadratic assignment problem (QAP) that makes the semidefinite relaxation both
-substantially tighter and far more practical inside branch and bound. The bound
-is strengthened by \emph{regional triangle inequalities}: Boolean-quadric
-triangle inequalities on the binary indicators that a facility is assigned to a
-given subset of locations. When the subsets are chosen to decompose the
-distance matrix---row and column prefixes of a rectangular grid, or
-half-planes and clusters for near-planar clustered distances---these
-inequalities constrain the exact aggregates entering the objective, remain
-linear in the lifted DNN matrix, and are strictly not implied by the DNN
-relaxation. To make the relaxation fast inside search, we construct a
-\emph{certified} lower bound from the multiplier implied by the semidefinite
+quadratic assignment problem (QAP) that tightens the semidefinite relaxation of
+Zhao, Karisch, Rendl, and Wolkowicz and is adapted for practical use inside
+branch and bound. The bound is strengthened by \emph{regional triangle
+inequalities}: Boolean-quadric triangle inequalities on the binary indicators
+that a facility is assigned to a given subset of locations. When the subsets
+are chosen to decompose the distance matrix---row and column prefixes of a
+rectangular grid, or half-planes and clusters for near-planar clustered
+distances---these inequalities constrain the exact aggregates entering the
+objective, remain linear in the lifted DNN matrix, and are strictly not implied
+by the DNN relaxation. To make the relaxation fast inside search, we construct
+a \emph{certified} lower bound from the multiplier implied by the semidefinite
 projection step of an alternating direction method of multipliers (ADMM),
 evaluated by a two-level Gilmore--Lawler computation on the lifted cost matrix
 with explicit floating-point safety margins. Every iterate yields a valid lower
 bound, allowing a node solve to stop as soon as it clears the branch-and-bound
 cutoff. Regional inequalities are enforced directly inside the ADMM via a
-cutting-plane projection on the small regional moment matrices, adding only a
-few percent per iteration while preserving any-iterate certification. At the
-root, $\DNNp$ closes 25\% to 33\% of the remaining DNN gap on large QAPLIB grid
+cutting-plane projection on the small regional moment matrices, adding 4\% to
+13\% per iteration while preserving any-iterate certification. At the root,
+$\DNNp$ closes 25\% to 33\% of the remaining DNN gap on large QAPLIB grid
 problems (raising tho40 from 226,522 to 230,634 and wil50 from 48,126 to
 48,299) and 82\% to 99.5\% on Taillard's clustered tai$n$b problems (raising
 tai50b from 431,245,612 to 455,449,197 and tai60b from 592,829,061 to
 606,041,781), each in under an hour on a single core. Within branch and bound,
-parent-to-child warm starting and cut-pool inheritance reduce child iterations
-several times over.
+parent-to-child warm starting reduces child iterations by factors of $3.7\times$
+to $5.3\times$, and cut-pool inheritance raises child fathoming rates while
+roughly halving child iterations.
 \end{abstract}
 
 % =========================================================================
@@ -165,8 +166,10 @@ and bound. Four ingredients combine to form our bound, which we denote $\DNNp$:
   (Section~\ref{sec:bnb}). At each B\&B child, the ADMM starts from the
   parent's folded dual multiplier and conditioned primal matrix and inherits
   all active regional inequalities whose facilities remain free. Even an
-  unfathomed parent therefore equips its children, reducing child iterations
-  several times over and raising child fathoming rates substantially.
+  unfathomed parent therefore equips its children, reducing child iterations to
+  fathom by $3.7\times$ to $5.3\times$ via warm starts and raising child
+  fathoming from 95 to 127 of 136 children across our test nodes via inherited
+  cuts.
 \end{enumerate}
 
 The bound was developed for a branch-and-bound solver descended from
@@ -647,10 +650,10 @@ A naive way to optimize \eqref{eq:certcuts} is an outer subgradient loop: solve
 \eqref{eq:dnn} for fixed cost $L + \sum_t \mu_t G_t$, separate violated cuts at
 the final $Y$, take a subgradient step in $\mu$, and repeat. That approach
 requires many rounds of several hundred iterations each. Following de Meijer
-et al.\ \cite{dmswz}, it is far more effective to impose the inequalities
-directly inside the polyhedral ADMM step \eqref{eq:ystep}, replacing the box
-projection of $X = VRV^T - (L + Z)/\beta$ onto $\mathcal{Y}$ by an approximate
-projection onto
+et al.\ \cite{dmswz}, imposing the inequalities directly inside the polyhedral
+ADMM step \eqref{eq:ystep} reaches a given bound roughly five times faster,
+replacing the box projection of $X = VRV^T - (L + Z)/\beta$ onto $\mathcal{Y}$
+by an approximate projection onto
 \[
   \mathcal{Y} \cap \big\{Y \in \Sym^N : \inner{G_t}{Y} \le h_t,\ t = 1,\dots,T\big\}
 \]
@@ -733,8 +736,8 @@ equal iteration budgets on both tho40 and wil50. We also tested linear
 inequalities valid for 2-optimal permutations (those unimproved by any pairwise
 swap). Although strong as linear inequalities, the DNN relaxation captured only
 about a tenth of their nominal strength---gaining roughly $1.4$ on a wil50
-subproblem and $70$ to $290$ per round on tho40 subproblems lying far below the
-cutoff.
+subproblem and $70$ to $290$ per round on tho40 subproblems whose gaps to the
+cutoff are much larger.
 % SOURCE: bound_lab/tho40_nodes/README.md item 7; bound_lab/swapcuts/README.md.
 
 % =========================================================================
@@ -795,7 +798,7 @@ provided none of its three facilities is the newly fixed facility $i$, with its
 region $S$ simply restricted to the child's free locations and right-hand side
 $h_t$ unchanged. Each child therefore inherits its parent's active cuts and
 multipliers $\mu_t > 0$ alongside $(Z^c, Y^c)$: even an unfathomed parent
-substantially strengthens all of its children. In the right half of
+strengthens its children. In the right half of
 Table~\ref{tab:warm}, after the parent runs a 2,000-iteration cutting-plane
 phase and the children run \emph{without} separating new cuts of their own,
 inheriting the pool raises child fathoms from 95 to 127 out of 136 across the
@@ -1167,7 +1170,8 @@ tai60b & 4,000 & 1,471 & 6,470 & 2,362 & 365\\
 For over a decade, the facially reduced DNN relaxation \eqref{eq:dnn} stood as
 the tightest lower bound computable for large quadratic assignment problems,
 and published bounds across QAPLIB had converged on its value. We have shown
-that this barrier can be broken substantially at modest cost per iteration. On
+that this bound can be tightened at a per-iteration overhead of $1.0\times$ to
+$1.3\times$. On
 structured instances, the slack of the DNN relaxation lies not in triples of
 individual assignments but in aggregates measuring how many facilities of a
 subset occupy a given region of locations. When the regions come from a
@@ -1243,7 +1247,8 @@ than interval arithmetic, and not every constant is proved formally: the
 $64\,m\,u\,\|Z'\|_F$ Householder allowance rests on a standard backward-error
 argument and was checked empirically (observed errors at most
 $2.1\,u\,\|Z'\|_F$). At $m = 28$, the largest total margin observed is roughly
-$10^{-7}$ in objective units, far below integer objective spacings.
+$10^{-7}$ in objective units, six to seven orders of magnitude below integer
+objective spacings.
 
 \section{Validation}\label{sec:validation}
 

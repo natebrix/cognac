@@ -138,7 +138,7 @@ shape the algorithm presented here:
   selected gap zone---a cutting-plane $\DNNp$ phase. Because $\DNNp$ iterations
   are expensive, rules for abandoning hopeless solves, handing over a cut phase
   to branching, and scheduling ADMM penalties across cold, warm, and cut phases
-  strongly govern total search time.
+  govern total search time.
 \item \emph{New branching rules and $\DNN$ strong branching.} Classic dual-based
   rules degenerate when $\QPB$ cannot fathom children, whereas $\DNN$'s own
   outer-assignment reduced costs vanish near optimality by complementary
@@ -721,11 +721,11 @@ all children unconverged on tai40b), whereas 150 warm iterations cleanly
 separated the best lines at $m = 40$ to $58$.
 % SOURCE: experiments/line_signals/README.md; experiments/tai60b_lines/README.md.
 
-At the top of a large tree (depths~0 and~1, or heavy nodes at depth~2), one
-branching decision governs tens to thousands of CPU-hours, making $\DNN$ strong
-branching highly profitable. When active at a node whose $\DNN$ solve did not
-fathom (and optionally gated by minimum $\DNN$ relative gap), our strong
-branching procedure operates as follows.
+At the top of a large tree (depths~0 and~1), a single branching decision
+governs tens to thousands of CPU-hours, making the upfront cost of $\DNN$
+strong branching small relative to the subtrees below it. When active at a node
+whose $\DNN$ solve did not fathom (and optionally gated by minimum $\DNN$
+relative gap), our strong branching procedure operates as follows.
 
 \paragraph{Shortlist, scoring, and exact early abandonment.}
 The procedure selects $\mathrm{take}$ rows (and $\mathrm{take}$ columns when
@@ -765,11 +765,11 @@ strong-branching time dropped from 17,452~s to 7,314~s, evaluating 213 of 504
 possible child solves).
 
 Empirically, strong branching pays net CPU whenever the subtree below a node
-costs at least 5 to 8 times a single firing---easily satisfied at depths 0--1
-of tho40 (0.29\% of total CPU), sko42 (9.4\% in our November~23--24 run; 7.4\%
-in our December~2 run with early abandonment), and wil50 (0.34\%), but not on
-small trees such as tho30 (where it cut nodes by 22.2\% over Rule~12 while
-increasing total CPU by 13.6\%). Note that on tho40 and wil50 strong
+costs at least 5 to 8 times a single firing---a threshold satisfied at depths
+0--1 of tho40 (0.29\% of total CPU), sko42 (9.4\% in our November~23--24 run;
+7.4\% in our December~2 run with early abandonment), and wil50 (0.34\%), but
+not on small trees such as tho30 (where it cut nodes by 22.2\% over Rule~12
+while increasing total CPU by 13.6\%). Note that on tho40 and wil50 strong
 branching's tree-size benefit was not measured directly (no full solve was run
 under the lines it replaced).
 % SOURCE: docs/strong_branching_findings.md; latest/bnb.C:485-978; infra/phase1/runs/*/results.txt.
@@ -1427,7 +1427,7 @@ trees. First, strong branching creates an Amdahl start-up phase: on wil50, the
 15 depth-1 children took 6.8 EPYC core-hours each on average, leaving most of
 the 263 slots idle for the first three hours ($\sim 2\%$ of total run time),
 whereas on sko42 (12 depth-1 children on 71 slots, 5.6 hours total) that
-start-up phase represents a substantial share of the run ($\eta = 70.4\%$, and
+start-up phase accounts for most of the idle time ($\eta = 70.4\%$, and
 46.4\% on an earlier 135-slot run). Second, tai50b's 6,629-node tree is simply
 too small and chain-like to keep 71 slots busy ($\eta = 35.3\%$, versus 47.2\%
 on 64 slots). Mean unit grain rose naturally with problem difficulty---from
@@ -1849,8 +1849,8 @@ for all five problems; and confirm via diff that the bounding code did not
 change across coordinator restarts on tai60b and wil50.}
 
 Table~\ref{tab:tho40wil50} and Figure~\ref{fig:profile} give the level-by-level
-profiles of tho40 and wil50. Their shape is strikingly consistent: both peak
-sharply at depths~6--7 (holding over half of all nodes, 51\%--54\%, and nearly
+profiles of tho40 and wil50. Their depth profiles are closely aligned: both
+peak at depths~6--7 (holding over half of all nodes, 51\%--54\%, and nearly
 half of all CPU, 47\%--48\%), achieve $>90\%$ fathoming by depth~4 and $>98\%$
 from depth~7 down, and perform virtually all pruning through Phase-1 $\DNN$
 (often armed with inherited cut pools) and Stage-3 $\DNNp$ cuts.
@@ -1951,9 +1951,9 @@ have not yet run them). Today, three classes of remaining QAPLIB problems mark
 the frontier of our approach:
 \begin{itemize}
 \item \emph{sko49 ($7\times 7$ grid, best known 23,386).} With a root $\DNNp$
-  gap of 2.24\% (versus 1.06\% on wil50), sko49 is substantially harder than
-  wil50: at depth~3, first-solve fathoming is roughly 21\% against 74\% on
-  wil50. Pre-run scaling places a full solve roughly between 40,000 and
+  gap of 2.24\% (versus 1.06\% on wil50) and depth-3 first-solve fathoming of
+  roughly 21\% against 74\% on wil50, sko49 produces a larger search tree.
+  Pre-run scaling places a full solve roughly between 40,000 and
   165,000~EPYC core-hours depending on recipe gains (including Rule~12).
   \todo{Update with the outcome of the survivor-dive estimate
   (\texttt{sko49-est-261204}, $\lambda = 0.03$, 295 slots) and four-arm paired
@@ -1980,26 +1980,26 @@ implementation on computational grids. The exact same triad---evolved for a
 different algorithmic regime---brought tho40, wil50, tai50b, and tai60b within
 reach.
 
-The algorithmic regime changed dramatically. Moving from $\QPB$ to $\DNNp$
-\cite{dnnplus} increased node cost by three orders of magnitude while
-collapsing search trees by three to seven orders of magnitude, eliminating
-$\QPB$ reduced-cost pruning across the top half of the tree, and pushing
-fathoming above 95\% at peak depths (and over 97\% overall). Every layer of the
-2000 architecture had to adapt: three-stage bounding with geometric give-ups
-and economic cut-phase handovers; branching rules combining full-matrix
-covariance, smooth dual scores, self-calibrating exponential size scores, and
-$\DNN$ strong branching with exact early abandonment; stratified survivor-dive
-estimation driven by an empirical shortfall law, paired with
-common-random-numbers frontier tuning; and a stateless reclaimable-cloud
-architecture backed by a deduplicated parent-state store capable of handling
-multi-megabyte warm states at over 91\% parallel efficiency.
+Moving from $\QPB$ to $\DNNp$ \cite{dnnplus} shifted every scale of the search:
+node cost rose by three orders of magnitude while search trees shrank by three
+to seven orders of magnitude, $\QPB$ reduced-cost pruning vanished across the
+top half of the tree, and fathoming exceeded 95\% at peak depths (and 97\%
+overall). Every layer of the 2000 architecture had to adapt: three-stage
+bounding with geometric give-ups and economic cut-phase handovers; branching
+rules combining full-matrix covariance, smooth dual scores, self-calibrating
+exponential size scores, and $\DNN$ strong branching with exact early
+abandonment; stratified survivor-dive estimation driven by an empirical
+shortfall law, paired with common-random-numbers frontier tuning; and a
+stateless reclaimable-cloud architecture backed by a deduplicated parent-state
+store capable of handling multi-megabyte warm states at over 91\% parallel
+efficiency.
 
 Several directions remain open. First, while every $\DNN$ and $\DNNp$ fathom
 carries explicit floating-point safety margins, our $\QPB$ bounds, $\QPB$
 eliminations, and symmetry files remain standard floating-point code; directed
 rounding or interval verification of the full proof trace would close that gap.
 Second, the dense single-precision linear algebra inside $\DNNp$ is well suited
-to GPUs, which could cut wall times on sko49 and larger grids substantially.
+to GPUs, which could reduce wall times on sko49 and larger grids.
 Third, finding valid cutting-plane families for unstructured distance matrices
 (such as tai$n$a, $n \ge 35$) and tighter decompositions for larger clustered
 instances (such as tai80b) remains a compelling challenge.
