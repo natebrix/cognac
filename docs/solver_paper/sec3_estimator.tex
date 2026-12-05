@@ -20,23 +20,19 @@
 % Dates: Pacific time in the text; Table \ref{tab:record} keeps the UTC dates of the run names, with a note.
 % ----------------------------------------------------------------------------------------------------------
 
-In this section we consider the estimation of the size of the tree that the algorithm of Section~\ref{sec:bnb} generates on
-a given problem, before the problem is solved. The ability to make such estimates was important in the
-2000 work \cite{abgl} for two reasons, and both hold here. First, the branching rules and the bounding policy of
-Section~\ref{sec:bnb} have parameters whose good values are problem-specific, and to evaluate a choice of parameters we need
-to approximate the algorithm's performance without solving the problem. Second, the problems of
-Section~\ref{sec:results} took between one hundred and thirty thousand hours of processor time, on machines that are rented by
-the hour, so the cost of a run has to be known before the machines are committed.
+As in \cite{abgl}, the size of the tree that the algorithm of Section~\ref{sec:bnb} generates on a problem
+has to be estimated before the problem is solved, for two reasons. First, a choice of the parameters of
+Section~\ref{sec:bnb} has to be evaluated without solving the problem. Second, the problems of
+Section~\ref{sec:results} took between one hundred and thirty thousand hours of processor time on rented
+machines, and the cost of a run has to be known before the machines are committed.
 % SOURCE: notes/estimator.md 3.1 (tai50b-261116 133 h, wil50-261126 30,117.7 h)
 Processor times in this section are the EPYC core-hours defined in Section~\ref{sec:rules}.
-% SOURCE: PLAN.md, evidence rules (say once where first used; move to Section 2 if it is used there first)
+% SOURCE: PLAN.md, evidence rules (say once where first used)
 
-The estimator of \cite{abgl} is a refinement of a procedure due to Knuth \cite{knuth}. Let $\alpha$ denote a node
-of a tree $\mathcal{T}$ rooted at $\alpha_0$, let $C(\alpha)$ be a cost associated with node $\alpha$, and let
-$C(\mathcal{T})=\sum_{\alpha\in\mathcal{T}}C(\alpha)$ be the total cost of the tree. If $C(\alpha)=1$ then
-$C(\mathcal{T})$ is the number of nodes, and if $C(\alpha)$ is the time required to process $\alpha$ then
-$C(\mathcal{T})$ is the time required to search the tree. Let $D(\alpha)$ denote the children of $\alpha$.
-Knuth's procedure is as follows:
+The estimator of \cite{abgl} refines a procedure due to Knuth \cite{knuth}. Let $\alpha$ denote a node of a
+tree $\mathcal{T}$ rooted at $\alpha_0$, $C(\alpha)$ a cost associated with $\alpha$ (1 to count nodes, the
+time required to process $\alpha$ to estimate time), $C(\mathcal{T})=\sum_{\alpha\in\mathcal{T}}C(\alpha)$,
+and $D(\alpha)$ the children of $\alpha$. Knuth's procedure is as follows:
 % SOURCE: the 2000 preprint, Section 3 (procedure EstimateCost, verbatim in structure); thesis 4.2, Figure 4.3
 \begin{quote}
 \begin{tabbing}
@@ -52,114 +48,85 @@ $k=0$, $d_0=1$, $C=0$\\
 \textbf{Next} $k$
 \end{tabbing}
 \end{quote}
-Procedure \texttt{EstimateCost} makes a random ``dive'' in the tree, choosing uniformly among the children of
-each node until a leaf is reached.
 
 \begin{theorem}[Knuth \cite{knuth}]\label{thm:knuth}
 Let $C$ be computed by procedure \texttt{EstimateCost} applied to a tree $\mathcal{T}$. Then
 $E[C]=C(\mathcal{T})$.
 \end{theorem}
 
-By Theorem~\ref{thm:knuth} the mean of the values returned by $M$ dives is an unbiased estimate of
-$C(\mathcal{T})$. Knuth also shows that the theorem remains true if $\alpha_{k+1}$ is chosen with any positive
-probability $p(\alpha_{k+1})$ and the statement $d_{k+1}=d_k n_k$ is replaced by $d_{k+1}=d_k/p(\alpha_{k+1})$,
-and warns that with a poor choice of probabilities the estimates ``will almost always be low, except for rare
-occasions when they will be much too high'' \cite{knuth}.
+The mean of $M$ such ``dives'' is therefore unbiased for $C(\mathcal{T})$. The theorem remains true if $\alpha_{k+1}$ is chosen with any positive probability $p(\alpha_{k+1})$ and
+$d_{k+1}=d_k/p(\alpha_{k+1})$; Knuth warns that with a poor choice of probabilities the estimates ``will almost
+always be low, except for rare occasions when they will be much too high'' \cite{knuth}.
 % SOURCE: thesis 4.3 (L6254), quoting Knuth; notes 1.1, 1.2
 The 2000 work made two refinements \cite{abgl,thesis}. A child $\alpha$ of $\alpha_k$ is chosen with probability
 \begin{equation}\label{eq:gq}
 p(\alpha)=\frac{g(\alpha)^q}{\sum_{\gamma\in D(\alpha_k)}g(\gamma)^q},
 \end{equation}
-where $g$ is the relative gap of Section~\ref{sec:policy} computed from a bound predicted for the child from the parent's bound
-and the dual matrix $U$, and $q\ge 0$; values of $q$ between 1 and 2 were used. In addition the algorithm is
-first run breadth-first to a prescribed depth, usually 3, and each dive starts from a node of that depth, itself
-chosen by (\ref{eq:gq}). With $M=10{,}000$ dives the estimated solution time of every problem solved in
-\cite{abgl} was ``within 15\% of the actual time''.
+where $g$ is the relative gap of Section~\ref{sec:policy} computed from the bound that the parent's bound and
+$U$ predict for the child, with $q$ between 1 and 2; and the algorithm is first run breadth-first to a
+prescribed depth, usually 3, from whose nodes the dives start. With $M=10{,}000$ dives the estimated solution
+time of every problem solved in \cite{abgl} was ``within 15\% of the actual time''.
 % SOURCE: the 2000 preprint, Sections 3 and 6 (q between 1 and 2; NBFS = 3; m = 10,000; "within 15%"); notes 1.2-1.4
-For nug30 the thesis reports an estimate of $1.39\times 10^{10}$ nodes and $1.91\times 10^{8}$ seconds, and the
-run took $1.19\times 10^{10}$ nodes and $2.19\times 10^{8}$ seconds of the reference machine: ratios of 1.17 and
-0.87, for parameter settings that differ slightly between the estimate and the run \cite{thesis}.
-% SOURCE: thesis Table 4.9 (13,913,619,194 nodes, 1.91134e8 s), Tables 5.7 and 5.12 (11,892,208,412 nodes,
-% 218,823,577 s); ratios derived in notes/estimator.md 1.5. The thesis does not set the two side by side, and
-% that the estimate's seconds are reference-machine seconds is inferred (notes 7, item 1).
-\todo{the thesis does not state the nug30 estimate's time unit, and its Table 5.2 gives 218,366,867 s for the
-run; confirm both against the 2002 paper before printing the ratio 0.87}
+% Removed in the revision of Dec 5 (economy): the thesis's own nug30 estimate against its run (1.39e10 nodes and
+% 1.91e8 s against 1.19e10 and 2.19e8; ratios 1.17 and 0.87; thesis Tables 4.9, 5.7, 5.12; notes/estimator.md
+% 1.5), with its \todo (the thesis does not state the estimate's time unit, and its Table 5.2 gives
+% 218,366,867 s for the run: confirm against the 2002 paper before printing the ratio 0.87).
 
 \paragraph{The 2000 design on trees bounded by $\DNNp$.}
-The trees of this paper differ from those of 2000 in three ways, and each works against a dive that takes one
-child at a time. First, the bound of \cite{bound} fathoms most of the children of every node: between 93\% and
-99\% of the nodes of a level are fathomed, so that a tree is a small number of long paths that carry many
-fathomed children.
-% SOURCE: latest/estimate.C, header comment of the survivor dives ("93-99% of a depth's nodes are fathomed"); notes 6
-A dive reaches the bottom of such a tree only if it takes a child that branches at every level. Second, the
-weights (\ref{eq:gq}) do not find that child. They are computed from $\QPB$ bounds, which are far from the
-cutoff at every child and nearly equal among siblings. A dive weighted by
-(\ref{eq:gq}) with $q=1.5$ steps into a child that branches with probability 0.017 at depth 5 of the
-finished tree of sko42 (the run of November 20), where weights proportional to the times of the children's
-subtrees would give 0.16. For wil50 the same two figures, 0.017 and 0.22 at depth 7, were measured on the
-subtrees of a tuning run, which solved the subtrees below 133 nodes of depth 4 under settings other than
-those of the run of Section~\ref{sec:results}, and not on its finished tree.
+This design fails on the trees of this paper. The bound of \cite{bound} fathoms most of the nodes of every
+level but the first few: in the runs of tho40, sko42 and wil50 the share of a level's nodes that are fathomed
+is 19\%, 39\% and 65\% at level 2, 73\%, 90\% and 74\% at level 3, and between 95\% and 99.7\% at each of
+levels 5 to 14; for tai50b and tai60b it is 80\% and 92\% at level 1 and between 93\% and 99.4\% at levels 2
+to 25.
+% SOURCE: the level tables ("level nodes %fathom") of infra/phase1/runs/{tho40-261122,sko42-261120b,wil50-261126,
+% tai50b-261116,tai60b-261117}/results.txt, read by script for this revision. Level 2: 0.1931, 0.3858, 0.6520;
+% level 3: 0.7273, 0.8963, 0.7355; level 4: 0.9000, 0.9747, 0.9172; levels 5-14: tho40 0.9515-0.9924, sko42
+% 0.9655-0.9962, wil50 0.9639-0.9970 (0.9947 at most when the children discarded from the stack, which the
+% column counts as fathomed, are left out). tai50b level 1 0.8000, levels 2-25 0.9394-0.9896; tai60b level 1
+% 0.9167, levels 2-25 0.9310-0.9939. Deeper levels hold few nodes and their printed ratio can exceed 1
+% (notes/results.md, "%fathom can exceed 1"). This replaces "93-99% of a depth's nodes" (a code comment).
+A dive reaches the bottom of such a tree only if it takes a child that branches at every level, and the
+weights (\ref{eq:gq}) do not find that child, because the $\QPB$ bounds from which they are computed are far
+from the cutoff and nearly equal among siblings: at depth 5
+of the finished tree of sko42 a dive weighted by (\ref{eq:gq}) with $q=1.5$ steps into a child that branches
+with probability 0.017, where weights proportional to the times of the children's subtrees would give 0.16.
 % SOURCE: experiments/estimator_replay/README.md, round 5, table after "The QPB bound orders siblings right
-% but weights them flat" (sko42-261120b: 0.017 / 0.16 at depth 5; wil50-tune-261125-neither: 0.017 / 0.22 at
-% depth 7; "the ideal is the share of the subtree CPU"). Re-read for this revision.
-Third, node costs differ very widely. In the wil50 run the 15 nodes at depth 1 took 7.2 EPYC core-hours
-each on average, of which 6.8 were strong branching; at those of the 15 where no symmetry is left, which have
-49 children, strong branching took between 8.1 and 13.5 core-hours a node. The mean over the tree is 33
-seconds per node, so the few nodes that a dive visits near the top decide what an estimate costs.
-% SOURCE: runs/wil50-261126/results.txt: level 1, 15 nodes, 387,557.81 s = 107.65 h, 7.18 h a node; "Strong
-% branching by level": 365,728.87 s = 101.59 h, 6.77 h a node (the figure of Section 5). The range 8.1-13.5 is
-% the comment of infra/phase1/specs/sko49-est.spec l. 17 ("wil50-261126's took 8.1-13.5 CPU h each at its
-% 49-child nodes": the strong-branching firings); 13.5 also in coord/worker.py l. 286. The run's per-node
-% record is not in the repository, so the range was not re-derived. 33.2 s = 108,423,880 s / 3,269,588 nodes.
-
-The consequences are documented for the two largest misses of Table~\ref{tab:record}. The estimate of tai60b
-was made from 269 dives of Knuth's kind; none went more than three levels below its start, and the subtrees
-that hold the cost of that tree are 12 and 17 levels deep.
-% SOURCE: experiments/tai60b_postmortem/README.md, "Why the estimate missed" (notes 3.2; the dive count is 267,
-% 269 or 284 depending on the document: notes 7, item 9)
-The estimate of wil50 was made from 10,264 dives; 153 of them reached depth 6, two went on to depth 7, and none
-passed it, while the finished run had 860,244 nodes at depth 7 against 63,164 estimated and a further
-972,115 nodes at depths 8 to 12.
-% SOURCE: infra/phase1/runs/wil50-est-261124/estimate.txt ("dives going deeper": 6: 153/2, 7: 2/0; depth 7:
-% 63,164 nodes estimated); runs/wil50-261126/results.txt, level table: level 7 860,244; levels 8-12 600,899 +
-% 261,786 + 81,472 + 22,693 + 5,265 = 972,115. (experiments/estimates/README.md, "Read first", has 424,836
-% and 179,551: the run when it was part-way, 11:40 am Pacific Nov 29; not used here.)
-Replaying the 2000 design on the finished tree of tai60b (Section~\ref{sec:results}), with the recorded bound of each node in
-place of a computation, 20,000 dives costing 2.6\% of the tree gave a median of 0.09 of the true time over 20
-replications, with a 10--90\% range of 0.06 to 0.12, and the deepest level reached was 7 of 57.
-% SOURCE: experiments/estimator_replay/README.md, Results (y2000 on tai60b-261117; notes 4)
-On the finished tree of wil50 the same dives are unbiased, with a mean of 1.02 of the true time, but a standard
-error of 25\% would take 19,329 dives costing 4.7 times the tree. With errors of this size, and at this cost,
-the 2000 estimator is of no use on these trees, either for a forecast or for choosing parameters.
-% SOURCE: experiments/estimator_replay/README.md, round 6 (dive_budget.py, knuth:1.5, strata at depth 1; notes 4)
+% but weights them flat" (sko42-261120b: 0.017 / 0.16 at depth 5; "the ideal is the share of the subtree CPU").
+% The same README has 0.017 / 0.22 at depth 7 for wil50, measured on the subtrees of a tuning run
+% (wil50-tune-261125-neither) and not on the finished tree; dropped from the text in this revision.
+Replayed on the recorded tree of tai60b, 20,000 dives of the 2000 design costing 2.6\% of the tree gave a
+median of 0.09 of the true time over 20 replications, and reached level 7 of 57.
+% SOURCE: experiments/estimator_replay/README.md, Results (y2000 on tai60b-261117; 10-90% range 0.06 to 0.12;
+% notes 4)
+On the tree of wil50 the same dives have a mean of 1.02 of the true time, but a standard error of 25\% would
+take 19,329 dives costing 4.7 times the tree.
+% SOURCE: experiments/estimator_replay/README.md, round 6 (dive_budget.py, knuth:1.5, strata at depth 1; notes 4).
+% Removed in the revision of Dec 5 (economy): the spread of node costs (7.2 core-hours a node at depth 1 of
+% wil50, 6.8 of them strong branching, against a mean of 33 s; runs/wil50-261126/results.txt).
 
 \paragraph{Survivor dives from a paused solve.}
-The estimator now used differs from the 2000 design in where a dive starts and in what a step of it does. The
-breadth-first start is replaced by the solve itself: the parallel solver of Sections~\ref{sec:platform} and~\ref{sec:solver} runs for a fixed
-wall time and is paused, and the nodes it has processed are known exactly, with total cost $C_{\mathrm{done}}$.
-Let $F$ be the set of its open nodes, which lie at several depths. Each $\alpha\in F$ is kept independently
-with a known inclusion probability $\rho(\alpha)$, which depends on the depth of $\alpha$ only; for sko49 the
-probabilities are 1 at depth 2, 0.15 at depth 3, 0.1 at depth 4 and 0.03 below.
+The estimator now used replaces the breadth-first start by the solve itself: the parallel solver of
+Section~\ref{sec:platform} runs for a fixed wall time and is paused, and the nodes it has processed are
+known exactly, with total cost $C_{\mathrm{done}}$. Each node $\alpha$ of the set $F$ of its open nodes is
+kept independently with a probability $\rho(\alpha)$ that depends on its depth only; let $F'$ be the set of
+nodes kept.
 % SOURCE: latest/estimate.C, QAP_EST_SAMPLE block (independent draws; a depth's own rate wins);
-% infra/phase1/specs/sko49-est.spec (QAP_EST_SAMPLE_DEPTHS=2:1,3:0.15,4:0.1,5+:0.03)
-Let $F'$ be the set of nodes kept.
+% infra/phase1/specs/sko49-est.spec (QAP_EST_SAMPLE_DEPTHS=2:1,3:0.15,4:0.1,5+:0.03); coord/dives.py and
+% infra/phase1/README.md (notes 2.4, 2.8: solve phases of 0.3, 1, 1.5 and 10 h)
 
-A node of $F'$ and each of its children are bounded as the search bounds them. For any node $\alpha$ so
-processed let $S(\alpha)\subseteq D(\alpha)$ be the children that branch, the \emph{survivors}, and let
+A node of $F'$ and its children are bounded as the search bounds them. For a node $\alpha$ so processed let $S(\alpha)\subseteq D(\alpha)$ be the children that branch, the \emph{survivors}, and let
 $C^{+}(\alpha)$ be the cost of $\alpha$ plus that of its children that do not branch. A dive from $\alpha\in F'$
-chooses a survivor $\alpha_1\in S(\alpha)$, and then repeats one step: at $\alpha_k$ all the children are
-bounded, those that do not branch are counted with the weight $d_k$, and one survivor $\alpha_{k+1}\in
-S(\alpha_k)$ is chosen, with $d_{k+1}=d_k/p(\alpha_{k+1})$ and $d_1=1/p(\alpha_1)$. The dive ends when no child
-branches, and returns
+chooses a survivor $\alpha_1\in S(\alpha)$ with $d_1=1/p(\alpha_1)$, and then repeats one step: all the children
+of $\alpha_k$ are bounded and one survivor $\alpha_{k+1}\in S(\alpha_k)$ is chosen, with
+$d_{k+1}=d_k/p(\alpha_{k+1})$. The dive ends when no child branches, and returns
 \begin{equation}\label{eq:dive}
 C=\sum_{k\ge 1}d_k\,C^{+}(\alpha_k).
 \end{equation}
-A dive of this kind never ends on a child that one bound fathoms, as most of Knuth's dives do in these
-trees; it ends where the tree does. This is Purdom's partial backtracking \cite{purdom} with one child kept at
-each level, and (\ref{eq:dive}) is an unbiased estimate of the cost of the subtrees below the survivors of
-$\alpha$ by the argument of Theorem~\ref{thm:knuth}. The price is that a step bounds a whole level of children:
-on the levels of wil50 a survivor dive costs about 2.7 EPYC core-hours, where a dive of the 2000 kind costs
-well under a minute.
+This is Purdom's partial backtracking \cite{purdom} with one child kept at each level, and (\ref{eq:dive})
+is an unbiased estimate of the cost of the subtrees below the survivors of $\alpha$ by the argument of
+Theorem~\ref{thm:knuth}. Such a dive never ends on a fathomed child, but each step bounds a whole level of
+children: on wil50 a survivor dive costs about 2.7 EPYC core-hours, where a dive of the 2000 kind costs well
+under a minute.
 % SOURCE: latest/estimate.C, one_dive and the header comment; experiments/estimator_replay/README.md, round 5
 % (2.7 CPU h; notes 4)
 
@@ -168,91 +135,75 @@ A survivor $\alpha\in S(\alpha_k)$ is chosen with probability
 p(\alpha)=(1-\epsilon)\,\frac{e^{\lambda s(\alpha)}}{\sum_{\gamma\in S(\alpha_k)}e^{\lambda s(\gamma)}}
 +\frac{\epsilon}{|S(\alpha_k)|},\qquad s(\alpha)=\bv-z(\alpha),
 \end{equation}
-where $z(\alpha)$ is the bound the search has just computed for $\alpha$ and $s(\alpha)$ is its shortfall to the
-cutoff, as in Section~\ref{sec:rules} but written for a node, in units of the objective. The uniform share $\epsilon=0.1$ keeps every probability away from zero.
+where $z(\alpha)$ is the bound the dive has just computed for $\alpha$. The weights are the size score
+(\ref{eq:size}) of Section~\ref{sec:rules}, here applied to the shortfalls of the $\DNN$ and $\DNNp$ bounds in
+units of the objective, and the uniform share $\epsilon=0.1$ keeps every probability away from zero.
 % SOURCE: latest/estimate.C, draw_survivor (absolute): w = exp(beta (s - s_max)), pr = (1 - mix) w / sum w +
 % mix / count; mix = est.xbar_mix, default 0.1 (RUNNING.md). The code takes s from the incumbent value v, not
 % from \bar v: the constant \delta cancels in (eq:law), and s_max only guards the exponential.
-The form of (\ref{eq:law}) comes from the finished trees. Among the children of one node, the logarithm of the
-time taken by a child's subtree is close to linear in its shortfall, and the slope is steady from depth to depth
-when the shortfall is measured in units of the objective: between 0.027 and 0.031 on nug30, sko42, wil50 and on
-subtrees of sko49, so that a subtree doubles for every 23 to 26 units of shortfall. We use $\lambda=0.03$ for
-these problems. The slope is about 0.001 on tho40, and tai60b has no steady slope.
+The rate $\lambda$ is measured on finished trees: among the children of one node the logarithm of the time of
+a child's subtree is close to linear in its shortfall, with a slope between 0.027 and 0.031 at every depth on
+nug30, sko42, wil50 and on subtrees of sko49 (a subtree doubles for every 23 to 26 units of shortfall). We use
+$\lambda=0.03$ for these problems. The slope is about 0.001 on tho40, and tai60b has no steady slope.
 % SOURCE: experiments/estimator_replay/README.md, round 5 (dnn_law.py: 0.027-0.031, doubling every 23-26 units,
 % within-parent R^2 0.78-0.84; about 0.001 on tho40; tai60b R^2 0.21); sko49's 0.0297 from 13 depth-3 subtrees
 % under an older parameter set (sko49-est.spec; notes 7, item 16)
-The weight costs nothing beyond the dive, as in 2000, since the bounds are those that the dive computes anyway.
 
 With $M_\alpha$ dives from $\alpha\in F'$ returning $C_1(\alpha),\ldots,C_{M_\alpha}(\alpha)$, the estimate is
-the work done plus the weighted sum over the nodes kept,
 \begin{equation}\label{eq:est}
 \hat C=C_{\mathrm{done}}+\sum_{\alpha\in F'}\frac{1}{\rho(\alpha)}
 \Bigl(C^{+}(\alpha)+\frac{1}{M_\alpha}\sum_{i=1}^{M_\alpha}C_i(\alpha)\Bigr),
 \end{equation}
 which is unbiased for $C(\mathcal{T})$ as a Horvitz--Thompson estimate \cite{ht} of a sum over $F$ of unbiased
-terms. It is computed for nodes and for time, level by level, so that an estimate can be set beside its run in
-the layout of Table~\ref{tab:bnb-levels}.
+terms. It is computed for nodes and for time, level by level.
 % SOURCE: coord/dives.py, combine ("SRC's totals plus every stratum's exact part and the mean of its dives, each
 % weighted 1/pi"); latest/estimate.C header; notes 2.2, 2.4
-Every node of $F'$ with survivors receives two dives, and further dives go to the nodes where the standard
-deviation of the dives so far is largest for the cost of a dive.
+Every node of $F'$ with survivors receives two dives, and further dives go where the standard deviation of the
+dives so far is largest for the cost of a dive.
 % SOURCE: latest/estimate.C header comment (pilot, then s_h / sqrt(c_h) / n_h); sko49-est.spec (QAP_EST_MIN_DIVES=2)
 \todo{dives after the first two are allocated from the dives' own results; check whether the unbiasedness claim
 for (\ref{eq:est}) needs a qualification for this}
-The variance is assessed in two ways. A bootstrap of 400 replications resamples the dives within each node of
-$F'$ and the nodes of $F'$ themselves, and gives the 5--95\% ranges quoted below. A jackknife deletes one of 20
-groups of work units (Section~\ref{sec:coordinator}) at a time and gives a standard error. Both resample the dives that were made. Neither can
-see a level that no dive reached, and as in 2000 the spread of a skewed sample is a poor indicator of its
-accuracy; the range of the wil50 estimate in Table~\ref{tab:record} ends below half of the actual time.
-% SOURCE: coord/dives.py, combine (reps=400, 5-95%) and jackknife (groups=20); experiments/estimates/README.md,
+The 5--95\% ranges quoted below are from a bootstrap that resamples the nodes of $F'$ and the dives within each.
+It cannot see a level that no dive reached, and as in 2000 the spread of a skewed sample is a poor indicator
+of its accuracy: the range of the wil50 estimate in Table~\ref{tab:record} ends below half of the actual time.
+% SOURCE: coord/dives.py, combine (reps=400, 5-95%; a jackknife over 20 groups of units gives a standard error); experiments/estimates/README.md,
 % "Read first" (notes 2.7); 14,443 / 30,118 = 0.48, derived
 
-On the platform of Section~\ref{sec:platform} the sequence is as follows. The solve runs for a fixed wall time, between 0.3 and
-10 hours in the runs so far, and is paused; the dives are distributed over the same machines, one work unit of
-dives for each unit of the paused solve; and the estimate (\ref{eq:est}) is formed as the units return. The
-paused solve is kept. Its open nodes then supply the tuning runs described below, and the solve can be resumed.
-% SOURCE: coord/dives.py and infra/phase1/README.md (notes 2.4, 2.8: solve phases of 0.3, 1, 1.5 and 10 h)
-
 \paragraph{Validation by replay.}
-The 2000 paper validated its estimator on nug20 and nug25, which could be solved. The counterpart here is a
-replay: the design is applied to the recorded tree of a finished run, each node costing its recorded time, and
-the estimate is compared with the known total over 20 replications. On the tree of wil50 (3,269,588 nodes,
-30,118 EPYC core-hours), which the estimator in use at the time missed by a factor of three, survivor dives
-with $\lambda=0.027$ from that tree's nodes at depth 1 gave the following. With a budget of 3\% of the tree's
-time the median estimate was 0.95 of the true time, 90\% of the replications were within 20\% of it, and all
-were within a factor of 2; from the nodes at depth 2 the figures were 1.01, 75\% and all. With a budget of
-10\% the medians were 1.02 and 0.99, and all replications were within 20\%.
+In place of the smaller problems on which the 2000 estimator was validated we use a replay: the design is
+applied to the recorded tree of a finished run, each node costing its recorded time, and the
+estimate is compared with the known total over 20 replications. On the tree of wil50, survivor dives with
+$\lambda=0.027$ from the nodes of depth 1 and a budget of 3\% of the tree's time gave a median of 0.95 of the
+true time, with 90\% of the replications within 20\% and all within a factor of 2; from the nodes of depth 2
+the figures were 1.01, 75\% and all. With a budget of 10\% the medians were 1.02 and 0.99, all within 20\%.
 % SOURCE: experiments/estimator_replay/README.md, round 6, and out/wil50_261126_law.md (replay.py, surv:a0.027,
-% k = 1 and 2, budgets 0.03 and 0.1, 20 replications; notes 4). The table of out/wil50_261126_law.md read
-% for this revision: budget 0.1, median est/true CPU 1.02 for k = 1 and 0.99 for k = 2, 100% within 20%.
-The rate 0.027 was fitted on that tree. With $\lambda=0.03$, the rate fitted on subtrees of sko49, and with the
-whole sequence replayed (a solve to part of the tree, open nodes sampled uniformly, then dives), the median
-was between 0.99 and 1.04 in every configuration and every replication was within 20\%.
+% k = 1 and 2, budgets 0.03 and 0.1, 20 replications; notes 4): budget 0.1, median est/true CPU 1.02 for k = 1
+% and 0.99 for k = 2, 100% within 20%.
+The rate 0.027 was fitted on that tree; with $\lambda=0.03$ and the whole sequence replayed (a solve to part of
+the tree, open nodes sampled uniformly, then dives), the median was between 0.99 and 1.04 in every
+configuration and every replication was within 20\%.
 % SOURCE: the same, flow.py --grid law (uniform rows; 0.098-0.673 of the tree spent)
-The replay has two limits. It follows a recorded tree, so it says nothing about the dives as the solver
-computes them on the platform, and it charges a node once where the solver bounds it again in every dive that
-passes through it.
+The replay follows a recorded tree, so it says nothing about the dives as the solver computes them on the
+platform, and it charges a node once where the solver bounds it again in every dive that passes through it.
 % SOURCE: experiments/estimator_replay/README.md, round 6 ("What the replay cannot see"); notes 4, limits; notes 7, item 15
-
-The relation behind (\ref{eq:law}) does not hold for every tree. The tree of tai60b consists of two chains,
-which hold 99.91\% of its nodes, and two branching decisions on them account for two thirds of its time. On
-this tree a standard error of 25\% takes survivor dives costing 1.2 times the tree with the weights
-(\ref{eq:law}), and with weights relative to the median shortfall of a level an estimate within 20\% in most
-replications costs 20--30\% of the tree. For trees of this kind we have no estimator that costs much less than
-the solve, and the practical course is to start the solve and to read its progress.
+Nor does the relation behind (\ref{eq:law}) hold for every tree. On the tree of tai60b, two chains that hold
+99.91\% of the nodes, a standard error of 25\% takes survivor dives costing 1.2 times the tree with the
+weights (\ref{eq:law}), and with weights relative to the median shortfall of a level an estimate within 20\%
+in most replications costs 20--30\% of the tree. For such trees we have no estimator that costs much less than
+the solve.
 % SOURCE: experiments/tai60b_postmortem/README.md (two chains, 155,549 + 175,311 = 330,860 of 331,149
-% nodes = 99.91%; the README prints 99.95%, which its own two counts do not give; 44% + 24% of the CPU);
+% nodes = 99.91%; the README prints 99.95%, which its own two counts do not give; two branching decisions on
+% the chains hold 44% + 24% of the CPU);
 % experiments/estimator_replay/README.md, rounds 1-2 and 5 (1.2 for surv exp(beta s) on tai60b-261117;
 % "A trustworthy estimate of a tai60b-like tree costs 20-30% of the tree"); notes 4 and 7, item 17
 
 \paragraph{The record.}
-Table~\ref{tab:record} lists the estimates made for the parameter settings of a run that finished, with what
-the run cost. None of them was made with survivor dives. Three methods appear. Method K is Knuth dives off a
-measured path, with a model fitted to them. Method Q is the sequence described above with dives of the 2000
-kind in place of survivor dives: dives from the sampled open nodes of a paused solve, a child chosen by
-(\ref{eq:gq}) with $q=1.5$ from its own $\QPB$ bound and the uniform share $\epsilon$. Method P bounds a sample
-of the nodes of depth 3 and reads the size of their subtrees off a curve fitted to a few subtrees solved to the
-end. Estimates for settings that were never run to the end are omitted.
+Table~\ref{tab:record} lists every estimate made for the parameter settings of a run that finished, with what
+the run cost; estimates for settings never run to the end are omitted. None was made with survivor dives.
+Method K is Knuth dives off a measured path, with a model fitted to them. Method Q is the sequence above
+with dives of the 2000 kind from the sampled open nodes, a child being chosen by (\ref{eq:gq}) with $q=1.5$
+and the uniform share $\epsilon$. Method P bounds a sample of the nodes of depth 3 and reads the size of their
+subtrees off a curve fitted to a few subtrees solved to the end.
 % SOURCE: notes/estimator.md 2.2 (k1.5), 2.6 (sampling plan), 3.1 (bound lab E2)
 
 \begin{table}[t]
@@ -279,10 +230,7 @@ wil50 & Nov 11 & P & 1.2E6--3.0E6 & 7,500--18,600$^{d}$ & 3,269,588 & 30,118 & 0
 \bottomrule
 \multicolumn{9}{@{}l}{\footnotesize Times in EPYC core-hours; ranges are 5--95\% unless noted. Ratios are
 estimate divided by run.}\\
-\multicolumn{9}{@{}l}{\footnotesize Dates are the UTC dates carried by the names of the estimate runs; in
-Pacific time the tho40}\\
-\multicolumn{9}{@{}l}{\footnotesize estimate of 5,728 and the two sko42 estimates were started on the evening
-before.}\\
+\multicolumn{9}{@{}l}{\footnotesize Dates are the UTC dates carried by the names of the estimate runs.}\\
 \multicolumn{9}{@{}l}{\footnotesize $^{a}$ The authors' range, converted from another machine. \quad
 $^{b}$ Standard error; 39 dives.}\\
 \multicolumn{9}{@{}l}{\footnotesize $^{c}$ Made after the run, as a check. The run is that of November 20
@@ -311,109 +259,110 @@ earlier parameter settings.}
 (22.5 s per node assumed); convert to EPYC core-hours or say so. The tai60b estimate was 279 core-hours on
 another machine (ratio 0.08) before its conversion to ``about 400''.}
 
-The estimator in use during these solves under-estimated the largest run by a factor of three: 10,145
-EPYC core-hours were estimated for wil50 and the run took 30,118. The top of the tree was estimated well: the
-estimated node counts of depths 2, 4 and 5 are within 10\% of those of the finished run, and that of depth 3
-is 36\% high. The tail was missed for the reason given above: the estimate
-of everything below depth 6 rested on two dives. For depths 6 and below the estimate gave 2,754 EPYC
-core-hours and the finished run took 20,330, which is 7.4 times as much. The run also used strong branching
-at depth 1, which the estimate did not. Depth 1 took 107.7 core-hours in the finished run, of which 101.6 were
-strong branching, against 6 in the estimate; when the two were first compared, on November 29 with the run
-part-way and 14 of the 15 nodes of depth 1 complete, the figure was 103. This difference of about 100
-core-hours does not account for the tail. The earlier readings of method P for wil50 were low because no
-sampled node had a shortfall beyond 343, so the size curve was extrapolated over the nodes that matter most.
-% SOURCE: runs/wil50-est-261124/estimate.txt (done + estimated rest, by depth) against the level table of
-% runs/wil50-261126/results.txt, recomputed for this revision, estimate / run: depth 2 635 / 635 = 1.00;
-% depth 3 14,172 / 10,448 = 1.36; depth 4 117,158 / 129,528 = 0.90; depth 5 445,040 / 493,230 = 0.90;
-% depth 6 382,929 / 801,045 = 0.48; depth 7 63,164 / 860,244 = 0.07. CPU at depths 6 and below: estimate
-% 2,544.89 + 209.22 = 2,754.1 h; run 73,186,390 s = 20,329.6 h; ratio 7.38. Depth 1: estimate 5.93 h; run
-% 387,557.81 s = 107.65 h, strong branching 365,728.87 s = 101.59 h. The figures 103 h and 14 nodes are the
-% table of experiments/estimates/README.md, "Read first" (the run at 11:40 am Pacific Nov 29, unfinished;
-% that README's "Depths 2-5 are within 10%" and its ratio of about 6 at depth 7 are of that partial table).
-% Method P: notes 3.2, wil50 items 6, 7.
+\begin{figure}[htb]\centering
+\includegraphics[width=5in]{figs/fig_wil50_estimate.pdf}
+\caption{Estimated and actual nodes on each level of the wil50 tree}\label{fig:wil50-est}
+\end{figure}
+% SOURCE: figs/fig_wil50_estimate.py, which reads the level tables of
+% infra/phase1/runs/wil50-est-261124/results_estimate.txt (the estimate of November 24: work done plus the
+% estimated rest, levels 0 to 7) and of infra/phase1/runs/wil50-261126/results.txt (levels 0 to 16 drawn; the
+% run goes on to level 47 with at most 34 nodes a level).
 
-The estimate of tai60b was low by a factor of 11 in nodes. Besides the depth of its dives, it was made on
-another branching line at depth 2 and with other settings than the run used, so that it estimated another tree.
-% SOURCE: experiments/tai60b_postmortem/README.md (notes 3.2, tai60b items 1-2)
-For sko42 the two estimates are two draws of dives from the same open nodes with the same settings, and they
-read 0.60 and 6.22 of the actual time; in the second a single dive carries 85\% of the estimated remainder.
-This is the behavior of which Knuth warned. For the first, the sample of open nodes is not at fault: their true
-subtrees, weighted by $1/\rho$, give 514 EPYC core-hours against 493 actual. The dives miss the large subtrees,
-reading 0.42, 0.63 and 0.80 of the time below the open nodes of depths 2, 3 and 4, and no dive went below depth
-6 in a tree that reaches depth 9 and beyond.
-% SOURCE: experiments/estimates_nov19/README.md (est_vs_solve.py on 2,246 sampled open nodes; notes 3.2, sko42
-% item 2); runs/sko42-est2-261122 readout (one dive 85% of the rest's CPU; notes 7, item 7)
-For tho40 the first estimate by method Q gave one dive to 828 of the 1,108 nodes from which it dived. The
-second read high through an error in the estimator, since corrected: 44\% of the sampled nodes had the first
-bound of their dives computed without the parent's starting point and pool. Corrected for this, it reads about
-4,700 EPYC core-hours, 0.69 of the actual time.
+The estimator in use during these solves under-estimated the largest run by a factor of three: 10,145 EPYC
+core-hours were estimated for wil50 and the run took 30,118. Figure~\ref{fig:wil50-est} sets that estimate
+beside the run, level by level. The node counts of levels 2, 4 and 5 are within 10\% of the run's and that of
+level 3 is 36\% high. The tail was missed: of the 10,264 dives, 153 reached level 6, two went on to level 7
+and none passed it, so the estimate has 0.48 of the run's nodes at level 6, 0.07 at level 7 and nothing below,
+where the run had a further 972,115 nodes at levels 8 to 12. For levels 6 and below the estimate gave 2,754
+core-hours and the run took 20,330. The run also used strong branching at depth 1, which the estimate did not
+(107.7 core-hours at that depth against 6 estimated); this difference does not account for the tail.
+% SOURCE: runs/wil50-est-261124/estimate.txt ("dives going deeper": 6: 153/2, 7: 2/0; done + estimated rest,
+% by depth) against the level table of runs/wil50-261126/results.txt, estimate / run: depth 2 635 / 635 = 1.00;
+% depth 3 14,172 / 10,448 = 1.36; depth 4 117,158 / 129,528 = 0.90; depth 5 445,040 / 493,230 = 0.90;
+% depth 6 382,929 / 801,045 = 0.48; depth 7 63,164 / 860,244 = 0.07; levels 8-12 600,899 + 261,786 + 81,472 +
+% 22,693 + 5,265 = 972,115. CPU at depths 6 and below: estimate 2,544.89 + 209.22 = 2,754.1 h; run
+% 73,186,390 s = 20,329.6 h; ratio 7.38. Depth 1: estimate 5.93 h; run 387,557.81 s = 107.65 h, strong
+% branching 365,728.87 s = 101.59 h. (experiments/estimates/README.md, "Read first", compares the estimate with
+% the run when it was part-way, Nov 29; its figures are not used here.)
+
+The other misses have the following reasons. The readings of method P for wil50 were low because no sampled
+node had a shortfall beyond 343, so the size curve was extrapolated over the nodes that matter most. The
+estimate of tai60b, low by a factor of 11 in nodes, was made from 269 dives of which none went more than three
+levels below its start, where the subtrees that hold the cost of that tree are 12 and 17 levels deep; it was
+also made on another branching line at depth 2 and with other settings than the run's, and so estimated
+another tree.
+% SOURCE: notes 3.2, wil50 items 6, 7 (method P); experiments/tai60b_postmortem/README.md, "Why the estimate
+% missed" (notes 3.2, tai60b items 1-2; the dive count is 267, 269 or 284 depending on the document: notes 7,
+% item 9)
+The two estimates of sko42 are two draws of dives from the same open nodes with the same settings, and they
+read 0.60 and 6.22 of the actual time, the behavior of which Knuth warned: in the second a single dive carries
+85\% of the estimated remainder, and in the first no dive went below depth 6 in a tree that reaches depth 9
+and beyond, while the sample of open nodes is not at fault (their true subtrees, weighted by $1/\rho$, give
+514 core-hours against 493 actual).
+% SOURCE: experiments/estimates_nov19/README.md (est_vs_solve.py on 2,246 sampled open nodes; the dives read
+% 0.42, 0.63 and 0.80 of the time below the open nodes of depths 2, 3 and 4; notes 3.2, sko42 item 2); runs/sko42-est2-261122 readout (one dive 85% of the rest's CPU; notes 7, item 7)
+For tho40, the first estimate by method Q gave one dive to 828 of the 1,108 nodes from which it dived, and
+the second read high through an error since corrected (44\% of the sampled nodes had the first bound of their
+dives computed without the parent's starting point and pool); corrected, it reads about 4,700 core-hours, 0.69
+of the actual time.
 % SOURCE: experiments/tho40_est_diag/README.md s.3; experiments/estimates_nov19/README.md, "Knuth dives from cold
 % strata" (2,795 of 6,307 strata; corrected 196 CPU-days, "about 4,700 CPU h"); 4,700 / 6,795 derived
 The third, at 1.01, is the one close estimate of a large tree by method Q, and we do not regard it as evidence
-for the method. Its ten largest dives make 35\% of the estimated remaining time; a sample of the same open
-nodes solved to the end puts its figure for depth 4 at 2.9 times the truth and its figure for depth 3 at 0.81;
-and the run branched on another line at the root than the estimates assumed, for which a study of the root put
-the tree at 0.71 of the time. No tree was run under the settings of the estimate.
+for the method: its ten largest dives make 35\% of the estimated remaining time; a sample of the same open
+nodes solved to the end puts its figure for depth 4 at 2.9 times the truth and that for depth 3 at 0.81; and
+the run branched on another line at the root than the estimates assumed, for which a study of the root put the
+tree at 0.71 of the time, so that no tree was run under the settings of the estimate.
 % SOURCE: runs/tho40-est3-261119/estimate.txt (HEAVY TAIL: 52% of the rest's nodes, 35% of its CPU);
 % experiments/estimates_nov19/README.md and docs/next_runs.md, "Against the estimates" (notes 3.2, tho40 item 5)
-Only the estimate of tai50b, the smallest tree, was within the accuracy reported in \cite{abgl}.
-
-In summary, method Q read 0.60 and 0.34 of the actual time on the two trees where it can be judged without
-reservation, and the design that the replay supports has not yet been used to forecast a run that has
-finished. Its first use is for sko49, below.
+Only the estimate of tai50b, the smallest tree, was within the accuracy reported in \cite{abgl}. In summary,
+method Q read 0.60 and 0.34 of the actual time on the two trees where it can be judged without reservation,
+and the design that the replay supports has not yet been used to forecast a run that has finished.
 % SOURCE: Table rows above; notes 7, item 16
 
 \paragraph{Tuning runs.}
-In 2000 parameters were chosen by comparing estimates: the estimator was run under two settings, and the
-setting with the smaller estimate was kept, for differences of 40\% and more \cite{thesis}. The estimates of
-this paper cannot be used in that way for the differences that now matter. Two independent estimates of a tree,
-one for each setting, cannot separate a difference of 10\% when each is known to about 7\% at best. The one
-decision of this work that was taken from a pair of estimates, for tai50b, did not survive a larger sample of
-dives.
+In 2000 parameters were chosen by comparing two estimates, for differences of 40\% and more \cite{thesis}.
+Two estimates each known to about 7\% at best cannot separate the differences of 10\% that now matter; the one
+decision of this work taken from a pair of estimates, for tai50b, did not survive a larger sample of dives.
 % SOURCE: thesis 4.4 (time "decreased by over 42%"; notes 1.6); experiments/estimates_nov19/README.md ("Two
 % estimates of a tree, one per setting, cannot separate a 10% effect: each is known to about 7%");
 % experiments/estimates/README.md, tai50b (notes 5 and 7, item 19)
-
-Since November 19, 2026 parameters are chosen by \emph{tuning runs}. A sample of the open nodes of a paused
-solve is drawn, with inclusion probabilities that increase with the square root of each node's estimated
-subtree, and every candidate parameter set solves the subtrees of the same sampled nodes to the end, side by
-side on machines of one type. The sets are compared node by node: the ratio of the weighted times of two sets
-is computed over the common nodes, with a 5--95\% interval from a bootstrap that resamples the nodes in pairs.
-% SOURCE: coord/sample.py (power 0.5, mix 0.2, weight 1/(pi_dives pi)); experiments/estimates_nov19/paired.py (notes 2.5)
-For tho40, 137 nodes, 48 of depth 3 and 89 of depth 4, were solved under four sets; the three alternatives took
-1.04 (0.98--1.09), 1.05 (1.03--1.08) and 1.61 (1.57--1.67) times the time of the set in use, which was kept.
-% SOURCE: experiments/estimates_nov19/README.md, "The arms' result" (tho40-tune-261119: xbar4, z03, cross5; notes 5)
-The second of these alternatives built the same trees as the set in use, node for node, so its 1.05, with an
-interval that excludes 1, measures the variation between two arms of a tuning run and not an effect of
-the setting.
-% SOURCE: the same README: "z03 builds base's trees node for node ... Its 1.05x is the run-to-run noise
-% between two arms here" (nodes 1.00x: the same trees).
-For wil50, 133 nodes of depth 4 were solved under four sets. Relative to the set adopted, the set with
-NLINES${}=1$ in place of 2 took 1.07 times the time (1.02--1.14), the set without NEAR and without the
-extrapolation of the multipliers (Section~\ref{sec:policy}) 1.16 times (1.13--1.18), and the set with both
-changes 1.25 times (1.20--1.32). The first of these differences is of the size that two arms with
-identical trees showed on tho40, and is therefore at the level of run-to-run variation; we kept
-NLINES${}=2$ and do not regard the 1.07 as a resolved difference.
+Parameters are now chosen by \emph{tuning runs}: a sample of the open nodes of a paused solve is drawn, with
+probabilities that increase with the square root of each node's estimated subtree, and every candidate
+parameter set solves the subtrees of the same nodes to the end, side by side on machines of one type. The
+ratio of the weighted times of two sets is computed over the common nodes, with a 5--95\% interval from a
+bootstrap that resamples the nodes in pairs.
+% SOURCE: coord/sample.py (power 0.5, mix 0.2, weight 1/(pi_dives pi)); experiments/estimates_nov19/paired.py
+% (notes 2.5; in use since Nov 19, 2026; the weighted total of the set in use is also an unbiased estimate of the
+% tree below the sampled nodes, used as a check of the dives)
+For tho40, 137 nodes of depths 3 and 4 were solved under four sets; the three alternatives took 1.04
+(0.98--1.09), 1.05 (1.03--1.08) and 1.61 (1.57--1.67) times the time of the set in use, which was kept. The
+second built the same trees as the set in use, node for node, so its 1.05, with an interval that
+excludes 1, measures the variation between two arms of a tuning run and not an effect of the setting.
+% SOURCE: experiments/estimates_nov19/README.md, "The arms' result" (tho40-tune-261119: xbar4, z03, cross5; 48
+% nodes of depth 3 and 89 of depth 4; notes 5); "z03 builds base's trees node for node ... Its 1.05x is the
+% run-to-run noise between two arms here" (nodes 1.00x: the same trees).
+For wil50, 133 nodes of depth 4 were solved under four sets. Relative to the set adopted, NLINES${}=1$ in place
+of 2 took 1.07 times the time (1.02--1.14), omitting NEAR and the extrapolation of the multipliers
+(Section~\ref{sec:policy}) 1.16 times (1.13--1.18), and both changes 1.25 times (1.20--1.32). The first of
+these is at the level of the run-to-run variation seen on tho40; we kept NLINES${}=2$ and do not regard the
+1.07 as a resolved difference.
 % SOURCE: infra/phase1/specs/sko49-tune.spec, comment, and paired.py on runs/wil50-tune-261125-* (notes 5;
 % docs/next_runs.md says 1.09 and 1.17: notes 7, item 5). Settings: branch.xbar_lines = 2; cut.cp_wc_gap,
 % cut.cp_extrap.
-The weighted total of the base set is in addition an
-unbiased estimate of the part of the tree below the sampled nodes, which we use as a check of the dives.
-% SOURCE: notes 2.5 (solved sample)
 
 \paragraph{Forecast for sko49.}
-An estimate run for sko49 was started on December 3, 2026 (Pacific time), and no result is available at the
-time of writing (Section~\ref{sec:results}). What follows is a forecast and not a result. Four readings of the evidence available before the estimate run give about 17,000, about 31,000,
-40,000--70,000 and 85,000--165,000 EPYC core-hours. The first is an estimate by method P scaled by the gains
-measured since on sko42; the second and third correct it by the record of method P on sko42 and on wil50; the
-fourth scales the wil50 run by the ratio that method P gave between the two problems.
-% SOURCE: docs/next_runs.md, "How long sko49 would take" (Dec 4), all marked [e] there
-We therefore forecast that sko49 requires between 17,000 and 165,000 EPYC core-hours, most likely 40,000 to
-70,000, that is between one half and five times the cost of wil50.
-% SOURCE: the same; "most likely" follows experiments/estimator_replay/README.md, round 6 ("at the likeliest
-% (40,000-70,000 CPU h)"); 17,000/30,118 = 0.56, 165,000/30,118 = 5.5, derived
-The estimate run started on December 3 uses survivor dives with $\lambda=0.03$ after a solve phase of 10
-hours; it is the first use of the design on the platform.
+Four readings of the evidence available before any estimate run, three from method P and one from the
+wil50 run, put sko49 at about 17,000, about 31,000, 40,000--70,000 and 85,000--165,000 EPYC core-hours, so we
+forecast between 17,000 and 165,000 core-hours, most likely 40,000 to 70,000; this is a forecast and not a
+result.
+% SOURCE: docs/next_runs.md, "How long sko49 would take" (Dec 4), all marked [e] there (an estimate by method P
+% scaled by the gains measured since on sko42; the same corrected by the record of method P on sko42 and on
+% wil50; the wil50 run scaled by the ratio that method P gave between the two problems); "most likely" follows
+% experiments/estimator_replay/README.md, round 6 ("at the likeliest (40,000-70,000 CPU h)"); 17,000/30,118 =
+% 0.56, 165,000/30,118 = 5.5, derived
+An estimate run with survivor dives ($\lambda=0.03$, after a solve phase of 10 hours) was started on December
+3, 2026 (Pacific time); it is the first use of the design on the platform, and no result is available at the
+time of writing.
 % SOURCE: infra/phase1/specs/sko49-est.spec; runs/sko49-est-261204/launches.tsv (2026-12-04T05:02:08Z =
 % Dec 3, 9:02 pm PST; the run's name carries the UTC date; no result in the repository)
 \todo{result of the sko49 estimate run (nodes, time, range, the estimator's own cost), and, when sko49

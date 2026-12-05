@@ -74,3 +74,14 @@ accurate and plain.
 - sko42 was not open (Fujii et al. 2021). tho40, tai50b, tai60b, wil50: the repository's literature search
   found no published proof; say "to our knowledge" and leave `\todo{check QAPLIB's current listing}` once.
 - sko49 is in progress: no result.
+
+## Revision of Dec 5 (Nathan's direction)
+- Sections 4 and 5 are one section, "The computing platform and the parallel solver" (`sec4_platform.tex`,
+  labels `sec:platform`, `sec:efficiency`, `eq:eta`, `tab:fleet`), about 2.5 pages. No account of production
+  defects and no deep detail of the distributed implementation.
+- Re-solves of problems solved before are reported as results only, unless they make a point about the algorithm.
+- Results are organised by comparison: the problems of 2000; larger problems solved previously; problems solved
+  for the first time; open problems. Tables and plots carry the comparisons (`figs/`, each with its script).
+- The estimator section is short (about 2,500-2,900 words): it is not a primary contribution.
+- Symmetry files: validated case by case by the authors, as in 2000; not discussed beyond how symmetry is used.
+- An alternative draft by another system was consulted for presentation only; no number comes from it.

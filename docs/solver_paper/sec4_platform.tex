@@ -1,248 +1,179 @@
-% Section 4 (counterpart of "Computational grids" in abgl). Draft of Dec 5, 2026.
-% New reference keys in this file: none (uses abgl, thesis, mw, condor).
+% Section 4 (counterpart of "Computational grids" and "The grid-enabled QAP solver" in abgl), merged from the
+% former Sections 4 and 5 at the lead author's direction. Draft of Dec 5, 2026.
+% New reference keys in this file: none (uses abgl, mw, condor, bound).
 % Main source: notes/coordinator.md (cited below as "coord notes"); repository paths are relative to
 % /home/user/cognac. Run records: infra/phase1/runs/RUN/. Names of services, files and settings are kept
-% to these comments, except for the single naming of the services in Section 4.1.
-% sko42: Table tab:fleet has both sko42-261120b (the run of Table tab:stats, Section 6) and sko42-261124
-% (strong branching at the root; launched 02:33 UTC Nov 24 = Nov 23, 6:33 pm PST, finished 12:45 UTC Nov 24
-% = 4:45 am PST: "the run of November 23--24" in the text). Dates in the text are Pacific.
-\section{The computing platform}\label{sec:platform}
+% to these comments, except for the single naming of the services in the second paragraph.
+% Runs of record: tai50b-261116, tai60b-261117, sko42-261120b (the run of Table tab:stats), tho40-261122,
+% wil50-261126. sko42-261124 (strong branching at the root and at depth 1; "the run of November 23--24",
+% Pacific dates) appears only in the last paragraph.
+\section{The computing platform and the parallel solver}\label{sec:platform}
 
-The computations of Section~\ref{sec:results} were run on rented processors of a commercial cloud provider, of the
-kind that the provider sells from its spare capacity and may take back at any time. Our interest in
-this platform is the same as the interest of \cite{abgl} in the computational grid: it can supply a
-few hundred processors for several days to a user who owns none. For our purposes the platform has
-four properties. The resources are:
-\begin{itemize}\setlength{\itemsep}{0pt}
-\item \emph{Available on demand.} Processors are requested when a run starts and join it within
-  minutes;
-\item \emph{Reclaimed at short notice.} The provider may withdraw a machine at any time, with a
-  warning of two minutes;
-\item \emph{Metered.} Every processor is charged for the time it is held, whether or not it is
-  computing;
-\item \emph{Homogeneous within a type.} All machines of one type have the same processor, core count
-  and memory.
-\end{itemize}
-The grid of \cite{abgl} was heterogeneous and free: its machines differed in architecture, operating
-system and speed, and the computation used time that would otherwise have been wasted. The present
-platform is homogeneous and metered, so an idle processor, which cost nothing in 2000, is paid for
-here. Both platforms are unreliable, and for that reason the computation is again organized as a
+The computations of Section~\ref{sec:results} were run on rented processors of a commercial cloud
+provider, of the kind that the provider sells from its spare capacity. Our interest in this platform
+is that of \cite{abgl} in the computational grid: it can supply a few hundred processors for several
+days to a user who owns none. The processors are available within minutes of a request, they may be
+reclaimed by the provider at any time with a warning of two minutes, they are charged for the time
+they are held whether or not they compute, and all machines of one type are identical. The grid of
+\cite{abgl} was heterogeneous and free, and its computation used time that would otherwise have been
+wasted. The present platform is homogeneous and metered, so an idle processor, which cost nothing in
+2000, is paid for here. Both platforms are unreliable, and the computation is again organized as a
 master and its workers.
-
-\subsection{The resources}\label{sec:resources}
-
-All machines were Amazon EC2 instances in one region. A \emph{Spot} instance is an instance sold from
-capacity that is not otherwise in use. The provider reclaims it when the capacity is needed, after an
-interruption notice of two minutes, and a group of Spot instances is kept at a requested size by
-starting a replacement for each instance that is reclaimed.
 % SOURCE: coord notes sec. 2 (market row) and sec. 3.1; infra/phase1/README.md:45-49, 104-114.
-A replacement compiles the solver, runs a set of tests whose failure keeps the machine out of the
-run, and takes its first unit of work about seven minutes after it starts.
-% SOURCE: coord notes sec. 2 (software row) and sec. 4.3; e.g. runs/wil50-261126/hosts/i-0be5bc0df3b602ef4/out/steps.txt.
-Beside the instances we use three services of the same provider as building blocks: a message queue
-(SQS), a key-value table (DynamoDB) and an object store (S3). We refer to them below as the queue,
-the ledger and the store. All three are operated by the provider and persist when any of our
-machines is lost.
 
-The workers of the large runs were instances with 64 physical cores of one processor model, the AMD
-EPYC 9R14, without simultaneous multithreading, and with 128, 256 or 512~GiB of memory depending on
-the type.
+All machines were Amazon EC2 Spot instances in one region, and beside them we use three services of
+the same provider, which persist when any of our machines is lost: a message queue (SQS), a
+key-value table (DynamoDB) and an object store (S3), called below the queue, the ledger and the
+store. The workers of the large runs had 64 physical cores of one processor model, the AMD EPYC
+9R14, without simultaneous multithreading, and 128 to 512~GiB of memory.
 % SOURCE: coord notes sec. 2 (CPU, cores, memory rows); "physical_cores 64 ... vcpus 64" and sysinfo.txt in every host record.
-The sequential algorithm of Section~\ref{sec:bnb} runs as a single-threaded process, and each worker runs one
-such process per physical core. We call the place of one solver process a \emph{slot}. Memory decides
-which type is used: a process is allowed 2~GiB by default, which suffices for all problems solved
-here except tai60b, whose processes were measured at 2.3~GiB and were run on the 256~GiB type.
-% SOURCE: coord notes sec. 2 (memory row); infra/phase1/recipes/defaults.txt:4-5, 19-20, 33-35.
-From the sko42 runs onward one further instance with 8 cores of the same processor model, which is
-not a Spot instance, runs the coordinating process of Section~\ref{sec:coordinator} and 7 solver
-processes beside it.
+The sequential algorithm of Section~\ref{sec:bnb} runs as a single-threaded process, and a worker
+runs one such process per physical core; we call the place of one solver process a \emph{slot}. The
+largest runs had four workers and one instance with 8 cores of the same processor, which is not
+reclaimable and runs the coordinating process described below beside 7 solver processes:
+$4 \times 64 + 7 = 263$ slots.
 % SOURCE: coord notes sec. 2 (slots and market rows): c7a.2xlarge on demand since Nov 19; infra/phase1/README.md:182.
-The largest runs therefore had $4 \times 64 + 7 = 263$ slots on five machines.
+A reclaimed worker is replaced automatically, and its replacement takes its first work about seven
+minutes after it starts.
+% SOURCE: coord notes sec. 2 (software row) and sec. 4.3; e.g. runs/wil50-261126/hosts/i-0be5bc0df3b602ef4/out/steps.txt.
+Every run used one processor architecture throughout, because the linear algebra kernels of
+different processor families round differently and the node counts and CPU times of two runs can be
+compared only within one; a proof does not depend on the architecture, since every bound is
+certified on the machine that computes it.
+% SOURCE: coord notes sec. 3.4 (third caveat); docs/spot_design.md:65-68.
 
-\begin{table}[t]
-\centering
-\caption{The machines of each run}\label{tab:fleet}
-\begin{tabular}{lcrrr}
-\toprule
-        & Instances at a time & & Instances & Interruption \\
-Problem & (cores) & Slots & used & notices \\
-\midrule
-tai50b & $1 \times 64$     &  64 &  1 &  0 \\
-tai60b & $2 \times 64$     & 128 &  3 &  1 \\
-sko42$^{a}$ & $8 + 2 \times 64$ & 135 &  5 &  2 \\
-sko42$^{b}$ & $8 + 2 \times 64$ & 135 &  4 &  1 \\
-tho40  & $8 + 4 \times 64$ & 263 & 12 &  7 \\
-wil50  & $8 + 4 \times 64$ & 263 & 38 & 23 \\
-\bottomrule
-\multicolumn{5}{l}{\footnotesize $^{a}$ The run of November 20, without strong branching (the run of
-  Table~\ref{tab:stats}).}\\
-\multicolumn{5}{l}{\footnotesize $^{b}$ The run of November 23--24, with strong branching at the root.}
-\end{tabular}
-% SOURCE: runs tai50b-261116, tai60b-261117, sko42-261120b, sko42-261124, tho40-261122, wil50-261126: slots
-% from the last line of results.txt; instances used = number of directories under hosts/; notices = lines
-% "Spot interruption notice" in hosts/*/out/steps.txt (recounted for this revision: 0, 1, 2, 1, 7, 23;
-% host directories 1, 3, 5, 4, 12, 38). coord notes sec. 2.
-\end{table}
+The parallel algorithm follows the master-worker paradigm of \cite{abgl}, which used the MW
+framework \cite{mw} on Condor \cite{condor}. The nodes differ: a node of \cite{abgl} was a small
+record bounded in a fraction of a second, and a node here carries the state of a semidefinite bound
+and takes from seconds to hours.
+% SOURCE: thesis Table 5.7 (nug30: 11,892,208,412 nodes in 346,640,860 CPU s, 0.03 s a node); coord notes sec. 5;
+% here: wil50 108,423,880 s / 3,269,588 nodes = 33 s a node, longest node 13.5 h (coord/worker.py:284-291).
+The \emph{unit} of work is therefore a list of open nodes, consecutive in the order of the
+depth-first stack that produced them. A solver process that receives a unit resumes the depth-first
+search of Section~\ref{sec:bnb} on these nodes for a budget of CPU time, 20 minutes in the runs
+reported, and returns the nodes that are still open, the statistics of the nodes it processed and
+the best solution it found.
+% SOURCE: coord notes sec. 1.1, 1.2 (budget; record recipes use 1200 s; coord/worker.py:284-287); runs/*/recipe.sh.
+Siblings stay together in a unit because the bound at a node starts from the final state of the
+bound at its parent and inherits the parent's pool (Section~\ref{sec:twobounds}). That state is
+large, 10.3~MB in single precision at $m = 40$, so each parent's state is written to the store once
+and the nodes of a unit refer to it. A state that cannot be found costs its children a bound
+computed from a cold start and cannot cost a wrong bound, since the bound is certified independently
+of its starting point \cite{bound}.
+% SOURCE: docs/parent_state_store.md:35-40 (2 x 1601 x 1602 / 2 fp32 values, 10.3 MB), 99-101; coord notes sec. 1.5;
+% coord/warm.py:1-22, 103-123.
 
-Table~\ref{tab:fleet} lists the machines of the runs of the five problems of
-Section~\ref{sec:results}, in the order in which the problems were solved. For sko42 it has two
-runs on fleets of the same size: the run of November 20, whose statistics are those of
-Table~\ref{tab:stats}, and the run that was started on November 23 and completed on November 24,
-which used strong branching at the root. For tai50b a single Spot instance held both the coordinating process and the
-solver processes, and for tai60b one of two did. That instance of the tai60b run was reclaimed 8 hours 43 minutes
-after its launch, and the run continued from the store 34 minutes later on a replacement that was
-not a Spot instance. All later runs keep the coordinating process off Spot instances.
-% SOURCE: runs/tai60b-261117/launches.tsv (launched 2026-11-17T05:14:11Z, replacement 14:31:58Z) and the notice
-% in hosts/*/out/steps.txt (13:57:36Z); in Pacific time: Nov 16 9:14 pm, Nov 17 5:57 am, 6:31 am. coord notes sec. 3.2.
-The wil50 run used 38 instances over five days, 35 of them workers.
-% SOURCE: as Table; wil50 workers by type 16 + 15 + 4 (coord notes sec. 2).
-
-Every run used one processor architecture throughout. The reason is reproducibility. The linear
-algebra kernels of different processor families round differently, the bound computations of
-Section~\ref{sec:bnb} are iterative, and a difference in the last digit of a bound can change which nodes are
-fathomed. Every bound is certified on whatever machine computes it, so a proof does not depend on
-the architecture, but the node counts and CPU times of two runs can be compared only within one.
-For example, tai50b required 8{,}216 nodes on the EPYC instances and 8{,}206 on an Apple M2 Pro
-laptop with another linear algebra library, the two trees being identical through depth 5.
-% SOURCE: coord notes sec. 3.4 (third caveat); docs/spot_design.md:65-68; docs/next_runs.md "tai50b: solved".
-
-\subsection{The coordinator paradigm}\label{sec:coordinator}
-
-The parallel algorithm follows the master-worker paradigm of \cite{abgl}, where a master keeps the
-unexplored nodes of the tree and workers search the subtrees they are given and return what they
-could not finish. That work used the MW framework \cite{mw} on Condor \cite{condor}. Here the
-master is a small program written for this solver, which we call the \emph{coordinator}, and it
-rests on the queue, the ledger and the store. This section describes
-what it guarantees. Figure~\ref{fig:coordinator} shows the components.
-
-\begin{figure}[t]
-\centering
-\setlength{\unitlength}{1mm}
-\begin{picture}(132,44)
-\put(0,2){\framebox(34,40){\shortstack{coordinator\\[2pt]{\small merges units,}\\{\small cuts new units,}\\{\small verifies incumbents}}}}
-\put(49,32){\framebox(34,10){queue}}
-\put(49,17){\framebox(34,10){ledger}}
-\put(49,2){\framebox(34,10){store}}
-\put(98,2){\framebox(34,40){\shortstack{workers\\[2pt]{\small one solver process}\\{\small per core}}}}
-\put(34,37){\vector(1,0){15}}
-\put(83,37){\vector(1,0){15}}
-\put(41.5,22){\vector(1,0){7.5}}\put(41.5,22){\vector(-1,0){7.5}}
-\put(90.5,22){\vector(1,0){7.5}}\put(90.5,22){\vector(-1,0){7.5}}
-\put(41.5,7){\vector(1,0){7.5}}\put(41.5,7){\vector(-1,0){7.5}}
-\put(90.5,7){\vector(1,0){7.5}}\put(90.5,7){\vector(-1,0){7.5}}
-\end{picture}
-\caption{The coordinator, the workers and the three services between them}\label{fig:coordinator}
-\end{figure}
-
-The \emph{unit} of work is a file of open nodes, consecutive in the order of the depth-first stack
-that produced them. A solver process that receives a unit resumes the depth-first search of
-Section~\ref{sec:bnb} on these nodes for a fixed budget of CPU time. It ends when all its nodes
-and their descendants are fathomed, or when the budget is spent, and it then returns the nodes that
-are still open. In both cases it returns the statistics of the nodes it processed and the best
-solution it found. The queue holds a message for each unit that is waiting, the ledger an entry for
-each unit ever created, with its status and its holder, and the store every file: the problem
-data, the units, their checkpoints and results, and the totals of the run. The coordinator and the
-workers never communicate directly. A worker takes a message from the queue, reads the unit from
-the store, and writes its result to the store before it changes the ledger. The coordinator finds
-finished units in the ledger, adds their statistics to the totals, cuts the returned open nodes into
-new units, and queues them.
+The master, which we call the \emph{coordinator}, and the workers never communicate directly. The
+queue holds the units that are waiting, the ledger records the status and the holder of every unit
+ever created, and the store holds every file: the problem data, the units, their checkpoints and
+their results. The coordinator adds the statistics of each finished unit to the totals of the run,
+cuts its returned nodes into new units, cutting more finely when slots lack work, and queues them.
 % SOURCE: coord notes sec. 1.1, 1.2, 1.5, 1.6; coord/README.md:3-7, 101-105; coord/worker.py:400-430.
-
-Branch and bound suits this arrangement. Subtrees are independent of one another once the incumbent
-value is fixed, so a unit can be processed anywhere, at any time, and more than once without harm.
-The only information shared between units is the incumbent, and a unit that works with an
-out-of-date incumbent processes more nodes than necessary but fathoms none wrongly. The outcome of
-the run is the sum of the units' statistics and the best of their solutions. Correct accounting
-therefore reduces to one requirement: the result of each unit enters the totals exactly once.
-
-The mechanisms that provide this are leases and conditional updates. A worker that takes a unit
-records a \emph{lease} on it in the ledger, valid for 30 minutes, and renews it every 60 seconds for
-as long as the solver process runs.
-% SOURCE: coord notes sec. 3.1 item 4 (lease 30 min, heartbeat 60 s); coord/worker.py:137-154, 335-353.
-When a worker disappears its leases expire, the units return to the queue, and other workers resume
-them from the last checkpoint in the store. Every change to a ledger entry is conditional on the
-status and the attempt number that the writer expects to find. A worker that has lost its lease, or
-a second copy of a message delivered by the queue, therefore cannot overwrite the entry of a newer
-attempt, and the result of the superseded attempt is discarded. When the coordinator merges a
-finished unit it takes the next number of a sequence and marks the unit as merged with this number
-in a single conditional update, so no unit is merged twice.
+Subtrees are independent once the incumbent value is fixed, and a unit that works with an
+out-of-date incumbent processes more nodes than necessary but fathoms none wrongly. Correct
+accounting therefore reduces to one requirement, that the result of each unit enters the totals
+exactly once, and every change to the ledger is made conditional on the state its writer expects,
+so that a late or duplicated result is discarded and no unit is merged twice.
 % SOURCE: coord notes sec. 1.4, 3.3; coord/backend.py:25-28; coord/coordinator.py:184-190.
-A unit that fails three times stops the run, and the run finishes only when no unit is waiting,
-held or unmerged.
-% SOURCE: coord notes sec. 3.3, 3.5 item 1; coord/coordinator.py:318-320, 573-578.
-
-In \cite{abgl} the state of the master was saved periodically so that the computation could resume
-after a failure of the master. The coordinator needs no such checkpoint, because it holds no state
-that is not in the ledger or the store. It saves the totals together with the sequence number of the
-last unit they include, in one write. A coordinator that starts on a run in progress reads the saved
-totals and replays, in sequence order, the merge of every unit with a later number. The sizes of the
-new units cut from a returned unit are stored before the units are created, and their names derive
-from the name of the unit they come from, so a coordinator that fails in the middle of this step
-creates the same units when it replays it. The workers need only the queue, the ledger and the store
-and continue to work while the coordinator is down.
+The coordinator holds no state that is not in the ledger or the store. Where the master of
+\cite{abgl} was checkpointed periodically, a coordinator that starts on a run in progress replays
+the merges made since the totals were last saved, and the workers continue while it is down.
 % SOURCE: coord notes sec. 1.6, 3.2; coord/coordinator.py:1-25, 70-117, 254-291.
-In the wil50 run the coordinator was moved to a new instance twice and restarted in place six times;
-the second move replayed 13{,}557 merges in 11.1 minutes.
-% SOURCE: coord notes sec. 3.2 (last item); docs/coordinator_throughput.md "The open items, closed" table.
-
-A solver process that finds a solution better than the
-incumbent uses it at once and returns it with its unit. When the unit is merged the coordinator
-checks that the solution is a permutation, recomputes its objective value from the original integer
-data, and only then publishes the value and the permutation in the store. Each worker looks for a
-new incumbent every 60 seconds and passes it to its solver processes, and every new unit is created
-with the current one.
+Solver processes write checkpoints of their unfinished nodes, and when a worker is reclaimed its
+units are resumed from their checkpoints by other workers.
+% SOURCE: coord notes sec. 3.1 (items 1-5); coord/worker.py:26-29, 317-324, 377-399.
+A solver process that finds a solution better than the incumbent uses it at once and returns it
+with its unit; the coordinator recomputes its objective value from the original data before it
+publishes the new incumbent to the other processes.
 % SOURCE: coord notes sec. 1.7; coord/coordinator.py:294-307; coord/common.py:46-68; coord/worker.py:361-367.
-The other processes thus learn of an improvement only when the unit that found it has ended and has
-been merged, which can take as long as the unit's budget and longer if the unit is inside a long
-node. Units that are waiting in the queue are not examined when the incumbent improves; their nodes
-are fathomed when a solver reaches them.
+With a fixed incumbent and exact parent states the totals of a small problem ($n = 17$) equal those
+of the sequential code when workers and the coordinator are made to fail; the production runs keep
+parent states in single precision, so a run produces one valid search of the tree and does not
+reproduce a sequential run node for node.
+% SOURCE: coord notes sec. 3.4 and its caveats, sec. 6.2 ("Reproducibility"); coord/README.md:226-244;
+% tests/coord_test.py:20-60; infra/phase1/README.md:38-40, 65-78.
 
-\paragraph{Statistics.} The following quantities are reported for each run. The slots of a
-run are the number of solver processes for which it was sized, as in Table~\ref{tab:fleet}; this
-number is fixed when the run is created and does not change when an instance is reclaimed. The
-\emph{wall time} is measured from the creation of the run, which is the moment the first units are
-queued, to the merge of the last unit. The \emph{CPU time} is the sum of the CPU seconds of the
-solver processes over all merged units, together with the CPU seconds of the root node, which one
-process bounds and branches before the run is created. It is reported in the EPYC core-hours of
-Section~\ref{sec:rules}, without normalization. In \cite{abgl} the workers differed widely in speed, and CPU times were scaled to a reference
-machine, the HP-C3000, by a benchmark task that each worker ran when it joined. Here all workers
-of all runs have the same processor, and no scaling is needed to compare our runs with one
-another. We have not measured the speed of an EPYC core relative to the HP-C3000
-on this code, and the bound computed at a node has changed, so we do not compare CPU times directly
-with those of \cite{abgl}. Even on one processor model the same nodes have cost 13 to 20\% less in
-one run than in another, and we draw no conclusions from differences of that size between runs made
-at different times.
+\paragraph{Statistics.}\label{sec:efficiency} The following quantities are reported for each run.
+The \emph{slots} are the number of solver processes for which the run was sized; the number does
+not change when an instance is reclaimed. The \emph{wall time} is measured from the creation of the
+run, after one process has bounded and branched the root node, to the merge of the last unit. The
+\emph{CPU time} is the sum of the CPU seconds of the solver processes over all merged units and the
+root node, in the EPYC core-hours of Section~\ref{sec:rules}. All workers of all runs have the same
+processor, so no scaling is needed to compare our runs with one another, but the same nodes have
+cost 13 to 20\% less in one run than in another, and we draw no conclusions from differences of that
+size between runs made at different times.
 % SOURCE: coord notes sec. 4.1, sec. 5 (normalization row), sec. 6.2 (13-20%: infra/phase1/README.md:271-273,
 % docs/next_runs.md:88-89); coord/worker.py:104-113, 407-409. The root's CPU is in the total: the first
 % line of each run's coordinator.log, at 0h00m00s with "nodes 1", has CPU 4286 s (tai50b-261116), 5344 s
-% (tai60b-261117), 1 s (sko42-261120b), 17523 s (sko42-261124), 12310 s (tho40-261122), 2 s (wil50-261126),
-% the level-0 time of each results.txt (read for this revision).
-
+% (tai60b-261117), 1 s (sko42-261120b), 12310 s (tho40-261122), 2 s (wil50-261126), the level-0 time of
+% each results.txt.
 We define the \emph{parallel efficiency} of a run as
 \begin{equation}\label{eq:eta}
   \eta \;=\; \frac{\text{CPU time}}{\text{slots}\times\text{wall time}} .
 \end{equation}
-Four remarks on this definition are needed. First, the number of slots is the nominal one, so the
-slots of an instance that has been reclaimed count as idle until its replacement has work. Second,
-the wall time begins when the run is created, after the root node has been bounded and branched by
-one process. The CPU time of the root is therefore in the numerator while its wall time is not in
-the denominator, so $\eta$ slightly overstates the efficiency of a run with a long serial root. The
-effect is largest for the sko42 run of November 23--24, whose root took 4.9 hours with strong
-branching: $\eta$ is 46.4\% with the root's CPU time and 45.7\% without it. For tai50b the two
-figures are 47.2\% and 46.8\%, and for the other runs of Table~\ref{tab:eff} they differ by less
-than 0.1 of a percentage point. Third,
-the wall time runs through every stoppage of the coordinator and of the workers. Fourth, apart from
-the root the CPU time contains only merged units. The CPU time of an attempt that was discarded, and
-the work between the last checkpoint of a unit and the loss of its worker, are in neither the
-numerator nor the node counts; we did not measure this loss for any run.
+The slots of a reclaimed instance count as idle until its replacement has work, and the wall time
+runs through every stoppage of the coordinator and of the workers. The CPU time of the root is in
+the numerator while its wall time is not in the denominator, which overstates $\eta$ by 0.4 of a
+percentage point for tai50b and by less than 0.1 for the other runs of Table~\ref{tab:fleet}. The
+CPU time of an attempt that was discarded, and the work between the last checkpoint of a unit and
+the loss of its worker, are in neither $\eta$ nor the node counts; we did not measure this loss.
 % SOURCE: coord notes sec. 4.1 (three bullets), sec. 6.2 first bullet; coord/coordinator.py:62, 452-455, 561-562.
-% eta with and without the root's CPU (level-0 time of results.txt), computed for this revision:
+% eta with and without the root's CPU (level-0 time of results.txt):
 %   tai50b-261116   0.4718 / 0.4675 (root 4,286.17 s);    tai60b-261117 0.9260 / 0.9256 (5,344.15 s);
-%   sko42-261120b   0.8638 / 0.8638 (1.16 s);             sko42-261124  0.4644 / 0.4575 (17,523.39 s = 4.87 h);
-%   tho40-261122    0.9370 / 0.9365 (12,309.74 s);        wil50-261126  0.9145 / 0.9145 (1.57 s).
-% The coordinator's own "slots busy" for sko42-261124 is 45.9%.
-The efficiency reported in \cite{abgl} is a different ratio: the CPU time of the tasks divided by
-the total time that the workers were available to the master. Its denominator contains only
-machines that were present, while ours charges every slot of the planned fleet for the whole wall
-time. The two percentages are not the same quantity.
+%   sko42-261120b   0.8638 / 0.8638 (1.16 s);             tho40-261122  0.9370 / 0.9365 (12,309.74 s);
+%   wil50-261126    0.9145 / 0.9145 (1.57 s).
+The efficiency of \cite{abgl} is a different ratio, the CPU time of the tasks divided by the time
+that the workers were available to the master: its denominator contains only machines that were
+present, while ours charges every slot of the planned fleet for the whole wall time.
 % SOURCE: abgl preprint sec. 4.2 (efficiency = sum_j t_j / sum_i U_i); coord notes sec. 5, notes on the table.
+
+\begin{table}[t]
+\centering
+\caption{Machines and performance statistics of the runs}\label{tab:fleet}
+\begin{tabular}{lrrrrrr}
+\toprule
+        & Instances &       & Interruption & Wall time & CPU time &        \\
+Problem & used      & Slots & notices      & (hours)   & (hours)  & $\eta$ \\
+\midrule
+tai50b      &  1 &  64 &  0 &   4.39 &      132.7 & 47.2\% \\
+tai60b      &  3 & 128 &  1 &  30.35 &  3{,}596.9 & 92.6\% \\
+sko42$^{a}$ &  5 & 135 &  2 &   4.63 &      539.3 & 86.4\% \\
+tho40       & 12 & 263 &  7 &  27.57 &  6{,}794.6 & 93.7\% \\
+wil50       & 38 & 263 & 23 & 125.23 & 30{,}117.7 & 91.4\% \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize $^{a}$ The run of November 20, without strong branching (the run of
+  Table~\ref{tab:stats}).}
+\end{tabular}
+% SOURCE: runs tai50b-261116, tai60b-261117, sko42-261120b, tho40-261122, wil50-261126. Slots, wall s and CPU s
+% from the last line of results.txt; instances used = number of directories under hosts/ (1, 3, 5, 12, 38);
+% notices = lines "Spot interruption notice" in hosts/*/out/steps.txt (0, 1, 2, 7, 23). Hours = seconds / 3600;
+% eta = CPU s / (slots x wall s), computed Dec 5: 477579.04/(64 x 15817.40), 12948960.83/(128 x 109253.29),
+% 1941536.07/(135 x 16650.32), 24460548.59/(263 x 99262.15), 108423880.37/(263 x 450812.74).
+% coord notes sec. 2 and sec. 4.2 (same ratios). The CPU seconds include the root's.
+\end{table}
+
+Table~\ref{tab:fleet} gives these statistics for the runs of the five problems of
+Section~\ref{sec:results}, in the order in which the problems were solved, with the number of
+instances each run used and of interruption notices it received. On the three largest runs $\eta$
+was between 91 and 94\%, all interruptions and stoppages counted. Small trees cannot fill a fleet:
+the 8{,}216 nodes of tai50b kept 64 slots busy less than half the time, and a second run of sko42,
+on November 23--24 with strong branching at the top of the tree, had $\eta = 46.4\%$ because for 2.8
+of its 5.2 hours at most 12 of the 135 slots had work.
+% SOURCE: tai50b-261116 results.txt (8,216 nodes); sko42-261124 results.txt last line: 1176911.67/(135 x 18772.90)
+% = 0.464, wall 18,772.90 s = 5.21 h; docs/next_runs.md:83-94 (2.8 h, at most 12 of 135 slots); coord notes sec. 4.2.
+The serial root and the first long nodes below it delay the start of every run that uses strong
+branching at the top: the root of tho40 took 3 hours 25 minutes on one process before the wall time
+began, and in the wil50 run, whose first units were the 15 children of the root, all 263 slots
+first had work 3 hours 20 minutes after the start, an idle time of about 2\% of the slot time of
+the run.
+% SOURCE: runs/tho40-261122/hosts/i-020055b1e71e3e7b6/out/steps.txt (init 16:47:49Z, frontier 20:13:04Z);
+% runs/wil50-261126/hosts/i-0517e45442d730847/out/coordinator.log status lines (263 held first at 3h20m44s);
+% 2% is coord notes sec. 4.3 (about 3 x 248 of 32,900 slot-hours).
+The wil50 run was stopped once, for about four hours, and on a later day its results were merged
+more slowly than the workers returned them, both through defects in the coordinating software that
+have since been corrected. Its wall time includes both events, and neither affected the validity of
+the search, since every bound is certified and a unit is merged exactly once.
+% SOURCE: coord notes sec. 3.3 (Nov 28: about 4 hours with no workers, inside the wall), sec. 4.4 (Nov 30),
+% sec. 3.5; sec6_results.tex, paragraph wil50 (3 hours 56 minutes).
+The largest fleet on which the solver has run is 263 slots, and we make no claim for larger ones.
+% SOURCE: coord notes sec. 6.2 ("Scalability"), sec. 6.4.
