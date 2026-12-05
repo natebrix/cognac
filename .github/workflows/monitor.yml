@@ -100,7 +100,7 @@ jobs:
                           + (f"; its coordinating host has {run['disk_free_gb']} GB of disk free"
                              if run["disk_free_gb"] is not None else "") + ".\n\n"
                           f"Run page: {site}/{run['run']}\n\n"
-                          "To look closer, collect the run (the phase1 workflow's collect action) and read "
+                          "To look closer, collect the run (infra/phase1/collect.sh, or the phase1 workflow) and read "
                           "`infra/phase1/runs/RUN/hosts/*/out/` (steps.txt, coordinator.log, worker.log)."))
 
           issues = gh("GET", f"/repos/{repo}/issues?labels={LABEL}&state=open&per_page=100") or []

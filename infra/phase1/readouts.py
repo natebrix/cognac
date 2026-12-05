@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Every run's readout, for the record: the GitHub workflow phase1-readouts runs this hourly with
-a read-only role and commits what it writes to the branch phase1-readouts (no approval: it reads,
-and writes only to that branch). Also usable from the laptop.
+"""Every run's readout, for the record: the GitHub workflow phase1-readouts runs this (hourly until
+Dec 5, by hand since) with a read-only role and commits what it writes to the branch phase1-readouts
+(no approval: it reads, and writes only to that branch). Also usable from the laptop.
 
   python3 infra/phase1/readouts.py --backend aws:BUCKET?region=R --out DIR [--since-days 30]
 

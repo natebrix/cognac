@@ -196,7 +196,7 @@ POLICY="{\"Version\":\"2012-10-17\",\"Statement\":[
   \"Resource\":[\"arn:aws:dynamodb:*:$ACCT:table/qap-runs\",\"arn:aws:dynamodb:*:$ACCT:table/qap-units\",
                \"arn:aws:dynamodb:*:$ACCT:table/qap-units/index/*\"]}]}"
 # written only when it differs from the role's current policy, so a launch that changes
-# nothing needs no IAM write (the GitHub workflow's role has none: gha_setup.sh)
+# nothing needs no IAM write (so the GitHub workflow could launch, until Dec 5: gha_setup.sh)
 CUR=$(aws iam get-role-policy --role-name $ROLE_NAME --policy-name qap-phase1-coord --query PolicyDocument --output json 2> /dev/null || echo '{}')
 if python3 -c 'import json, sys; sys.exit(0 if json.loads(sys.argv[1]) == json.loads(sys.argv[2]) else 1)' "$CUR" "$POLICY"; then
   :

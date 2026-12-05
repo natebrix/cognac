@@ -1,22 +1,25 @@
 #!/bin/bash
 # Phase 1 (README.md, "From GitHub"): let the GitHub workflow .github/workflows/phase1.yml
-# launch, collect and stop runs with short-lived AWS credentials (OpenID Connect), so no
-# AWS key is stored anywhere; and .github/workflows/phase1-readouts.yml read every run's
-# readout hourly with a read-only role and no approval (role qap-gha-readouts, environment
-# aws-phase1-read). Run once on the laptop, signed in to AWS as for launch.sh and
-# to GitHub with the gh CLI (brew install gh; gh auth login). Idempotent: run it again after
-# a change to this file.
+# collect runs with short-lived AWS credentials (OpenID Connect), so no AWS key is stored
+# anywhere (launch and stop were taken out on Dec 5); and .github/workflows/phase1-readouts.yml
+# read every run's readout with a read-only role and no approval (role qap-gha-readouts,
+# environment aws-phase1-read; by hand since Dec 5). Run once on the laptop, signed in to AWS
+# as for launch.sh and to GitHub with the gh CLI (brew install gh; gh auth login). Idempotent:
+# run it again after a change to this file. The AWS part comes first; the GitHub part needs the
+# repository public on GitHub Free, where a private repository's environments cannot be set.
 #
 #   infra/phase1/gha_setup.sh [--region eu-north-1] [--dry-run]
 #
 # AWS:
 #   - the OIDC identity provider token.actions.githubusercontent.com (one per account);
 #   - a role qap-gha-phase1 that only a job of natebrix/cognac running in the GitHub
-#     environment aws-phase1 may assume, with the calls launch.sh, collect.sh and
-#     cleanup.sh RUN make and nothing else: no IAM writes (launch.sh rewrites the
-#     instance role's policy only when it changed, which then needs a launch from the
-#     laptop), instances only of the compute families below and only tagged qap-phase1,
-#     and only those terminated.
+#     environment aws-phase1 may assume, with the reads collect.sh makes and nothing else:
+#     the store, the ledger, the queues' depths, the instances and the worker groups. It
+#     writes nothing (the readout's --save is refused, as it always was here, so a collect
+#     from GitHub reports the readout missing). Until Dec 5 it could also launch tagged
+#     compute instances and terminate them (launch.sh, cleanup.sh RUN). Those went because
+#     GitHub ignores the environment's reviewer in a private repository, so the workflow
+#     should hold nothing that is safe only with an approval.
 # GitHub (gh):
 #   - the environment aws-phase1: you as required reviewer, so every run waits for your
 #     approval, and only $BRANCH (main) may deploy to it;
@@ -25,7 +28,6 @@
 set -euo pipefail
 REGION=eu-north-1; DRY=0
 REPO=natebrix/cognac; ENVNAME=aws-phase1; ROLE=qap-gha-phase1; BRANCH=main
-FAMILIES='"c6g.*","c6i.*","c7a.*","c7g.*","c7gd.*","c7i.*","c8g.*"'
 while [ $# -gt 0 ]; do
   case $1 in
     --region) REGION=$2; shift 2 ;;
@@ -74,48 +76,22 @@ else
     --assume-role-policy-document "$TRUST" > /dev/null
 fi
 
-# --- what it may do: the calls of launch.sh, qapctl aws-setup, bk.py, collect.sh, cleanup.sh RUN
+# --- what it may do: the calls of collect.sh (and the bk.py and qapctl it runs), all reads
 B="arn:aws:s3:::qap-coord-$ACCT-*"
-INST=qap-phase1-instance
 POLICY="{\"Version\":\"2012-10-17\",\"Statement\":[
- {\"Sid\":\"Look\",\"Effect\":\"Allow\",\"Action\":[\"ec2:DescribeInstances\",\"ec2:DescribeInstanceTypes\",\"ec2:DescribeVpcs\",
-  \"ec2:DescribeSubnets\",\"ec2:DescribeSecurityGroups\",\"ec2:DescribeSpotPriceHistory\",\"servicequotas:GetServiceQuota\",
-  \"dynamodb:ListTables\"],\"Resource\":\"*\"},
- {\"Sid\":\"Image\",\"Effect\":\"Allow\",\"Action\":\"ssm:GetParameter\",
-  \"Resource\":\"arn:aws:ssm:*::parameter/aws/service/ami-amazon-linux-latest/*\"},
+ {\"Sid\":\"Look\",\"Effect\":\"Allow\",\"Action\":[\"ec2:DescribeInstances\",\"dynamodb:ListTables\"],\"Resource\":\"*\"},
  {\"Sid\":\"Bucket\",\"Effect\":\"Allow\",\"Action\":\"s3:ListBucket\",\"Resource\":\"$B\"},
  {\"Sid\":\"ReadRuns\",\"Effect\":\"Allow\",\"Action\":\"s3:GetObject\",\"Resource\":[\"$B/runs/*\",\"$B/public/*\"]},
- {\"Sid\":\"Source\",\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"$B/src/*\"},
- {\"Sid\":\"Queues\",\"Effect\":\"Allow\",\"Action\":[\"sqs:CreateQueue\",\"sqs:GetQueueUrl\",\"sqs:GetQueueAttributes\"],
+ {\"Sid\":\"Queues\",\"Effect\":\"Allow\",\"Action\":[\"sqs:GetQueueUrl\",\"sqs:GetQueueAttributes\"],
   \"Resource\":\"arn:aws:sqs:*:$ACCT:qap-units-*\"},
  {\"Sid\":\"Tables\",\"Effect\":\"Allow\",\"Action\":[\"dynamodb:DescribeTable\",\"dynamodb:GetItem\",\"dynamodb:Query\"],
   \"Resource\":[\"arn:aws:dynamodb:*:$ACCT:table/qap-runs\",\"arn:aws:dynamodb:*:$ACCT:table/qap-units\",
    \"arn:aws:dynamodb:*:$ACCT:table/qap-units/index/*\"]},
- {\"Sid\":\"InstanceRoleRead\",\"Effect\":\"Allow\",\"Action\":[\"iam:GetRole\",\"iam:GetRolePolicy\",\"iam:GetInstanceProfile\"],
-  \"Resource\":[\"arn:aws:iam::$ACCT:role/$INST\",\"arn:aws:iam::$ACCT:instance-profile/$INST\"]},
- {\"Sid\":\"InstanceRolePass\",\"Effect\":\"Allow\",\"Action\":\"iam:PassRole\",\"Resource\":\"arn:aws:iam::$ACCT:role/$INST\",
-  \"Condition\":{\"StringEquals\":{\"iam:PassedToService\":\"ec2.amazonaws.com\"}}},
- {\"Sid\":\"SpotServiceRole\",\"Effect\":\"Allow\",\"Action\":\"iam:CreateServiceLinkedRole\",\"Resource\":\"*\",
-  \"Condition\":{\"StringEquals\":{\"iam:AWSServiceName\":\"spot.amazonaws.com\"}}},
- {\"Sid\":\"LaunchTaggedComputeInstances\",\"Effect\":\"Allow\",\"Action\":\"ec2:RunInstances\",
-  \"Resource\":\"arn:aws:ec2:*:$ACCT:instance/*\",
-  \"Condition\":{\"StringLike\":{\"ec2:InstanceType\":[$FAMILIES]},\"Null\":{\"aws:RequestTag/qap-phase1\":\"false\"}}},
- {\"Sid\":\"LaunchWith\",\"Effect\":\"Allow\",\"Action\":\"ec2:RunInstances\",
-  \"Resource\":[\"arn:aws:ec2:*::image/*\",\"arn:aws:ec2:*:$ACCT:subnet/*\",\"arn:aws:ec2:*:$ACCT:network-interface/*\",
-   \"arn:aws:ec2:*:$ACCT:security-group/*\",\"arn:aws:ec2:*:$ACCT:volume/*\",\"arn:aws:ec2:*:$ACCT:spot-instances-request/*\"]},
- {\"Sid\":\"TagAtLaunch\",\"Effect\":\"Allow\",\"Action\":\"ec2:CreateTags\",\"Resource\":\"arn:aws:ec2:*:$ACCT:instance/*\",
-  \"Condition\":{\"StringEquals\":{\"ec2:CreateAction\":\"RunInstances\"}}},
  {\"Sid\":\"SeeGroups\",\"Effect\":\"Allow\",\"Action\":[\"autoscaling:DescribeAutoScalingGroups\",
-  \"autoscaling:DescribeScalingActivities\",\"ec2:DescribeLaunchTemplates\"],\"Resource\":\"*\"},
- {\"Sid\":\"StopGroups\",\"Effect\":\"Allow\",\"Action\":[\"autoscaling:DeleteAutoScalingGroup\",\"autoscaling:UpdateAutoScalingGroup\"],
-  \"Resource\":\"arn:aws:autoscaling:*:$ACCT:autoScalingGroup:*:autoScalingGroupName/qap-*\"},
- {\"Sid\":\"StopGroupTemplates\",\"Effect\":\"Allow\",\"Action\":\"ec2:DeleteLaunchTemplate\",
-  \"Resource\":\"arn:aws:ec2:*:$ACCT:launch-template/*\",\"Condition\":{\"Null\":{\"ec2:ResourceTag/qap-phase1\":\"false\"}}},
- {\"Sid\":\"StopOwnInstances\",\"Effect\":\"Allow\",\"Action\":\"ec2:TerminateInstances\",\"Resource\":\"arn:aws:ec2:*:$ACCT:instance/*\",
-  \"Condition\":{\"Null\":{\"ec2:ResourceTag/qap-phase1\":\"false\"}}}]}"
+  \"autoscaling:DescribeScalingActivities\"],\"Resource\":\"*\"}]}"
 python3 -c 'import json, sys; json.loads(sys.argv[1]); json.loads(sys.argv[2])' "$TRUST" "$POLICY" || { echo "bad policy JSON"; exit 1; }
 change aws iam put-role-policy --role-name $ROLE --policy-name qap-gha-phase1 --policy-document "$POLICY"
-say "role $ROLE: policy qap-gha-phase1 written (no IAM writes; tagged compute instances only)"
+say "role $ROLE: policy qap-gha-phase1 written (reads only: what collect.sh needs)"
 ARN=arn:aws:iam::$ACCT:role/$ROLE
 
 # --- the readouts role (.github/workflows/phase1-readouts.yml): only jobs in the environment
@@ -183,5 +159,5 @@ if ! gh api "repos/$REPO/environments/$RENV/deployment-branch-policies" --jq '.b
 fi
 if [ "$DRY" = 1 ]; then echo "  [dry-run] gh secret set AWS_READ_ROLE_ARN --env $RENV --repo $REPO" >&2
 else printf '%s' "$RARN" | gh secret set AWS_READ_ROLE_ARN --env "$RENV" --repo "$REPO"; fi
-say "ready: gh workflow run phase1 --repo $REPO --ref $BRANCH -f action=collect -f run=nug30-live (then approve it)"
-say "ready: gh workflow run phase1-readouts --repo $REPO (hourly by itself, from the default branch $BRANCH)"
+say "ready: gh workflow run phase1 --repo $REPO --ref $BRANCH -f run=nug30-live (then approve it)"
+say "ready: gh workflow run phase1-readouts --repo $REPO (by hand; its schedule is off)"

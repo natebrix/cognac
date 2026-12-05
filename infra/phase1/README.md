@@ -96,10 +96,12 @@ record and ends with a verdict on itself, in `runs/RUN/collect.txt`: `collect co
 left on the SSO sign-in, and takes the node trace from the trace export instead of reading every
 unit a second time (`docs/review_nov18_runs.md`, item 4). With no one collecting,
 `.github/workflows/phase1-readouts.yml` writes every run's readout and a board of the runs to the
-branch `phase1-readouts` hourly (`infra/phase1/readouts.py`; `git show
+branch `phase1-readouts` (`infra/phase1/readouts.py`; `git show
 origin/phase1-readouts:board.md`), with a role that only reads (`gha_setup.sh`: `qap-gha-readouts`,
-environment `aws-phase1-read`, no reviewer). A scheduled workflow runs from the default branch,
-`main` (in `natebrix/qap` it was `master`, so the file had to be there too).
+environment `aws-phase1-read`, no reviewer). It ran hourly until Dec 5 and runs by hand since: with
+the repository private on GitHub Free, the environment and its secret are ignored and every run
+would fail at the AWS step. A scheduled workflow runs from the default branch, `main` (in
+`natebrix/qap` it was `master`, so the file had to be there too).
 
 **Since Nov 19 a run is a coordinator and a worker group** (`docs/review_nov18_runs.md`, item 3):
 
@@ -360,41 +362,39 @@ git add infra/phase1/runs && git commit -m 'phase 1: ...' && git push
   disable and delete it in the CloudFront console (a deletion waits for the
   disabled distribution to deploy).
 
-## From GitHub (Nov 14)
+## From GitHub (Nov 14; collect only since Dec 5)
 
-`.github/workflows/phase1.yml` launches, collects or stops a run from GitHub
-Actions, so a run can be started and its records committed without the laptop:
-from the Actions tab, with `gh workflow run`, or from a Claude session that has
-the repository. AWS gives each job short-lived credentials through OpenID
-Connect, so no AWS key is stored anywhere.
+`.github/workflows/phase1.yml` collects a run from GitHub Actions, so its records are committed
+without the laptop: from the Actions tab, with `gh workflow run`, or from a Claude session that has
+the repository. AWS gives each job short-lived credentials through OpenID Connect, so no AWS key is
+stored anywhere.
 
 ```
-gh workflow run phase1 --ref main -f action=launch -f run=tho40-b -f args="--recipe tho40 --on-demand --type c7a.16xlarge --no-reference --limit 4320 --disk 100"
-gh workflow run phase1 --ref main -f action=collect -f run=tho40-b
-gh workflow run phase1 --ref main -f action=stop -f run=tho40-b
+gh workflow run phase1 --ref main -f run=tho40-b
 ```
+
+It also launched and stopped runs until Dec 5. Those went because launches start from the laptop now
+(`start.sh`), and in a private repository GitHub ignores the environment's required reviewer (on
+GitHub Free, the environment and its secret too), so the workflow should hold nothing that is safe
+only with an approval. On GitHub Free with the repository private, the workflow fails at the AWS step: collect on
+the laptop.
 
 - **Once, on the laptop:** `infra/phase1/gha_setup.sh` (`--dry-run` first),
   signed in to AWS as for `launch.sh` and to GitHub with `gh`. It creates the
   OIDC identity provider, the role `qap-gha-phase1`, the GitHub environment
-  `aws-phase1` with you as required reviewer and only `cognac` allowed, the
+  `aws-phase1` with you as required reviewer and only `main` allowed, the
   environment secret `AWS_ROLE_ARN`, and 14-day log retention. Run it again
-  after a change to it.
+  after a change to it (the GitHub part only while the repository is public).
 - **Every job waits for your approval** (the environment's required
   reviewer), from the Actions tab or GitHub's phone app; nothing reaches AWS
   before that. Only a job of this repository in that environment can assume the
   role, so a fork or a pull request cannot.
-- **What the role may do:** the calls `launch.sh`, `collect.sh` and
-  `cleanup.sh RUN` make, and nothing else. It reads the qap storage and writes
-  only `src/`; it launches instances only of the families `c6g c6i c7a c7g c7gd
-  c7i c8g`, only tagged `qap-phase1`, and terminates only those; it passes the
-  instance role but cannot change any IAM policy. So the laptop still does what
-  needs more: the first launch in an account or region (the storage, the
-  instance role, the security group), and a launch after a change to the
-  instance role's policy in `launch.sh` (which now writes that policy only
-  when it differs).
-- **What is public** (the repository is): the job's log, with the account
-  number masked, the records `collect` and `launch` commit under
+- **What the role may do:** the reads `collect.sh` makes, and nothing else: the
+  store, the ledger, the queues' depths, the instances and the worker groups. It
+  writes nothing, so the readout's `--save` is refused and a collect from GitHub
+  reports the readout missing.
+- **What is public** (while the repository is): the job's log, with the account
+  number masked, the records `collect` commits under
   `runs/RUN/`, and a collect's trace artifact (solver output only; its manifest
   names no bucket). Any file there that names the account gets a placeholder
   before the commit, and the commit stops if the number is still in it.

@@ -163,6 +163,10 @@ This is Nathan's yardstick, and today the answer is "only by reading the dated s
   example).
 - Drop the `InstanceRolePass`, `LaunchTaggedComputeInstances` and `LaunchWith` statements from
   `gha_setup.sh`. That narrows the role; Nathan re-runs `gha_setup.sh`, an AWS action I did not take.
+
+*Done Dec 5, further:* `stop` went too, and the role keeps only `collect.sh`'s reads, ahead of making
+the repository private (GitHub ignores an environment's reviewer there). `phase1-readouts.yml` lost
+its hourly schedule (on GitHub Free a private repository's environment secrets are ignored).
 - Update "From GitHub (Nov 14)" in the README.
 
 *Size:* workflow −20, gha_setup −10, README −15 [e]. *Changes behavior/format:* no, for runs. *Risk:*
