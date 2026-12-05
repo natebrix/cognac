@@ -1,0 +1,24 @@
+\section{Conclusions}
+
+Three advances brought about the solutions reported here. The first is the
+bound of \cite{bound}: a relaxation strong enough that most nodes of a tree are
+fathomed at once, in a form that can be stopped at any iteration and inherited
+by a node's children. The second is a B\&B algorithm organized around that
+bound, in which the cheaper bound of \cite{ab01} still eliminates children and
+guides branching, the stronger bound is taken only as far as each node
+warrants, and a row or column is chosen with the help of the stronger bound's
+own information. The third is an implementation that keeps a few hundred
+rented processor cores busy although any of them may be withdrawn at two
+minutes' notice. In our opinion the second of these still has the most to
+give: the estimator in particular underestimated the largest computation
+reported here by a factor of three, and the choice of branching row or column
+near the root of a tree remains more expensive, and less well understood, than
+it should be. Computations of the size described here no longer require access
+to a supercomputer or to a grid of thousands of machines, and we hope that this
+will encourage further work on the problems that remain open.
+% SOURCE (factor of three): notes/estimator.md record: wil50-est-261124 10,145 CPU h against 30,117.7.
+
+\section*{Acknowledgements}
+\todo{To be written by the authors. It should state the contributions of the AI systems used in this
+work (see the bound paper's acknowledgements), and credit Kurt Anstreicher and Jeff Linderoth for the
+2000 work on which this builds.}

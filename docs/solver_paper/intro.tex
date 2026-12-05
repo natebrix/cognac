@@ -1,0 +1,132 @@
+\begin{abstract}
+The quadratic assignment problem (QAP) is among the hardest combinatorial
+optimization problems, and several instances of size $n = 40$ to $60$ in the
+QAPLIB collection have been without a proof of optimality since they were
+posed. Their solution requires a bound that is strong, that can be stopped as
+soon as it has decided the fate of a node, and whose work can be passed from a
+node to its children, together with a search that is organized around such a
+bound. In this article we describe a branch-and-bound algorithm built on the
+extended doubly nonnegative bound of a companion paper, with branching rules
+that use the information this bound provides, a revised estimator of the size
+of the search tree, and an implementation on interruptible cloud instances. The
+solution to optimality of the tho40, tai50b, tai60b and wil50 problems is
+reported, together with new solutions of sko42 and of the nug30 problem.
+\end{abstract}
+
+\section{Introduction}
+
+The quadratic assignment problem (QAP) is a standard problem in location
+theory. The QAP in ``Koopmans--Beckmann'' form is to
+\[
+  \min_{\pi}\ \sum_{i=1}^n\sum_{k=1}^n a_{ik}\,b_{\pi(i),\pi(k)} + \sum_{i=1}^n c_{i,\pi(i)},
+\]
+where $a_{ik}$ is the flow between facilities $i$ and $k$, $b_{jl}$ is the
+distance between locations $j$ and $l$, $c_{ij}$ is the fixed cost of assigning
+facility $i$ to location $j$, and $\pi(i) = j$ if facility $i$ is assigned to
+location $j$. In matrix form,
+\begin{equation}\label{eq:qap}
+  \begin{array}{rl}
+  \mathrm{QAP}(A,B,C): & \min\ \tr(AXB + C)X^T\\
+  & \ \text{s.t.}\ \ X\in\Pi,
+  \end{array}
+\end{equation}
+where $\Pi$ is the set of $n\times n$ permutation matrices. The problems
+considered here are those of the QAPLIB collection \cite{qaplib}; for surveys of
+the QAP see \cite{burkardsurvey,loiola}.
+
+The QAP is NP-hard, and remains one of the most difficult discrete optimization
+problems to solve to optimality in practice. In 2000 the practical limit stood
+at $n = 30$: the nug30 problem was solved in \cite{abgl} with the equivalent of
+almost seven years of computation on a single workstation of the time. In the
+years since, a small number of larger problems have been solved, each with a
+bound much stronger than those available in 2000 and with very large
+computations: tai35b and tai40b with the level-2 reformulation-linearization
+technique on graphics processors \cite{goncalves}, and these and sko42 with a
+Lagrangian doubly nonnegative relaxation on several thousand cores
+\cite{fujii}. A number of QAPLIB problems with $40\le n\le 60$ have had
+neither a proof of optimality nor, in several cases, a lower bound within a few
+per cent of the best known value.
+
+Exact methods for the QAP are almost exclusively branch-and-bound (B\&B)
+algorithms, and their performance is governed by the relationship between the
+quality of a bound and its computational cost, and by the quality of the
+branching information that bound computations provide. The Gilmore--Lawler bound
+\cite{gilmore,lawler} is cheap and weak. The convex quadratic programming bound
+(QPB) of \cite{ab01} is stronger at a moderate cost and provides a dual matrix
+that is well suited to branching. Bounds based on the reformulation-linearization
+technique \cite{datenagi} and on semidefinite programming \cite{zkrw} are
+stronger again and far more expensive. Among bounds that have been computed for
+$n\ge30$ the strongest come from the doubly nonnegative (DNN) relaxation of
+\cite{zkrw}, which first-order methods have made computable at these sizes
+\cite{owx,graham,kkt,bbcpop}. For a bound of this cost a third consideration is
+as important as the first two: how much of the work done at a node can be
+reused at its children.
+
+The QPB bound was introduced in \cite{ab01}, incorporated into a complete B\&B
+algorithm in \cite{ba01}, and used with gap-dependent branching strategies and
+an estimator of the size of the B\&B tree in the solution of nug30 and other
+problems on a computational grid \cite{abgl}; see also \cite{thesis}. An
+extension of the DNN bound, called $\DNNp$, is described in \cite{bound}. It
+has three properties on which the present work depends. Its value is certified
+after any number of iterations, so that the computation at a node can be
+stopped as soon as the node is fathomed or is seen to be beyond fathoming. It
+is strengthened by regional triangle inequalities, which for the grid problems
+and for Taillard's ``b'' problems of QAPLIB close a quarter to nearly all of
+the gap that the DNN relaxation leaves at the root. And both its iterates and
+its active inequalities can be passed from a node to its children.
+
+The algorithm described here is the B\&B code of \cite{ba01,abgl} with
+$\DNNp$ applied at the nodes that QPB does not fathom. Almost every part of
+the algorithm other than the QPB computation itself had to be reconsidered. A
+node now costs seconds to minutes where it cost milliseconds, and a tree has
+thousands to millions of nodes where it had billions, so the choice of each
+branching row or column matters more and can be given more work. The decision
+at a node is no longer how many iterations of one bound to allow, but which of
+two bounds to compute, how far to take the stronger one, and what to hand to
+the children. The estimator of \cite{abgl}, which relies on the bound
+separating the children of a node by difficulty, loses its accuracy when most
+children are fathomed outright and the remainder differ in cost by orders of
+magnitude. And the parallel implementation must move a state of tens of
+megabytes with each node where it moved a few integers.
+
+The computational platform has changed as well. In 2000 the resource was a
+computational grid: thousands of heterogeneous workstations, available at no
+charge when their owners were not using them. Here it is a small number of
+large, identical machines rented by the hour from a commercial provider at the
+reduced price offered for capacity that may be reclaimed at two minutes'
+notice. The advantage of such a platform is that it is available to anyone, at
+once, and in whatever quantity is required. The disadvantage is the same as in
+2000: any machine may disappear at any time, and the algorithm must be
+organized so that this costs little.
+
+In Section~\ref{sec:bnb} we describe the B\&B algorithm: the use of the two
+bounds at a node, the branching rules of \cite{abgl} that are retained and the
+new rules that use the marginals and the prospective values of the DNN bound,
+and the policy that governs the work done at a node. In Section~\ref{sec:est}
+we consider the B\&B tree estimator, show why the procedure of \cite{abgl}
+underestimates trees of the present kind, and describe the procedure that
+replaced it. In Section~\ref{sec:platform} we describe the platform and the
+coordinator that distributes the search over it, and in
+Section~\ref{sec:solver} the design of the parallel solver and our experience
+with it. In Section~\ref{sec:results} we give computational results. The
+tho40 problem was solved in 28 hours on 263 processor cores (6,795 core-hours),
+tai50b in 4 hours on 64 cores, tai60b in 30 hours on 128 cores, and wil50 in
+5.2 days on 263 cores (30,118 core-hours, or 3.4 core-years). In each case the
+best known value was proved optimal. To our knowledge no proof of optimality
+for these four problems had been reported previously. \todo{Check against the
+current QAPLIB listing before submission.} The sko42 problem, first solved in
+\cite{fujii}, was solved in 279 core-hours, and nug30 in 83 seconds on a laptop
+computer.
+% SOURCE: notes/results.md 1.1 (tho40-261122: 2,720,424 nodes, 6,794.6 h, 27 h 34 min, 263 slots;
+% tai50b-261116: 132.7 h, 4.39 h, 64 slots; tai60b-261117: 3,596.9 h, 30.35 h, 128 slots;
+% wil50-261126: 30,117.7 h, 125 h 13 min, 263 slots; sko42-261202-r12: 278.7 h) and 1.2 (nug30, Nov 23:
+% 82.83 s wall, 8 workers, M2 Pro, optimum given as the incumbent).
+
+\paragraph{Notation.} We use the notation of \cite{bound}. In particular
+$\tr(\cdot)$ denotes the trace of a matrix, $\inner{A}{B} = \tr(AB^T)$, $e$ is a
+vector with each component equal to one, and the name of an optimization
+problem, like $\mathrm{QAP}(A,B,C)$, also refers to its optimal value. A node of
+the B\&B tree at depth $d$ has $d$ facilities assigned and $m = n - d$ facilities
+and locations free; its subproblem is a QAP of size $m$. We write $v$ for the
+incumbent value, that is, the objective value of the best solution known, and BKV
+for the best known value of a problem before our computations.
