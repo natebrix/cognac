@@ -9,7 +9,9 @@
 % Figures: figs/fig_results_profile.py and figs/fig_results_cpu.py read the runs' results.txt by relative
 % path and write the PDFs included below.
 %
-% NEW REFERENCES cited here and not yet in refs.tex (add; "(verify)" = bibliographic detail from memory):
+% References (reconciled Dec 5: refs.tex now holds exactly the cited keys; of the entries below, skorinkapov and
+% steinberg are cited and in refs.tex; nugent, thonemann and wilhelmward are no longer cited and were removed
+% from refs.tex; their entries are kept here). "(verify)" = bibliographic detail from memory:
 % \bibitem{nugent} C.E. Nugent, T.E. Vollmann and J. Ruml, An experimental comparison of techniques for the
 %   assignment of facilities to locations, \emph{Operations Research} 16 (1968) 150--173.
 % \bibitem{skorinkapov} J. Skorin-Kapov, Tabu search applied to the quadratic assignment problem,
@@ -26,13 +28,15 @@
 %   N.W. Brixius and K.M. Anstreicher, The Steinberg wiring problem, in \emph{The Sharpest Cut}, SIAM, 2004
 %   (ste36a); M. Nystr\"om, Solving certain large instances of the quadratic assignment problem: Steinberg's
 %   examples, Caltech working paper, 1999 (ste36b, ste36c).
-% No longer cited in this section after the reorganization: nugent, thonemann, wilhelmward, taillard.
+% No longer cited in this section after the reorganization: nugent, thonemann, wilhelmward. taillard is
+% cited in Section 6.4 (the tai-a problems).
 % ---------------------------------------------------------------------------------------------------
 
-In this section we report the problems solved with the algorithm of Section~\ref{sec:bnb} on the
-platform of Section~\ref{sec:platform}, arranged by what each result can be compared with: the
+In this section we report the problems solved with the algorithm of Section~\ref{sec:bnb}, the
+large ones on the platform of Section~\ref{sec:platform}, arranged by what each result can be compared with: the
 problems of \cite{abgl}, larger problems solved by others since, and four problems for which no
-proof of optimality had, to our knowledge, been reported. Unless stated otherwise the initial
+proof of optimality had, to our knowledge, been reported; the problems that remain open are
+considered last. Unless stated otherwise the initial
 incumbent value follows the convention of Section~\ref{sec:bnb}, so that the search itself must
 find an optimal solution. CPU time, wall time, slots and the efficiency $\eta$ of~\eqref{eq:eta}
 are as defined in Section~\ref{sec:efficiency}; in particular CPU times are not normalized to a
@@ -70,9 +74,11 @@ to find the solution. \todo{Run nug30 from 6,126 with the present code and repor
 Table~\ref{tab:nug30}.}\\
 $^{c}$ The laptop computer has an Apple M2 Pro processor. CPU seconds are summed over the processes
 and are not normalized, so that only the node counts can be compared directly across the two halves of the table.
-Settings: nug30 on the laptop, the candidates of Rule 9 with the score of Rule 10, two candidate
-lines a side and the cutting-plane phase; nug30 on EPYC cores, through the coordinator, Rule 9 and
-the DNN bound at depths 1 to 7 without the cutting-plane phase; kra30b and kra32, Rule 9, with the
+Settings: nug30 on the laptop, Rule 11 (the candidates of Rule 9 with the score of Rule 10) to
+depth 6 and Rule 2 below, two candidate lines a side, the cutting-plane phase and the retry
+(the nug30 column of Table~\ref{tab:bnb-const}); nug30 on EPYC cores, through the coordinator,
+Rule 9 to depth 6 and Rule 2 below, without the cutting-plane phase; in both, the DNN bound at
+depths 1 to 7 only; kra30b and kra32, Rule 9, with the
 distance matrix divided by 5 as in \cite{abgl} and, for kra32, without use of its symmetry; tho30,
 Rule 9 with eight candidate lines a side and the cutting-plane phase.
 \end{minipage}}
@@ -89,8 +95,11 @@ Rule 9 with eight candidate lines a side and the cutting-plane phase.
 % experiments/xbar_lines_sweep/README.md l. 24, rule 9 + cut phase, k = 8), 1.4 (experiments/kra30_solve/
 % README.md l. 90-93: kra30b rule 9: 1,686 nodes, 651 CPU s, 110 s; kra32 rule 9: 10,807 nodes, 5,603 CPU s,
 % 826 s, no symmetry file; scaled data files).
-% NOTE for Section 2: the laptop nug30 run uses the code's rule 11, which Section 2 lists among the rules
-% "not used in the runs reported here" (alt_compare.md 5.2).
+% Reconciled Dec 5 with Section 2 (Rule 11 paragraph, Table tab:bnb-rules, the nug30 column of Table
+% tab:bnb-const): par file read again (rule 11 in the blocks through depths 2, 4 and 6, rule 2 in the last,
+% dnn.depths = 1:7, dnn.retry = 1, pool.on = 1, cut.zone = 0.03). The EPYC run (nug30-c7a, launches.tsv:
+% commit acf08a6, recipe nug30trace): infra/phase1/recipes/nug30.par at acf08a6 in /home/user/qap has rule 9
+% through depths 2, 4 and 6, rule 2 in the last block and dnn.depths = 1:7 (git show, Dec 5).
 
 In every row the present code generates fewer nodes than the computation of 2000 by a factor of
 more than one million. The comparison favours the present runs in one respect, since they start
@@ -363,9 +372,8 @@ tree and leaves its size open.
 % "For the launcher" (61,541 open).
 
 \paragraph{wil50.} The wil50 computation was started on November 26 on a fleet of the same size,
-263 slots, and completed on December 1 after 125.23 hours. The run was stopped twice by defects in
-the coordinating software, since corrected (Section~\ref{sec:platform}), and its wall time includes
-about four hours without workers. The tree has 3,269,588 nodes and took 30,118 core-hours, or 3.44
+263 slots, and completed on December 1 after 125.23 hours. The run was stopped once, and its wall
+time includes about four hours without workers (Section~\ref{sec:platform}). The tree has 3,269,588 nodes and took 30,118 core-hours, or 3.44
 core-years. A solution of value 48,816 was found only 2 hours 11 minutes before the end, so that
 nearly all of the search worked with the cutoff 48,816.05. Two thirds of the nodes lie at depths 5
 to 7, which take 68\% of the time. As for tho40, the first DNN solve fathoms 91.8\% of the nodes;
@@ -395,7 +403,7 @@ incumbent is re-evaluated from the original data by the coordinator before it is
 (Section~\ref{sec:platform}). Every DNN and
 $\DNNp$ value that fathoms a node is a certified value in the sense of \cite{bound}. Deep in the
 tree, at depth 16 and below, some nodes are fathomed by QPB as in \cite{abgl}: 7 for wil50, 6 for
-tho40, 5 for sko42, 42 for tai50b and 5,088 for tai60b. A run
+tho40, 5 for sko42 (in the run of November 20), 42 for tai50b and 5,088 for tai60b. A run
 completes only when no unit of work is pending. Before a run on a grid problem, its settings were
 applied node by node along the path from the root to a best known solution, to check that every
 node on the path branches and keeps the child on the path, and that no bound on the path exceeds

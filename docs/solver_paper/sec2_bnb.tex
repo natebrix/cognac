@@ -13,9 +13,8 @@
 
 The search is the serial algorithm of \cite{ba01}, with the strategies based on gap and depth
 of \cite{abgl}, and with a second, stronger bound computed at the nodes that the first does
-not fathom. A node of the tree corresponds to a set of fixed assignments and to a QAP over
-the $m$ remaining facilities and locations. A node is processed in seven steps; the
-subsections named define the terms and say which elements are new.
+not fathom. A node is processed in seven steps; the subsections named define the terms and
+say which elements are new.
 \begin{enumerate}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \item Take a node from the stack; discard it if its inherited bound exceeds the cutoff, and
   enumerate it if $m\le 3$ (Section~\ref{sec:twobounds}).
@@ -38,69 +37,66 @@ subsections named define the terms and say which elements are new.
 \subsection{Two bounds at a node}\label{sec:twobounds}
 
 The first bound at every node is the quadratic programming bound $\QPB$ of \cite{ab01},
-computed by the Frank-Wolfe (FW) algorithm exactly as in \cite{ba01,abgl}. The FW algorithm
-can be run for any number of iterations, and produces a lower bound $z^Q$ and a dual matrix
-$U \ge 0$ such that
+computed by the Frank-Wolfe (FW) algorithm as in \cite{ba01,abgl}. It produces a lower bound
+$z^Q$ and a dual matrix $U \ge 0$ such that
 \[
   \tr (AXB + C)X^T \;\ge\; z^Q + \inner{U}{X}
 \]
 for any permutation matrix $X$. Let $\delta \ge 0$ be a fathoming
 tolerance, defined below, and $\bv = v - \delta$ the \emph{cutoff}. A node whose bound exceeds
 $\bv$ is fathomed, and a child that sets $x_{ij} = 1$ need not be created when
-$z^Q + U_{ij} \ge \bv$. See \cite{ba01} for details. Two points of the computation differ from
-\cite{abgl}: the FW iteration at a node starts from the parent's final FW point with the
-fixed row and column removed, where it used to start from the matrix with all entries equal,
-and the bound returned is the best pair $(z^Q, U)$ over the iterations.
+$z^Q + U_{ij} \ge \bv$. Two points differ from \cite{abgl}: the FW iteration at a node starts
+from the parent's final FW point with the fixed row and column removed, where it used to
+start from the matrix with all entries equal, and the bound returned is the best pair
+$(z^Q, U)$ over the iterations.
 % SOURCE: notes/node_processing.md (1.1 step g, 1.2 "Differences from 2000"); latest/bnb.C:1118-1126,
 % latest/qpbnd.C:620-644. Child test: latest/branch.C:2077, 2099 (child made iff z + U_ij < v - delta).
 
 Where $\QPB$ does not fathom, we compute the doubly nonnegative bound $\DNN$ in the certified
 form of \cite{bound}, by an ADMM whose final multiplier $Z$ and primal matrix $Y$ are kept.
-If the certified value $z^D$ is still below the cutoff but within a given distance of it, the
+If the certified value $z^D$ is below the cutoff but within a given distance of it, the
 \emph{zone}, the node enters a cutting-plane phase in which regional triangle inequalities
-are separated and the iteration continues; the bound is then $\DNNp$ of \cite{bound}. The
-search uses three properties of these bounds, all established in \cite{bound}.
-First, the value is certified at every check (every 10 iterations), so a solve stops at the
-first check at which it exceeds $\bv$. Second, a child's solve can be started from its
-parent's $Z$ and from the parent's $Y$ conditioned on the new assignment. Third, an
-inequality that is active at the parent is valid at a child, so a child inherits the parent's
-active inequalities with their multipliers, the \emph{pool}. A parent that is not fathomed
-therefore still equips its children.
+are separated and the iteration continues; the bound is then $\DNNp$. The search uses three
+properties established in \cite{bound}: the value is certified at every check (every 10
+iterations), so a solve stops at the first check at which it exceeds $\bv$; a child's solve
+can be started from its parent's $Z$ and from the parent's $Y$ conditioned on the new
+assignment; and a child inherits the parent's active inequalities with their multipliers,
+the \emph{pool}.
 % SOURCE: qap:docs/dnn_plus/dnn_plus.tex (Section 5: Stopping at the cutoff, Warm starts, Inheriting cuts,
 % Two phases; Section 3.2: a certificate every 10 iterations).
 
-In the runs reported here $z^D$ is computed at every node that $\QPB$ leaves open, down to
-the leaves; for nug30, for wil50 and in the sko42 run of November 20 (the run of
-Table~\ref{tab:stats}) it is omitted at the root, which cannot be fathomed.
+In the runs of the large problems $z^D$ is computed at every node that $\QPB$ leaves open,
+down to the leaves; it is omitted at the root, which cannot be fathomed, for wil50 and in
+the sko42 run of November 20 (Table~\ref{tab:fleet}). In the nug30 runs it is computed at
+depths 1 to 7 only.
+% SOURCE (nug30): dnn.depths = 1:7 in experiments/nug30_record/par/g5e_r11x2_gu83_rt.par (the run of 82.8 s;
+% read Dec 5) and in the nug30 run on EPYC cores of Table tab:nug30 (sec6_results.tex, SOURCE of that table).
 % SOURCE: notes/node_processing.md (section 3, row dnn.depths: 1:28, 0:38, 0:40, 1:48, 0:48, 0:58; the 0:40
 % is sko42_d2r10_sb.par, runs sko42-261124 and later). sko42-261120b: experiments/estimates/sko42/sko42.par
 % has dnn.depths = 1:40, and its results.txt has level 0 at 1.16 s with "nodes 1 (DNN 0" in coordinator.log.
-The $\DNN$ bound, as we use it, fathoms nodes but eliminates no individual child, and
-elimination is still by $z^Q + U_{ij}$. The search has no counterpart of $U$ for it because
-the bounds on the children that the $\DNN$ certificate itself provides are nearly equal among
-the children once the solve has converged; used to choose a line at five nodes of wil50, they
-did no better than a line taken at random. This is the
-reason $\QPB$ is retained at every node although it fathoms very few of them on the larger
-problems.
+The $\DNN$ bound, as we use it, fathoms nodes but eliminates no individual child:
+elimination is still by $z^Q + U_{ij}$, which is why $\QPB$ is retained at every node
+although it fathoms very few of them on the larger problems. The bounds on the children that
+the $\DNN$ certificate provides are nearly equal among the children once the solve has
+converged; used to choose a line at five nodes of wil50, they did no better than a line
+taken at random.
 % SOURCE: notes/node_processing.md (1.1, first note: branch() receives the QPB value and its U only;
 % latest/bnb.C:1408-1415, 1794). The certificate's child bounds: experiments/line_signals/README.md l. 7-9
 % ("flat at convergence, by complementary slackness, and were measured useless"); notes/branching_evidence.md
 % (section 4, item 2: 2.80x against 2.91x the best line, geometric mean, 5 wil50 parents;
 % experiments/wil50_feasibility/tuning/lines/README.md).
-The $\DNN$ bound does enter the bound $z'$ that a child inherits, and through it the choice
-of strategy described in Section~\ref{sec:policy}.
 
 \paragraph{Scope of certification.} A node fathomed by $\DNN$ or $\DNNp$ is fathomed by a
 bound that is certified in the sense of \cite{bound}. Fathoming by $\QPB$ and the elimination
 of children by $U$, in which the prospective bounds of Section~\ref{sec:rules} enter, rest on
 the FW computation in double precision, as in \cite{abgl}, and are not certified in that
-sense. In the runs of record (Table~\ref{tab:stats}) $\QPB$ fathomed 42 of the 8,216 nodes of
-tai50b, 5,088 of the 331,149 of tai60b, 5 of the 128,431 of sko42, 6 of the 2,720,424 of
-tho40 and 7 of the 3,269,588 of wil50. For elimination the records give the share of the
-children eliminated at each level and not their number: it is zero at every level down to 17
-for sko42 and tho40, 21 for wil50, 31 for tai50b and 44 for tai60b, and positive only at
-deeper levels, which together hold 83, 58, 123, 80 and 511 nodes of these runs.
-\todo{The number of children eliminated by $U$ in each run of record: the summary output
+sense. $\QPB$ fathomed 42 of the 8,216 nodes of tai50b, 5,088 of the 331,149 of tai60b, 6 of
+the 2,720,424 of tho40 and 7 of the 3,269,588 of wil50 in the runs of
+Table~\ref{tab:stats}, and 5 of the 128,431 nodes of the sko42 run of November 20
+(Table~\ref{tab:fleet}). For elimination the records give only the share of the children eliminated at each level: it
+is positive only at levels below 17 for sko42 and tho40, 21 for wil50, 31 for tai50b and 44
+for tai60b, which together hold 83, 58, 123, 80 and 511 nodes of these runs.
+\todo{The number of children eliminated by $U$ in each of these runs: the summary output
 prints only the ratio by level.}
 % SOURCE: "Fathoms by cause" (column qpb, summed by script for this revision) and the level table (column
 % %c.elim = children eliminated at branching / children considered, latest/stats.C:290-296,
@@ -114,32 +110,29 @@ prints only the ratio by level.}
 \cite{ba01,abgl}: children are created either by assigning a fixed facility to each available
 location (row branching) or by assigning each available facility to a fixed location (column
 branching). We call a row or a column a \emph{line}. Symmetry is handled as in \cite{abgl}:
-for a problem whose distances come from a rectangular grid there is a set $J_1$ of locations
-to which the children of the root can be restricted, and sets $J_2$, $J_3$ such that when
-the fixed locations lie in $J_2$ the children can be restricted to locations in $J_3$. At
+for a problem whose distances come from a rectangular grid the children of the root are
+restricted to a set $J_1$ of locations, and those of a node whose fixed locations lie in a
+set $J_2$ to a set $J_3$. At
 a node where symmetry is exploited only row branching is considered; elsewhere rows and
 columns compete. The tolerance is $\delta = 1.95$ when every objective value is an even
-integer, $0.95$ when the data are integral, and $0$ otherwise; it is determined from the data
-of each problem.
+integer, $0.95$ when the data are integral, and $0$ otherwise.
 % SOURCE: notes/node_processing.md (section 2, Symmetry; Fathoming tolerance); latest/qap.C:143-170.
-The tree is searched depth first. The children of a node are placed on a stack in the order
-of their index and are not sorted by bound. A node with three or fewer free facilities is
-enumerated. There is no heuristic: the incumbent improves only at an enumerated leaf, or when
-another process of the parallel search (Section~\ref{sec:platform}) reports a better one, and a node taken
-from the stack is discarded if the bound it inherited now exceeds the cutoff. Each search is
-started from an incumbent value one step of the objective grid above the BKV:
-BKV${}+2$ where all objective values are even, BKV${}+1$ otherwise. The search must
-then find a solution of value BKV itself and prove that none is better.
+The tree is searched depth first, the children of a node being stacked in the order of their
+index. A node with three or fewer free facilities is enumerated. There is no heuristic: the
+incumbent improves only at an enumerated leaf, or when another process of the parallel
+search (Section~\ref{sec:platform}) reports a better one. Each search is started from an
+incumbent value one step of the objective grid above the BKV, BKV${}+2$ where all objective
+values are even and BKV${}+1$ otherwise, so that it must find a solution of value BKV itself
+and prove that none is better; the exceptions are noted in Section~\ref{sec:results}.
 % SOURCE: notes/node_processing.md (1.9; section 2, Order and Incumbent); latest/bnb.C:1277-1283, 1339-1344,
 % 2049-2071; infra/phase1/objstep.py.
 
 \subsection{Branching rules}\label{sec:rules}
 
 Several branching rules are considered in \cite{ba01}; \cite{abgl} employs Rules 2 and 4.
-We use these two and four new ones, and keep the numbers the rules have in the code;
-Table~\ref{tab:bnb-rules} summarizes them. As in
-\cite{abgl} we describe them as they would be implemented at the root node, using row
-branching. Let $N = \{1,\dots,n\}$.
+We use these two and four new ones, under the numbers the rules have in the code
+(Table~\ref{tab:bnb-rules}). As in \cite{abgl} we describe them as they would be implemented
+at the root node, using row branching. Let $N = \{1,\dots,n\}$.
 
 \paragraph{Rule 2 (fewest children):} Branch on the row $i$ that produces the smallest number of children. In
 the event of a tie, choose the row with the largest value of $\sum_{j\in N_i'} U_{ij}$, where
@@ -165,24 +158,21 @@ $(i,j)$. Branch on the row $i\in I$ having the highest value of $\sum_{j\in N} w
 % (nb_thesis.txt:5357-5377) has (|N| - 1) z_ij + v^ij, v^ij the maximal row sum of U^ij.
 
 \medskip
-Rule 2 is unchanged from \cite{abgl}. Rule 4 is stated here as the code has it. In
+Rule 2 is unchanged from \cite{abgl}. Rule 4 is stated here as the code has it; in
 \cite{abgl} the multiplier is $|N|-1$, and \cite{thesis} gives the score as
-$(|N|-1)\,z_{ij}$ plus the maximal row sum of $U^{ij}$. Two further things changed in the
-implementation. The prospective bounds $z_{ij}$ now start from
-the parent's FW point with row $i$ and column $j$ removed and their mass redistributed, as
-the bound at a node does. A defect in the ranking of the candidate rows, present in the
-version of the code from which we started, was corrected: with NBEST${}<m$ the rows actually
-examined were not the set $I$ described above.
+$(|N|-1)\,z_{ij}$ plus the maximal row sum of $U^{ij}$. The prospective bounds $z_{ij}$ now
+start from the parent's FW point with row $i$ and column $j$ removed, as the bound at a node
+does, and a defect in the ranking of the candidate rows, by which the rows examined with
+NBEST${}<m$ were not the set $I$, was corrected.
 \todo{It is not known whether the binary of the 2000 runs had the ranking defect.}
 % SOURCE: notes/branching_code.md (Rule 4 (e): commits f5bd6105 of Oct 25 2026 and 2c1e3997 of Oct 27 2026 in
 % /home/user/qap; section 6 item 2: origin/master is the 2023 upload, not a 2000 snapshot).
-Where a prospective bound is computed, the larger of $z_{ij}$ and $z^Q + U_{ij}$, which is
-the quantity that enters $w_{ij}$, is the child's predicted bound, so a child that its own
-prospective bound fathoms is not created.
+The larger of $z_{ij}$ and $z^Q + U_{ij}$ is the child's predicted bound, so a child that
+its own prospective bound fathoms is not created.
 
 The new rules use the primal matrix of the node's $\DNN$ solve. Let
 $\xbar_{ij} = Y_{0,(ij)}$ be the \emph{marginals} of the final iterate $Y$, and call
-$\sigma_i = \sum_{j\in N} \xbar_{ij}^2$ the marginal score of row $i$. It is large for a
+$\sigma_i = \sum_{j\in N} \xbar_{ij}^2$ the marginal score of row $i$; it is large for a
 facility whose location the relaxation has nearly decided.
 
 Three of the new rules share one score. Let $z_{ij}$ be a bound for the child $(i,j)$ and
@@ -191,13 +181,12 @@ rate $\kappa > 0$ is
 \begin{equation}\label{eq:size}
   S_\kappa(i) = \sum_{j\in N,\ s_{ij} > 0} \exp(\kappa\, s_{ij}),
 \end{equation}
-and the row with the least score is preferred. The model behind it is that the subtree below
-a child grows exponentially with the distance of its bound from the cutoff, so that one child
-far from the cutoff outweighs several near it, which the sum of bounds of Rule 4 cannot
-express. Rules 10 to 12 apply (\ref{eq:size}) to prospective $\QPB$ bounds and differ in the
-candidates and in the rate. The estimator of Section~\ref{sec:est} uses the same exponential,
-on the $\DNN$ bounds of the children that branch and with a rate measured on finished trees,
-as sampling weights (\ref{eq:law}).
+and the row with the least score is preferred. The model is that the subtree below a child
+grows exponentially with the distance of its bound from the cutoff, so that one child far
+from the cutoff outweighs several near it, which the sum of bounds of Rule 4 cannot express.
+Rules 10 to 12 apply (\ref{eq:size}) to prospective $\QPB$ bounds and differ in the
+candidates and in the rate; the estimator of Section~\ref{sec:est} uses the same exponential
+in its sampling weights (\ref{eq:law}).
 % SOURCE: latest/branch.C:42-49 (the comment on rule 10: "one child far from the cutoff outweighs several
 % near it, which the sum of the children's bounds (rule 4's score) cannot see"), 51-79 (la_size_scores, used
 % by rules 10, 11 and 12); latest/estimate.C, draw_survivor (w = exp(beta (s - s_max)) on the survivors).
@@ -213,8 +202,8 @@ $\kappa = \mathrm{LEXP}/(\bv - z^Q)$, which measures shortfalls against the node
 are broken by the score of Rule 4. We use LEXP${}=32$.
 
 \paragraph{Rule 11 (marginal size look-ahead):} The candidates of Rule 9 with the score of
-Rule 10. Of the runs reported here only one used it, the nug30 run of 82.8 seconds of
-Section~\ref{sec:results}, with NLINES${}=2$, down to depth 6 and with Rule 2 below.
+Rule 10. One run reported here used it, the nug30 run of 82.8 seconds of
+Section~\ref{sec:res2000}.
 % SOURCE: notes/branching_code.md (section 1, Rule 11: latest/branch.C:1961-1973; "No recipe; only the
 % finished experiment experiments/nug30_record"); experiments/nug30_record/README.md ("Nov 23 on the laptop,
 % with the retry: a new record, 82.8 s", run g5e_r11x2_gu83_rt-2); experiments/nug30_record/par/
@@ -226,16 +215,15 @@ Section~\ref{sec:results}, with NLINES${}=2$, down to depth 6 and with Rule 2 be
 $\sum_{j\in N}\|Y_{(ij),\cdot} - \xbar_{ij}\,\xbar\|^2$, where $Y_{(ij),\cdot}$ is the row of
 $Y$ for the assignment $(i,j)$ without its entry 0, and by increasing
 $\sum_{j\in N_i'} \exp(-\ell_U U_{ij})$, where $\ell_U = \tfrac12 \ln m$ divided by the
-median of $U_{ij}$ over the children that are not eliminated. The first measures how far
-$Y$ is from the product of its marginals in the assignments of row $i$; the second is a size
-score on $U$ alone, which needs no prospective bound. Let $I$ be the first
-NLINES rows of the list that takes rows alternately from the two rankings, starting with the
-first. Compute the prospective bounds for $i\in I$, $j \in N$ and branch as in Rule 10,
-with $\kappa$ equal to $\ln m$ divided by the median of $\max(U_{ij}, z_{ij} - z^Q)$ over
-the children bounded, so that a child whose bound is nearer the cutoff by the median
-increase weighs $m$ times less. If $\bv - z^Q > 0.28\,|\bv|$ the rule is not applied, and
-Rule 9 with one candidate is used in its place: a $\QPB$ bound that far from the cutoff is
-not trusted for the second ranking or for the size score.
+median of $U_{ij}$ over the children that are not eliminated. Let $I$ be the first NLINES
+rows of the list that takes rows alternately from the two rankings, starting with the first.
+Compute the prospective bounds for $i\in I$, $j \in N$ and branch as in Rule 10, with
+$\kappa$ equal to $\ln m$ divided by the median of $\max(U_{ij}, z_{ij} - z^Q)$ over the
+children bounded. If $\bv - z^Q > 0.28\,|\bv|$ the rule is not applied, and Rule 9 with one
+candidate is used in its place.
+% The first ranking measures how far Y is from the product of its marginals in the assignments of row i; the
+% second is a size score on U alone, which needs no prospective bound. The gate: a QPB bound that far from the
+% cutoff is not trusted for the second ranking or for the size score (the code's comment, quoted below).
 % SOURCE: notes/branching_code.md (section 1, Rules 9, 10, 12; section 0 for the marginal score);
 % latest/branch.C:42-79 (scores), 923-970 (the U ranking), 1590-1637 (candidates), 2001-2020 (the gate, and
 % its comment: "QPB/GLB is too far from the cutoff to trust U_dB shortlist injection or 1-step exp scoring");
@@ -243,12 +231,11 @@ not trusted for the second ranking or for the size score.
 % "m times less": exp(kappa s) with kappa = ln m / median, our arithmetic.
 
 \medskip
-The modifications for column branching are as in \cite{abgl}. Where no symmetry is exploited,
-Rules 9, 11 and 12 take NLINES rows and NLINES columns as candidates, and Rules 4 and 10 take
-NBEST of each; a child common to a candidate row and a candidate column is bounded once. At
-a node where symmetry is exploited, and at a node with no $\DNN$ solve, Rule 9 is Rule 4
-and Rule 11 is Rule 10: the marginals are not used there. With NBEST${}\ge m$ every line is a candidate in Rule 10, which
-is how we use it.
+The modifications for column branching are as in \cite{abgl}; where no symmetry is exploited
+the candidates are taken among the rows and among the columns, and a child common to a
+candidate row and a candidate column is bounded once. At a node where symmetry is exploited,
+and at a node with no $\DNN$ solve, Rule 9 is Rule 4 and Rule 11 is Rule 10: the marginals
+are not used there. We use Rule 10 with NBEST${}\ge m$, so that every line is a candidate.
 % SOURCE: notes/branching_code.md (Rule 9 "Symmetry left"; Rule 10 (f): NBEST = 99 in every strategy;
 % Rule 11 (a): "rule 4's [candidates] where no marginals; rows by U sum under symmetry").
 
@@ -260,15 +247,15 @@ is how we use it.
 Rule & Candidate lines & Line chosen & Used\\
 \midrule
 2 (fewest children) & every line & fewest children; ties by the sum of $U$ &
-  below depth 6: tai50b, tai60b, nug30 (82.8 s)\\
+  below depth 6: tai50b, tai60b, nug30\\
 4 ($\QPB$ look-ahead) & NBEST a side by the sum of $U$ & largest $\sum_j w_{ij}$ &
   where Rule 9 reverts to it\\
 9 (marginal look-ahead) & NLINES a side by $\sigma$ & largest $\sum_j w_{ij}$ &
-  wherever no other row applies\\
+  wherever no other entry of this column applies\\
 10 (size look-ahead) & every line (NBEST${}\ge m$) & least $S_\kappa$, $\kappa = \mathrm{LEXP}/(\bv - z^Q)$ &
   depth 2: wil50, sko42 from November 23\\
 11 (marginal size look-ahead) & NLINES a side by $\sigma$ & as Rule 10 &
-  to depth 6: nug30 (82.8 s) only\\
+  to depth 6, with NLINES${}=2$: nug30 (82.8 s) only\\
 12 (hybrid look-ahead) & NLINES a side, from two rankings & least $S_\kappa$, $\kappa$ set at the node &
   two runs of December 2: sko42 from depth 3, tai50b at every depth\\
 Strong branching & NCAND a side by $\sigma$; every row at the root of tho40 and sko42 &
@@ -281,28 +268,27 @@ Strong branching & NCAND a side by $\sigma$; every row at the root of tho40 and 
 \end{table}
 % SOURCE: the rule paragraphs above; use by run: Tables stratA and stratB and their SOURCE comments (recipes
 % of the runs of record), Table const (strong-branching depths), experiments/nug30_record/par/
-% g5e_r11x2_gu83_rt.par (rule 11 through depth 6, rule 2 below), infra/phase1/recipes/tai50b_r12.par (rule 12
+% g5e_r11x2_gu83_rt.par (rule 11 through depth 6, rule 2 below; the nug30 run on EPYC cores, nug30.par at
+% acf08a6 in /home/user/qap: rule 9 through depth 6, rule 2 below), infra/phase1/recipes/tai50b_r12.par (rule 12
 % in all four blocks; run tai50b-261202-r12, recipe.sh read for this revision), sko42_d2r10_sb_early_r12.par
 % (rule 12 in the last two blocks, depths 3 and below).
 
 % SOURCE (LEXP = 32 wherever Rule 10 or 11 is used): notes/branching_code.md (Rule 10 (c): 32 in every recipe).
 
-\paragraph{Strong branching on the DNN bound.} Rule 4 chooses a line from prospective $\QPB$
-bounds of its children. Its counterpart for the second bound, which we call strong
-branching, is used at the top of the tree in place of the rule of the strategy. At a node of
-one of the chosen depths that is about to branch, the candidates are the NCAND${}=4$ rows and
-(where no symmetry is exploited) the 4 columns with the highest marginal scores; at the root
-of tho40 and of sko42 (in the runs of sko42 from November 23 on) every row was a candidate. For each child of a candidate line that $U$
-does not eliminate, one $\DNN$ solve of at most NSB${}=150$ iterations is made. It is started
-exactly as the child's own solve would be, from the node's $Z$ and conditioned $Y$ and under
-the node's pool, it stops at the cutoff, and it has no give-up rule and no cutting-plane
-phase. Let $z^D_{ij}$ be the bound reached. The shortfall of the child is here $s_{ij} = 0$ if it
-is eliminated or fathomed, and otherwise $\bv$ less the largest of $z^D_{ij}$,
+\paragraph{Strong branching on the DNN bound.} The counterpart of Rule 4 for the second
+bound, which we call strong branching, replaces the rule of the strategy at chosen depths at
+the top of the tree. The
+candidates are the NCAND${}=4$ rows and (where no symmetry is exploited) the 4 columns with
+the highest marginal scores; at the root of tho40 and of sko42 (in the runs of sko42 from
+November 23 on) every row was a candidate. For each child of a candidate line that $U$
+does not eliminate, one $\DNN$ solve of at most NSB${}=150$ iterations is made, started as
+the child's own solve would be and under the node's pool; it stops at the cutoff and has no
+give-up rule and no cutting-plane phase. Let $z^D_{ij}$ be the bound reached. The shortfall
+of the child is here $s_{ij} = 0$ if it is eliminated or fathomed, and otherwise $\bv$ less the largest of $z^D_{ij}$,
 $z^Q + U_{ij}$ and the node's own bound. The node branches on the candidate line with the
 least value of $\sum_j s_{ij}^P$, with $P = 8$ at the root and $P = 1$ below; ties go to the
-higher marginal score. This is a power of the shortfall where (\ref{eq:size}) has an
-exponential, and the two are not equivalent: $P=1$ gives the plain sum of the shortfalls,
-while a large power, like the exponential, makes the choice turn on the worst children of a
+higher marginal score. With $P=1$ this is the plain sum of the shortfalls; a large power,
+like the exponential of (\ref{eq:size}), makes the choice turn on the worst children of a
 line.
 \todo{The trials behind $P = 8$ at the root (nug30, tho30, tho40) are quoted in the solver's
 documentation from a branch that is not in the repository; rerun or cite them.}
@@ -310,29 +296,26 @@ documentation from a branch that is not in the repository; rerun or cite them.}
 % sb.iters 150, sb.power 0:8,1:1; sb.all = 0 in the tho40 and sko42 recipes); latest/bnb.C:485-978;
 % latest/settings.C:84-94. P = 8: notes/branching_evidence.md (section 2, Nov 22: "Not checkable here").
 The children of the chosen line are then bounded again in the ordinary way; nothing from the
-150-iteration solves is kept. The work is at most $2\,\mathrm{NCAND}\,m -
-\mathrm{NCAND}^2$ solves of NSB iterations at a node. It can be reduced without changing
-the line chosen: candidate lines are taken in decreasing marginal score and the children of
-a line in increasing $z^Q + U_{ij}$, and a line is abandoned as soon as its partial sum
-exceeds the sum of the best complete line. With this \emph{early abandonment} the root of
-sko42 took 213 child solves in place of 504, in two runs made with different versions of the
-code.
+150-iteration solves is kept. The work, at most $2\,\mathrm{NCAND}\,m - \mathrm{NCAND}^2$
+solves at a node, can be reduced without changing the line chosen: candidate lines are taken
+in decreasing marginal score and the children of a line in increasing $z^Q + U_{ij}$, and a
+line is abandoned as soon as its partial sum exceeds the sum of the best complete line. With
+this \emph{early abandonment} the root of sko42 took 213 child solves in place of 504, in
+two runs made with different versions of the code.
 % SOURCE: notes/branching_code.md (section 3, "Reuse afterwards", "sb.early", "Cost" table: sko42-261124 root
 % 504 solves, sko42-261202-r12 root 213); infra/phase1/runs/*/results.txt.
 
 The cost of strong branching was measured in the runs of Section~\ref{sec:results}. (CPU times in this paper
 are solver CPU seconds on one core of an AMD EPYC 9R14 with all cores loaded, unless another
 machine is named; they are not normalized to a benchmark, and we call an hour of such time an
-EPYC core-hour.) For tho40 it was applied at the
-root and at the 12 nodes of depth 1: 3,216 child solves, 70,421 CPU seconds, 0.3\% of the
-run. For wil50 it was applied at the 15 nodes of depth 1: 4,080 child solves, 365,729 CPU
-seconds, again 0.3\%. For sko42, a much smaller tree, in the run of November 23--24
-(Section~\ref{sec:results}), the 13 nodes took 3,590 child solves and 110,891 CPU seconds,
-9.4\% of the run.
+EPYC core-hour.) It took 0.3\% of the CPU time of the tho40 run (3,216 child solves at the
+root and the 12 nodes of depth 1, 70,421 seconds) and of the wil50 run (4,080 child solves at the 15 nodes
+of depth 1, 365,729 seconds), and 9.4\% of that of the much smaller sko42 run of November
+23--24 (3,590 child solves at 13 nodes, 110,891 seconds).
 % SOURCE: notes/branching_code.md (section 3, "Cost": tho40-261122 70,421 of 24,460,549 s; sko42-261124
 % 110,891 of 1,176,912 s; wil50-261126 365,729 of 108,423,880 s); infra/phase1/runs/RUN/results.txt.
-Its benefit on tho40 and wil50 was not measured. On tho40 it changed the row branched on at
-the root, and on wil50 the line at 2 of the 15 nodes, but in neither case was a tree solved
+Its benefit on tho40 and wil50 was not measured: it changed the row branched on at the root
+of tho40 and the line at 2 of the 15 nodes of wil50, but in neither case was a tree solved
 under the line it replaced. On sko42 the run of November 23--24, with strong branching at
 depths 0 and 1 and Rule 10 at depth 2, had 0.53 of the nodes of the run of November 20
 (68,312 against 128,431);
@@ -343,8 +326,8 @@ line of Rule 9 at 11 of them.
 % ... Not measured on wil50", lines changed at 21:10 and 21:1; sko42-261124 against sko42-261120b, "The three
 % changes are not separated"; experiments/sb_depth1/README.md: 11 of 12).
 
-\paragraph{What the evidence says.} The rules above were arrived at by experiment, and the
-experiments are of unequal weight. The firmest observation is qualitative. At six nodes
+\paragraph{What the evidence says.} The experiments behind these rules are of unequal weight,
+and the firmest observation is qualitative. At six nodes
 (three of tho30 at depth 1, three of tho40 at depth 3) we branched on each of eight lines in
 turn and solved every one of the 1,584 resulting subtrees. The rank correlation between the
 marginal score of a line and the size of the tree below it ranged from $-0.55$ to $0.60$
@@ -354,8 +337,7 @@ of the eight, and the best line gave a tree of 0.60 to 1.00 of its size. (Two of
 tho40 nodes are images of one another under a symmetry.) The marginal score alone therefore
 does not rank lines, while the children's $\DNN$ bounds do. For this reason Rule 9 uses the
 marginals only to propose candidates, we allow more than one candidate, and the lines at
-the top of the tree, where a choice matters most and is made least often, are chosen by
-strong branching.
+the top of the tree are chosen by strong branching.
 % SOURCE: notes/branching_evidence.md (section 2, "Line truth, solved subtrees": tho30 -0.21/-0.55/-0.22 and
 % 0.71/0.71/0.93, ranks 5, 5, 1, best/rule 9 nodes 0.68, 0.81, 1.00, 696 children; tho40 0.60/-0.23/0.55 and
 % 0.92/0.77/0.76, ranks 3, 4, 2, 0.60, 0.60, 0.70, 888 children); experiments/tho30_solve/line_truth/README.md,
@@ -367,13 +349,11 @@ eliminates no child, every line has the same count, and the tie-break decides al
 % SOURCE: notes/branching_evidence.md (section 2, Nov 16-18: experiments/rule9_bottom/README.md, "What the two
 % tai-b trees show").
 Rule 12 was compared with Rule 9 on two problems, each time by two complete runs made side by
-side with the same code. On sko42, with Rule 12 from depth 3 down, the tree had 57,451 nodes
-against 67,641 (15.1\% fewer) and took 10.2\% less CPU time. On tai50b it had 7,135 nodes
-against 6,629 (7.6\% more) and took 9.5\% more; there the two trees differ at 13 branchings,
-and one of them accounts for 17,448 of the 30,728 CPU seconds by which the subtrees below
-those 13 differ, which is about half (49\%) of the difference of 35,732 seconds between the
-two runs. In both comparisons
-the Rule 12 arm also had two candidates a side where the Rule 9 arm had one, so the effect of
+side with the same code. On sko42, from depth 3 down, it gave 57,451 nodes against 67,641
+(15.1\% fewer) and 10.2\% less CPU time; on tai50b, 7,135 nodes against 6,629 (7.6\% more)
+and 9.5\% more time, where one of the 13 branchings at which the trees differ accounts for
+17,448 CPU seconds, about half (49\%) of the 35,732 seconds between the two runs. In both
+comparisons the Rule 12 arm also had two candidates a side where the Rule 9 arm had one, so the effect of
 the rule is not separated from that of NLINES. We conclude only that Rule 12 is not uniformly
 better.
 % SOURCE: notes/branching_evidence.md (section 2, Dec 1-3: experiments/sko42_ab/README.md, 67,641 nodes /
@@ -389,8 +369,7 @@ repository.}
 % off-branch; "Not measured on wil50").
 Rules 1 and 3 of \cite{ba01}, rules that choose a location by its eccentricity in the grid,
 a rule that takes the line of highest marginal score outright, and branching on a block of
-locations in place of a single location were tried and are not used in the runs reported
-here.
+locations were tried and are not used in the runs reported.
 % SOURCE: notes/branching_code.md (section 5, "Experimental, dead or unused": rules 1, 3, 6, 7, 8; rule 11,
 % listed there too, was used in the nug30 run of 82.8 s: see Rule 11 above);
 % notes/branching_evidence.md (section 4, items 1, 4, 5).
@@ -401,8 +380,7 @@ In \cite{abgl} the work done at a node is governed by three iteration counts: at
 FW iterations for the bound, NFW2 if the algorithm determines that the node cannot be
 fathomed, and NFW3 for each prospective bound; the matrices that define $\QPB$ are updated
 every UPDATE iterations. These are unchanged. The second bound needs rules of the same kind,
-since a $\DNN$ solve that will not fathom costs far more than a FW computation, and since
-what a node computes is passed on to its children. The parameters are:
+with the following parameters:
 \begin{center}\small
 \begin{tabular}{@{}lp{0.76\textwidth}@{}}
 NGIVEUP: & Iteration from which a first solve started cold may give up.\\
@@ -429,21 +407,21 @@ $t \ge \mathrm{NGIVEUP}$ if
 \[
   z^D_t + 5\,a_1\,\frac{\omega}{1-\omega} \;<\; \bv ,
 \]
-that is, if five times the geometric tail of its recent gains does not reach the cutoff.
-The rule needs 100 iterations of history, so no node gives up before iteration 110. A solve
-that starts from its parent's state has a meaningful history sooner than a cold one, and
-uses NWARM in place of NGIVEUP. With CONFIRM${}>0$, a node that would give up within
-$\mathrm{CONFIRM}\cdot|\bv|$ of the cutoff runs 100 iterations more and gives up only if the
-test holds again.
+that is, if five times the geometric tail of its recent gains does not reach the cutoff. A solve
+that starts from its parent's state uses NWARM in place of NGIVEUP. With CONFIRM${}>0$, a
+node that would give up within $\mathrm{CONFIRM}\cdot|\bv|$ of the cutoff runs 100 iterations
+more and gives up only if the test holds again.
+% Special cases: omega = 0.95 if a_2 <= 0 < a_1, omega = 0 if a_1 <= 0. The rule needs 100 iterations of
+% history, so no node gives up before iteration 110.
 % SOURCE: notes/node_processing.md (1.4); latest/dnn.C:2079-2114 (checked for this draft).
 On tho40, running on in place of giving up was tried at 48 nodes that had given up: 3
 fathomed within 4,000 iterations.
 % SOURCE: notes/node_processing.md (section 4, first row); experiments/tho40b_analysis/giveup_probe/README.md.
 
 \paragraph{The cutting-plane phase.} A node that the first solve leaves open enters a phase
-if its bound is within the zone. A narrow zone admits the nodes that a phase can fathom.
-A wide zone also admits nodes that it cannot, and the purpose of a phase there is the pool
-that it hands to the children. The phase continues from the first solve's $Z$ and $Y$. It
+if its bound is within the zone. A narrow zone admits the nodes that a phase can fathom; a
+wide zone also admits nodes that it cannot, where the purpose of a phase is the pool that it
+hands to the children. The phase continues from the first solve's $Z$ and $Y$. It
 stops when its certified value exceeds $\bv$, at NPHASE iterations, or by the following
 \emph{hand-over rule}, which compares the cost of finishing the node with the cost of
 leaving it to its $m$ children. Let $\mathit{gap}_t = \bv - z^D_t$, let
@@ -453,22 +431,21 @@ children, in ADMM iterations, is modelled as
 \[
   H(h) = m\,\big(\mathrm{HN0} + \mathrm{HB}\; h^{\mathrm{HP}}\big),
 \]
-where HN0 is the number of iterations a child needs when its parent stops at the cutoff and
-HB, HP describe how that number grows with the gap the parent leaves. The phase is ended at
-the first check at which
+where HN0 is the number of iterations a child needs when its parent stops at the cutoff. The
+phase is ended at the first check at which
 \[
   \mathrm{HPHI}\cdot\frac{\mathit{gap}_t}{\mathit{rate}_t} \;>\; H(h_t)
   \qquad\text{and}\qquad
   \mathit{rate}_t\cdot\frac{dH}{d\,\mathit{gap}}(h_t) \;<\; \mathrm{HKAPPA},
 \]
-the second condition being omitted when HKAPPA${}=0$. The first says that finishing at the
-present rate, inflated by HPHI because the rate decays, would take more iterations than the
-children; the second that one more iteration of the phase no longer saves HKAPPA iterations
-of the children. The rule is not consulted before iteration $\max(\mathrm{HW}, 200)$, nor
-before the bound has been rising for HW iterations, and a phase whose bound has not moved by
-iteration 400 is ended. The form of the rule is the same for every problem; the constants
-were fitted on a few subtrees of each problem and should be regarded as tuned. The value
-HN0${}=20$ was measured on tho40 (19.1, 20.5 and 20.6 iterations a child at three nodes).
+the second condition being omitted when HKAPPA${}=0$: finishing at the present rate,
+inflated by HPHI because the rate decays, would take more iterations than the children, and
+one more iteration of the phase no longer saves HKAPPA iterations of the children. The rule
+is not consulted before iteration $\max(\mathrm{HW}, 200)$, nor before the bound has been
+rising for HW iterations, and a phase whose bound has not moved by iteration 400 is ended.
+The form of the rule is the same for every problem; the constants were fitted on a few
+subtrees of each problem and should be regarded as tuned. The value HN0${}=20$ was measured
+on tho40 (19.1, 20.5 and 20.6 iterations a child at three nodes).
 % SOURCE: notes/node_processing.md (1.5, cut.handover; section 7 item 7); latest/dnncut.C:862-894, 1085
 % (checked for this draft); experiments/bound_lab/tho40_search/README.md ("The stop rule", 520-523).
 For tai50b and tai60b there is no zone and no hand-over rule: every node left open enters a
@@ -500,7 +477,7 @@ outside the zone and passes a useless state to its whole subtree.
 parent and its own predicted bound, as in \cite{abgl}, and in addition the parent's FW
 point, the final $Z$ and $Y$ of the parent's last solve (the phase's, if a phase ran and
 handed on a pool), and the pool. These are stored once for all the children of a node, in
-single precision, so that a child can be bounded by another process.
+single precision.
 % SOURCE: notes/node_processing.md (1.6-1.8); latest/assign.h:36-78; latest/bnb.C:1680-1683, 1712.
 
 \paragraph{Strategies.} As in \cite{abgl}, a strategy is a table of rules, each with a
@@ -515,15 +492,13 @@ are scanned from the top until one is found whose Gap is below $g$, and from the
 whose Depth is at least the node's depth; the last row takes what remains.
 % SOURCE: notes/branching_code.md (section 2.2); latest/bnb.C:1071-1104.
 Table~\ref{tab:bnb-stratA} is the strategy used for tho40, tai50b and tai60b, and for sko42
-in its first complete run, that of November 20, which is the run of Table~\ref{tab:stats}.
-Table~\ref{tab:bnb-stratB} is the one used for wil50. The later runs of sko42
-(Section~\ref{sec:results}), that of November 23--24 and the two of December 2, used rows 1,
-3, 6, 7 and 8 of Table~\ref{tab:bnb-stratB}, with Rule 12 in the place of Rule 9 in the last
-two rows for one of the runs of December 2. Under Rule 9, NBEST matters only where the rule
-reverts to Rule 4, as at the root of wil50. Table~\ref{tab:bnb-const} gives the other
-parameters for each problem. The column for sko49 is the planned one: an estimate run for
-that problem was started on December 3, 2026 (Pacific time), and no result is available at
-the time of writing.
+in its first complete run, that of November 20 (Table~\ref{tab:fleet}).
+Table~\ref{tab:bnb-stratB} is the one used for wil50. The later runs of sko42, that of
+November 23--24 and the two of December 2, used rows 1, 3, 6, 7 and 8 of
+Table~\ref{tab:bnb-stratB}, with Rule 12 in the place of Rule 9 in the last two rows for the
+run of December 2 that Table~\ref{tab:prev} reports. Under Rule 9, NBEST matters only where
+the rule reverts to Rule 4, as at the root of wil50. Table~\ref{tab:bnb-const} gives the
+other parameters for each problem.
 % SOURCE: notes/branching_code.md (section 2.3, tables T-A, T-B, T-C; which file each run used; wil50's root).
 % sko42 by run (recipe.sh PARAMS of each): sko42-261120b experiments/estimates/sko42/sko42.par (four rows,
 % those of Table stratA with Rule 9 in the last); sko42-261124 sko42_d2r10_sb.par; sko42-261202-base
@@ -578,14 +553,14 @@ Gap & Depth & Rule & NFW1 & NFW2 & NFW3 & NBEST & UPDATE\\
 \small
 \begin{tabular}{lrrrrrrr}
 \toprule
- & nug30 & tho40 & sko42$^{a}$ & wil50 & tai50b & tai60b & sko49$^{b}$\\
+ & nug30$^{a}$ & tho40 & sko42$^{b}$ & wil50 & tai50b & tai60b & sko49$^{c}$\\
 \midrule
 $\delta$ & 1.95 & 1.95 & 1.95 & 1.95 & 0.95 & 0.95 & 1.95\\
 NGIVEUP & 200 & 200 & 300 & 300 & 100 & 100 & 300\\
-NWARM & 200 & 100 & 100 & 100 & 100 & 100 & 100\\
-CONFIRM & .003 & 0 & 0 & 0 & .003 & 0 & 0\\
-ZONE & -- & .06 & .025 & .012 & all & all & .028\\
-NPHASE & -- & 3,400 & 3,400 & 3,400 & 2,400 & 1,000 & 3,400\\
+NWARM & 100 & 100 & 100 & 100 & 100 & 100 & 100\\
+CONFIRM & 0 & 0 & 0 & 0 & .003 & 0 & 0\\
+ZONE & .03 & .06 & .025 & .012 & all & all & .028\\
+NPHASE & 3,400 & 3,400 & 3,400 & 3,400 & 2,400 & 1,000 & 3,400\\
 HN0 & -- & 20 & 27 & 32 & -- & -- & 27\\
 HB & -- & 0.22 & 5 & 25 & -- & -- & 5\\
 HP & -- & 3 & 2 & 2 & -- & -- & 2\\
@@ -593,17 +568,22 @@ HPHI & -- & 1.5 & 1.5 & 1.5 & -- & -- & 1.5\\
 HW & -- & 100 & 200 & 200 & -- & -- & 200\\
 HKAPPA & -- & 1.25 & 0 & 0 & -- & -- & 0\\
 THETAW & 0.36 & 0.36 & 0.25 & 0.25 & 0.36 & 0.36 & 0.25\\
-THETAC & -- & 2.88 & 1.4 & 0.7 & 2.88 & 2.88 & 1.4\\
-NEAR & -- & 300 & 0 & 150 & 0 & 0 & 0\\
-Inherited pool, retry & no & yes & yes & yes & yes & yes & yes\\
-NLINES & 1 & 2 & 1 & 2 & 1 & 1 & 1\\
+THETAC & 1.44 & 2.88 & 1.4 & 0.7 & 2.88 & 2.88 & 1.4\\
+NEAR & 0 & 300 & 0 & 150 & 0 & 0 & 0\\
+Inherited pool, retry & yes & yes & yes & yes & yes & yes & yes\\
+NLINES & 2 & 2 & 1 & 2 & 1 & 1 & 1\\
 Strong branching at depths & -- & 0, 1 & 0, 1 & 1 & -- & -- & 0, 1\\
 \bottomrule
-\multicolumn{8}{@{}p{0.9\textwidth}@{}}{\footnotesize $^{a}$ The run of November 23--24 and, with early
-  abandonment in strong branching, the Rule 9 run of December 2. The run of November 20, which
-  Table~\ref{tab:stats} reports, had the same entries without strong branching. The Rule 12 run
-  of December 2 had NLINES${}=2$.}\\
-\multicolumn{8}{@{}p{0.9\textwidth}@{}}{\footnotesize $^{b}$ Planned; no run of sko49 has finished.}
+\multicolumn{8}{@{}p{0.9\textwidth}@{}}{\footnotesize $^{a}$ The run of 82.8 seconds of
+  Table~\ref{tab:nug30}, with the optimal value given as the incumbent: Rule 11 to depth 6 and
+  Rule 2 below, and the $\DNN$ bound at depths 1 to 7 only. In place of the hand-over rule, a
+  phase at depth 2 or below was ended at iteration 100 if its bound was still more than 8
+  below the cutoff, and at iteration 300 if more than 3.}\\
+\multicolumn{8}{@{}p{0.9\textwidth}@{}}{\footnotesize $^{b}$ The run of November 23--24 and, with early
+  abandonment in strong branching, the Rule 9 run of December 2. The run of November 20
+  (Table~\ref{tab:fleet}) had the same entries without strong branching. The Rule 12 run
+  of December 2 (Table~\ref{tab:prev}) had early abandonment and NLINES${}=2$.}\\
+\multicolumn{8}{@{}p{0.9\textwidth}@{}}{\footnotesize $^{c}$ Planned; no run of sko49 has finished.}
 \end{tabular}
 \end{table}
 % SOURCE: notes/node_processing.md (section 3, table of the record recipes) and the files themselves:
@@ -618,25 +598,27 @@ Strong branching at depths & -- & 0, 1 & 0, 1 & 1 & -- & -- & 0, 1\\
 % sb.early = 2; _sb_early_r12 adds branch.xbar_lines = 2.
 
 Several entries of Table~\ref{tab:bnb-const} call for comment. The zone is 6\% of the
-incumbent value for tho40 and about 1\% for wil50; in units of the objective these are
-14,431 and 586. The constants of the hand-over rule for sko42 and wil50 make it much less
-patient far from the cutoff than those for tho40. The column for nug30 has no cutting-plane
-phase; a policy with one is measured below.
-\todo{Decide with Section~\ref{sec:results} which nug30 run the nug30 column should describe: the column is
-the current strategy, the run of November 8 used Rule 2 in the last row and the DNN bound
-at depths 1 to 7 only, and the run of 82.8 seconds used Rule 11 with NLINES${}=2$, a
-cutting-plane phase and the retry.}
+incumbent value for tho40 and about 1\% for wil50. The constants of the hand-over rule for
+sko42 and wil50 make it much less patient far from the cutoff than those for tho40.
 The wil50 run in addition extrapolated the multipliers of the inequalities every 100
 iterations of a phase, with a safeguard, and made three sweeps of the projection of
 \cite{bound} per iteration where the other runs made one.
+% SOURCE (nug30 column, resolved Dec 5; it replaces the column of infra/phase1/recipes/nug30.par):
+% experiments/nug30_record/par/g5e_r11x2_gu83_rt.par, read for this revision: dnn.giveup = 200,
+% dnn.giveup_warm = 100, dnn.gu_zone = 0, cut.zone = 0.03, cut.rounds x cut.iters + cut.freeze = 12 x 200 +
+% 1,000, no cut.handover, cut.giveup = 100:8,300:3 with cut.giveup_depth = 2, dnn.beta_sched = w=0.36,wc=1.44,
+% cut.cp_wc_gap unset (default 0, RUNNING.md), pool.on = 1, dnn.retry = 1, branch.xbar_lines = 2,
+% branch.la_exp = 32, dnn.depths = 1:7, no sb.depths; rule 11 through depth 6, rule 2 in the last block.
+% experiments/nug30_record/README.md ("Nov 23 on the laptop, with the retry": 856 nodes, 587 CPU s, 82.8 s,
+% from --ub 6124).
 % SOURCE: notes/node_processing.md (section 3: cut zone in objective units, 0.06 x 240,518 = 14,431 and 0.012 x
 % 48,818 = 586; "Hand-over constants in words"; cut.cp_extrap = 100:1:30:2 and cut.cp_sweeps = 3:1, wil50
 % only). nug30: notes/branching_code.md (section 2.3, nug30).
 The runs of tai50b and tai60b were made with Rule 2 in the last row of
 Table~\ref{tab:bnb-stratA}, as in the strategies of \cite{abgl}. When tai50b was solved
 again with Rule 9 there, two days later and with a later version of the code, the tree had
-6,629 nodes in place of 8,216, a reduction of 19\%; the two trees are identical through
-depth 8. The record of that experiment states that the code had changed only in its estimator.
+6,629 nodes in place of 8,216 (19\% fewer); the two trees are identical through depth 8, and
+the record of that experiment states that the code had changed only in its estimator.
 \todo{Confirm from the two versions that only the estimator differed: the later one is not in
 the repository.} tai60b has not been solved again.
 % SOURCE: notes/branching_evidence.md (section 2, Nov 16-18, "Whole-tree A/B on tai50b": tai50b-261116 8,216
@@ -656,8 +638,9 @@ factor of 3.2, and the hand-over rule, the phase penalty and early entry togethe
 of 8.1. This is one subtree of the 468 at that depth, and a smaller one than the average, so
 the factors should not be read as those of the whole tree.
 The second is the whole search for nug30, from the optimal value as incumbent, on a 4-core
-Xeon machine; the phases below depth 1 were there ended by a fixed schedule in place of the
-hand-over rule, and a repeat of the first arm differed by less than 2\% in CPU time.
+Xeon machine, with Rule 9 to depth 6 and Rule 2 below; the phases below depth 1 were there ended by a fixed schedule in
+place of the hand-over rule, and a repeat of the first arm differed by less than 2\% in CPU
+time.
 % SOURCE: experiments/bound_lab/laptop/README.md ("Results on the M2 Pro": arms g200, cut06, comb; 10 slots);
 % notes/node_processing.md (section 4 and its caveats: "one depth-2 subtree of 468");
 % experiments/bound_lab/tho40_search/README.md l. 735, 1024 ("one depth-2 subtree of 468, smaller than
@@ -690,15 +673,11 @@ Two further measurements were made on the cloud machines. For sko42, two complet
 that differed only in the zone (ZONE${}=.010$ and $.025$) were run side by side and stopped
 part-way. On the 3,885 subtrees that both had closed, the wider zone gave trees of the same
 size (1.02 of the nodes) for 0.65 of the CPU time; the two arms ran on different machine
-types with the same processor. The wider zone ran phases at more parents and yet at fewer
-nodes in all (2.7\% against 9.1\%), because children that inherit a pool are more often
-fathomed by their first solve.
+types with the same processor. The wider zone ran phases at fewer nodes in all (2.7\%
+against 9.1\%), because children that inherit a pool are more often fathomed by their first solve.
 % SOURCE: experiments/estimates/sko42/zone_nov19/README.md ("Paired subtrees", "Why", "The caveat").
-For wil50, the tuning run described in Section~\ref{sec:est} solved the subtrees below 133
-nodes of depth 4 under four settings, side by side. Against the setting used for the run,
-NLINES${}=1$ took 1.07 of the CPU time and omitting both NEAR and the extrapolation took 1.16;
-the intervals are given there, with the caution that a difference of the size of the first
-is at the level of the variation between two arms that build the same trees.
+For wil50, NLINES${}=2$, NEAR and the extrapolation were compared with their omission on the
+subtrees below 133 nodes of depth 4, in the tuning run reported in Section~\ref{sec:est}.
 % SOURCE: notes/branching_evidence.md (section 2, Nov 9, "wil50, 2 vs 1 lines, paired sample":
 % wil50-tune-261125, weighted paired estimate); infra/phase1/specs/sko49-tune.spec (header).
 The zones of wil50 and sko49 in Table~\ref{tab:bnb-const} are wider than the widest that was
@@ -708,13 +687,10 @@ measured on those problems.
 \paragraph{Summary output.} As in \cite{abgl}, the code reports for each level of the tree
 the number of nodes and the time spent, now with the number of nodes fathomed by each of
 the three bound computations. Table~\ref{tab:bnb-levels} is this summary for the solution of
-wil50 (Section~\ref{sec:results}). Levels 5 to 7 hold 66\% of the nodes and 68\% of the time, and levels 4
-to 8 hold 88\% and 91\%; the tree is nearly exhausted by level 12. The first $\DNN$ solve
-fathomed 92\% of the nodes. At every level from 1 to 46 the number of phases equals the
-number of nodes that the first solve left open, so no node of this run fell outside the
-zone. The phases, run at 8.2\% of the nodes, fathomed 73\% of them and took 45\% of the
-time, against 54\% for the first solves. The time at level 1 is almost entirely strong
-branching.
+wil50 (Section~\ref{sec:resnew}). Levels 4 to 8 hold 88\% of the nodes and 91\% of the time.
+At every level from 1 to 46 the number of phases equals the number of nodes that the first
+solve left open, so no node of this run fell outside the zone. The time at level 1 is almost
+entirely strong branching.
 % SOURCE: notes/results.md (Appendix A.1, from infra/phase1/runs/wil50-261126/results.txt). Shares are our
 % arithmetic on that table: levels 5-7 2,154,519 nodes and 74,068,120 s; levels 4-8 2,884,946 and 98,242,447 s;
 % first-solve fathoms 3,000,003 of 3,269,588; phases 269,576 (195,511 fathomed), 49,031,822 s; first solves
@@ -754,14 +730,11 @@ Total & 3,269,588 & 7 & 3,000,003 & 195,511 & 269,576 & 108,422,242\\
 % 108,422,242 s; the run's total is 108,423,880 s. Not shown: 387 children discarded when taken from the
 % stack after the incumbent improved (they are not counted as nodes: latest/bnb.C:1277-1283, 1292).
 
-\paragraph{Other changes to the code.} A number of smaller modifications were made to the
-code of \cite{abgl}. The fathoming tolerance, formerly a constant chosen when the code was
-compiled, is determined for each problem from its data, which the problems with odd
-objective values require. The complete
-state of a search, with the open nodes, the incumbent, the statistics and the settings, can
-be written to a file between two nodes and the search resumed from it; values are written
-with 17 significant digits, so that a resumed search makes the same decisions as an
-uninterrupted one. This last change is the basis of the parallel search of Section~\ref{sec:platform}.
+\paragraph{Other changes to the code.} The fathoming tolerance, formerly a constant chosen
+when the code was compiled, is determined for each problem from its data, which the problems
+with odd objective values require. The complete state of a search can be written to a file
+between two nodes, with 17 significant digits, and the search resumed from it with the same
+decisions; this is the basis of the parallel search of Section~\ref{sec:platform}.
 % SOURCE: notes/node_processing.md (section 2: Fathoming tolerance, State files and resumption);
 % latest/util.h:25-31; latest/state.h:1-66.
 % Removed in the revision of Dec 5, at the author's direction (symmetry files are validated case by case by

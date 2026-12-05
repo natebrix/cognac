@@ -89,8 +89,8 @@ at a node was how many iterations of one bound to allow; it is now which of
 two bounds to compute, how far to take the stronger one, and what to hand to
 the children. The estimator of \cite{abgl}, which relies on the bound
 separating the children of a node by difficulty, loses its accuracy when most
-children are fathomed outright and the remainder differ very widely in cost. And the parallel implementation must move a state of tens of
-megabytes with each node where it moved a few integers.
+children are fathomed outright and the remainder differ very widely in cost.
+And the parallel implementation must move a state of tens of megabytes with each node where it moved a few integers.
 
 The computational platform has changed as well. In 2000 the resource was a
 computational grid: thousands of heterogeneous workstations, available at no
@@ -108,9 +108,12 @@ new rules that use the marginals and the prospective values of the DNN bound,
 and the policy that governs the work done at a node. In Section~\ref{sec:est}
 we consider the B\&B tree estimator, show why the procedure of \cite{abgl}
 underestimates trees of the present kind, and describe the procedure that
-replaced it, with the record of the estimates made for the runs reported here. In Section~\ref{sec:platform} we describe the platform and the organization of the
-parallel search on it. In Section~\ref{sec:results} we give computational results. The
-tho40 problem was solved in 28 hours on 263 processor cores (6,795 core-hours),
+replaced it, with the record of the estimates made for the runs reported here. In
+Section~\ref{sec:platform} we describe the computing platform and the organization of the
+parallel search on it. In Section~\ref{sec:results} we give computational results, arranged
+by what each can be compared with: the problems solved in \cite{abgl}, larger problems
+solved previously, problems solved here for the first time, and problems that remain open.
+The tho40 problem was solved in 28 hours on 263 processor cores (6,795 core-hours),
 tai50b in 4 hours on 64 cores, tai60b in 30 hours on 128 cores, and wil50 in
 5.2 days on 263 cores (30,118 core-hours, or 3.4 core-years); the core-hours
 are those of the processor named in Section~\ref{sec:rules}. In each case the
@@ -118,10 +121,10 @@ best known value was proved optimal. To our knowledge no proof of optimality
 for these four problems had been reported previously. \todo{Check against the
 current QAPLIB listing before submission.} The sko42 problem, first solved in
 \cite{fujii}, was solved four times: in 539 core-hours in the first complete
-run, of November 20, 2026, which is the run of Table~\ref{tab:stats}, and in
-279 core-hours in one of two runs of December 2, made with strong branching
-at the top of the tree, Rule 12 below depth 2 and two candidate lines a side
-(Section~\ref{sec:results}). The nug30 problem, with its optimal value given
+run, of November 20, 2026 (Table~\ref{tab:fleet}), and in 279 core-hours in
+the best, one of two runs of December 2 made with strong branching at the top
+of the tree, Rule 12 below depth 2 and two candidate lines a side
+(Table~\ref{tab:prev}). The nug30 problem, with its optimal value given
 as the incumbent and so without the search having to find it, was solved in
 83 seconds on a laptop computer.
 % SOURCE: notes/results.md 1.1 (tho40-261122: 2,720,424 nodes, 6,794.6 h, 27 h 34 min, 263 slots;
