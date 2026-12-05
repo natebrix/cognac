@@ -1,0 +1,8 @@
+2026-12-04T05:02:17Z start: run sko49-est-261204, role all, host i-05cb6ff1610a2cd0a
+2026-12-04T05:02:17Z machine: instance_type c7a.2xlarge az eu-north-1c lifecycle on-demand host i-05cb6ff1610a2cd0a physical_cores 8 slots 7 run_slots 295 vcpus 8 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 15 kernel 6.18.62-127.181.amzn2023.x86_64 
+2026-12-04T05:02:49Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.44.18 
+2026-12-04T05:03:09Z build ok: 0e601d42 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f156d400000) 
+2026-12-04T05:10:38Z gates: bruteforce pass 53s resume pass 7s parallel pass 16s regression pass 6s dnncheck pass 59s coord pass 307s 
+2026-12-04T05:10:40Z init: run sko49-est-261204 from the recipe launch.sh sent (runs/sko49-est-261204/recipe.sh on the laptop), incumbent 23388, 295 slots: the frontier pass
+2026-12-04T10:41:25Z init: frontier at depth 0 has 10 open nodes, 10 units, 295 slots
+2026-12-04T10:41:26Z coordinator and worker (7 slots) running
