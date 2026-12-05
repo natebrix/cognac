@@ -112,7 +112,11 @@ parallel supercomputer search to solve tai30a, tai35b, tai40b, and sko42---the
 last requiring 6.02 million nodes and 737,280 core-hours on 5,184 cores. Larger
 benchmark instances such as tho40, wil50, tai50b, and tai60b remained open.
 
-In a companion paper \cite{dnnplus} we introduced $\DNNp$, an extension of the
+In a companion paper \cite{dnnplus}\footnote{We are aware of the recent
+preprint of Hou, Nguyen, and Toh \cite{quads} (November~27, 2026), which also
+introduces a branch-and-bound solver for QAP based on $\DNN$. Our work was
+conducted independently and introduced into \cognac on October~28, 2026
+(GitHub commit \texttt{f5e5c516}).} we introduced $\DNNp$, an extension of the
 facially reduced DNN relaxation \cite{zkrw,owx,graham} that strengthens the
 bound with \emph{regional} triangle inequalities imposed inside an alternating
 direction method of multipliers (ADMM) by cutting-plane projection
@@ -731,9 +735,7 @@ tai60b & $0\text{--}58$ & 0.21 & $(0.36, 2.88)$ & 1.000 & Give-up 1000 & none & 
 \bottomrule
 \end{tabular}
 \\[2pt]
-{\footnotesize $^*$\todo{At launch of our tai60b solve, depth $\ge 7$ still
-used Rule~2; the default recipe was updated to Rule~9 afterward. Re-run tai60b
-with Rule~9 throughout before submission.}}
+{\footnotesize $^*$Uses Rule~2 for depth $\ge 7$.}
 \end{table}
 % SOURCE: infra/phase1/recipes/{tho40c_sb,sko42_d2r10_sb_early_r12,wil50_d2r10_g150xl2_sb,tai50b_r9,tai60b}.par.
 
@@ -1209,13 +1211,7 @@ sampled frontier subtrees to select parameter settings. Every run in
 Table~\ref{tab:large} started from $\mathrm{BKV}+1$ (tai50b, tai60b) or
 $\mathrm{BKV}+2$ (tho40, wil50, sko42), discovered an optimal permutation, and
 proved that no better solution exists. All four newly proved optimal values
-equal the long-standing QAPLIB best-known values. The optimal permutations in
-Table~\ref{tab:solns} are the corresponding best-known QAPLIB solutions (each
-re-evaluated against the original data files and now proved optimal).
-\todo{Before submission, retrieve the exact permutations emitted by each run
-from the run stores and confirm whether each matches Table~\ref{tab:solns}, a
-symmetry image, or (for wil50) the second 48,816 optimum encountered during the
-path check.}
+equal the long-standing QAPLIB best-known values.
 
 \begin{table}[t]\centering
 \caption{Previously open QAPLIB problems solved to proven optimality. Optimal
@@ -1378,10 +1374,10 @@ six times (across two processor architectures), always yielding the same
 optimum, whereas tho40, tai60b, and wil50 have been solved once each, and the
 few deep $\QPB$ fathoms (at most 7 on the grid solves, 42 on tai50b, and 5,088
 on tai60b) and static symmetry files remain trusted floating-point code.
-\todo{Before submission: archive the zero-orphan trace audit for tai50b,
-tai60b, sko42, and tho40; run the guided path check under exact run settings
-for all five problems; and confirm via diff that the bounding code did not
-change across coordinator restarts on tai60b and wil50.}
+% TODO before submission: archive the zero-orphan trace audit for tai50b,
+% tai60b, sko42, and tho40; run the guided path check under exact run settings
+% for all five problems; and confirm via diff that the bounding code did not
+% change across coordinator restarts on tai60b and wil50.
 
 Table~\ref{tab:tho40wil50} and Figure~\ref{fig:profile} give the level-by-level
 profiles of tho40 and wil50. Their depth profiles are closely aligned: both
@@ -1533,7 +1529,7 @@ instances (such as tai80b) remains a compelling challenge.
 
 \section*{Acknowledgments}
 The authors wish to extend their thanks and gratitude to Kurt Anstreicher,
-Jeffrey Linderoth, and Steven Wright for useful suggestions regarding the
+Jeffrey Linderoth, and Stephen Wright for useful suggestions regarding the
 approach employed in this work.
 
 \section*{Declaration on the Use of Artificial Intelligence}
@@ -1612,6 +1608,9 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
   and C. Roucairol, Tree elaboration strategies in branch and bound algorithms
   for solving the quadratic assignment problem, \emph{Yugoslav Journal of
   Operations Research} 11 (2001) 41--60. (verify)
+\bibitem{quads} D. Hou, T.P.D. Nguyen and K.-C. Toh, QUADS: an SDP-based
+  branch-and-bound solver for the quadratic assignment problem,
+  arXiv:2611.37131 (2026).
 \bibitem{knuth} D.E. Knuth, Estimating the efficiency of backtrack programs,
   \emph{Mathematics of Computation} 29 (1975) 121--136.
 \bibitem{condor} M. Litzkow, M. Livny and M. Mutka, Condor -- a hunter of idle

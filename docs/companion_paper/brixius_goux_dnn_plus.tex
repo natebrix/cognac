@@ -370,9 +370,13 @@ Consequently,
 \end{equation}
 which is a Gilmore--Lawler bound \cite{gilmore,lawler} on the lifted matrix
 $M$.\footnote{We are aware of the recent preprint of Hou, Nguyen, and Toh
-\cite{quads} (November~27, 2026), which also evaluates this dual bound via a
-Gilmore--Lawler relaxation. Our work was conducted independently and introduced
-into \cognac on October~28, 2026.} Indeed, $\GL(M)$ equals the minimum of $\inner{M}{Y}$ over the
+\cite{quads} (November~27, 2026), which also develops a parallel $\DNN$-based
+branch-and-bound solver using mixed-precision ADMM, any-iterate
+Gilmore--Lawler lower bounds, Cholesky-based numerical safeguards, cutoff- and
+forecast-based early stopping, folded-dual parent-to-child warm starts, and
+Lagrangian cut strengthening with inheritance. Our work was conducted
+independently and introduced into \cognac on October~28, 2026 (GitHub commit
+\texttt{a57cc962}).} Indeed, $\GL(M)$ equals the minimum of $\inner{M}{Y}$ over the
 asymmetric polyhedron in which each column $(ij)$ of $Y$ (restricted to
 $k \ne i$, $l \ne j$) is $x_{ij}$ times a doubly stochastic matrix with
 $x_{ij} = Y_{0,(ij)}$ doubly stochastic---a relaxation of the symmetric
@@ -1320,7 +1324,7 @@ preferable.
 
 \section*{Acknowledgments}
 The authors wish to extend their thanks and gratitude to Kurt Anstreicher,
-Jeffrey Linderoth, and Steven Wright for useful suggestions regarding the
+Jeffrey Linderoth, and Stephen Wright for useful suggestions regarding the
 approach employed in this work.
 
 \section*{Declaration on the Use of Artificial Intelligence}
