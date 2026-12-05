@@ -1511,12 +1511,33 @@ Third, finding valid cutting-plane families for unstructured distance matrices
 instances (such as tai80b) remains a compelling challenge.
 
 \section*{Acknowledgments}
-\todo{Nathan to write. From the repository record, Claude (Anthropic) assisted
-with software engineering, experimental studies, cloud orchestration, and
-drafting; Astra (an OpenAI Codex agent) contributed to regional cut concepts
-and independent validation; and Gemini (Google) assisted with reviewing the
-repository and drafting this companion manuscript. Disclosures should match the
-target journal's policy.}
+\todo{Nathan to write.}
+
+\section*{Declaration on the Use of Artificial Intelligence}
+During the development of the methods, software, and manuscript, the authors
+used large language model agents---specifically Claude (Anthropic; models Fable
+5.2 and Opus 5.5), Codex (OpenAI; model GPT-6), and Gemini (Google; model
+Neon)---under continuous author direction. These systems assisted with
+exploring algorithmic variants (including regional cut constructions and
+branching heuristics), software engineering for \cognac and \candor, designing
+and analyzing computational experiments, drafting and revising manuscript text
+from author guidance and repository records, and generating tables and plots
+from archived run outputs.
+
+No AI system is an author of this paper. No mathematical claim, citation, or
+computational result relies on unverified AI output. All theorems, derivations,
+and rounding analyses were checked directly by the authors; every reported
+optimality proof rests on independently certified lower bounds and exact
+integer re-evaluation of incumbent permutations against the original QAPLIB
+data files; and all literature citations and benchmark figures were verified
+against primary sources. The authors directed all technical and editorial
+decisions, reviewed and edited all code and prose, and take full
+responsibility for the accuracy, originality, and integrity of this work.
+
+The complete history of the work, including every commit, run log, and the
+requests that led to each change, is public at
+\url{https://github.com/natebrix/cognac}; commit identifiers for the results in
+this paper are given on \url{https://nathanbrixius.com/cognac}.
 
 {\small
 \begin{thebibliography}{99}

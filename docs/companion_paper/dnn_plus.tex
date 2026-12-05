@@ -16,6 +16,7 @@
 \usepackage{xcolor}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\usepackage{xspace}
 \usepackage[hidelinks]{hyperref}
 
 \newtheorem{proposition}{Proposition}
@@ -36,6 +37,8 @@
 \newcommand{\DNNp}{\mathrm{DNN}^{+}}
 \newcommand{\GL}{\mathrm{GL}}
 \newcommand{\LAP}{\mathrm{LAP}}
+\newcommand{\cognac}{\texttt{cognac}\xspace}
+\newcommand{\candor}{\texttt{candor}\xspace}
 \newcommand{\todo}[1]{{\color{red}[#1]}}
 
 \title{An extended doubly nonnegative bound\\ for the quadratic assignment problem}
@@ -1334,22 +1337,33 @@ directed-rounding or interval evaluation of each fathoming certificate would be
 preferable.
 
 \section*{Acknowledgments}
-\todo{Nathan to write. From the repository record: Claude (Anthropic) wrote the
-software, ran the experiments, and drafted the initial version of this report,
-using independent AI agents for prototype studies, code/math reviews, and
-literature checks; Astra (an OpenAI Codex agent) proposed imposing consistency
-of regional membership indicators on the DNN relaxation, contributed the
-$K_{3,3}$ separation example of Proposition~\ref{prop:strict}, piloted the
-first wil50 subproblem and cut-pool inheritance studies (memo of October 31,
-2026, \texttt{experiments/\allowbreak wil50\_\allowbreak feasibility/\allowbreak
-stronger\_\allowbreak bounds/\allowbreak research\_\allowbreak memo\_\allowbreak astra.md}),
-and identified the extended-precision cancellation cases of
-Appendix~\ref{sec:validation}; the cluster regions for tai$n$b and the
-certified cutting-plane ADMM were developed in Claude sessions
-(\texttt{experiments/\allowbreak bound\_\allowbreak lab},
-\texttt{experiments/\allowbreak wil50\_\allowbreak feasibility/\allowbreak roadmap}); and Gemini (Google) assisted
-with revising the exposition and aligning style with the companion manuscript.
-Disclosures should match the target journal's policy.}
+\todo{Nathan to write.}
+
+\section*{Declaration on the Use of Artificial Intelligence}
+During the development of the methods, software, and manuscript, the authors
+used large language model agents---specifically Claude (Anthropic; models Fable
+5.2 and Opus 5.5), Codex (OpenAI; model GPT-6), and Gemini (Google; model
+Neon)---under continuous author direction. These systems assisted with
+exploring algorithmic variants (including regional cut constructions and
+branching heuristics), software engineering for \cognac and \candor, designing
+and analyzing computational experiments, drafting and revising manuscript text
+from author guidance and repository records, and generating tables and plots
+from archived run outputs.
+
+No AI system is an author of this paper. No mathematical claim, citation, or
+computational result relies on unverified AI output. All theorems, derivations,
+and rounding analyses were checked directly by the authors; every reported
+optimality proof rests on independently certified lower bounds and exact
+integer re-evaluation of incumbent permutations against the original QAPLIB
+data files; and all literature citations and benchmark figures were verified
+against primary sources. The authors directed all technical and editorial
+decisions, reviewed and edited all code and prose, and take full
+responsibility for the accuracy, originality, and integrity of this work.
+
+The complete history of the work, including every commit, run log, and the
+requests that led to each change, is public at
+\url{https://github.com/natebrix/cognac}; commit identifiers for the results in
+this paper are given on \url{https://nathanbrixius.com/cognac}.
 
 {\small
 \begin{thebibliography}{99}
