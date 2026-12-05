@@ -56,6 +56,23 @@ family, and its QPB gap at the root (10.2%) is under the rule's 28% gate, as sko
 chooses at every node. wil50's other two changes of Nov 24 (`cut.cp_wc_gap = 150`, `cut.cp_extrap`) are not
 measured on sko49, whose phases use `wc=1.4` where wil50's use 0.7.
 
+**The estimate (`sko49-est-261204`, Dec 4-5; `infra/phase1/runs/sko49-est-261204/readout.md`).** The whole tree under
+`sko49_d2r10_sb.par`: 65,900 CPU h (5-95%: 42,700-105,000; jackknife standard error 28%), 14.5 million nodes. That is
+10 days on 295 slots at 270 CPU h an hour (6.6-16 days), plus half a day at the start, and the top of the range above.
+Read it as a floor: 13 of the 4,395 dives units never merged, and their open nodes are imputed from small ones (SLOW
+PENDING). Its cost: the root's strong branching inside `qapctl init` 5.5 h (05:10-10:41 UTC), the solve 10 h and 2,295
+CPU h, the dives 20 h and 1,645 CPU h (955 of them bounding the sampled nodes).
+
+**The dives run's tail (Dec 5).** Its queue was empty 3 h in, and for the next 17 h it held all six workers (288 of
+the 300 Spot vCPUs, Spot replacements included) while 258, then 65, then 13 units ran, until the 36-hour limit at
+17:00 UTC. The slow units hold depth-2 nodes (`QAP_EST_SAMPLE_DEPTHS` 2:1, every one dived): a survivor dive bounds
+every child at every level, some 45 DNN bounds of minutes each a level at sko49's depths 3-6, in one process. The 53
+units starting at depth 2 that merged took 9.9 h of wall on average (up to 18.6 h), and 11 of the 13 left start at
+depth 2. Two consequences: the estimate misses its largest subtrees, and `tai60b-261205`, launched at 14:49 UTC, could
+not start its workers until this run let go of the quota at 17:00. Before the next estimate of this size: branch the
+open depth-2 nodes before the dives, so their subtrees are sampled from depth 3; or give a depth-2 node's dives units
+of their own; or shrink the worker group once the queue is empty.
+
 **Choosing among them (`infra/phase1/specs/sko49-tune.spec`, Dec 3; the estimate launched that night).** Two
 estimates, one a recipe, cannot tell a 10% difference: each is within 20% 75-90% of the time at its spend, and their
 trees differ. A tuning run from the estimate's pause can, as wil50's did (`specs/wil50-tune.spec`: four arms solving
