@@ -1,0 +1,44 @@
+\documentclass[11pt]{article}
+% Draft of paper 2 (the solver), companion of the bound paper (cited as \cite{bound}).
+% Conventions: \todo{...} something missing or to be decided (red); % SOURCE: where a number comes from.
+% Plan, notation and evidence rules: PLAN.md. Review reports behind the text: notes/.
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[labelfont=bf,labelsep=period,font=small]{caption}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Sym}{\mathcal{S}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\vecop}{\operatorname{vec}}
+\newcommand{\inner}[2]{\langle #1, #2\rangle}
+\newcommand{\QPB}{\mathrm{QPB}}
+\newcommand{\DNN}{\mathrm{DNN}}
+\newcommand{\DNNp}{\mathrm{DNN}^{+}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\LAP}{\mathrm{LAP}}
+\newcommand{\bv}{\bar v}
+\newcommand{\xbar}{\bar x}
+\newcommand{\todo}[1]{{\color{red}[#1]}}
+
+\title{Solving large quadratic assignment problems\\ with an extended doubly nonnegative bound}
+\author{Nathan W. Brixius \and Jean-Pierre Goux}
+\date{Draft, December 5, 2026}
+
+\begin{document}
+\maketitle
+%%INTRO%%
+\input{sec2_bnb}
+\input{sec3_estimator}
+\input{sec4_platform}
+\input{sec5_solver}
+\input{sec6_results}
+%%END%%
+\end{document}
