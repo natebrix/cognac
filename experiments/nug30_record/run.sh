@@ -4,12 +4,14 @@
 # was run (bound_lab/laptop/nug30.sh); it must end at 6124 with no open node.
 #   experiments/nug30_record/run.sh ARM[@JOBS] ...    e.g.  g5e g5e@9 g5e@10 b3r40 two gu83 wcg10
 # ARM is par/ARM.par; JOBS defaults to 8. A repeat of a label gets a suffix (g5e, g5e-2, ...).
+# UB=6126 starts from the best known + 2, so that the search must find 6124 itself (the solver paper, Dec 5).
 # Each run's directory has the log, the traces, the commit and the load before it started.
 set -euo pipefail
 H=$(cd "$(dirname "$0")" && pwd)
 cd "$H/../.."
 R=$(pwd)
 PY=${PYTHON:-python3}
+UB=${UB:-6124}
 OUT=${OUT:-$H/runs}
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 mkdir -p "$OUT"
@@ -20,10 +22,10 @@ for spec in "$@"; do
   D=$OUT/$label; n=2; while [ -e "$D" ]; do D=$OUT/$label-$n; n=$((n + 1)); done
   mkdir -p "$D"
   W=$(mktemp -d "${TMPDIR:-/tmp}/n30-$label-XXXXXX")
-  { git rev-parse --short HEAD; git status --porcelain latest/ | wc -l | sed 's/^ */latest\/ uncommitted files: /'; uptime; } > "$D/env.txt"
+  { git rev-parse --short HEAD; echo "ub $UB"; git status --porcelain latest/ | wc -l | sed 's/^ */latest\/ uncommitted files: /'; uptime; } > "$D/env.txt"
   echo "$(date +%H:%M:%S) $(basename "$D"): $arm.par, $jobs jobs"
   QAP_NODE_TRACE=$D/nodes.txt QAP_DNN_TRACE=$D/dnn.txt \
-    "$PY" bench/parallel.py qaplib/nug30.dat --jobs "$jobs" --ub 6124 \
+    "$PY" bench/parallel.py qaplib/nug30.dat --jobs "$jobs" --ub "$UB" \
       --params "$H/par/$arm.par" --workdir "$W" \
       --checkpoint "$D/final.state" --checkpoint-every 100000 > "$D/log.txt" 2> "$D/err.txt" \
     || echo "$(basename "$D"): exit $? (see $D/err.txt)"

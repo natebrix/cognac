@@ -40,6 +40,7 @@ make. `collect.sh RUN` (or `RUN-ARM`) then shows the run, and its readout once i
 | spec | what |
 |---|---|
 | `nug30-smoke.spec` | the first run on worker groups: nug30 (about 1,300 CPU s) on one worker; checks the group's start, the worker joining, the group's 0 at the end |
+| `nug30.spec` | nug30 from 6,126 (the best known + 2) under today's `nug30.par` on one worker, traced and public: the solver paper's Table tab:nug30 (Dec 5) |
 | `tai50b-est.spec` | an estimate of tai50b under its current recipe (rule 9 at the bottom), whose tree is known: tai50b-r9's 6,629 nodes and 117 core-hours |
 | `sko42-zone.spec` | the `cut.zone` A/B on sko42, 0.010 against 0.025, from scratch (the Nov 18 arms differed in tracing and were both reclaimed) |
 | `sko42.spec` | sko42 to the end under `sko42.par` of Nov 19: `cut.zone 0.025` and the bound lab's sko49 policy block (also in `sko49.par`); a guide to sko49, and the block's whole-tree effect against `sko42-zone-261119-z25` (`experiments/estimates/sko42/zone_nov19/`) |
