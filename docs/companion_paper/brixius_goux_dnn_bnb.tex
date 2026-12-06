@@ -20,6 +20,75 @@
 \usepackage{xspace}
 \usepackage[hidelinks]{hyperref}
 
+% Shared blue-based figure palette & DLS-inspired chart styling
+\definecolor{vizCobalt}{HTML}{1A6BFF}   % Hero vibrant cobalt
+\definecolor{vizNavy}{HTML}{0E2A5C}     % Deep ink navy
+\definecolor{vizTeal}{HTML}{0D8A9C}     % Cool ocean teal
+\definecolor{vizSky}{HTML}{4FA3FF}      % Crisp sky blue
+\definecolor{vizIndigo}{HTML}{5658DD}   % Periwinkle indigo
+\definecolor{vizMist}{HTML}{C6D8F0}     % Calm mist blue (baseline)
+\definecolor{vizSlate}{HTML}{8A99B0}    % Muted cool slate
+\definecolor{vizInk}{HTML}{222222}      % Warm charcoal primary ink
+\definecolor{vizMuted}{HTML}{6A7382}    % Muted label/tick ink
+\definecolor{vizBorder}{HTML}{DDE3EC}   % Hairline border/axis rule
+\definecolor{vizGrid}{HTML}{ECEFF4}     % Subtle horizontal gridline
+\definecolor{vizSurface}{HTML}{F7F9FC}  % Soft blue-tinted card surface
+
+\pgfplotsset{
+  dls axis/.style={
+    axis lines*=left,
+    axis x line*=bottom,
+    y axis line style={draw=none},
+    x axis line style={draw=vizBorder, line width=0.6pt},
+    tick style={draw=none},
+    ymajorgrids=true,
+    xmajorgrids=false,
+    grid style={solid, line width=0.45pt, draw=vizGrid},
+    tick label style={font=\footnotesize, text=vizMuted},
+    label style={font=\small, text=vizInk},
+    title style={font=\small, text=vizInk, yshift=2pt},
+    legend style={
+      draw=none, fill=none,
+      font=\footnotesize, text=vizInk,
+      cells={anchor=west},
+    },
+  },
+}
+
+% Top-only rounded bar geometry (flat baseline, clamped radius for tiny bars)
+\makeatletter
+\newdimen\dls@xL \newdimen\dls@xR \newdimen\dls@yB \newdimen\dls@yT
+\newdimen\dls@w  \newdimen\dls@h  \newdimen\dls@r
+\def\pgf@plot@ybar@handler#1{%
+  \pgfkeysvalueof{/pgf/at begin bar}%
+  \pgf@process{#1}%
+  \dls@yT=\pgf@y
+  \expandafter\dls@w\pgfplotbarwidth@\relax
+  \dls@xL=\pgf@x
+  \advance\dls@xL by-.5\dls@w
+  \advance\dls@xL by\pgfplotbarshift@\relax
+  \dls@xR=\dls@xL
+  \advance\dls@xR by\dls@w
+  \begingroup\pgfplotyzerolevelstreamnext\endgroup
+  \dls@yB=\pgf@x
+  \dls@h=\dls@yT
+  \advance\dls@h by-\dls@yB
+  \ifdim\dls@h>0.1pt
+    \dls@r=1.8pt
+    \ifdim\dls@h<\dls@r \dls@r=\dls@h \fi
+    \ifdim.5\dls@w<\dls@r \dls@r=.5\dls@w \fi
+    \pgfpathmoveto{\pgfqpoint{\dls@xL}{\dls@yB}}%
+    \pgfpathlineto{\pgfqpoint{\dls@xL}{\dimexpr\dls@yT-\dls@r\relax}}%
+    \pgfpathquadraticcurveto{\pgfqpoint{\dls@xL}{\dls@yT}}{\pgfqpoint{\dimexpr\dls@xL+\dls@r\relax}{\dls@yT}}%
+    \pgfpathlineto{\pgfqpoint{\dimexpr\dls@xR-\dls@r\relax}{\dls@yT}}%
+    \pgfpathquadraticcurveto{\pgfqpoint{\dls@xR}{\dls@yT}}{\pgfqpoint{\dls@xR}{\dimexpr\dls@yT-\dls@r\relax}}%
+    \pgfpathlineto{\pgfqpoint{\dls@xR}{\dls@yB}}%
+    \pgfpathclose
+  \fi
+  \pgfkeysvalueof{/pgf/at end bar}%
+}
+\makeatother
+
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}[proposition]{Lemma}
 \theoremstyle{remark}
@@ -43,11 +112,12 @@
 \newcommand{\todo}[1]{{\color{red}[#1]}}
 
 \title{Solving large quadratic assignment problems\\ with extended doubly nonnegative bounds}
-\author{Nathan W. Brixius \and Jean-Pierre Goux}
-\date{Draft, December 5, 2026}
+\author{Nathan W. Brixius\thanks{\href{mailto:nathan.brixius@airbnb.com}{\texttt{nathan.brixius@airbnb.com}}} \and Jean-Pierre Goux\thanks{\href{mailto:jpgoux@gmail.com}{\texttt{jpgoux@gmail.com}}}}
+\date{}
 
 \begin{document}
 \maketitle
+\begingroup\renewcommand\thefootnote{}\footnote{Submitted December 6, 2026.}\addtocounter{footnote}{-1}\endgroup
 
 \begin{abstract}
 The quadratic assignment problem (QAP) remains among the hardest combinatorial
@@ -203,10 +273,23 @@ Figure~\ref{fig:nodeloop}.
 
 \begin{figure}[t]
 \centering
-\fbox{\begin{minipage}{0.94\textwidth}
+\begin{tikzpicture}
+\node[
+  draw=vizBorder, line width=0.75pt,
+  rounded corners=6pt,
+  fill=vizSurface,
+  inner xsep=13pt, inner ysep=11pt,
+  text=vizInk,
+  path picture={
+    \fill[vizCobalt]
+      (path picture bounding box.north west)
+      rectangle ([yshift=-2.6pt]path picture bounding box.north east);
+  }
+] {\begin{minipage}{0.91\textwidth}
 \small
-\textbf{Procedure} \textsc{EvaluateNode}($\alpha$, incumbent $v$, tolerance $\Delta$):
-\begin{enumerate}\setlength{\itemsep}{2pt}
+{\color{vizNavy}\textbf{Procedure} \textsc{EvaluateNode}}($\alpha$, incumbent $v$, tolerance $\Delta$)\par
+\vspace{5pt}{\color{vizBorder}\hrule height 0.5pt}\vspace{4pt}
+\begin{enumerate}\setlength{\itemsep}{3pt}\renewcommand{\labelenumi}{\textcolor{vizCobalt}{\textbf{\arabic{enumi}.}}}
 \item Let $\tau = v - \Delta$. If $z_{\text{inh}}(\alpha) > \tau$, discard $\alpha$ and return.
 \item If $m \le 3$, solve directly by enumeration, update $v$, and return.
 \item Reduce $(A, B, C, s)$ using extended-precision downward rounding.
@@ -215,7 +298,8 @@ Figure~\ref{fig:nodeloop}.
 \item \emph{Stage~3 ($\DNNp$):} If $\tau - z_{\DNN} \le \zeta\max(1,|v|)$ and depth permits, run CP-ADMM from Phase-1 state with scheduled give-up, handover, or stall stop. Set $z_{\text{node}} \leftarrow \max(z_{\text{node}}, z_{\DNNp})$. If $z_{\text{node}} > \tau$, fathom; else export active cuts ($\mu_t > 0$) and final $(Z, Y)$.
 \item \emph{Branch:} Select a line via $\DNN$ strong branching (if active) or the active rule of Table~\ref{tab:rules}; eliminate children with $z_{\QPB} + U_{ij} \ge \tau$; attach shared warm-start record to surviving children and push onto the stack.
 \end{enumerate}
-\end{minipage}}
+\end{minipage}};
+\end{tikzpicture}
 \caption{Three-stage node evaluation and branching lifecycle.}\label{fig:nodeloop}
 \end{figure}
 
@@ -1075,27 +1159,31 @@ the level-timer column sums to 345,549,513~s.}
 \begin{figure}[t]\centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=0.92\textwidth,
-  height=6.2cm,
+  dls axis,
+  width=0.94\textwidth,
+  height=6.4cm,
   ymode=log,
   ymin=1, ymax=1e10,
+  ytick={1,1e2,1e4,1e6,1e8,1e10},
+  yminorgrids=false,
   xmin=0, xmax=24,
   xtick={0,2,4,6,8,10,12,14,16,18,20,22,24},
   xlabel={Tree depth},
   ylabel={Nodes},
   legend style={
-    at={(0.5,1.03)}, anchor=south,
+    at={(0.5,1.04)}, anchor=south,
     legend columns=2,
-    column sep=10pt,
-    font=\footnotesize, draw=none, fill=none
+    column sep=12pt,
+    row sep=2pt,
+    font=\footnotesize, text=vizInk, draw=none, fill=none,
   },
-  grid=major,
-  grid style={dashed, gray!30},
-  tick label style={font=\small},
-  label style={font=\small},
 ]
-% 2000 nug30 QPB
-\addplot[thick, gray!80!black, dashed, mark=o, mark size=1.6pt] coordinates {
+% 2000 nug30 QPB (historical baseline)
+\addplot[
+  line width=1.25pt, vizSlate, dashed,
+  mark=*, mark size=2.0pt,
+  mark options={solid, fill=white, draw=vizSlate, line width=0.8pt},
+] coordinates {
   (0,1) (1,9) (2,225) (3,6120) (4,157947) (5,3300091) (6,42497088)
   (7,286494566) (8,956340170) (9,1937015498) (10,2660681036)
   (11,2614933119) (12,1984262473)
@@ -1103,7 +1191,11 @@ the level-timer column sums to 345,549,513~s.}
 \addlegendentry{2000 nug30 ($\QPB$: $1.19\times 10^{10}$)}
 
 % 2026 wil50-261126
-\addplot[thick, black, mark=*, mark size=1.6pt] coordinates {
+\addplot[
+  line width=1.4pt, vizNavy,
+  mark=*, mark size=2.1pt,
+  mark options={fill=vizNavy, draw=white, line width=0.5pt},
+] coordinates {
   (0,1) (1,15) (2,635) (3,10448) (4,129528) (5,493230) (6,801045)
   (7,860244) (8,600899) (9,261786) (10,81472) (11,22693) (12,5265)
   (13,1064) (14,592) (15,252) (16,70)
@@ -1111,7 +1203,11 @@ the level-timer column sums to 345,549,513~s.}
 \addlegendentry{2026 wil50 ($\DNNp$: $3.27\times 10^{6}$)}
 
 % 2026 tho40-261122
-\addplot[thick, blue!75!black, mark=square*, mark size=1.5pt] coordinates {
+\addplot[
+  line width=1.4pt, vizCobalt,
+  mark=square*, mark size=1.9pt,
+  mark options={fill=vizCobalt, draw=white, line width=0.5pt},
+] coordinates {
   (0,1) (1,12) (2,404) (3,12004) (4,120306) (5,432512) (6,733386)
   (7,729878) (8,421641) (9,180064) (10,62155) (11,19680) (12,6090)
   (13,1708) (14,351) (15,149) (16,1)
@@ -1119,7 +1215,11 @@ the level-timer column sums to 345,549,513~s.}
 \addlegendentry{2026 tho40 ($\DNNp$: $2.72\times 10^{6}$)}
 
 % 2026 tai60b-261205 (complete through depth 24, Rule 9 throughout)
-\addplot[thick, orange!85!black, mark=triangle*, mark size=1.7pt] coordinates {
+\addplot[
+  line width=1.4pt, vizTeal,
+  mark=triangle*, mark size=2.2pt,
+  mark options={fill=vizTeal, draw=white, line width=0.5pt},
+] coordinates {
   (0,1) (1,60) (2,295) (3,232) (4,684) (5,2240) (6,4455) (7,4482)
   (8,5141) (9,6188) (10,5508) (11,6800) (12,6615) (13,6332)
   (14,6185) (15,5484) (16,5912) (17,5646) (18,4958) (19,4115)
@@ -1128,14 +1228,22 @@ the level-timer column sums to 345,549,513~s.}
 \addlegendentry{2026 tai60b ($\DNNp$: $9.99\times 10^{4}$)}
 
 % 2026 sko42-261202-r12
-\addplot[thick, teal!80!black, mark=diamond*, mark size=1.7pt] coordinates {
+\addplot[
+  line width=1.4pt, vizSky,
+  mark=diamond*, mark size=2.3pt,
+  mark options={fill=vizSky, draw=white, line width=0.5pt},
+] coordinates {
   (0,1) (1,12) (2,438) (3,9702) (4,20514) (5,12654) (6,8219) (7,3456)
   (8,1890) (9,272) (10,66) (11,32) (12,31) (13,30) (14,29) (15,10)
 };
 \addlegendentry{2026 sko42 ($\DNNp$: $5.75\times 10^{4}$)}
 
 % 2026 nug30 record
-\addplot[thick, red!75!black, mark=pentagon*, mark size=1.7pt] coordinates {
+\addplot[
+  line width=1.4pt, vizIndigo,
+  mark=pentagon*, mark size=2.2pt,
+  mark options={fill=vizIndigo, draw=white, line width=0.5pt},
+] coordinates {
   (0,1) (1,9) (2,208) (3,504) (4,108) (5,26)
 };
 \addlegendentry{2026 nug30 ($\DNNp$: $856$)}
@@ -1436,45 +1544,41 @@ Total & 2,720,424 & & 225,636 & 146,190 & 6,794.6 & 3,269,588 & & 269,576 & 195,
 \begin{figure}[t]\centering
 \begin{tikzpicture}
 \begin{axis}[
+  dls axis,
   name=leftplot,
-  width=0.44\textwidth,
-  height=5.3cm,
+  width=0.45\textwidth,
+  height=5.4cm,
   ybar,
-  bar width=5.5pt,
+  bar width=6.2pt,
   ymin=0, ymax=2200,
-  xmin=-0.5, xmax=13.5,
+  ytick={0,500,1000,1500,2000},
+  xmin=-0.6, xmax=13.6,
   xtick={0,2,4,6,8,10,12},
   xlabel={Tree depth},
   ylabel={EPYC core-hours},
-  title={\small tho40 (6,795 EPYC h)},
-  grid=major,
-  grid style={dashed, gray!25},
-  tick label style={font=\footnotesize},
-  label style={font=\small},
+  title={{\textbf{tho40}} {\color{vizMuted}\footnotesize (6,795 EPYC h)}},
 ]
-\addplot[fill=blue!55!black, draw=blue!70!black] coordinates {
+\addplot[fill=vizCobalt, draw=none] coordinates {
   (0,3.4) (1,18.3) (2,23.0) (3,208.6) (4,857.9) (5,1700.3) (6,1897.2)
   (7,1305.5) (8,542.6) (9,178.7) (10,45.3) (11,10.6) (12,2.4) (13,0.6)
 };
 \end{axis}
 \begin{axis}[
-  at={(leftplot.east)}, anchor=west, xshift=1.9cm,
-  width=0.44\textwidth,
-  height=5.3cm,
+  dls axis,
+  at={(leftplot.east)}, anchor=west, xshift=1.8cm,
+  width=0.45\textwidth,
+  height=5.4cm,
   ybar,
-  bar width=5.5pt,
+  bar width=6.2pt,
   ymin=0, ymax=8500,
-  xmin=-0.5, xmax=13.5,
+  ytick={0,2000,4000,6000,8000},
+  xmin=-0.6, xmax=13.6,
   xtick={0,2,4,6,8,10,12},
   xlabel={Tree depth},
   ylabel={EPYC core-hours},
-  title={\small wil50 (30,118 EPYC h)},
-  grid=major,
-  grid style={dashed, gray!25},
-  tick label style={font=\footnotesize},
-  label style={font=\small},
+  title={{\textbf{wil50}} {\color{vizMuted}\footnotesize (30,118 EPYC h)}},
 ]
-\addplot[fill=black!70, draw=black] coordinates {
+\addplot[fill=vizNavy, draw=none] coordinates {
   (0,0.0) (1,107.7) (2,64.5) (3,622.6) (4,2811.1) (5,6182.0) (6,7592.7)
   (7,6799.8) (8,3904.0) (9,1489.0) (10,410.2) (11,105.3) (12,21.4) (13,4.1)
 };

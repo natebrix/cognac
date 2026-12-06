@@ -19,6 +19,75 @@
 \usepackage{xspace}
 \usepackage[hidelinks]{hyperref}
 
+% Shared blue-based figure palette & DLS-inspired chart styling
+\definecolor{vizCobalt}{HTML}{1A6BFF}   % Hero vibrant cobalt
+\definecolor{vizNavy}{HTML}{0E2A5C}     % Deep ink navy
+\definecolor{vizTeal}{HTML}{0D8A9C}     % Cool ocean teal
+\definecolor{vizSky}{HTML}{4FA3FF}      % Crisp sky blue
+\definecolor{vizIndigo}{HTML}{5658DD}   % Periwinkle indigo
+\definecolor{vizMist}{HTML}{C6D8F0}     % Calm mist blue (baseline)
+\definecolor{vizSlate}{HTML}{8A99B0}    % Muted cool slate
+\definecolor{vizInk}{HTML}{222222}      % Warm charcoal primary ink
+\definecolor{vizMuted}{HTML}{6A7382}    % Muted label/tick ink
+\definecolor{vizBorder}{HTML}{DDE3EC}   % Hairline border/axis rule
+\definecolor{vizGrid}{HTML}{ECEFF4}     % Subtle horizontal gridline
+\definecolor{vizSurface}{HTML}{F7F9FC}  % Soft blue-tinted card surface
+
+\pgfplotsset{
+  dls axis/.style={
+    axis lines*=left,
+    axis x line*=bottom,
+    y axis line style={draw=none},
+    x axis line style={draw=vizBorder, line width=0.6pt},
+    tick style={draw=none},
+    ymajorgrids=true,
+    xmajorgrids=false,
+    grid style={solid, line width=0.45pt, draw=vizGrid},
+    tick label style={font=\footnotesize, text=vizMuted},
+    label style={font=\small, text=vizInk},
+    title style={font=\small, text=vizInk, yshift=2pt},
+    legend style={
+      draw=none, fill=none,
+      font=\footnotesize, text=vizInk,
+      cells={anchor=west},
+    },
+  },
+}
+
+% Top-only rounded bar geometry (flat baseline, clamped radius for tiny bars)
+\makeatletter
+\newdimen\dls@xL \newdimen\dls@xR \newdimen\dls@yB \newdimen\dls@yT
+\newdimen\dls@w  \newdimen\dls@h  \newdimen\dls@r
+\def\pgf@plot@ybar@handler#1{%
+  \pgfkeysvalueof{/pgf/at begin bar}%
+  \pgf@process{#1}%
+  \dls@yT=\pgf@y
+  \expandafter\dls@w\pgfplotbarwidth@\relax
+  \dls@xL=\pgf@x
+  \advance\dls@xL by-.5\dls@w
+  \advance\dls@xL by\pgfplotbarshift@\relax
+  \dls@xR=\dls@xL
+  \advance\dls@xR by\dls@w
+  \begingroup\pgfplotyzerolevelstreamnext\endgroup
+  \dls@yB=\pgf@x
+  \dls@h=\dls@yT
+  \advance\dls@h by-\dls@yB
+  \ifdim\dls@h>0.1pt
+    \dls@r=1.8pt
+    \ifdim\dls@h<\dls@r \dls@r=\dls@h \fi
+    \ifdim.5\dls@w<\dls@r \dls@r=.5\dls@w \fi
+    \pgfpathmoveto{\pgfqpoint{\dls@xL}{\dls@yB}}%
+    \pgfpathlineto{\pgfqpoint{\dls@xL}{\dimexpr\dls@yT-\dls@r\relax}}%
+    \pgfpathquadraticcurveto{\pgfqpoint{\dls@xL}{\dls@yT}}{\pgfqpoint{\dimexpr\dls@xL+\dls@r\relax}{\dls@yT}}%
+    \pgfpathlineto{\pgfqpoint{\dimexpr\dls@xR-\dls@r\relax}{\dls@yT}}%
+    \pgfpathquadraticcurveto{\pgfqpoint{\dls@xR}{\dls@yT}}{\pgfqpoint{\dls@xR}{\dimexpr\dls@yT-\dls@r\relax}}%
+    \pgfpathlineto{\pgfqpoint{\dls@xR}{\dls@yB}}%
+    \pgfpathclose
+  \fi
+  \pgfkeysvalueof{/pgf/at end bar}%
+}
+\makeatother
+
 \newtheorem{proposition}{Proposition}
 \newtheorem{lemma}[proposition]{Lemma}
 \theoremstyle{remark}
@@ -42,11 +111,12 @@
 \newcommand{\todo}[1]{{\color{red}[#1]}}
 
 \title{An extended doubly nonnegative bound\\ for the quadratic assignment problem}
-\author{Nathan W. Brixius \and Jean-Pierre Goux}
-\date{Draft, December 5, 2026}
+\author{Nathan W. Brixius\thanks{\href{mailto:nathan.brixius@airbnb.com}{\texttt{nathan.brixius@airbnb.com}}} \and Jean-Pierre Goux\thanks{\href{mailto:jpgoux@gmail.com}{\texttt{jpgoux@gmail.com}}}}
+\date{}
 
 \begin{document}
 \maketitle
+\begingroup\renewcommand\thefootnote{}\footnote{Submitted December 6, 2026.}\addtocounter{footnote}{-1}\endgroup
 
 \begin{abstract}
 We introduce $\DNNp$, an extended doubly nonnegative (DNN) lower bound for the
@@ -723,10 +793,23 @@ iteration (and three sweeps on \texttt{wil50}).
 
 \begin{figure}[t]
 \centering
-\fbox{\begin{minipage}{0.94\textwidth}
+\begin{tikzpicture}
+\node[
+  draw=vizBorder, line width=0.75pt,
+  rounded corners=6pt,
+  fill=vizSurface,
+  inner xsep=13pt, inner ysep=11pt,
+  text=vizInk,
+  path picture={
+    \fill[vizCobalt]
+      (path picture bounding box.north west)
+      rectangle ([yshift=-2.6pt]path picture bounding box.north east);
+  }
+] {\begin{minipage}{0.91\textwidth}
 \small
-\textbf{Procedure} \textsc{CP-ADMM-Step}($Y, Z, \nu$, active cuts $\{(G_t, h_t)\}_{t=1}^T$, penalty $\beta$):
-\begin{enumerate}\setlength{\itemsep}{2pt}
+{\color{vizNavy}\textbf{Procedure} \textsc{CP-ADMM-Step}}($Y, Z, \nu$, active cuts $\{(G_t, h_t)\}_{t=1}^T$, penalty $\beta$)\par
+\vspace{5pt}{\color{vizBorder}\hrule height 0.5pt}\vspace{4pt}
+\begin{enumerate}\setlength{\itemsep}{3pt}\renewcommand{\labelenumi}{\textcolor{vizCobalt}{\textbf{\arabic{enumi}.}}}
 \item \emph{Semidefinite step ($R$-step):} Form $W = V^T(Y + Z/\beta)V$ in $O(m^4)$ via Householder transforms; compute approximate projection $\tilde{R} = W - W_-$ via single-precision Chebyshev-filtered subspace iteration (with periodic full refresh) and set $R \leftarrow \tilde{R}$.
 \item \emph{First dual update (Peaceman--Rachford):} Set $Z' = Z + \beta(Y - VRV^T)$ and update $Z \leftarrow Z'$.
 \item \emph{Polyhedral and cut projection ($Y$-step):} Form $U = VRV^T - (L + Z)/\beta$, clip $Y \leftarrow \Pi_{\mathcal{Y}}(U - \sum_{t=1}^T \nu_t G_t)$, accumulate regional moments $(p^S, W^S)$ via \eqref{eq:moments}, and run Dykstra sweep(s) \eqref{eq:hildreth} on the regional moment matrices to update $\nu \ge 0$; reconstruct $Y \leftarrow \Pi_{\mathcal{Y}}(U - \sum_{t=1}^T \nu_t G_t)$.
@@ -734,7 +817,8 @@ iteration (and three sweeps on \texttt{wil50}).
 \item \emph{Certification (every 10 iterations):} Using $\mu = \beta\nu \ge 0$ (rescaled by $\max|L|$) and $Z'$ from step~2, evaluate \eqref{eq:certcuts} in double precision with the Rump Cholesky bound and rounding margins of Appendix~\ref{sec:fp}.
 \item \emph{Separation (every 100 iterations):} Recompute $(p^S, W^S)$ on the current $Y$, enumerate regional triples, and append up to 1,000 newly violated inequalities (violation $> 10^{-4}$) with $\nu_t = 0$.
 \end{enumerate}
-\end{minipage}}
+\end{minipage}};
+\end{tikzpicture}
 \caption{One iteration of certified cutting-plane ADMM for $\DNNp$.}\label{fig:cpadmm}
 \end{figure}
 
@@ -1110,37 +1194,44 @@ Problem & BKV & rPRSM & NB & BBCPOP & $\DNN$ & $\DNNp$ & Gap & Closed\\
 \begin{figure}[t]\centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=0.94\textwidth,
-  height=5.4cm,
-  ybar=2pt,
-  bar width=7.5pt,
-  ymin=0, ymax=6.8,
-  ylabel={Root gap to BKV (\%)},
+  dls axis,
+  width=0.95\textwidth,
+  height=5.7cm,
+  ybar=2.5pt,
+  bar width=8pt,
+  ymin=0, ymax=7.4,
+  ytick={0,2,4,6},
+  yticklabel={\pgfmathprintnumber{\tick}\%},
+  ylabel={Root gap to BKV},
   symbolic x coords={nug30,sko42,sko49,tho40,wil50,tai25b,tai30b,tai35b,tai40b,tai50b,tai60b},
   xtick=data,
-  x tick label style={font=\footnotesize\ttfamily, rotate=25, anchor=east},
-  y tick label style={font=\footnotesize},
-  label style={font=\small},
+  x tick label style={font=\footnotesize\ttfamily, text=vizInk, rotate=28, anchor=east, yshift=-2pt},
   legend style={
-    at={(0.5,1.03)}, anchor=south,
-    legend columns=2, font=\small, draw=none, fill=none,
-    /tikz/every even column/.append style={column sep=12pt}
+    at={(0.5,1.04)}, anchor=south,
+    legend columns=2,
+    /tikz/every even column/.append style={column sep=16pt},
+    font=\small, text=vizInk, draw=none, fill=none,
   },
-  grid=major,
-  ymajorgrids=true,
-  xmajorgrids=false,
-  grid style={dashed, gray!30},
+  legend image code/.code={
+    \draw[draw=none, rounded corners=1.5pt] (0cm,-0.09cm) rectangle (0.32cm,0.13cm);
+  },
   enlarge x limits=0.06,
 ]
+% Subtle divider between Grid and Clustered families
+\draw[vizBorder, line width=0.6pt, dashed]
+  (axis cs:{[normalized]4.5},0) -- (axis cs:{[normalized]4.5},6.95);
+\node[font=\scriptsize, text=vizMuted, anchor=north] at (axis cs:{[normalized]2},7.25) {Grid instances};
+\node[font=\scriptsize, text=vizMuted, anchor=north] at (axis cs:{[normalized]7.5},7.25) {Clustered (\texttt{tai}$n$\texttt{b}) instances};
+
 % DNN root gap (%) = 100*(BKV - DNN)/BKV from Table tab:large
-\addplot[fill=gray!45, draw=black!70] coordinates {
+\addplot[fill=vizMist, draw=none] coordinates {
   (nug30,2.84) (sko42,3.02) (sko49,3.13) (tho40,5.82) (wil50,1.42)
   (tai25b,1.92) (tai30b,6.01) (tai35b,4.82) (tai40b,4.41) (tai50b,6.05) (tai60b,2.55)
 };
 \addlegendentry{$\DNN$ (4,000 it.)}
 
 % DNN+ root gap (%) = 100*(BKV - DNN+)/BKV from Table tab:large
-\addplot[fill=blue!60!black, draw=blue!80!black] coordinates {
+\addplot[fill=vizCobalt, draw=none] coordinates {
   (nug30,2.09) (sko42,2.03) (sko49,2.24) (tho40,4.11) (wil50,1.06)
   (tai25b,0.04) (tai30b,0.03) (tai35b,0.89) (tai40b,0.18) (tai50b,0.73) (tai60b,0.36)
 };
