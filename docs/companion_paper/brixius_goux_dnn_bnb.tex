@@ -1,9 +1,9 @@
 \documentclass[11pt]{article}
 % Draft of paper 2 (the branch-and-bound algorithm, branching rules, tree
 % estimation, cloud execution, and computational results), companion to
-% brixius_goux_dnn_plus.tex ("An extended doubly nonnegative bound for the quadratic
+% brixius_dnn_plus.tex ("An extended doubly nonnegative bound for the quadratic
 % assignment problem").
-% Conventions matching brixius_goux_dnn_plus.tex:
+% Conventions matching brixius_dnn_plus.tex:
 %   \todo{...}   something missing or to be decided (red in the PDF)
 %   % SOURCE:    where in the repository a number comes from
 \usepackage[letterpaper,margin=1in]{geometry}
@@ -94,7 +94,7 @@
 \theoremstyle{remark}
 \newtheorem{remark}[proposition]{Remark}
 
-% Exact macro set of brixius_goux_dnn_plus.tex
+% Exact macro set of brixius_dnn_plus.tex
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\Sym}{\mathcal{S}}
 \newcommand{\tr}{\operatorname{tr}}
@@ -112,7 +112,7 @@
 \newcommand{\todo}[1]{{\color{red}[#1]}}
 
 \title{Solving large quadratic assignment problems\\ with extended doubly nonnegative bounds}
-\author{Nathan W. Brixius\thanks{\href{mailto:nathan.brixius@airbnb.com}{\texttt{nathan.brixius@airbnb.com}}} \and Jean-Pierre Goux\thanks{\href{mailto:jpgoux@gmail.com}{\texttt{jpgoux@gmail.com}}}}
+\author{Nathan W. Brixius\thanks{\href{mailto:nathan.brixius@airbnb.com}{\texttt{nathan.brixius@airbnb.com}}} \and Jean-Pierre Goux\thanks{\href{mailto:jpgoux@biosphere-economics.com}{\texttt{jpgoux@biosphere-economics.com}}}}
 \date{}
 
 \begin{document}
@@ -122,7 +122,7 @@
 \begin{abstract}
 The quadratic assignment problem (QAP) remains among the hardest combinatorial
 optimization problems to solve to proven optimality. In a companion paper
-\cite{dnnplus} we introduced $\DNNp$, a certified doubly nonnegative lower bound
+\cite{dnnplus}, the first author introduced $\DNNp$, a certified doubly nonnegative lower bound
 strengthened by regional triangle inequalities and warm-started from parent to
 child. Here we describe \cognac, the complete branch-and-bound solver built
 around $\DNNp$, together with \candor, its parallel execution layer on
@@ -168,13 +168,14 @@ instances are collected in QAPLIB \cite{qaplib}; for surveys see
 The QAP is NP-hard, and in practice has long stood at the boundary of what exact
 combinatorial optimization can achieve. Almost all successful exact solvers are
 branch-and-bound (B\&B) algorithms, and advances on QAPLIB have come from
-pairing stronger lower bounds with larger computational platforms. In
-2000--2002, Anstreicher, Brixius, Goux, and Linderoth \cite{abgl} combined the
-convex quadratic programming bound ($\QPB$) of \cite{ab01,ba01} with a
-master--worker grid implementation over Condor and MW \cite{condor,mw} to solve
-nug30, kra30b, kra32, and tho30---the first general symmetric QAPLIB instances
-of size $n \ge 30$ to be proved optimal, requiring from 2.7 to 17.5 CPU-years
-on hundreds of heterogeneous workstations. Over the following two decades,
+pairing stronger lower bounds with larger computational platforms. Following
+Hahn et al.'s solution of kra30a \cite{hhjgr}, in 2000--2002 Anstreicher,
+Brixius, Goux, and Linderoth \cite{abgl} combined the convex quadratic
+programming bound ($\QPB$) of \cite{ab01,ba01} with a master--worker grid
+implementation over Condor and MW \cite{condor,mw} to solve nug30, kra30b,
+kra32, and tho30---four of the earliest general symmetric QAPLIB instances of
+size $n \ge 30$ to be proved optimal, requiring from 2.7 to 17.5 CPU-years on
+hundreds of heterogeneous workstations. Over the following two decades,
 level-2 reformulation--linearization (RLT2) bounds on GPU clusters solved
 tai35b and tai40b \cite{goncalves,datenagi}, and Fujii et al.\ \cite{fujii}
 deployed a Lagrangian doubly nonnegative (DNN) relaxation at every node of a
@@ -182,11 +183,13 @@ parallel supercomputer search to solve tai30a, tai35b, tai40b, and sko42---the
 last requiring 6.02 million nodes and 737,280 core-hours on 5,184 cores. Larger
 benchmark instances such as tho40, wil50, tai50b, and tai60b remained open.
 
-In a companion paper \cite{dnnplus}\footnote{We are aware of the recent
+In a companion paper \cite{dnnplus},\footnote{We are aware of the recent
 preprint of Hou, Nguyen, and Toh \cite{quads} (November~27, 2026), which also
 introduces a branch-and-bound solver for QAP based on $\DNN$. Our work was
-conducted independently and introduced into \cognac on October~28, 2026
-(GitHub commit \texttt{f5e5c516}).} we introduced $\DNNp$, an extension of the
+conducted independently: the standalone certified $\DNN$ bound was committed to
+\cognac on October~28, 2026 (GitHub commit \texttt{a57cc962}) and integrated
+into branch and bound two hours later (commit \texttt{f5e5c516}).} the first
+author introduced $\DNNp$, an extension of the
 facially reduced DNN relaxation \cite{zkrw,owx,graham} that strengthens the
 bound with \emph{regional} triangle inequalities imposed inside an alternating
 direction method of multipliers (ADMM) by cutting-plane projection
@@ -354,7 +357,7 @@ cheaper than $\DNN$, so it handles easy deep subproblems and provides cheap
 one-step child bounds for lookahead branching. Second, the reduced-cost matrix
 $U$ of \eqref{eq:qpbdual} can be paired \emph{only} with $z_{\QPB}$ and never
 with a $\DNN$ bound, while the dual reduced costs of $\DNN$'s own outer
-assignment certificate \cite[Section~3.1, eq.~(9)]{dnnplus} are nearly flat at
+assignment certificate \cite[Section~3.1, eq.~(11)]{dnnplus} are nearly flat at
 convergence by complementary slackness. Conversely, $\QPB$ predicts $\DNN$
 fathoming well: across all 225 depth-2 nodes of nug30, $\QPB$ achieves an area
 under the ROC curve of 0.990 for predicting which nodes $\DNN$ fathoms. Our
@@ -586,7 +589,9 @@ When $\QPB$ sits 18\% to 28\% below the incumbent, as on tai50b, Rule~2
 produces zero fathoms on every line and degenerates into picking the same
 location via its $U$-sum tie-breaker. Replacing Rule~2 with Rule~9 in the
 bottom block of tai50b reduced total nodes by 19.3\% (from 8,216 to 6,629),
-total CPU by 12.2\% (132.7 to 116.5~h), and bottom-block CPU by 42\%; on
+total CPU by 12.2\% (from 132.7 to 116.5~h in the November~18 controlled
+comparison; later solver refinements lowered the identical 6,629-node tree to
+104.0~h in Table~\ref{tab:large}), and bottom-block CPU by 42\%; on
 tai60b, the same switch below depth~6 cut nodes by $3.3\times$ (331,149 to
 99,947) and CPU by $3.3\times$ (3,596.9 to 1,088.3~h). Rule~2 was therefore
 retired from all $\DNN$ recipes.
@@ -1075,14 +1080,31 @@ the 2000 runs started from $\mathrm{BKV}+2$, whereas the 2026 M2 runs of
 Table~\ref{tab:landmarks} started from the optimal value itself (proving
 optimality only); all larger $n \ge 35$ runs in Sections~\ref{sec:fujii}
 and~\ref{sec:open} start from $\mathrm{BKV}+1$ or $\mathrm{BKV}+2$ and must
-also discover an optimal permutation.
+also discover an optimal permutation. Complete first-proved dates and repository
+commit hashes for all instances in Tables~\ref{tab:landmarks}, \ref{tab:fujii},
+and~\ref{tab:large} are collected in Appendix~\ref{sec:timeline}.
+
+Chronologically, \cognac's first certified $\DNN$ proof of nug30 closed on
+October~29, 2026 in roughly 3~hours on four cores (commit \texttt{f8107dd5}) and
+dropped to 20~minutes on a laptop later that day (\texttt{25bb3d39}). An
+independent implementation of the certified $\DNN$ bound by the second author in
+\texttt{jpgoux/nug30}---written from the first author's October~28--29 report
+and credited in \texttt{src/dnn.c}---proved nug30 optimal on October~31 at
+00:58~UTC in 5,550 nodes and 2~h~35~min on four cores (commit \texttt{272710f}),
+improving to 1~h~30~min and 44~min~39~s later the same day (\texttt{2b80a0f});
+the October~31 snapshot \texttt{4dbaac3} of \texttt{jpgoux/nug30} cited in
+\cite{quads} already contained this certified $\DNN$ implementation. Subsequent
+refinements in \cognac brought nug30 down to the 856-node, 587-CPU-second
+(82.8~s wall) record of Table~\ref{tab:landmarks} (the 1,302-node,
+1,667-CPU-second run in \cite[Table~3]{dnnplus} is a controlled fixed-settings
+single-core ablation on a 4-core Xeon).
 
 \begin{table}[t]\centering
 \caption{Comparison on the classic $n = 30$--32 QAPLIB landmarks. 2000--2002
 figures from \cite[Table~7]{abgl} (C3000-years normalized to an HP9000~C3000;
 kra30a first solved in \cite{hhjgr}). 2026 figures from \cognac on an Apple
-M2~Pro (8 workers, starting from the optimal value; kra instances scaled by
-$1/5$; kra32 solved without a symmetry file).}\label{tab:landmarks}
+M2~Pro (8 workers, starting from the optimal value; kra32 solved without a
+symmetry file).}\label{tab:landmarks}
 \small\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lr@{\quad}rrr@{\quad}rrr}
 \toprule
@@ -1407,7 +1429,7 @@ collinear clusters. The best published lower bound was 431,245,612 (6.01\%
 gap), and Fujii et al.\ \cite{fujii} projected $5.5\times 10^7$ nodes with the
 plain DNN bound. With 61 cluster regions, $\DNNp$ raised the root bound on EPYC
 to 455,451,615 (closing 87.8\% of the published gap at the root alone; cf.\
-455,449,197 on macOS/Accelerate in \cite[Table~3]{dnnplus}) and fathomed 40 of
+455,449,197 on macOS/Accelerate in \cite[Table~5]{dnnplus}) and fathomed 40 of
 the 50 depth-1 children. We have solved tai50b six times from
 $\mathrm{UB} = 458{,}821{,}518$: first on a laptop rehearsal (8,206 nodes,
 68.8~M2~Pro core-h) and on a single 64-core cloud instance (8,216 nodes,
@@ -1419,7 +1441,7 @@ core-h (7.6~h wall) on an M2~Pro laptop with tuned cut give-ups.
 With 86 cluster regions and a 3,000-iteration cut phase at the root, $\DNNp$
 lifted tai60b's root bound from the best published 592,829,061 to 605,315,697
 (closing 81.2\% of the gap; at 6,000 iterations it reaches 606,041,781 / 86\%
-in \cite[Table~3]{dnnplus}). We first proved tai60b optimal in 331,149 nodes
+in \cite[Table~5]{dnnplus}). We first proved tai60b optimal in 331,149 nodes
 and 3,596.9~EPYC core-hours (30.35~h wall on 128 slots, $\eta = 92.6\%$) using
 a recipe that switched to Rule~2 at depth~$\ge 7$. Re-running with Rule~9
 throughout on 260 slots (absorbing three worker reclamations) repeated
@@ -1466,7 +1488,7 @@ Because an optimality proof over millions of distributed nodes rests on both
 bound validity and search completeness, we summarize precisely what has been
 verified and what remains open. First, every $\DNN$ and $\DNNp$ fathom carries
 the double-precision Cholesky and Gilmore--Lawler certificate with explicit
-rounding margins validated in \cite[Appendix~B]{dnnplus}. Second, every run in
+rounding margins derived and validated in \cite[Appendices~A and~B]{dnnplus}. Second, every run in
 Table~\ref{tab:large} started from $\mathrm{BKV}+1$ or $\mathrm{BKV}+2$,
 discovered an optimal permutation, and had its objective re-evaluated directly
 from the original integer QAPLIB matrices by the coordinator before acceptance;
@@ -1645,6 +1667,47 @@ Third, finding valid cutting-plane families for unstructured distance matrices
 (such as tai$n$a, $n \ge 35$) and tighter decompositions for larger clustered
 instances (such as tai80b) remains a compelling challenge.
 
+\appendix
+\section{Chronology of milestones and optimality proofs}\label{sec:timeline}
+
+Table~\ref{tab:timeline} collects the chronological sequence of key algorithm
+milestones and first optimality proofs across all instances reported in
+Tables~\ref{tab:landmarks}, \ref{tab:fujii}, \ref{tab:solns}, and
+\ref{tab:large}, together with their GitHub commit hashes in
+\texttt{natebrix/cognac} (formerly \texttt{natebrix/qap}) and, where
+applicable, the later record runs reported in the main tables.
+
+\begin{table}[ht]\centering
+\caption{Chronology of certified $\DNN$/$\DNNp$ milestones and first optimality
+proofs (2026). All commit hashes refer to \texttt{natebrix/cognac} except
+$^*$, which refers to \texttt{jpgoux/nug30}.}\label{tab:timeline}
+\footnotesize\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lll>{\raggedright\arraybackslash}p{4.05in}}
+\toprule
+Date & Scope & Commit & Milestone / optimality proof\\
+\midrule
+Oct 28 & $\DNN$ bound & \texttt{a57cc962} & Standalone certified $\DNN$ lower bound in C++ (\texttt{latest/dnn.C})\\
+Oct 28 & B\&B & \texttt{f5e5c516} & Certified $\DNN$ bound integrated into \cognac branch and bound\\
+Oct 29 & nug30 & \texttt{f8107dd5} & First \cognac certified $\DNN$ proof ($\sim$3~h, 4 cores; 20~min laptop \texttt{25bb3d39}; Table~\ref{tab:landmarks} record \texttt{f3666c27}, Nov~23)\\
+Oct 31 & nug30 & \texttt{272710f}$^*$ & Independent \texttt{jpgoux/nug30} proof (00:58~UTC, 5,550 nodes, 2~h~35~min; 44~min~39~s in \texttt{2b80a0f}; snapshot \texttt{4dbaac3} cited in \cite{quads})\\
+Oct 31 & $\DNNp$ cuts & \texttt{5e59c70c} & Regional triangle inequalities introduced into \cognac\\
+\midrule
+Nov 7 & kra30a & \texttt{afe298b5} & First proved (198 nodes, 17.8~s wall on M2~Pro; Table~\ref{tab:landmarks})\\
+Nov 7 & kra30b & \texttt{afe298b5} & First proved (3,446 nodes); Table~\ref{tab:landmarks} Rule~9 run \texttt{9a2a664c} (Nov~8)\\
+Nov 7 & tho30 & \texttt{abe88e97} & First proved (18,410 nodes); Table~\ref{tab:landmarks} run \texttt{e536afe1} (Nov~10)\\
+Nov 8 & kra32 & \texttt{d2dd17b4} & First proved (no symmetry); Table~\ref{tab:landmarks} Rule~9 run \texttt{9a2a664c} (Nov~8)\\
+Nov 15 & tai30b & \texttt{0f6b813a} & First proved with cluster-region cuts (363 nodes, 1,520~CPU~s; committed Nov~16)\\
+Nov 16 & tai35b & \texttt{0f6b813a} & First proved (922 nodes, 1.47~CPU~h; Table~\ref{tab:fujii})\\
+Nov 16 & tai40b & \texttt{0f6b813a} & First proved (733 nodes, 1.35~CPU~h; Table~\ref{tab:fujii})\\
+Nov 16 & tai50b & \texttt{749b36b2} & First cloud proof (8,216 nodes; M2~Pro \texttt{11094c69}); Table~\ref{tab:large} run \texttt{b2b4c85a} (Dec~2)\\
+Nov 18 & tai60b & \texttt{316361fc} & First proved (331,149 nodes; Table~\ref{tab:solns}); Table~\ref{tab:large} Rule~9 run \texttt{73e2f382} (Dec~5)\\
+Nov 20 & sko42 & \texttt{4c0e166a} & First proved (539~EPYC~h); Tables~\ref{tab:fujii} and~\ref{tab:large} run \texttt{13a65628} (Dec~2)\\
+Nov 23 & tho40 & \texttt{30b82149} & First proved (2,720,424 nodes, 6,794.6~EPYC~h; Tables~\ref{tab:solns} and~\ref{tab:large})\\
+Dec 1 & wil50 & \texttt{28177ac8} & First proved (3,269,588 nodes, 30,117.7~EPYC~h; Tables~\ref{tab:solns} and~\ref{tab:large})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section*{Acknowledgments}
 We extend our sincere thanks and gratitude to Kurt Anstreicher, Jeffrey
 Linderoth, and Stephen Wright not only for useful suggestions regarding this
@@ -1693,7 +1756,7 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
 \bibitem{ba04} N.W. Brixius and K.M. Anstreicher, The Steinberg wiring problem,
   in: M. Gr\"otschel (ed.), \emph{The Sharpest Cut}, MPS/SIAM Series on
   Optimization 4, SIAM, Philadelphia (2004) 293--307.
-\bibitem{dnnplus} N.W. Brixius and J.-P. Goux, An extended doubly nonnegative
+\bibitem{dnnplus} N.W. Brixius, An extended doubly nonnegative
   bound for the quadratic assignment problem, in preparation (2026).
 \bibitem{burkardsurvey} R.E. Burkard, E. \c{C}ela, P.M. Pardalos and
   L.S. Pitsoulis, The quadratic assignment problem, in: D.-Z. Du and

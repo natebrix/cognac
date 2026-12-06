@@ -111,7 +111,7 @@
 \newcommand{\todo}[1]{{\color{red}[#1]}}
 
 \title{An extended doubly nonnegative bound\\ for the quadratic assignment problem}
-\author{Nathan W. Brixius\thanks{\href{mailto:nathan.brixius@airbnb.com}{\texttt{nathan.brixius@airbnb.com}}} \and Jean-Pierre Goux\thanks{\href{mailto:jpgoux@gmail.com}{\texttt{jpgoux@gmail.com}}}}
+\author{Nathan W. Brixius\thanks{\href{mailto:nathan.brixius@airbnb.com}{\texttt{nathan.brixius@airbnb.com}}}}
 \date{}
 
 \begin{document}
@@ -459,8 +459,9 @@ branch-and-bound solver using mixed-precision ADMM, any-iterate
 Gilmore--Lawler lower bounds, Cholesky-based numerical safeguards, cutoff- and
 forecast-based early stopping, folded-dual parent-to-child warm starts, and
 Lagrangian cut strengthening with inheritance. Our work was conducted
-independently and introduced into \cognac on October~28, 2026 (GitHub commit
-\texttt{a57cc962}).} Indeed, $\GL(M)$ equals the minimum of $\inner{M}{Y}$ over the
+independently: the standalone certified $\DNN$ bound was committed to \cognac
+on October~28, 2026 (GitHub commit \texttt{a57cc962}) and integrated into
+branch and bound two hours later (commit \texttt{f5e5c516}).} Indeed, $\GL(M)$ equals the minimum of $\inner{M}{Y}$ over the
 asymmetric polyhedron $\mathcal{P}_{\GL}$ in which each column $(ij)$ of $Y$
 (restricted to $k \ne i$, $l \ne j$) is $x_{ij}$ times a doubly stochastic
 matrix with $x_{ij} = Y_{0,(ij)}$ doubly stochastic---a relaxation of the
@@ -531,7 +532,8 @@ On structured instances such as \texttt{nug30} or \texttt{wil50}, the optimal DN
 already nearly satisfies every Boolean-quadric triangle inequality on its own
 individual entries: at the root of \texttt{nug30}, the maximum entrywise violation is
 only $0.004$, and adding entrywise triangle cuts raised the bounds of two
-difficult \texttt{nug30} subproblems by $0.2$ and $0.4$ against gaps of $76$ and $29$.
+difficult \texttt{nug30} subproblems by at most $0.2$ and $0.4$ (best gain over
+10 Polyak subgradient rounds) against gaps of $76$ and $29$.
 % SOURCE: experiments/dnn_cuts/README.md
 On these structured instances, the remaining relaxation gap resides not in
 triples of individual assignments, but in \emph{aggregates} of assignments over
@@ -883,7 +885,11 @@ the incumbent less a fathoming tolerance (the \emph{cutoff} $\tau$), and when
 it does not, to pass as much computed state as possible to the node's children.
 We summarize the mechanisms of $\DNNp$ that enable efficient search; their
 integration with $\QPB$, branching rules, and parallel execution is treated in
-the companion paper \cite{companion}.
+the companion paper \cite{companion}. The certified $\DNN$ bound was first
+integrated into \cognac's branch-and-bound search on October~28, 2026 (commits
+\texttt{a57cc962} and \texttt{f5e5c516}), yielding a full certified proof of
+\texttt{nug30} on October~29 (commit \texttt{f8107dd5}); regional triangle
+inequalities were added on October~31 (commit \texttt{5e59c70c}).
 
 \paragraph{Early stopping at the cutoff and giving up.}
 Because \eqref{eq:cert} and \eqref{eq:certcuts} are certified at every check,
@@ -1024,7 +1030,9 @@ Problem & Nodes & CPU hours & Nodes & Core hours\\
 \begin{table}[t]\centering
 \caption{Effect of enabling the cutting-plane phase on branch-and-bound trees,
 holding hardware and branching rules fixed. \texttt{nug30}: complete search from the
-optimal value as incumbent (4-core Xeon). \texttt{tho40}: complete subtree below one
+optimal value as incumbent (4-core Xeon; with the tuned branching and give-up
+rules of \cite{companion}, \cognac solves \texttt{nug30} in 856 nodes and
+587~CPU~s on an Apple M2~Pro). \texttt{tho40}: complete subtree below one
 depth-2 node (Apple M2~Pro); the final row shows the combined effect of the cut
 phase and the handover policy of \cite{companion}.}\label{tab:ab}
 \small
@@ -1517,12 +1525,12 @@ directed-rounding or interval evaluation of each fathoming certificate would be
 preferable.
 
 \section*{Acknowledgments}
-We extend our sincere thanks and gratitude to Kurt Anstreicher, Jeffrey
+The author extends his sincere thanks and gratitude to Kurt Anstreicher, Jeffrey
 Linderoth, and Stephen Wright not only for useful suggestions regarding this
 work, but for many years of mentorship and guidance.
 
 \section*{Declaration on the Use of Artificial Intelligence}
-During the development of the methods, software, and manuscript, the authors
+During the development of the methods, software, and manuscript, the author
 used large language model agents---specifically Claude (Anthropic; models Fable
 5.2 and Opus 5.5), Codex (OpenAI; model GPT-6), and Gemini (Google; model
 Neon)---under continuous author direction. These systems assisted with
@@ -1534,14 +1542,14 @@ from archived run outputs.
 
 No AI system is an author of this paper. No mathematical claim, citation, or
 computational result relies on unverified AI output. All theorems, derivations,
-and rounding analyses were checked directly by the authors; every reported
+and rounding analyses were checked directly by the author; every reported
 optimality proof rests on numerically safeguarded lower bounds
 (Appendix~\ref{sec:fp}) and exact integer re-evaluation of incumbent
 permutations against the original QAPLIB data files; and all literature
 citations and benchmark figures were verified against primary sources. The
-authors directed all technical and editorial decisions, reviewed and edited all
-code and prose, and take full responsibility for the accuracy, originality, and
-integrity of this work.
+author directed all technical and editorial decisions, reviewed and edited all
+code and prose, and takes full responsibility for the accuracy, originality,
+and integrity of this work.
 
 The complete history of the work, including every commit, run log, and the
 requests that led to each change, is public at
