@@ -4,7 +4,9 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [sko49-est-261204](runs/sko49-est-261204/readout.md) | paused | **PART-WAY**: the estimate's dives run sko49-est-261204-dives is running, 4303 of 4395 dives units merged | PART-WAY, SLOW PENDING, SETUP-BOUND, DEEP TAIL | 2026-12-04 10:41 | - |
+| [nug30-261206](runs/nug30-261206/readout.md) | finished | **COMPLETE**: solved, best objective 6124 | - | 2026-12-06 01:02 | 2026-12-06 01:10 |
+| [tai60b-261205](runs/tai60b-261205/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-05 16:26 | 2026-12-06 00:04 |
+| [sko49-est-261204](runs/sko49-est-261204/readout.md) | paused | **PART-WAY**: the estimate's dives run sko49-est-261204-dives is running, 4382 of 4395 dives units merged | STALE, PART-WAY, SLOW PENDING, HEAVY TAIL, SETUP-BOUND, DEEP TAIL, WIDE | 2026-12-04 10:41 | - |
 | [sko42-261202-r12](runs/sko42-261202-r12/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-02 21:00 | 2026-12-03 02:35 |
 | [sko42-261202-base](runs/sko42-261202-base/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-02 21:00 | 2026-12-03 03:07 |
 | [tai50b-261202-r12](runs/tai50b-261202-r12/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-02 02:08 | 2026-12-02 06:14 |
