@@ -11,11 +11,13 @@
  reader sees the same value and nothing is re-read mid-run.
 
  Where a setting lives:
-   policy       changes the search: a key in the params file's
-                [settings] section (keys dnn.*, cut.*, pool.*, ship.*,
-                branch.*, est.*, sb.*). The flag -x is an alias of
-                dnn.depths/maxgap/giveup/warm and overrides the file.
-                Recorded in state files.
+   policy       changes the search: a key of the params file (keys dnn.*,
+                cut.*, pool.*, ship.*, branch.*, est.*, sb.*). Since params
+                version 2 (Dec 6, 2026; params.h) a key has a scope: a
+                run-wide key is set in [settings] only; a per-node key
+                (dnn.*, cut.*, branch.*, sb.*, but for the run-wide ones)
+                in [settings], its default, or in a [dnn], [branch] or [sb]
+                section, which blocks name. Recorded in state files.
    experiment   an A/B switch in flight: an environment variable
                 (DNN_*), also recorded; it graduates to a key or a
                 default, or goes.
@@ -32,8 +34,9 @@
  to the launchers and are not checked.
 
  The record: settings_record() is "<hash> NAME=VALUE ..." where the
- hash covers every policy and experiment entry (defaults included) and
- the list is the entries that differ from their defaults. write_state
+ hash covers every run-wide policy and experiment entry (defaults
+ included) but par.hash, and the resolved blocks (params.C), and the
+ list is the entries that differ from their defaults. write_state
  puts it in the state file (QAP-STATE 8) and read_state compares the
  hash on -r (--allow-settings-change overrides).
 
@@ -52,6 +55,7 @@
 #define SETTINGS_H
 
 #include <string>
+#include <vector>
 #include <iosfwd>
 
 enum SettingClass { SET_POLICY, SET_EXPERIMENT, SET_RUN, SET_DIAGNOSTIC };
@@ -78,9 +82,11 @@ struct Setting {
 // bad value. Called by the first setting_* lookup if not before.
 void settings_load();
 
-// The [settings] section of a params file (keys and values, "key = value"
-// per line, # comments). Exits 2 on an unknown key or a bad value. A
-// value from the file does not override one given by a flag.
+// The [settings] section of a file (keys and values, "key = value" per
+// line, # comments), other sections skipped: dnntest's settings files.
+// The search reads its params file with params_read (params.h). Exits 2
+// on an unknown key or a bad value. A value from the file does not
+// override one given by a flag.
 void settings_read_par(const char *path);
 
 // Lookups by key or environment name. An unknown name is a programming
@@ -114,6 +120,35 @@ void settings_env_map(std::ostream &os);
 // from a state file: true when the hashes agree; `why` explains otherwise.
 std::string settings_record();
 bool settings_check_record(const std::string &record, std::string &why);
+
+// ---- params version 2 (params.h, docs/params_v2_design.md)
+// Where a params-file key may be set: SCOPE_RUN only in [settings]; the others in
+// [settings] (the default of every block) or in a section of their type, which a
+// block names. Environment entries are SCOPE_RUN.
+enum SettingScope { SCOPE_RUN, SCOPE_DNN, SCOPE_BRANCH, SCOPE_SB };
+SettingScope settings_scope(const Setting &s);
+const char *settings_scope_name(SettingScope sc);   // settings, dnn, branch, sb
+
+// A section's values: the registry's entries as [settings] left them, with the
+// section's own keys set over them.
+struct SettingValues {
+  std::vector<Setting> v;
+  const Setting &get(const char *name) const;   // an unknown name aborts
+  long i(const char *name) const { return get(name).i; }
+  double d(const char *name) const { return get(name).d; }
+  const char *s(const char *name) const { return get(name).text.c_str(); }
+};
+SettingValues settings_values();   // a copy of the registry as it stands
+// Set `key` in `vals` from a section of type `scope`: "" when it is set, else why not
+// (an unknown or retired key, a key of another scope, a bad value).
+std::string settings_values_set(SettingValues &vals, const std::string &key, const std::string &value,
+                                SettingScope scope);
+// A [settings] key of a version-2 file into the registry: "" when it is set (or a
+// flag set it already), else why not.
+std::string settings_par_set(const std::string &key, const std::string &value);
+// The resolved blocks' canonical text (params.C), which the hash covers in place
+// of the per-node keys' [settings] values and of par.hash.
+void settings_set_blocks(const std::string &canonical);
 
 // 64-bit FNV-1a of a file's bytes as 16 hex digits, "" if it cannot be read.
 std::string settings_hash_file(const char *path);

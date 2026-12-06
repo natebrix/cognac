@@ -318,7 +318,7 @@ static QAPStatistics *estimate_surv(QAP *q, Node *&stack, QAPSolution *s, BNBPar
   if (const char *e = setting_s("QAP_EST_SEED"); *e) srand((unsigned)strtoul(e, NULL, 10));
   // the relative gaps that pick each node's strategy are against the root's QPB bound: a state
   // file's (-e -r), else computed here as a -F run does (driver.C)
-  const double root_bound = !std::isnan(est_resume_root_bound) ? est_resume_root_bound : root_qpb_bound(q, params);
+  const double root_bound = !std::isnan(est_resume_root_bound) ? est_resume_root_bound : root_qpb_bound(q, params, nlevel);
   const double inc = s->getObjective();
   std::ofstream out;
   if (*dives_file) out.open(dives_file, std::ofstream::app);

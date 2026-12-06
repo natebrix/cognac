@@ -32,12 +32,14 @@
 #include <math.h>
 #include "settings.h"
 
-// Branching policy from the settings registry (settings.C, keys branch.*):
-// function-local statics, read once (a file-scope static initialised from the
-// registry could run before the registry's own static initialisation).
-static bool weighted_branching() { static const bool v = setting_i("branch.weighted") > 0; return v; }   // rules 1, 3, 4
-static double branching_weight() { static const double v = setting_d("branch.weight"); return v; }
-static int xbar_lines_per_side() { static const int v = (int)setting_i("branch.xbar_lines"); return v; }   // rule 9
+// Branching policy (keys branch.*): the node's block's values (params.h), which
+// set_branch_parameters puts here before each branch() call.
+static bool bp_weighted = true;
+static double bp_weight = 0.5, bp_la_exp = 0;
+static int bp_xbar_lines = 1;
+static bool weighted_branching() { return bp_weighted; }   // rules 1, 3, 4
+static double branching_weight() { return bp_weight; }
+static int xbar_lines_per_side() { return bp_xbar_lines; }   // rule 9
 
 // Rule 10 (BRANCH_SIZE_LOOKAHEAD): the size score on the children's QPB bounds. A child's shortfall s is
 // the cutoff less its QPB bound as rule 4's lookahead computes it; a line's score is the sum, over the
@@ -47,7 +49,7 @@ static int xbar_lines_per_side() { static const int v = (int)setting_i("branch.x
 // far from the cutoff outweighs several near it, which the sum of the children's bounds (rule 4's
 // score) cannot see. experiments/branching_lab/ucheap: with every line a candidate, nug30 closes in
 // 3,420 nodes against rule 9's 4,285 to 4,365 and tho30 in 8,581 against 14,815.
-static double la_exp() { static const double v = setting_d("branch.la_exp"); return v; }
+static double la_exp() { return bp_la_exp; }
 struct LaCell { int di, dj; double s; double gain; };
 // self_cal (rule 12): the exponent sets itself at the node, ln(m) / the median QPB increase of the children,
 // whatever branch.la_exp says: that is the form every rule 12 result was measured with (cheap-branch), and a file
@@ -82,6 +84,10 @@ void set_branch_parameters(BranchParameters *bp, BNBParameters *param) {
   bp->use_best = param->use_best;
   bp->how = param->rule;
   bp->which_bound = param->which_bound;
+  bp_weighted = param->weighted;
+  bp_weight = param->weight;
+  bp_xbar_lines = param->xbar_lines;
+  bp_la_exp = param->la_exp;
 }
 
 

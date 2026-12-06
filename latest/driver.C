@@ -2,7 +2,7 @@
 /*A
   usage (print_help below has every option):
 
-  -d X    run to depth X (overrides parameter file)
+  -d X    run to depth X
   -e      estimate (do not run branch and bound)
   -f X    scale all times by X
   -p F    use parameters file P
@@ -19,7 +19,9 @@
 #include "estimate.h"
 #include "state.h"
 #include "settings.h"
+#include "params.h"
 #include <cerrno>
+#include <climits>
 
 #include <fstream>
 #include <math.h>
@@ -48,9 +50,6 @@ EstimateParameters *ep = NULL;
 extern const char *bnb_state_file;
 extern double bnb_checkpoint_every;
 extern double bnb_time_limit;
-extern int dnn_min_depth, dnn_max_depth, dnn_hopeless_after, dnn_hopeless_after_warm, dnn_warm;
-void sb_apply_settings();   // bnb.C
-extern double dnn_max_gap;
 #ifdef HAVE_DNN
 #include "dnn.h"
 #endif
@@ -93,19 +92,16 @@ void print_help()
        << "-o F\twrite branch-and-bound state to F (at checkpoints, on -t, at the end)" << std::endl
        << "-k X\twith -o, checkpoint every X CPU seconds" << std::endl
        << "-U F\tincumbent file 'obj [perm]', re-read every 50 nodes and on SIGUSR2;\n\ta lower value is adopted" << std::endl
-       << "-x D1:D2[:G[:H[:W]]]\tDNN bound on nodes QPB does not fathom at depths D1-D2\n"
-       << "\twith relative gap at most G (default 1); H: give up after H\n"
-       << "\titerations when hopeless (default 0, never); W=1: start a node's\n"
-       << "\tDNN from its parent's when that missed (default 0)" << std::endl
        << "-t X\twith -o, stop after X CPU seconds, saving state (exit code 3)" << std::endl
        << "-r F\tresume from state file F instead of the root" << std::endl
        << "-F i:j,...\tstart at the node with these assignments fixed (depth = number of fixes)" << std::endl
        << "--print-settings\twith the other options, print the resolved settings and exit" << std::endl
+       << "--print-blocks\twith -p, print the blocks as the settings hash covers them and exit" << std::endl
        << "--settings-table\tthe settings reference table (Markdown) and exit" << std::endl
        << "--settings-map\tthe retired environment names and their keys and exit" << std::endl
        << "--allow-settings-change\tresume (-r) although the settings differ from the state file's" << std::endl
-       << "(-x sets the keys dnn.depths/maxgap/giveup/warm of the params file's\n"
-       << "[settings] section; the flag overrides the file. RUNNING.md, Settings.)" << std::endl;
+       << "(The params file's blocks say where the DNN bound, its cut phase and strong\n"
+       << "branching run: RUNNING.md, docs/params_v2_design.md.)" << std::endl;
   cerr << "(The path to a QAPLIB input file must also be provided.)" << std::endl;
 }
 
@@ -146,6 +142,7 @@ struct DriverFiles {
 };
 
 static bool print_settings_only = false;
+static bool print_blocks_only = false;   // --print-blocks
 extern bool state_allow_settings_change;   // state.C: --allow-settings-change
 
 // Option arguments (review C5): a flag without its argument, a number that
@@ -193,6 +190,11 @@ void process_command_line(int argc, char *argv[], DriverFiles *c)
 
     if (strcmp(a, "--print-settings") == 0) {        // dump the settings and exit (needs no instance)
       print_settings_only = true;
+      i++;
+      continue;
+    }
+    if (strcmp(a, "--print-blocks") == 0) {          // the blocks as the settings hash covers them (tests/params_test.py)
+      print_settings_only = print_blocks_only = true;
       i++;
       continue;
     }
@@ -273,47 +275,10 @@ void process_command_line(int argc, char *argv[], DriverFiles *c)
 	cout << "root fixes: " << root_fixes << std::endl;
 	break;
 
-      case 'x': { // DNN bound at depths dmin..dmax: -x dmin:dmax[:maxgap[:hopeless[:warm]]]
-	const char *v = need_arg(i, argc, argv);
-#ifdef HAVE_DNN
-	{
-	  // dmin:dmax[:maxgap[:hopeless[:warm]]]; an empty field leaves that
-	  // setting to the params file or its default. The flag is recorded in the
-	  // registry (dnn.depths, dnn.maxgap, dnn.giveup, dnn.warm); the globals
-	  // are set from the registry once the params file has been read
-	  // (apply_policy_settings), so a flag overrides the file.
-	  char *f[5] = {NULL, NULL, NULL, NULL, NULL};
-	  char *arg = new_string(v);
-	  int n = 0;
-	  for (char *p = arg; n < 5; n++) {
-	    f[n] = p;
-	    char *colon = strchr(p, ':');
-	    if (!colon) { n++; break; }
-	    *colon = '\0';
-	    p = colon + 1;
-	  }
-	  int dmin = -1, dmax = -1;
-	  if (n >= 1 && *f[0]) dmin = (int)arg_int("-x", f[0]);
-	  if (n >= 2 && *f[1]) dmax = (int)arg_int("-x", f[1]);
-	  if (n < 2 || n > 5 || dmin < 0 || dmax < 0 || dmin > dmax ||
-	      (n == 5 && strchr(f[4], ':'))) {
-	    cerr << "-x needs dmin:dmax[:maxgap[:hopeless[:warm]]] with dmin <= dmax, e.g. -x 2:3" << std::endl;
-	    exit(1);
-	  }
-	  char buf[64];
-	  snprintf(buf, sizeof buf, "%d:%d", dmin, dmax);
-	  settings_set("dnn.depths", buf, SRC_FLAG);
-	  if (n >= 3 && *f[2]) settings_set("dnn.maxgap", f[2], SRC_FLAG);
-	  if (n >= 4 && *f[3]) settings_set("dnn.giveup", f[3], SRC_FLAG);
-	  if (n >= 5 && *f[4]) settings_set("dnn.warm", f[4], SRC_FLAG);
-	  delete [] arg;
-	}
-#else
-	cerr << "-x: this build has no DNN bound (make with HAVE_DNN)" << std::endl;
+      case 'x': // removed with params version 1 (Dec 6, 2026)
+	cerr << "-x was removed with params version 1 on Dec 6, 2026: a params file's blocks list the DNN bound in their"
+	     << " bounds (docs/params_v2_design.md; tools/params_v1_to_v2.py translates a file)" << std::endl;
 	exit(1);
-#endif
-	break;
-      }
 
       default:
 	cerr << "unknown option " << a << " (./bnbdrv with no arguments prints help)" << std::endl;
@@ -389,49 +354,35 @@ void set_sym_file(char *input_file,char *&sym_file)
   delete [] suffix;
 }
 
-// assumes input_file ends in ".dat"
-// The policy settings the solver keeps in globals, from the registry once
-// the environment, the flags and the params file have all been read
-// (settings.h: a flag overrides the file, the file its default).
-static void apply_policy_settings()
+// The DNN bound's process setup, its blocks' values checked, and a line saying where it runs
+// (the blocks themselves are in the settings dump: params_dump).
+static void announce_dnn(const BNBParameters *params, int nblock)
 {
-  const char *depths = setting_s("dnn.depths");
-  if (*depths) {
+  const int anchor = params_dnn_anchor();
+  if (anchor < 0) return;
 #ifdef HAVE_DNN
-    int dmin, dmax;
-    char tail;
-    if (sscanf(depths, "%d:%d%c", &dmin, &dmax, &tail) != 2 || dmin < 0 || dmin > dmax) {
-      cerr << "dnn.depths needs dmin:dmax with 0 <= dmin <= dmax, not '" << depths << "'" << std::endl;
-      exit(2);
-    }
-    dnn_min_depth = dmin;
-    dnn_max_depth = dmax;
-    dnn_max_gap = setting_d("dnn.maxgap");
-    dnn_hopeless_after = (int)setting_i("dnn.giveup");
-    dnn_hopeless_after_warm = (int)setting_i("dnn.giveup_warm");
-    dnn_warm = (int)setting_i("dnn.warm");
-    // one core per solver process. Accelerate (macOS) has no such call;
-    // it reads VECLIB_MAXIMUM_THREADS when it is loaded, so that must be
-    // set in the environment (bench/parallel.py sets it for its workers).
-    if (!dnn_set_blas_threads(1) && !getenv("VECLIB_MAXIMUM_THREADS"))
-      cerr << "warning: the BLAS may use several threads per process; "
-	   << "export VECLIB_MAXIMUM_THREADS=1 when running several solvers"
-	   << std::endl;
-    cout << "DNN bound at depths " << dnn_min_depth << "-" << dnn_max_depth
-	 << ", relative gap <= " << dnn_max_gap << ", give up after "
-	 << dnn_hopeless_after << " iterations (0 = never), "
-	 << (dnn_warm ? "warm-started from the parent, " : "")
-	 << "extended " << setting_s("dnn.ext") << " levels below a last-level miss, "
-	 << "give-ups within " << setting_s("dnn.gu_zone") << " of the cutoff confirmed, "
-	 << dnn_lapack_name() << std::endl;
+  dnn_check_blocks(params, nblock);
+  // one core per solver process. Accelerate (macOS) has no such call;
+  // it reads VECLIB_MAXIMUM_THREADS when it is loaded, so that must be
+  // set in the environment (bench/parallel.py sets it for its workers).
+  if (!dnn_set_blas_threads(1) && !getenv("VECLIB_MAXIMUM_THREADS"))
+    cerr << "warning: the BLAS may use several threads per process; "
+	 << "export VECLIB_MAXIMUM_THREADS=1 when running several solvers"
+	 << std::endl;
+  cout << "DNN bound in blocks";
+  for (int k = 0; k < nblock; k++)
+    if (params[k].dnn) cout << " " << params[k].name << (params[k].sb ? " (strong " + params[k].sb->name + ")" : std::string());
+  cout << ", ";
+  if (anchor != INT_MAX) cout << "extended " << setting_s("dnn.ext") << " levels below a miss at depth " << anchor << ", ";
+  cout << (setting_i("dnn.warm") ? "warm-started from the parent, " : "") << dnn_lapack_name() << std::endl;
 #else
-    cerr << "dnn.depths: this build has no DNN bound (make with HAVE_DNN)" << std::endl;
-    exit(2);
+  (void)params; (void)nblock;
+  cerr << "the params file's blocks list the DNN bound: this build has none (latest/makefile, DNN=1)" << std::endl;
+  exit(2);
 #endif
-  }
-  sb_apply_settings();   // sb.*: DNN strong branching (bnb.C)
 }
 
+// assumes input_file ends in ".dat"
 void set_param_file(char *input_file,char *&param_file)
 {
   char *suffix;
@@ -535,10 +486,18 @@ int main(int argc, char *argv[])
     if (c->param_file) {
       settings_set("par.file", c->param_file, SRC_FLAG);
       settings_set("par.hash", settings_hash_file(c->param_file), SRC_PAR);
-      settings_read_par(c->param_file);
+      BNBParameters *blocks = NULL;
+      int nblock = 0;
+      params_read(c->param_file, blocks, nblock);
       record_cut_regions(0);   // the hash only: no instance here
+      announce_dnn(blocks, nblock);
+    }
+    if (print_blocks_only) {
+      cout << "hashed blocks" << std::endl << params_canonical();
+      return 0;
     }
     settings_dump(cout);
+    params_dump(cout);
     return 0;
   }
 
@@ -590,25 +549,12 @@ int main(int argc, char *argv[])
   }
   solution->setObjective(qap_upper_bound);
   
-  qap_read_params(c->param_file,params, c->nlevel, c->sym_file,param_max_depth);
-  settings_read_par(c->param_file);   // its [settings] section (settings.h)
+  params_read(c->param_file, params, c->nlevel);   // params.h: [settings] and the blocks
+  param_max_depth = -1;                             // (version 1's header could set one; -d does)
   record_cut_regions(n);              // cut.regions: its hash in the record, its indices checked
-  apply_policy_settings();            // -x/-w or the file into the solver's globals
-  bool has_auto_la = false;
-  for (int lv = 0; lv < c->nlevel; lv++) {   // rule 10 needs its exponent: no default, so that the settings hash names it
-    if ((params[lv].rule == BRANCH_SIZE_LOOKAHEAD || params[lv].rule == BRANCH_SIZE_XBAR_LOOKAHEAD) && !(setting_d("branch.la_exp") > 0)) {
-      cerr << "rule " << params[lv].rule << " (params level " << lv + 1 << ") needs branch.la_exp set in the params file's [settings]"
-	   << " (RUNNING.md; 32 in the runs measured)" << std::endl;
-      exit(2);
-    }
-    if (params[lv].rule == BRANCH_HYBRID_LA) has_auto_la = true;
-  }
-  if (setting_d("branch.la_exp") > 0)
-    cout << "Rules 10 and 11: a line's score is the sum over the children QPB does not drop of exp(" << setting_d("branch.la_exp")
-	 << " x QPB shortfall / the node's QPB gap)" << std::endl;
-  if (has_auto_la)
-    cout << "Rule 12: self-calibrating QPB lookahead exponent k = ln(m) / median(dQPB)" << std::endl;
+  announce_dnn(params, c->nlevel);
   settings_dump(cout);   // every setting with its value and source (settings.h)
+  params_dump(cout);     // and every block resolved (params.h)
 
   if (!set_max_depth) {
     max_depth = param_max_depth;
@@ -646,12 +592,12 @@ int main(int argc, char *argv[])
 	}
 	stack->data.fix(fi, fj);
       }
-      // The relative gaps that pick the parameter level and gate the DNN
+      // The relative gaps that pick the block and gate the DNN
       // bound are measured against the root's bound, which this run never
       // computes in its search: compute it here, as a full run would at
       // depth 0 (it was left at 0 before Nov 9, so a -F run picked its
       // parameters as if every node were far from the root).
-      stats->set_root_bound(root_qpb_bound(q, params));
+      stats->set_root_bound(root_qpb_bound(q, params, c->nlevel));
       cout << "root bound " << stats->root_bound << " (for the relative gaps of a -F run)" << std::endl;
     }
   }
