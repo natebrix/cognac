@@ -1,0 +1,77 @@
+sko49 handover: 36 phases (22 fathomed, 14 branched), 20349 phase iterations
+check: handover 27:0:5 replayed stops 13 of 14 branched phases within 10 iterations of their recorded end
+
+| rule | from depth | branched phases stopped sooner | their iterations saved | fathoms lost | their net cost (it) | net [opt] it | % of phase it | net [mid] | net [pess] |
+|---|---|---|---|---|---|---|---|---|---|
+| recorded (handover 27:0:5) | 3 | 1 | 510 | 0 | 0 | +510 | +2.5% | +365 | +28 |
+| recorded (handover 27:0:5) | 4 | 0 | 0 | 0 | 0 | +0 | +0.0% | +0 | +0 |
+| handover 27:0:5, PHI 2.5 | 3 | 13 | 2750 | 0 | 0 | +2750 | +13.5% | +1696 | -764 |
+| handover 27:0:5, PHI 2.5 | 4 | 8 | 970 | 0 | 0 | +970 | +4.8% | +865 | +620 |
+| handover 27:0:5, PHI 4.0 | 3 | 13 | 4470 | 1 | 76 | +4394 | +21.6% | +2253 | -2741 |
+| handover 27:0:5, PHI 4.0 | 4 | 8 | 1790 | 1 | 76 | +1714 | +8.4% | +1476 | +920 |
+| handover 27:0:5, W 100 | 3 | 13 | 1440 | 0 | 0 | +1440 | +7.1% | +1022 | +47 |
+| handover 27:0:5, W 100 | 4 | 8 | 580 | 0 | 0 | +580 | +2.9% | +507 | +336 |
+| handover 18:0:5 | 3 | 13 | 1270 | 0 | 0 | +1270 | +6.2% | +899 | +32 |
+| handover 18:0:5 | 4 | 8 | 380 | 0 | 0 | +380 | +1.9% | +345 | +264 |
+| handover 15:0:5 | 3 | 13 | 1860 | 1 | 326 | +1534 | +7.5% | +1092 | +62 |
+| handover 15:0:5 | 4 | 8 | 880 | 1 | 326 | +554 | +2.7% | +491 | +343 |
+| handover 10:0:5 | 3 | 13 | 2590 | 1 | 86 | +2504 | +12.3% | +1919 | +553 |
+| handover 10:0:5 | 4 | 8 | 1440 | 1 | 86 | +1354 | +6.7% | +1249 | +1004 |
+| handover 5:0:5 | 3 | 13 | 3470 | 1 | -74 | +3544 | +17.4% | +2789 | +1027 |
+| handover 5:0:5 | 4 | 8 | 2140 | 1 | -74 | +2214 | +10.9% | +2048 | +1660 |
+| handover 10:0:5 + cut.giveup 500:0.3 | 3 | 13 | 5020 | 1 | 76 | +4944 | +24.3% | +1596 | -6217 |
+| handover 10:0:5 + cut.giveup 500:0.3 | 4 | 8 | 1590 | 1 | 76 | +1514 | +7.4% | +1405 | +1151 |
+| cut.giveup 200:1 + handover | 3 | 11 | 7580 | 0 | 0 | +7580 | +37.2% | -3457 | -29209 |
+| cut.giveup 200:1 + handover | 4 | 6 | 2650 | 0 | 0 | +2650 | +13.0% | +1767 | -292 |
+| cut.giveup 300:0.5 + handover | 3 | 13 | 7340 | 1 | -124 | +7464 | +36.7% | +384 | -16136 |
+| cut.giveup 300:0.5 + handover | 4 | 8 | 2910 | 1 | -124 | +3034 | +14.9% | +2591 | +1557 |
+| cut.giveup 300:0.75 + handover | 3 | 10 | 5640 | 0 | 0 | +5640 | +27.7% | -1371 | -17732 |
+| cut.giveup 300:0.75 + handover | 4 | 5 | 1210 | 0 | 0 | +1210 | +5.9% | +835 | -39 |
+| cut.giveup 300:1 + handover | 3 | 10 | 5640 | 0 | 0 | +5640 | +27.7% | -1371 | -17732 |
+| cut.giveup 300:1 + handover | 4 | 5 | 1210 | 0 | 0 | +1210 | +5.9% | +835 | -39 |
+| cut.giveup 400:0.3 + handover | 3 | 13 | 6040 | 1 | -24 | +6064 | +29.8% | +1388 | -9524 |
+| cut.giveup 400:0.3 + handover | 4 | 8 | 2110 | 1 | -24 | +2134 | +10.5% | +1982 | +1626 |
+| cut.giveup 400:0.5 + handover | 3 | 11 | 4930 | 1 | -24 | +4954 | +24.3% | +299 | -10564 |
+| cut.giveup 400:0.5 + handover | 4 | 6 | 1000 | 1 | -24 | +1024 | +5.0% | +893 | +586 |
+| cut.giveup 500:0.3 + handover | 3 | 10 | 4520 | 1 | 76 | +4444 | +21.8% | +1182 | -6430 |
+| cut.giveup 500:0.3 + handover | 4 | 5 | 1090 | 1 | 76 | +1014 | +5.0% | +991 | +937 |
+| cut.giveup 500:0.5 + handover | 3 | 8 | 3690 | 0 | 0 | +3690 | +18.1% | +439 | -7146 |
+| cut.giveup 500:0.5 + handover | 4 | 3 | 260 | 0 | 0 | +260 | +1.3% | +249 | +222 |
+
+Each phase at iterations 200, 300, 400 and 500 (gap in 0.1% of the cutoff; - after its end):
+  s188_hoe2w d3 B 1020 it, start 8.80 end 2.22 |  5.38  4.44  3.76  3.33
+  s232_hoe2w d3 B 1040 it, start 10.50 end 4.55 |  7.42  6.50  5.89  5.50
+  s188_hoe2 d3 B 1100 it, start 8.80 end 2.64 |  5.71  4.88  4.31  3.90
+  s232_hoe2 d3 B 1160 it, start 10.50 end 4.87 |  7.69  6.92  6.39  6.03
+  s188_hoe d3 B 1610 it, start 8.80 end 2.20 |  5.71  4.88  4.31  3.90
+  s232_hoe2 d4 B  470 it, start 3.34 end 2.30 |  2.75  2.53  2.37     -
+  s232_hoe2w d4 B  480 it, start 3.44 end 2.46 |  3.01  2.71  2.53     -
+  s232_hoe2w d4 B  510 it, start 3.05 end 2.14 |  2.74  2.45  2.25  2.14
+  s232_hoe2w d4 B  520 it, start 2.64 end 1.33 |  1.97  1.64  1.43  1.33
+  s232_hoe2w d4 B  730 it, start 2.22 end 0.48 |  1.40  1.02  0.77  0.63
+  s232_hoe2w d4 B 1140 it, start 2.01 end 0.09 |  1.02  0.66  0.46  0.35
+  s232_hoe2w d5 B  200 it, start 1.46 end 1.32 |     -     -     -     -
+  s232_hoe2w d5 B  690 it, start 1.15 end 0.34 |  0.92  0.67  0.51  0.41
+  s232_hoe2w d5 B  770 it, start 1.05 end 0.21 |  0.78  0.55  0.39  0.30
+  s232_hoe2 d4 C  100 it, start 0.69 end 0.00 |     -     -     -     -
+  s232_hoe2 d4 C  140 it, start 0.50 end 0.00 |     -     -     -     -
+  s232_hoe2 d4 C  180 it, start 0.97 end 0.00 |     -     -     -     -
+  s232_hoe2w d4 C  186 it, start 0.77 end 0.00 |     -     -     -     -
+  s188_hoe2w d4 C  310 it, start 1.01 end 0.00 |  0.32  0.02     -     -
+  s188_hoe d4 C  350 it, start 1.07 end 0.00 |  0.28  0.07     -     -
+  s232_hoe2w d4 C  364 it, start 0.91 end 0.00 |  0.38  0.13     -     -
+  s232_hoe2w d4 C  369 it, start 1.40 end 0.00 |  0.60  0.19     -     -
+  s232_hoe2w d4 C  390 it, start 1.72 end 0.00 |  0.59  0.21     -     -
+  s232_hoe2 d4 C  560 it, start 1.22 end 0.00 |  0.47  0.27  0.14  0.05
+  s188_hoe2 d4 C  566 it, start 1.30 end 0.00 |  0.50  0.29  0.15  0.06
+  s232_hoe2w d4 C  610 it, start 1.64 end 0.00 |  0.86  0.48  0.24  0.09
+  s232_hoe2 d4 C 1639 it, start 2.25 end 0.00 |  0.98  0.73  0.55  0.45
+  s232_hoe2 d5 C  180 it, start 0.61 end 0.00 |     -     -     -     -
+  s232_hoe2w d5 C  193 it, start 0.77 end 0.00 |     -     -     -     -
+  s232_hoe2w d5 C  201 it, start 0.37 end 0.00 |  0.00     -     -     -
+  s232_hoe2w d5 C  278 it, start 0.42 end 0.00 |  0.24     -     -     -
+  s232_hoe2w d5 C  310 it, start 0.64 end 0.00 |  0.42  0.03     -     -
+  s232_hoe2w d5 C  323 it, start 0.39 end 0.00 |  0.29  0.07     -     -
+  s232_hoe2w d5 C  410 it, start 0.70 end 0.00 |  0.42  0.19  0.03     -
+  s232_hoe2 d5 C  430 it, start 0.95 end 0.00 |  0.34  0.15  0.02     -
+  s232_hoe2w d5 C  820 it, start 1.18 end 0.00 |  0.62  0.37  0.21  0.11

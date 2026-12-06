@@ -1,0 +1,39 @@
+sko42-261120b: 128424 DNN nodes, node-trace CPU 539.3 h (DNN first solves and phases 537.4 h)
+
+| depth | nodes | D | C | B | B: first solve h | B: phase h | C: first solve h | C: phase h | D h | B share of the depth's CPU | B phase it (median) | B gap after the first solve, after the phase (median, 0.1%) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 12 | 0 | 0 | 12 | 0.2 | 1.9 | 0.0 | 0.0 | 0.0 | 100% | 1920 | 22.23, 13.31 |
+| 2 | 438 | 100 | 69 | 269 | 2.5 | 14.9 | 0.6 | 2.3 | 0.6 | 83% | 630 | 7.23, 4.64 |
+| 3 | 10580 | 8353 | 1130 | 1097 | 9.2 | 49.3 | 9.5 | 29.2 | 27.9 | 47% | 540 | 4.03, 2.06 |
+| 4 | 42783 | 39830 | 1870 | 1083 | 7.7 | 42.5 | 13.5 | 40.0 | 94.3 | 25% | 540 | 2.95, 1.40 |
+| 5 | 41154 | 39454 | 1092 | 608 | 3.7 | 21.1 | 6.8 | 22.6 | 72.0 | 20% | 510 | 2.23, 1.11 |
+| 6 | 22496 | 21802 | 478 | 216 | 1.1 | 6.0 | 2.4 | 8.6 | 31.4 | 14% | 530 | 1.77, 0.85 |
+| 7 | 7776 | 7588 | 132 | 56 | 0.2 | 1.1 | 0.5 | 1.9 | 8.7 | 10% | 495 | 1.33, 0.63 |
+| 8 | 1960 | 1909 | 31 | 20 | 0.1 | 0.3 | 0.1 | 0.4 | 1.7 | 13% | 510 | 0.94, 0.54 |
+| 9+ | 1225 | 1175 | 13 | 37 | 0.0 | 0.1 | 0.0 | 0.1 | 0.6 | 19% | 400 | 0.05, 0.04 |
+| all | | | | | 24.7 (5%) | 137.1 (26%) | 33.5 (6%) | 105.0 (20%) | 237.1 (44%) | | | |
+
+CPU per DNN iteration (ms), first solve against phase, by depth:
+  depth 2: first solve 298, phase 313
+  depth 3: first solve 274, phase 280
+  depth 4: first solve 239, phase 241
+  depth 5: first solve 203, phase 206
+  depth 6: first solve 171, phase 169
+  depth 7: first solve 138, phase 129
+  depth 8: first solve 103, phase 101
+
+Phases by the gap the first solve left (0.1% of the cutoff): how many, the share that fathomed, their CPU h
+| depth | 0-1 | 1-2 | 2-3 | 3-4 | 4-6 | > 6 |
+|---|---|---|---|---|---|---|
+| 2 | 7, 100%, 0.1 h | 18, 100%, 0.3 h | 30, 93%, 1.1 h | 26, 42%, 1.7 h | 76, 7%, 3.9 h | 181, 0%, 10.1 h |
+| 3 | 241, 100%, 3.1 h | 625, 92%, 14.8 h | 481, 58%, 22.3 h | 323, 11%, 15.2 h | 397, 1%, 16.3 h | 160, 0%, 6.7 h |
+| 4 | 751, 99%, 9.9 h | 1054, 85%, 28.6 h | 617, 35%, 25.0 h | 315, 4%, 11.8 h | 200, 0%, 6.7 h | 16, 0%, 0.5 h |
+| 5 | 654, 96%, 10.4 h | 636, 67%, 20.3 h | 288, 12%, 9.8 h | 85, 1%, 2.3 h | 37, 0%, 0.9 h | - |
+| 6 | 382, 93%, 5.7 h | 221, 52%, 6.5 h | 79, 9%, 2.1 h | 12, 0%, 0.2 h | - | - |
+| 7+ | 221, 72%, 2.6 h | 59, 27%, 1.1 h | 9, 0%, 0.1 h | - | - | - |
+
+warm first solves that gave up: 8201, at iteration 110 (the first check the rule can fire after 100): 8187
+warm first solves that fathomed after iteration 110: 2377 of 120211 fathomed
+  dnn.giveup_warm 50: B and C first-solve CPU past it 31.7 h; first-solve fathoms after it (at risk) 17533
+  dnn.giveup_warm 70: B and C first-solve CPU past it 21.2 h; first-solve fathoms after it (at risk) 7583
+  dnn.giveup_warm 90: B and C first-solve CPU past it 10.7 h; first-solve fathoms after it (at risk) 4895

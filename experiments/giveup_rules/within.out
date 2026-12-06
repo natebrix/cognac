@@ -1,0 +1,23 @@
+Branched in both, the phase at least 100 iterations shorter in one arm: the arm with the shorter phase
+against the longer, pooled by the extra gap it left (0.1% of the cutoff)
+
+| extra gap left | nodes | phase it saved (sum) | iterations under them, longer phase | shorter phase | ratio | instances |
+|---|---|---|---|---|---|---|
+| < 0.1 | 15 | 6290 | 66300 | 64196 | 0.97 | sko49 4, tho40 1, wil50 10 |
+| 0.1-0.3 | 8 | 7380 | 22750 | 22991 | 1.01 | sko49 6, wil50 2 |
+| 0.3-0.6 | 2 | 2220 | 2957 | 3370 | 1.14 | sko49 1, tho40 1 |
+| 0.6-1.2 | 10 | 5500 | 57328 | 60156 | 1.05 | nug30 7, sko49 3 |
+| > 1.2 | 59 | 50520 | 182370 | 175686 | 0.96 | nug30 59 |
+
+The cross-section (sko42's per-child subtree CPU by the gap a branched node's phase left, depth for depth)
+against the same nodes: lambda = the measured change under the shorter phases / the change it predicts
+  all: 94 nodes, predicted +85%, measured -2%, lambda -0.02
+  without nug30: 28 nodes, predicted +20%, measured +6%, lambda 0.32
+  sko49 only: 14 nodes, predicted +31%, measured +6%, lambda 0.18
+
+Fathomed in one arm only (C/B): 56 nodes
+  sko49 s232_base/s232_hoe2w d4: fathomed after 1800 phase it; the other arm's phase stopped at 1140, 0.09 short, and 1189 iterations went under it (45 children, 26 a child)
+  sko49 s232_base/s232_hoe2w d5: fathomed after 2460 phase it; the other arm's phase stopped at 690, 0.34 short, and 1212 iterations went under it (44 children, 28 a child)
+  sko49 s232_base/s232_hoe2w d5: fathomed after 2050 phase it; the other arm's phase stopped at 770, 0.21 short, and 1226 iterations went under it (44 children, 28 a child)
+  sko49 s232_wc14/s232_hoe2w d4: fathomed after 1640 phase it; the other arm's phase stopped at 1140, 0.09 short, and 1189 iterations went under it (45 children, 26 a child)
+  nug30 (z030 against g1, g2): 52, fathomed after 587 phase iterations at the median, the branched copy's children 16 iterations each at the median

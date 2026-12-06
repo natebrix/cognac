@@ -1,0 +1,159 @@
+wil50 handover, tho40 handover: 118 phases (64 fathomed, 54 branched), 68218 phase iterations
+check: handover 27:0:5 replayed stops 36 of 54 branched phases within 10 iterations of their recorded end
+
+| rule | from depth | branched phases stopped sooner | their iterations saved | fathoms lost | their net cost (it) | net [opt] it | % of phase it | net [mid] | net [pess] |
+|---|---|---|---|---|---|---|---|---|---|
+| recorded (handover 27:0:5) | 3 | 16 | 4530 | 0 | 0 | +4530 | +6.6% | +4131 | +3201 |
+| recorded (handover 27:0:5) | 4 | 13 | 1760 | 0 | 0 | +1760 | +2.6% | +1667 | +1450 |
+| handover 27:0:5, PHI 2.5 | 3 | 35 | 8580 | 0 | 0 | +8580 | +12.6% | +7330 | +4412 |
+| handover 27:0:5, PHI 2.5 | 4 | 25 | 5080 | 0 | 0 | +5080 | +7.4% | +4576 | +3399 |
+| handover 27:0:5, PHI 4.0 | 3 | 39 | 14340 | 3 | 820 | +13520 | +19.8% | +9626 | +542 |
+| handover 27:0:5, PHI 4.0 | 4 | 29 | 9480 | 1 | 254 | +9226 | +13.5% | +7680 | +4073 |
+| handover 27:0:5, W 100 | 3 | 23 | 6750 | 0 | 0 | +6750 | +9.9% | +6146 | +4736 |
+| handover 27:0:5, W 100 | 4 | 19 | 3710 | 0 | 0 | +3710 | +5.4% | +3554 | +3191 |
+| handover 18:0:5 | 3 | 26 | 6720 | 0 | 0 | +6720 | +9.9% | +6178 | +4915 |
+| handover 18:0:5 | 4 | 23 | 3770 | 0 | 0 | +3770 | +5.5% | +3604 | +3215 |
+| handover 15:0:5 | 3 | 27 | 7980 | 0 | 0 | +7980 | +11.7% | +7357 | +5902 |
+| handover 15:0:5 | 4 | 24 | 4990 | 0 | 0 | +4990 | +7.3% | +4753 | +4200 |
+| handover 10:0:5 | 3 | 28 | 11010 | 3 | 1010 | +10000 | +14.7% | +9150 | +7168 |
+| handover 10:0:5 | 4 | 25 | 7930 | 1 | 314 | +7616 | +11.2% | +7198 | +6224 |
+| handover 5:0:5 | 3 | 30 | 16060 | 8 | 3405 | +12655 | +18.6% | +11531 | +8908 |
+| handover 5:0:5 | 4 | 26 | 12860 | 6 | 2999 | +9861 | +14.5% | +9227 | +7747 |
+| handover 10:0:5 + cut.giveup 500:0.3 | 3 | 37 | 14110 | 5 | 1705 | +12405 | +18.2% | +7161 | -5074 |
+| handover 10:0:5 + cut.giveup 500:0.3 | 4 | 27 | 9280 | 3 | 1109 | +8171 | +12.0% | +5909 | +631 |
+| cut.giveup 200:1 + handover | 3 | 39 | 17210 | 10 | 3618 | +13592 | +19.9% | -7747 | -57537 |
+| cut.giveup 200:1 + handover | 4 | 27 | 9020 | 6 | 1814 | +7206 | +10.6% | -2103 | -23825 |
+| cut.giveup 300:0.5 + handover | 3 | 38 | 16210 | 10 | 3678 | +12532 | +18.4% | +401 | -27905 |
+| cut.giveup 300:0.5 + handover | 4 | 26 | 9220 | 8 | 3482 | +5738 | +8.4% | +500 | -11723 |
+| cut.giveup 300:0.75 + handover | 3 | 38 | 14670 | 6 | 1297 | +13373 | +19.6% | +1297 | -26881 |
+| cut.giveup 300:0.75 + handover | 4 | 26 | 7680 | 4 | 1101 | +6579 | +9.6% | +1396 | -10698 |
+| cut.giveup 300:1 + handover | 3 | 38 | 14100 | 4 | 591 | +13509 | +19.8% | +1480 | -26587 |
+| cut.giveup 300:1 + handover | 4 | 26 | 7110 | 2 | 395 | +6715 | +9.8% | +1579 | -10405 |
+| cut.giveup 400:0.3 + handover | 3 | 34 | 13220 | 10 | 4678 | +8542 | +12.5% | +978 | -16670 |
+| cut.giveup 400:0.3 + handover | 4 | 24 | 7390 | 8 | 4282 | +3108 | +4.6% | -77 | -7510 |
+| cut.giveup 400:0.5 + handover | 3 | 33 | 12150 | 5 | 1215 | +10935 | +16.0% | +3385 | -14230 |
+| cut.giveup 400:0.5 + handover | 4 | 23 | 6320 | 3 | 819 | +5501 | +8.1% | +2330 | -5069 |
+| cut.giveup 500:0.3 + handover | 3 | 28 | 10090 | 5 | 1715 | +8375 | +12.3% | +3278 | -8614 |
+| cut.giveup 500:0.3 + handover | 4 | 18 | 5260 | 3 | 1119 | +4141 | +6.1% | +2026 | -2909 |
+| cut.giveup 500:0.5 + handover | 3 | 28 | 9470 | 4 | 995 | +8475 | +12.4% | +3385 | -8491 |
+| cut.giveup 500:0.5 + handover | 4 | 18 | 4640 | 2 | 399 | +4241 | +6.2% | +2133 | -2786 |
+
+Each phase at iterations 200, 300, 400 and 500 (gap in 0.1% of the cutoff; - after its end):
+  wroot_zallhws d2 B 1990 it, start 35.90 end 14.55 | 23.00 19.12 17.46 16.59
+  wroot_zallhw d2 B 2550 it, start 35.90 end 14.59 | 23.67 20.58 18.86 17.79
+  wroot_zallh d2 B 3030 it, start 35.90 end 16.84 | 27.09 25.22 23.93 22.96
+  w30_zallhw d3 B  370 it, start 6.91 end 3.15 |  4.24  3.41     -     -
+  w30_zallhws d3 B  390 it, start 6.93 end 2.88 |  4.36  3.27     -     -
+  w30_zallhge d3 B  550 it, start 7.51 end 4.29 |  5.25  4.85  4.58  4.41
+  w18_zallhws d3 B  580 it, start 9.25 end 6.12 |  7.81  6.80  6.42  6.22
+  w18_zallhg d3 B  620 it, start 10.26 end 7.85 |  8.74  8.40  8.17  8.02
+  w18_zallhge d3 B  620 it, start 10.61 end 7.85 |  8.77  8.42  8.18  8.03
+  w18_zallhw d3 B  620 it, start 9.25 end 6.18 |  7.73  6.93  6.56  6.36
+  w2_zallhwf d3 B  690 it, start 10.99 end 8.05 |  9.30  8.67  8.40  8.26
+  a220_hoe2w d3 B 1050 it, start 5.20 end 2.00 |  3.55  3.06  2.70  2.49
+  a220_hoe2 d3 B 1120 it, start 5.20 end 2.10 |  3.57  3.13  2.82  2.62
+  w18r_zallhg d3 B 1320 it, start 13.15 end 8.36 | 11.33 10.78 10.35 10.00
+  a220_hoe d3 B 2660 it, start 5.20 end 1.86 |  3.57  3.13  2.82  2.62
+  w2_zallhwf d4 B  370 it, start 5.50 end 3.47 |  4.26  3.67     -     -
+  w2_zallhwf d4 B  400 it, start 5.66 end 4.02 |  4.99  4.34     -     -
+  w2_zallhwf d4 B  460 it, start 5.95 end 4.41 |  5.51  4.91  4.55     -
+  w18r_zallhg d4 B  470 it, start 3.28 end 1.41 |  2.02  1.72  1.52     -
+  w18_zallhg d4 B  490 it, start 3.01 end 1.09 |  1.71  1.41  1.21     -
+  w2_zallhwf d4 B  490 it, start 4.30 end 1.65 |  3.32  2.36  1.88     -
+  w18_zallhge d4 B  500 it, start 3.43 end 1.09 |  1.74  1.42  1.22     -
+  a220_hoe2 d4 B  550 it, start 1.43 end 0.70 |  0.99  0.85  0.76  0.71
+  a220_hoe2 d4 B  560 it, start 1.30 end 0.52 |  0.80  0.67  0.58  0.54
+  a220_hoe2w d4 B  600 it, start 1.42 end 0.69 |  1.14  0.91  0.78  0.72
+  a220_hoe2w d4 B  600 it, start 1.28 end 0.52 |  0.91  0.71  0.60  0.54
+  a220_hoe d4 B  760 it, start 1.28 end 0.43 |  0.75  0.60  0.52  0.47
+  a220_hoe2w d4 B  770 it, start 1.10 end 0.18 |  0.59  0.42  0.30  0.24
+  a220_hoe2w d4 B  770 it, start 0.94 end 0.13 |  0.52  0.35  0.24  0.18
+  a220_hoe d4 B  810 it, start 1.41 end 0.58 |  0.93  0.79  0.70  0.65
+  b83_hoe2 d4 B 1010 it, start 4.09 end 1.10 |  2.49  2.08  1.79  1.59
+  a220_hoe d4 B 1020 it, start 1.10 end 0.07 |  0.43  0.29  0.21  0.16
+  a220_hoe2 d4 B 1020 it, start 1.11 end 0.12 |  0.49  0.36  0.28  0.23
+  b83_hoe2w d4 B 1090 it, start 4.09 end 1.24 |  2.71  2.31  2.01  1.81
+  a220_hoe d4 B 1100 it, start 0.94 end 0.03 |  0.35  0.23  0.15  0.10
+  a220_hoe2 d4 B 1140 it, start 0.98 end 0.06 |  0.43  0.31  0.22  0.18
+  w2_zallhwf d4 B 1610 it, start 6.03 end 0.06 |  2.76  1.83  1.33  1.03
+  b83_hoe2w d5 B  200 it, start 0.81 end 0.72 |     -     -     -     -
+  b83_hoe2w d5 B  200 it, start 0.83 end 0.81 |     -     -     -     -
+  w2_zallhwf d5 B  340 it, start 2.62 end 1.92 |  2.55  2.04     -     -
+  b83_hoe2 d5 B  480 it, start 0.88 end 0.57 |  0.72  0.65  0.60     -
+  w2_zallhwf d5 B  510 it, start 2.44 end 0.81 |  1.97  1.32  1.02  0.84
+  a220_hoe2w d5 B  730 it, start 0.34 end 0.03 |  0.28  0.16  0.10  0.04
+  b83_hoe2 d5 B 1140 it, start 0.91 end 0.14 |  0.64  0.51  0.41  0.34
+  b83_hoe2w d6 B  200 it, start 0.39 end 0.38 |     -     -     -     -
+  b83_hoe2w d6 B  200 it, start 0.48 end 0.48 |     -     -     -     -
+  b83_hoe2 d6 B  650 it, start 0.49 end 0.19 |  0.38  0.31  0.26  0.22
+  b83_hoe2w d7 B  200 it, start 0.33 end 0.33 |     -     -     -     -
+  path7_zallhge d7 B  880 it, start 13.93 end 5.55 |  8.38  7.51  6.93  6.51
+  path7_zallhwg d7 B 1180 it, start 13.93 end 5.66 |  9.89  8.73  8.03  7.51
+  path9_zallhwg d9 B  290 it, start 4.68 end 2.72 |  3.18     -     -     -
+  path9_zallhge d9 B  650 it, start 4.68 end 1.27 |  2.77  2.24  1.87  1.58
+  path9_zallhwg d10 B 1520 it, start 0.81 end 0.00 |  0.18  0.11  0.07  0.04
+  path9_zallhge d10 B 1580 it, start 0.19 end 0.00 |  0.08  0.06  0.04  0.03
+  w38_zallhws d3 C  290 it, start 5.34 end 0.00 |  1.29     -     -     -
+  w38_zallhw d3 C  300 it, start 5.29 end 0.00 |  1.06     -     -     -
+  w38_zallhg d3 C 1200 it, start 4.09 end 0.00 |  1.71  1.22  0.93  0.75
+  w38_zallhge d3 C 1202 it, start 5.22 end 0.00 |  1.78  1.26  0.96  0.76
+  w18_zallhg d4 C   74 it, start 0.62 end 0.00 |     -     -     -     -
+  w18_zallhge d4 C   78 it, start 1.10 end 0.00 |     -     -     -     -
+  w18_zallhg d4 C   83 it, start 0.68 end 0.00 |     -     -     -     -
+  w18_zallhge d4 C   93 it, start 1.65 end 0.00 |     -     -     -     -
+  w18r_zallhg d4 C  110 it, start 0.87 end 0.00 |     -     -     -     -
+  w18r_zallhg d4 C  116 it, start 0.98 end 0.00 |     -     -     -     -
+  w18_zallhg d4 C  140 it, start 1.10 end 0.00 |     -     -     -     -
+  w18_zallhge d4 C  150 it, start 1.96 end 0.00 |     -     -     -     -
+  w18_zallhw d4 C  158 it, start 1.79 end 0.00 |     -     -     -     -
+  w18_zallhw d4 C  167 it, start 1.51 end 0.00 |     -     -     -     -
+  w18_zallhws d4 C  175 it, start 1.80 end 0.00 |     -     -     -     -
+  w18_zallhws d4 C  192 it, start 1.56 end 0.00 |     -     -     -     -
+  w18_zallhg d4 C  198 it, start 1.60 end 0.00 |     -     -     -     -
+  w18r_zallhg d4 C  198 it, start 1.37 end 0.00 |     -     -     -     -
+  w18_zallhw d4 C  206 it, start 2.54 end 0.00 |  0.05     -     -     -
+  w18_zallhge d4 C  210 it, start 2.55 end 0.00 |  0.04     -     -     -
+  w18_zallhw d4 C  210 it, start 1.42 end 0.00 |  0.05     -     -     -
+  w30_zallhge d4 C  210 it, start 1.01 end 0.00 |  0.02     -     -     -
+  a220_hoe d4 C  230 it, start 0.70 end 0.00 |  0.05     -     -     -
+  w18_zallhws d4 C  240 it, start 1.39 end 0.00 |  0.23     -     -     -
+  w18_zallhws d4 C  240 it, start 2.54 end 0.00 |  0.42     -     -     -
+  w2_zallhwf d4 C  266 it, start 2.41 end 0.00 |  0.54     -     -     -
+  a220_hoe2 d4 C  270 it, start 0.73 end 0.00 |  0.11     -     -     -
+  w2_zallhwf d4 C  270 it, start 2.69 end 0.00 |  0.71     -     -     -
+  w18r_zallhg d4 C  274 it, start 1.74 end 0.00 |  0.24     -     -     -
+  w18_zallhws d4 C  284 it, start 2.29 end 0.00 |  0.78     -     -     -
+  w2_zallhwf d4 C  285 it, start 2.57 end 0.00 |  0.81     -     -     -
+  w18_zallhw d4 C  300 it, start 2.30 end 0.00 |  0.68     -     -     -
+  a220_hoe2w d4 C  312 it, start 0.70 end 0.00 |  0.22  0.02     -     -
+  w18_zallhg d4 C  400 it, start 1.65 end 0.00 |  0.44  0.17     -     -
+  w18_zallhge d4 C  405 it, start 2.24 end 0.00 |  0.47  0.19  0.01     -
+  w18_zallhws d4 C  588 it, start 2.45 end 0.00 |  1.59  0.69  0.31  0.11
+  w18r_zallhg d4 C  640 it, start 1.87 end 0.00 |  0.73  0.46  0.28  0.17
+  w2_zallhwf d4 C  643 it, start 2.25 end 0.00 |  1.21  0.62  0.31  0.16
+  w18_zallhw d4 C  690 it, start 2.46 end 0.00 |  1.59  0.78  0.41  0.24
+  w18_zallhg d4 C  726 it, start 2.29 end 0.00 |  0.95  0.62  0.40  0.26
+  w18_zallhge d4 C  750 it, start 2.85 end 0.00 |  0.99  0.64  0.42  0.28
+  w2_zallhwf d4 C  752 it, start 3.69 end 0.00 |  2.13  1.27  0.76  0.47
+  w18r_zallhg d4 C 1148 it, start 2.56 end 0.00 |  1.27  0.94  0.71  0.57
+  w2_zallhwf d5 C   50 it, start 0.79 end 0.00 |     -     -     -     -
+  w2_zallhwf d5 C   70 it, start 1.12 end 0.00 |     -     -     -     -
+  w2_zallhwf d5 C  150 it, start 1.08 end 0.00 |     -     -     -     -
+  w2_zallhwf d5 C  165 it, start 1.56 end 0.00 |     -     -     -     -
+  w2_zallhwf d5 C  283 it, start 1.91 end 0.00 |  0.67     -     -     -
+  b83_hoe2 d5 C  305 it, start 0.67 end 0.00 |  0.17  0.01     -     -
+  a220_hoe d5 C  400 it, start 0.35 end 0.00 |  0.14  0.06     -     -
+  b83_hoe2 d5 C  446 it, start 0.83 end 0.00 |  0.37  0.17  0.04     -
+  b83_hoe2w d5 C  480 it, start 0.62 end 0.00 |  0.35  0.18  0.06     -
+  a220_hoe2 d5 C  491 it, start 0.43 end 0.00 |  0.19  0.11  0.04     -
+  b83_hoe2w d5 C  695 it, start 0.73 end 0.00 |  0.52  0.36  0.23  0.13
+  w2_zallhwf d5 C 1370 it, start 1.47 end 0.00 |  1.47  1.11  0.72  0.51
+  b83_hoe2 d6 C  120 it, start 0.23 end 0.00 |     -     -     -     -
+  b83_hoe2w d6 C  150 it, start 0.13 end 0.00 |     -     -     -     -
+  b83_hoe2 d6 C  180 it, start 0.36 end 0.00 |     -     -     -     -
+  b83_hoe2w d6 C  190 it, start 0.20 end 0.00 |     -     -     -     -
+  b83_hoe2 d6 C  220 it, start 0.45 end 0.00 |  0.02     -     -     -
+  b83_hoe2w d6 C  270 it, start 0.31 end 0.00 |  0.13     -     -     -
+  b83_hoe2w d6 C  350 it, start 0.40 end 0.00 |  0.22  0.06     -     -
+  b83_hoe2 d6 C  400 it, start 0.45 end 0.00 |  0.21  0.09     -     -
+  b83_hoe2 d7 C  260 it, start 0.30 end 0.00 |  0.10     -     -     -
