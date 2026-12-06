@@ -91,6 +91,8 @@ EOF
 else
   echo "status: no status.json yet (the instance builds and checks the solver first, about 10-15 minutes)"
 fi
+# the incumbent the coordinator accepted, with its permutation (coord/coordinator.py _candidate)
+get incumbent.json || true
 for h in $(aws s3 ls "s3://$B/runs/$RUN/hosts/" | awk '/PRE/ {print $2}' | tr -d /); do
   mkdir -p "$L/hosts/$h"
   aws s3 cp --only-show-errors "s3://$B/runs/$RUN/hosts/$h/out.tgz" "$L/hosts/$h/out.tgz" \
