@@ -1,31 +1,77 @@
-0    has the location of a symmetry file been provided?
--1   restriction on tree depth (-1 means none)
-3    number of branching rules
+# latest/PARAM/nug15b.par in params version 2 (docs/params_v2_design.md),
+# translated from version 1 by tools/params_v1_to_v2.py: the same search. Version 1's levels, with their
+# comments, are at git tag params-v1. Each block notes the version-1 level it comes from.
 
-0.65 use this rule when gap is worse than...
-2    use this rule thru this depth.
- 4    branching rule at top of tree
- 150  Frank-Wolfe iterations, for bound 
- 150  Frank-wolfe iterations, when we know we can't fathom
- 50   Frank-Wolfe iterations, for row selection
- 1    bound type
- 30   step for parametric bound
- 30    compute B for best _ rows of U
+[settings]
 
-0.40 use this rule when gap is worse than...
-5    use this rule thru this depth.
- 4    branching rule at top of tree
- 150  Frank-Wolfe iterations, for bound 
- 100  Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    bound type
- 30   step for parametric bound
- 5    compute B for best _ rows of U
+[qpb qpb150-150-s30]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 150
+qpb.param_step = 30
 
- 2    branching rule at bottom of tree
- 75  Frank-Wolfe iterations, for bound 
- 50   Frank-wolfe iterations, when we know we can't fathom
- 1    Frank-Wolfe iterations, for row selection
- 1    bound type
- 80   step for parametric bound
- 0    compute B for best _ rows of U
+[qpb qpb150-100-s30]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb75]
+qpb.kind = qp-param
+qpb.fw = 75
+qpb.fw_giveup = 50
+qpb.param_step = 80
+
+[branch r4-la50-c30]
+rule = 4
+lookahead_fw = 50
+candidates = 30
+
+[branch r4-la25-c5]
+rule = 4
+lookahead_fw = 25
+candidates = 5
+
+[branch r2]
+rule = 2
+
+# version 1: level 1
+[block d0]
+when = depth 0
+branch = r4-la50-c30
+bounds = qpb150-150-s30
+
+# version 1: level 1
+[block d1-2-gt0.65]
+when = depth 1:2, gap > 0.65
+branch = r4-la50-c30
+bounds = qpb150-150-s30
+
+# version 1: level 2
+[block d1-2-gt0.40]
+when = depth 1:2, gap > 0.40
+branch = r4-la25-c5
+bounds = qpb150-100-s30
+
+# version 1: level 3
+[block d1-2]
+when = depth 1:2
+branch = r2
+bounds = qpb75
+
+# version 1: level 2
+[block d3-5-gt0.40]
+when = depth 3:5, gap > 0.40
+branch = r4-la25-c5
+bounds = qpb150-100-s30
+
+# version 1: level 3
+[block d3-5]
+when = depth 3:5
+branch = r2
+bounds = qpb75
+
+# version 1: level 3
+[block rest]
+branch = r2
+bounds = qpb75

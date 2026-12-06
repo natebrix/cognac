@@ -1,44 +1,6 @@
-0    has the location of a symmetry file been provided?
--1    restriction on tree depth (-1 means none)
-4    number of branching rules
-
-0.20 use this rule when gap is worse than...
-2    use this rule thru this depth.
- 9    branching rule at top of tree
- 150  Frank-Wolfe iterations, for bound 
- 100  Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 30    compute B for best _ rows of U
-
-0.12 use this rule when gap is worse than...
-4    use this rule thru this depth.
- 9    branching rule at top of tree
- 150  Frank-Wolfe iterations, for bound 
- 100  Frank-wolfe iterations, when we know we can't fathom
- 12   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 3    compute B for best _ rows of U
-
-0.0 use this rule when gap is worse than... (all nodes thru depth 6 use rule 8)
-6    use this rule thru this depth.
- 9    branching rule at top of tree
- 100   Frank-Wolfe iterations, for bound 
- 50   Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 5    compute B for best _ rows of U
-
- 9    branching rule at bottom of tree (rule 9 for 2: rule9_bottom)
- 100   Frank-Wolfe iterations, for bound 
- 50   Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 5    compute B for best _ rows of U
+# infra/phase1/recipes/tho40c_sb.par in params version 2 (docs/params_v2_design.md),
+# translated from version 1 by tools/params_v1_to_v2.py: the same search. Version 1's levels, with their
+# comments, are at git tag params-v1. Each block notes the version-1 level it comes from.
 
 [settings]
 # infra/phase1/recipes/tho40.par: the settings of the whole tho40 run (tho40.sh):
@@ -70,7 +32,6 @@ dnn.beta_sched = w=0.36,wc=2.88
 # the incumbent goes on its way to a leaf (experiments/estimates/README.md).
 # tho40c_sb (Nov 22): from 0, since strong branching at the root needs the root's own DNN state
 # (RUNNING.md, "DNN strong branching (sb.*)"); the depth-1 nodes then start warm from it.
-dnn.depths = 0:38
 dnn.maxgap = 1
 dnn.giveup = 200
 dnn.warm = 1
@@ -102,5 +63,106 @@ dnn.retry = 1
 # score (at most 2.6 core-hours a node, side by side). Depth 2 (sb.gap) left off for this first run. Defaults in
 # effect: sb.k = 4, sb.iters = 150, sb.power = 0:8,1:1 (the 8th power at the root: r2 for every power from 2 to
 # 12 at tho40 in ../root, against production's r26).
-sb.depths = 0:1
-sb.all = 0
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 50
+qpb.param_step = 30
+
+[branch r9-la25-c30]
+rule = 9
+lookahead_fw = 25
+candidates = 30
+
+[branch r9-la12-c3]
+rule = 9
+lookahead_fw = 12
+candidates = 3
+
+[branch r9-la25-c5]
+rule = 9
+lookahead_fw = 25
+candidates = 5
+
+[sb sb-root]
+sb.all = 1
+sb.power = 8
+
+[sb sb-d1]
+# [settings]' sb keys
+
+# version 1: level 1
+[block d0]
+when = depth 0
+branch = r9-la25-c30
+strong = sb-root
+bounds = qpb150, dnn
+
+# version 1: level 1
+[block d1-gt0.20]
+when = depth 1, gap > 0.20
+branch = r9-la25-c30
+strong = sb-d1
+bounds = qpb150, dnn
+
+# version 1: level 2
+[block d1-gt0.12]
+when = depth 1, gap > 0.12
+branch = r9-la12-c3
+strong = sb-d1
+bounds = qpb150, dnn
+
+# version 1: level 3
+[block d1]
+when = depth 1
+branch = r9-la25-c5
+strong = sb-d1
+bounds = qpb100, dnn
+
+# version 1: level 1
+[block d2-gt0.20]
+when = depth 2, gap > 0.20
+branch = r9-la25-c30
+bounds = qpb150, dnn
+
+# version 1: level 2
+[block d2-gt0.12]
+when = depth 2, gap > 0.12
+branch = r9-la12-c3
+bounds = qpb150, dnn
+
+# version 1: level 3
+[block d2]
+when = depth 2
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+# version 1: level 2
+[block d3-4-gt0.12]
+when = depth 3:4, gap > 0.12
+branch = r9-la12-c3
+bounds = qpb150, dnn
+
+# version 1: level 3
+[block d3-4]
+when = depth 3:4
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+# version 1: levels 3, 4
+[block d5-38]
+when = depth 5:38
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+# version 1: level 4
+[block rest]
+branch = r9-la25-c5
+bounds = qpb100
