@@ -1,0 +1,45 @@
+{
+ "run": "tai60b-261205",
+ "status": "finished",
+ "updated": 1796515493.1024346,
+ "wall_s": 27450.750775575638,
+ "units": {
+  "merged": 64925
+ },
+ "queue": {
+  "large": 0,
+  "small": 0
+ },
+ "nodes": 99947,
+ "fathomed": 97673,
+ "dnn_nodes": 99299,
+ "dnn_fathomed": 93970,
+ "cpu_s": 3917709.230021007,
+ "busy_wall_s": 3932635.8182361126,
+ "units_merged": 64925,
+ "busy_fraction_merged": 0.5510057812804583,
+ "incumbent": 608215054.0,
+ "coordinator": {
+  "waiting": 0,
+  "merge_round_units": 1,
+  "merge_round_s": 0.2,
+  "capped": false,
+  "merge_budget_s": 60,
+  "tick_s": 0.3,
+  "merge_round_parts": {
+   "mark": 0.01,
+   "fetch": 0.03,
+   "apply": 0.0,
+   "new_units": 0.0,
+   "save": 0.19
+  },
+  "tick_parts": {
+   "merge": 0.24,
+   "repair": 0.01,
+   "counts": 0.02,
+   "status": 0.01,
+   "cleanup": 0.0,
+   "publish": 0.0
+  }
+ }
+}
