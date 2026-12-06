@@ -2,7 +2,32 @@
 
 The solver paper's verification paragraph (`docs/solver_paper/sec6_results.tex` on `claude/solver-paper`) has a
 todo before submission. This note answers the parts that need no new run: the trees, tai60b's second solve and
-the final leaves. The nug30 row from 6,126 is being run as `nug30-261206` (`infra/phase1/specs/nug30.spec`).
+the final leaves. The nug30 row from 6,126 is `nug30-261206` (`infra/phase1/specs/nug30.spec`), below.
+
+## nug30 from 6,126 (nug30-261206, Dec 5)
+
+The todo for Table tab:nug30: nug30 with the present code from 6,126, the best known + 2, so that the search has to
+find 6,124 itself. Launched at 16:53 Pacific on Dec 5 and finished at 17:10. compare.txt: PASS, the optimum.
+
+| | nodes | CPU s | wall s | slots | incumbent at the start |
+|---|---:|---:|---:|---:|---|
+| nug30-c7a (Nov 13, the table's EPYC row) | 3,688 | 2,545 | 325 | 16 | 6,124 |
+| nug30-261206 | 4,372 | 2,831 | 503 | 55 | 6,126 |
+
+- **Machines:** 55 slots on AMD EPYC 9R14 cores: a 7-slot coordinator (c7a.2xlarge, on demand) and one 48-core
+  Spot worker (c7a.12xlarge). The slots were 10% busy: the tree is small for 55 slots, so the wall time is mostly
+  the units' turnaround, and it does not compare with the 16-slot run's.
+- **Settings:** `recipes/nug30.par` as it stands: rule 9 in every row and the DNN bound at every depth
+  (`dnn.depths = 1:28`) since Nov 18, with the grid's symmetry (the root has 9 children). The table's footnote
+  describes nug30-c7a's file (rule 2 in the last row, DNN at depths 1-7) and has to change with the row.
+- **The search:** 4,372 nodes against 3,688 from the optimum. Until it finds 6,124, the search cannot fathom
+  nodes whose bounds lie between 6,124 and 6,126. The solution was found at 17:10:38 Pacific, at an enumerated
+  leaf at depth 27 (unit `u7.5.4.11`).
+- **The permutation** (`runs/nug30-261206/incumbent.json`) costs 6,124 on `qaplib/nug30.dat`, recomputed here. It is
+  QAPLIB's published solution (`QAPSOLN/nug30.sln`) with the 5 × 6 grid's rows flipped: one of its images under the
+  grid's symmetry.
+- **The tree** (`tools/tree_check.py`): 4,378 records, the 4,372 nodes and 6 discarded after the incumbent
+  improved. No node without a parent, none twice, no branched node short of children.
 
 ## The trees: no node without a parent, no unit missing
 
