@@ -121,28 +121,13 @@
 \begin{abstract}
 We introduce $\DNNp$, an extended doubly nonnegative (DNN) lower bound for the
 quadratic assignment problem (QAP) that tightens the semidefinite relaxation of
-Zhao, Karisch, Rendl, and Wolkowicz and is adapted for practical use inside
-branch and bound. The bound is strengthened by \emph{regional triangle
-inequalities}: Boolean-quadric triangle inequalities on the binary indicators
-that a facility is assigned to a given subset of locations. When the subsets
-are chosen to decompose the distance matrix---row and column prefixes of a
-rectangular grid, or half-planes and clusters for near-planar clustered
-distances---these inequalities constrain the exact aggregates entering the
-objective, remain linear in the lifted DNN matrix, and strictly strengthen
-the DNN relaxation. To make the relaxation fast inside search, we construct
-a \emph{certified} lower bound from the multiplier implied by the semidefinite
-projection step of an alternating direction method of multipliers (ADMM),
-evaluated by a two-level Gilmore--Lawler computation on the lifted cost matrix
-with explicit backward-error floating-point safety margins. Every iterate
-yields a valid lower bound in exact arithmetic (safeguarded numerically in
-double precision), allowing a node solve to stop as soon as it clears the
-branch-and-bound cutoff. Regional inequalities are enforced directly inside
-the ADMM via a cutting-plane projection on the small regional moment matrices,
-adding 4\% to 13\% per iteration while preserving any-iterate certification.
-At the root, $\DNNp$ closes 25\% to 33\% of the remaining DNN gap on large
-QAPLIB grid problems and 82\% to 99.5\% on Taillard's clustered \texttt{tai}$n$\texttt{b}
-problems, each in under an hour on a single core. Within branch and bound,
-parent-to-child warm starting (with adjusted ADMM penalty) reduces child
+Zhao, Karisch, Rendl, and Wolkowicz. $\DNNp$ combines regional triangle
+inequalities, an any-iterate lower-bound certificate, and cutting-plane
+projections integrated directly into an alternating direction method of
+multipliers (ADMM). At the root, $\DNNp$ closes 25\% to 33\% of the remaining
+DNN gap on large QAPLIB grid problems and 82\% to 99.5\% on Taillard's
+clustered \texttt{tai}$n$\texttt{b} problems, each in under an hour on a single
+core. Within branch and bound, parent-to-child warm starting reduces child
 iterations by factors of $3.7\times$ to $5.3\times$, and cut-pool inheritance
 raises child fathoming rates while roughly halving child iterations.
 \end{abstract}
