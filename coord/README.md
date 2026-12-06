@@ -40,7 +40,7 @@ the warnings follow: a status not written for 15 minutes, dead units, and an est
 dives over half the rest), FEW DIVES (most strata one dive), SETUP-BOUND (setup over the dives'
 CPU), DEEP TAIL, WIDE (a jackknife standard error over 25%), each from the tho40-est diagnosis
 (`experiments/tho40_est_diag`). `infra/phase1/collect.sh` fetches it; the GitHub workflow
-`phase1-readouts` commits every run's to the branch `phase1-readouts` when run (hourly until Dec 5).
+`phase1-readouts` commits every run's to the branch `phase1-readouts` hourly.
 
 An estimate read part-way (Nov 19): a dives run's units go in a random order in one lane, and the
 pending units' open nodes are imputed, depth by depth, from the merged units' estimates per open

@@ -1,4 +1,4 @@
-# Phase 1 readouts, by hand and with no approval (docs/review_nov18_runs.md: readouts anyone can
+# Phase 1 readouts, every hour and with no approval (docs/review_nov18_runs.md: readouts anyone can
 # read without a person collecting them): each run's readout (coord/readout.py: where it stands, what
 # it found, an estimate's warnings) and a board of the runs, committed to the branch phase1-readouts
 # by infra/phase1/readouts.py. Its AWS role (infra/phase1/gha_setup.sh: qap-gha-readouts, environment
@@ -6,15 +6,17 @@
 # else; the job writes only to that branch. The account number is masked, and the job fails if it
 # is in what it would commit.
 #
-# Hourly until Dec 5. The schedule is off because, with the repository private on GitHub Free, the
-# environment and its secret are ignored, so every run would fail at the AWS step. Put it back
-# (schedule: cron "41 * * * *") only while the repository is public.
+# The schedule needs the repository public: on GitHub Free a private repository's environments and
+# their secrets are ignored, so every run would fail at the AWS step (it was off Dec 5-6, while
+# natebrix/cognac was private).
 #
 #   gh workflow run phase1-readouts                 # now
 #   git fetch origin phase1-readouts && git show origin/phase1-readouts:board.md
 name: phase1-readouts
 
 on:
+  schedule:
+    - cron: "41 * * * *"      # hourly, off the hour (natebrix/cognac)
   workflow_dispatch:
 
 permissions:
@@ -50,7 +52,7 @@ jobs:
           git init -q && git checkout -q --orphan phase1-readouts
           git remote add origin "https://github.com/${{ github.repository }}"
           git config http.https://github.com/.extraheader "$(git -C ../code config --get http.https://github.com/.extraheader)"
-          printf '%s\n' "# Phase 1 readouts" "" "Written by .github/workflows/phase1-readouts.yml: board.md, and runs/RUN/readout.md for each run." > README.md
+          printf '%s\n' "# Phase 1 readouts" "" "Written hourly by .github/workflows/phase1-readouts.yml: board.md, and runs/RUN/readout.md for each run." > README.md
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

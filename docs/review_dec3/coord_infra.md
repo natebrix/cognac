@@ -166,7 +166,8 @@ This is Nathan's yardstick, and today the answer is "only by reading the dated s
 
 *Done Dec 5, further:* `stop` went too, and the role keeps only `collect.sh`'s reads, ahead of making
 the repository private (GitHub ignores an environment's reviewer there). `phase1-readouts.yml` lost
-its hourly schedule (on GitHub Free a private repository's environment secrets are ignored).
+its hourly schedule (on GitHub Free a private repository's environment secrets are ignored); it came
+back on Dec 6, when the repositories were public again.
 - Update "From GitHub (Nov 14)" in the README.
 
 *Size:* workflow −20, gha_setup −10, README −15 [e]. *Changes behavior/format:* no, for runs. *Risk:*
