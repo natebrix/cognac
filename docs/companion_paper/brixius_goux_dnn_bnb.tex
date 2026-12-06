@@ -502,9 +502,11 @@ When $\QPB$ sits 18\% to 28\% below the incumbent, as on tai50b, Rule~2
 produces zero fathoms on every line and degenerates into picking the same
 location via its $U$-sum tie-breaker. Replacing Rule~2 with Rule~9 in the
 bottom block of tai50b reduced total nodes by 19.3\% (from 8,216 to 6,629),
-total CPU by 12.2\% (132.7 to 116.5~h), and bottom-block CPU by 42\%. Rule~2
-was therefore retired from all $\DNN$ recipes.
-% SOURCE: experiments/rule9_bottom/README.md.
+total CPU by 12.2\% (132.7 to 116.5~h), and bottom-block CPU by 42\%; on
+tai60b, the same switch below depth~6 cut nodes by $3.3\times$ (331,149 to
+99,947) and CPU by $3.3\times$ (3,596.9 to 1,088.3~h). Rule~2 was therefore
+retired from all $\DNN$ recipes.
+% SOURCE: experiments/rule9_bottom/README.md; docs/paper_checks.md.
 
 \paragraph{$\DNN$ marginal rules (Rules~8--9).}
 At an unfathomed $\DNN$ node, the marginals $\bar{x}_{ij} = Y_{0,(ij)}$ form a
@@ -731,11 +733,9 @@ tho40 & $0\text{--}38$ & 0.21 & $(0.36, 2.88)$ & 0.060 & Handover & d0 (all), d1
 sko42 & $0\text{--}40$ & 0.30 & $(0.25, 1.40)$ & 0.025 & Handover & d0 (all), d1 ($k_{\text{sb}}{=}4$) & Rule~10 (all) & Rule~12 ($k{=}2$)\\
 wil50 & $1\text{--}48$ & 0.30 & $(0.25, 0.70)$ & 0.012 & Handover & d1 ($k_{\text{sb}}{=}4$) & Rule~10 (all) & Rule~9 ($k{=}2$)\\
 tai50b & $0\text{--}48$ & 0.21 & $(0.36, 2.88)$ & 1.000 & Give-up 2400 & none & Rule~9 ($k{=}1$) & Rule~9 ($k{=}1$)\\
-tai60b & $0\text{--}58$ & 0.21 & $(0.36, 2.88)$ & 1.000 & Give-up 1000 & none & Rule~9 ($k{=}1$) & Rule~9 ($k{=}1$)$^*$\\
+tai60b & $0\text{--}58$ & 0.21 & $(0.36, 2.88)$ & 1.000 & Give-up 1000 & none & Rule~9 ($k{=}1$) & Rule~9 ($k{=}1$)\\
 \bottomrule
 \end{tabular}
-\\[2pt]
-{\footnotesize $^*$Uses Rule~2 for depth $\ge 7$.}
 \end{table}
 % SOURCE: infra/phase1/recipes/{tho40c_sb,sko42_d2r10_sb_early_r12,wil50_d2r10_g150xl2_sb,tai50b_r9,tai60b}.par.
 
@@ -820,7 +820,7 @@ Because the denominator charges every planned slot across the entire wall time
 (including reclamation replacements and pauses), \eqref{eq:eta} is stricter
 than the available-worker efficiency reported in \cite[Section~4.2]{abgl}.
 Including the serial root's CPU in the numerator adds at most 0.52 percentage
-points on the short runs (tai50b, sko42) and at most 0.05 percentage points on
+points on the short runs (tai50b, sko42) and at most 0.07 percentage points on
 tai60b, tho40, and wil50; any CPU lost between a unit's last checkpoint and an
 unexpected worker loss is excluded from both the numerator and the reported
 node counts.
@@ -911,14 +911,14 @@ point \cite{dnnplus}.
 \subsection{Parallel performance on the large runs}\label{sec:throughput}
 
 Table~\ref{tab:eff} summarizes the parallel execution of our five headline
-cloud solves under \candor (Section~\ref{sec:results}). On the three largest
-computations (tai60b, tho40, and wil50), \candor sustained parallel efficiencies
-$\eta$ between 91.4\% and 93.7\% across 128 to 263 slots over 1 to 5 days,
-absorbing up to 23 worker reclamations and all coordinator restarts inside the
-reported wall time. For comparison, an earlier uninterrupted 64-slot run of
-tho40 on a single on-demand instance (stopped after 51 hours before completion)
-achieved $\eta = 98.8\%$, indicating that orchestration overhead itself is
-roughly 1\%.
+cloud solves under \candor (Section~\ref{sec:results}). On the two largest
+computations (tho40 and wil50), \candor sustained parallel efficiencies $\eta$
+of 93.7\% and 91.4\% across 263 slots over 1 to 5 days, absorbing up to 23
+worker reclamations and all coordinator restarts inside the reported wall time
+(our initial 128-slot solve of tai60b likewise sustained $\eta = 92.6\%$ over
+30.35 hours). For comparison, an earlier uninterrupted 64-slot run of tho40 on
+a single on-demand instance (stopped after 51 hours before completion) achieved
+$\eta = 98.8\%$, indicating that orchestration overhead itself is roughly 1\%.
 
 \begin{table}[t]\centering
 \caption{Parallel performance statistics for the five headline cloud solves
@@ -932,30 +932,33 @@ run.}\label{tab:eff}
 Problem & Slots & Units & notices & (hours) & core-h & unit (s) & $\eta$\\
 \midrule
 tai50b & 71 & 6,339 & 0 & 4.15 & 104.0 & 59 & 35.3\%\\
-tai60b & 128 & 41,784 & 1 & 30.35 & 3,596.9 & 310 & 92.6\%\\
+tai60b & 260 & 64,925 & 3 & 7.62 & 1,088.3 & 60 & 54.9\%\\
 sko42 & 71 & 6,673 & 0 & 5.58 & 278.7 & 150 & 70.4\%\\
 tho40 & 263 & 60,793 & 7 & 27.57 & 6,794.6 & 402 & 93.7\%\\
 wil50 & 263 & 157,418 & 23 & 125.23 & 30,117.7 & 689 & 91.4\%\\
 \bottomrule
 \end{tabular}
 \end{table}
-% SOURCE: infra/phase1/runs/{tai50b-261202-r9,tai60b-261117,sko42-261202-r12,tho40-261122,wil50-261126}/{results.txt,hosts/*/out/steps.txt}.
+% SOURCE: infra/phase1/runs/{tai50b-261202-r9,tai60b-261205,sko42-261202-r12,tho40-261122,wil50-261126}/{results.txt,hosts/*/out/steps.txt}.
 
-Two structural effects explain the lower efficiencies on the two smallest
-trees. First, strong branching creates an Amdahl start-up phase: on wil50, the
-15 depth-1 children took 6.8 EPYC core-hours each on average, leaving most of
-the 263 slots idle for the first three hours ($\sim 2\%$ of total run time),
-whereas on sko42 (12 depth-1 children on 71 slots, 5.6 hours total) that
-start-up phase accounts for most of the idle time ($\eta = 70.4\%$, and
-46.4\% on an earlier 135-slot run). Second, tai50b's 6,629-node tree is simply
-too small and chain-like to keep 71 slots busy ($\eta = 35.3\%$, versus 47.2\%
-on 64 slots). Mean unit grain rose naturally with problem difficulty---from
-59~s on tai50b to 402~s (45 nodes/unit) on tho40 and 689~s (21 nodes/unit) on
-wil50---keeping the coordinator load modest (an average of 21 merged units per
-minute on wil50). Across all five runs, every worker reclamation and
-coordinator restart cost only wall time and never put an optimality proof at
-risk: incomplete units were re-executed from checkpoints, completed units were
-merged exactly once, and no run terminates while any unit remains outstanding.
+Two structural effects explain the lower efficiencies on the smaller and
+narrower trees. First, strong branching creates an Amdahl start-up phase: on
+wil50, the 15 depth-1 children took 6.8 EPYC core-hours each on average,
+leaving most of the 263 slots idle for the first three hours ($\sim 2\%$ of
+total run time), whereas on sko42 (12 depth-1 children on 71 slots, 5.6 hours
+total) that start-up phase accounts for most of the idle time ($\eta = 70.4\%$,
+and 46.4\% on an earlier 135-slot run). Second, the narrow chain trees of
+tai50b (6,629 nodes on 71 slots, $\eta = 35.3\%$, versus 47.2\% on 64 slots)
+and tai60b (99,947 nodes on 260 slots, $\eta = 54.9\%$, which also waited
+roughly an hour for initial worker capacity) have limited concurrency compared
+with the wide grid trees of tho40 and wil50. Mean unit grain rose naturally
+with problem difficulty---from 59~s on tai50b to 402~s (45 nodes/unit) on tho40
+and 689~s (21 nodes/unit) on wil50---keeping the coordinator load modest (an
+average of 21 merged units per minute on wil50). Across all five runs, every
+worker reclamation and coordinator restart cost only wall time and never put an
+optimality proof at risk: incomplete units were re-executed from checkpoints,
+completed units were merged exactly once, and no run terminates while any unit
+remains outstanding.
 % SOURCE: docs/coordinator_throughput.md; infra/phase1/runs/*/results.txt, status.json.
 
 
@@ -1115,14 +1118,14 @@ the level-timer column sums to 345,549,513~s.}
 };
 \addlegendentry{2026 tho40 ($\DNNp$: $2.72\times 10^{6}$)}
 
-% 2026 tai60b-261117 (complete through depth 24, including trough at d19)
+% 2026 tai60b-261205 (complete through depth 24, Rule 9 throughout)
 \addplot[thick, orange!85!black, mark=triangle*, mark size=1.7pt] coordinates {
   (0,1) (1,60) (2,295) (3,232) (4,684) (5,2240) (6,4455) (7,4482)
-  (8,5141) (9,17368) (10,30345) (11,42700) (12,24941) (13,22224)
-  (14,18659) (15,18676) (16,8550) (17,9152) (18,10492) (19,4074)
-  (20,11521) (21,25560) (22,37518) (23,16340) (24,3700)
+  (8,5141) (9,6188) (10,5508) (11,6800) (12,6615) (13,6332)
+  (14,6185) (15,5484) (16,5912) (17,5646) (18,4958) (19,4115)
+  (20,4797) (21,4200) (22,2496) (23,1520) (24,1073)
 };
-\addlegendentry{2026 tai60b ($\DNNp$: $3.31\times 10^{5}$)}
+\addlegendentry{2026 tai60b ($\DNNp$: $9.99\times 10^{4}$)}
 
 % 2026 sko42-261202-r12
 \addplot[thick, teal!80!black, mark=diamond*, mark size=1.7pt] coordinates {
@@ -1141,10 +1144,10 @@ the level-timer column sums to 345,549,513~s.}
 \caption{Search-tree profiles (nodes by depth, log scale): the 2000 $\QPB$ tree
 for nug30 (shown through depth~12) versus 2026 $\DNNp$ trees from $n = 30$ to
 $n = 60$ (tiny optimal-path tails past depth~16 on tho40/wil50/sko42 and past
-depth~24 on tai60b are omitted). Note the bimodal chain profile of tai60b with
-peaks at depths~11 and~22 separated by a trough at depth~19.}\label{fig:alltrees}
+depth~24 on tai60b are omitted). Note the long, flat chain profile of tai60b
+spanning depths~6--21.}\label{fig:alltrees}
 \end{figure}
-% SOURCE: experiments/nug30_solve/nug30_2000_levels.txt; infra/phase1/runs/{wil50-261126,tho40-261122,tai60b-261117,sko42-261202-r12}/results.txt;
+% SOURCE: experiments/nug30_solve/nug30_2000_levels.txt; infra/phase1/runs/{wil50-261126,tho40-261122,tai60b-261205,sko42-261202-r12}/results.txt;
 % experiments/nug30_record/runs/g5e_r11x2_gu83_rt-2/log.txt.
 
 \subsection{Previously solved larger benchmarks}\label{sec:fujii}
@@ -1256,8 +1259,8 @@ wil50 & 1987~\cite{wilhelm} &
 (now \texttt{natebrix/cognac}). $^*$Coordinator relaunched at \texttt{8df95737}
 after Spot reclamation. $^\dagger$Coordinator relaunched at \texttt{125ff0f7}
 and \texttt{2b81342a}. An M2~Pro rehearsal of tai50b also closed on Nov 16,
-2026 (\texttt{11094c69}); the best tai50b cloud run in Table~\ref{tab:large}
-used \texttt{b2b4c85a}.}
+2026 (\texttt{11094c69}); the reported runs in Table~\ref{tab:large} used
+\texttt{b2b4c85a} for tai50b and \texttt{73e2f382} for tai60b.}
 \end{table}
 % SOURCE: QAPSOLN/{tai50b,tai60b,tho40,wil50}.sln, verified against qaplib/{tai50b,tai60b,tho40,wil50}.dat; infra/phase1/runs/{tai50b-261116,tai60b-261117,tho40-261122,wil50-261126}/{launches.tsv,status.json}.
 
@@ -1273,9 +1276,9 @@ proved open instances are listed first.}\label{tab:large}
 Problem & $n$ & OPT proved & Nodes & Cut calls & EPYC h & Wall h (+init) & Slots & $\eta$\\
 \midrule
 tai50b$^*$ & 50 & 458,821,517 & 6,629 & 482 & 104.0 & 4.15 (+1.19) & 71 & 35.3\%\\
-tai60b & 60 & 608,215,054 & 331,149 & 20,676 & 3,596.9 & 30.35 (+1.49) & 128 & 92.6\%\\
+tai60b$^\dagger$ & 60 & 608,215,054 & 99,947 & 5,329 & 1,088.3 & 7.62 (+1.49) & 260 & 54.9\%\\
 tho40 & 40 & 240,516 & 2,720,424 & 225,636 & 6,794.6 & 27.57 (+3.42) & 263 & 93.7\%\\
-wil50 & 50 & 48,816 & 3,269,588$^\dagger$ & 269,576 & 30,117.7 & 125.23 (+0.00) & 263 & 91.4\%\\
+wil50 & 50 & 48,816 & 3,269,588$^\ddagger$ & 269,576 & 30,117.7 & 125.23 (+0.00) & 263 & 91.4\%\\
 \midrule
 sko42 & 42 & 15,812 & 57,451 & 4,008 & 278.7 & 5.58 (+2.05) & 71 & 70.4\%\\
 \bottomrule
@@ -1283,10 +1286,12 @@ sko42 & 42 & 15,812 & 57,451 & 4,008 & 278.7 & 5.58 (+2.05) & 71 & 70.4\%\\
 \\[2pt]
 {\footnotesize $^*$Best cloud run; first proved in 8,216 nodes / 132.7~EPYC~h
 and solved on an M2~Pro laptop in 5,085 nodes / 50.7~M2~Pro core-h / 7.6~h wall.
-$^\dagger$Bounded nodes; 3,269,975 including 387 nodes discarded at pop after
+$^\dagger$Rule~9 throughout; first proved in 331,149 nodes / 3,596.9~EPYC~h /
+30.35~h wall on 128 slots ($\eta = 92.6\%$).
+$^\ddagger$Bounded nodes; 3,269,975 including 387 nodes discarded at pop after
 incumbent discovery.}
 \end{table}
-% SOURCE: infra/phase1/runs/{tai50b-261202-r9,tai60b-261117,tho40-261122,wil50-261126,sko42-261202-r12}/{results.txt,steps.txt,status.json}.
+% SOURCE: infra/phase1/runs/{tai50b-261202-r9,tai60b-261205,tho40-261122,wil50-261126,sko42-261202-r12}/{results.txt,steps.txt,status.json}.
 
 \paragraph{tai50b.}
 Posed by Taillard \cite{taillard}, tai50b has 50 locations in tight, nearly
@@ -1306,16 +1311,17 @@ core-h (7.6~h wall) on an M2~Pro laptop with tuned cut give-ups.
 With 86 cluster regions and a 3,000-iteration cut phase at the root, $\DNNp$
 lifted tai60b's root bound from the best published 592,829,061 to 605,315,697
 (closing 81.2\% of the gap; at 6,000 iterations it reaches 606,041,781 / 86\%
-in \cite[Table~3]{dnnplus}). Our cloud run used two 64-core instances (128
-slots, 256~GiB RAM each for the 2.3--3~GiB per-process footprint), survived a
-reclamation of the coordinating instance after 8.7~hours by resuming on an
-on-demand instance with zero lost merges, and proved 608,215,054 in 331,149
-nodes, 3,596.9~EPYC core-hours, and 30.35~hours wall time ($\eta = 92.6\%$).
-The tree was strongly bimodal (Figure~\ref{fig:alltrees}): 99.91\% of nodes
-(330,860 of 331,149) lay inside two near-symmetric chains, with 65\% of CPU at
-depths~9--14 and 13\% at depths~20--23 (including 24.3\% from 18 off-chain
-depth-7 subtrees across both chains where the launch recipe still used Rule~2
-at the bottom).
+in \cite[Table~3]{dnnplus}). We first proved tai60b optimal in 331,149 nodes
+and 3,596.9~EPYC core-hours (30.35~h wall on 128 slots, $\eta = 92.6\%$) using
+a recipe that switched to Rule~2 at depth~$\ge 7$. Re-running with Rule~9
+throughout on 260 slots (absorbing three worker reclamations) repeated
+depths~0--7 identically (12,449 nodes) and proved 608,215,054 in 99,947 nodes,
+1,088.3~EPYC core-hours, and 7.62~hours wall time ($\eta = 54.9\%$, zero popped
+discards). Phase-1 $\DNN$ consumed 46.3\% of CPU (93,970 fathoms), the cut
+phase 52.2\% (5,329 calls, 3,056 fathoms), and $\QPB$ 647 fathoms at
+depths~13--56. The tree forms a long, flat chain spanning depths~6--21
+(4,100--6,800 nodes per depth, Figure~\ref{fig:alltrees}), with 61.9\% of CPU
+in depths~8--17.
 
 \paragraph{tho40.}
 Posed by Thonemann and B\"olte \cite{thonemann}, tho40 places 40 facilities on
@@ -1355,29 +1361,37 @@ the double-precision Cholesky and Gilmore--Lawler certificate with explicit
 rounding margins validated in \cite[Appendix~B]{dnnplus}. Second, every run in
 Table~\ref{tab:large} started from $\mathrm{BKV}+1$ or $\mathrm{BKV}+2$,
 discovered an optimal permutation, and had its objective re-evaluated directly
-from the original integer QAPLIB matrices by the coordinator before acceptance.
-Third, a run completes only when no work unit remains pending, and automated
-fault-injection tests confirm bit-for-bit identical node and fathom counts
-between serial and distributed runs under exact double-precision warm-state
-shipping (while production runs use single-precision warm states with
-independently certified bounds, Section~\ref{sec:coord}). Fourth, before the
-grid solves, a guided ``path check'' descended a best-known permutation and
+from the original integer QAPLIB matrices by the coordinator before acceptance;
+for tai50b and tai60b, the enumerated optimal leaves match QAPLIB's published
+permutations (Table~\ref{tab:solns}) in all 47 and 57 fixed locations
+respectively. Third, a run completes only when no work unit remains pending,
+and automated fault-injection tests confirm bit-for-bit identical node and
+fathom counts between serial and distributed runs under exact double-precision
+warm-state shipping (while production runs use single-precision warm states
+with independently certified bounds, Section~\ref{sec:coord}). Fourth, before
+the grid solves, a guided ``path check'' descended a best-known permutation and
 confirmed that no ancestor was falsely fathomed for tho40, sko42 (under an
 earlier recipe), and wil50 (where the leaf enumerated a second optimal
 permutation of value 48,816); this check was run without strong branching on
-tho40 and wil50 and was not run on tai50b or tai60b. Fifth, reconstructing the
-published tree of wil50 from all 157,418 unit traces confirmed 3,269,975
-records (matching 3,269,588 bounded nodes plus 387 popped discards) with zero
-orphans and zero missing units; the same trace audit has not yet been archived
-for the other four runs. Finally, sko42 has been solved four times and tai50b
-six times (across two processor architectures), always yielding the same
-optimum, whereas tho40, tai60b, and wil50 have been solved once each, and the
-few deep $\QPB$ fathoms (at most 7 on the grid solves, 42 on tai50b, and 5,088
-on tai60b) and static symmetry files remain trusted floating-point code.
-% TODO before submission: archive the zero-orphan trace audit for tai50b,
-% tai60b, sko42, and tho40; run the guided path check under exact run settings
-% for all five problems; and confirm via diff that the bounding code did not
-% change across coordinator restarts on tai60b and wil50.
+tho40 and wil50 and was not run on tai50b or tai60b. Fifth, tree-completeness
+audits confirmed zero orphans, zero duplicates, and zero missing units across
+all five problems: full per-node trace checks (verifying every parent link and
+every branched node's child count) passed on tai50b (8,225 records on the
+initial cloud solve), sko42 (128,540 records on the initial cloud solve), and
+both solves of tai60b (331,154 records on the initial solve and 99,947 records
+on the Rule~9 solve, matching its published coordinator tree), while the
+published coordinator trees for tho40 (2,720,525 records = 2,720,424 bounded
+nodes + 101 popped discards) and wil50 (3,269,975 = 3,269,588 + 387) likewise
+confirmed zero orphans, zero duplicates, and zero missing units. Finally,
+tai50b has been solved six times (across two processor architectures), sko42
+four times, and tai60b twice (matching all 12,449 nodes through depth~7 to four
+decimal places and exploring disjoint trees below depth~8), always yielding the
+same optimum, whereas tho40 and wil50 have been solved once each, and the deep
+$\QPB$ fathoms (at most 7 on the grid solves, 42 on tai50b, and 647 on tai60b)
+and static symmetry files remain trusted floating-point code.
+% TODO before submission: run the guided path check under exact run settings
+% for all five problems, and confirm via diff that the bounding code did not
+% change across coordinator restarts on wil50.
 
 Table~\ref{tab:tho40wil50} and Figure~\ref{fig:profile} give the level-by-level
 profiles of tho40 and wil50. Their depth profiles are closely aligned: both
