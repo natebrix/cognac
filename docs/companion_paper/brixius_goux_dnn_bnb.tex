@@ -122,26 +122,20 @@
 \begin{abstract}
 The quadratic assignment problem (QAP) remains among the hardest combinatorial
 optimization problems to solve to proven optimality. In a companion paper
-\cite{dnnplus}, the first author introduced $\DNNp$, a certified doubly nonnegative lower bound
-strengthened by regional triangle inequalities and warm-started from parent to
-child. Here we describe \cognac, the complete branch-and-bound solver built
-around $\DNNp$, together with \candor, its parallel execution layer on
-reclaimable cloud platforms. Moving from a tens-of-milliseconds quadratic
-programming bound ($\QPB$) to a multi-second semidefinite bound that fathoms
-95\% to 99\% of subproblems at peak depths (over 97\% overall) changes every
-component of the search: how bounds are combined and terminated early, how
-branching lines are selected, and how parallel work is distributed. We develop
-a three-stage node bounding policy pairing $\QPB$, $\DNN$, and cutting-plane
-$\DNNp$; a family of branching rules combining $\DNN$ marginals, full-matrix
-covariance energy, self-calibrating exponential size scores, and $\DNN$ strong
-branching with exact early abandonment; and a fault-tolerant parallel cloud
-architecture with a deduplicated store for multi-megabyte parent warm-start
-states. On a single laptop, \cognac solves the classic 2000 landmark nug30 in
-82.8 seconds; on cloud fleets under \candor, it reduces the search tree for
-sko42 by $105\times$ compared to
-the 2021 proof of Fujii et al.\ (57,451 nodes in 279 EPYC core-hours) and
-proves optimality for four previously unsolved QAPLIB problems: tho40
-(240,516), wil50 (48,816), tai50b (458,821,517), and tai60b (608,215,054).
+\cite{dnnplus}, the first author introduced $\DNNp$, a certified and
+strengthened doubly nonnegative (DNN) lower bound. Here we describe \cognac, a
+branch-and-bound solver built around $\DNNp$, together with \candor, its
+parallel execution layer on reclaimable cloud platforms. Extending the
+quadratic programming bound ($\QPB$) solver of Anstreicher, Brixius, Goux, and
+Linderoth \cite{abgl} to this regime, we develop a three-stage node bounding
+policy pairing $\QPB$, $\DNN$, and cutting-plane $\DNNp$; a new family of
+branching rules; and a fault-tolerant parallel cloud architecture supporting
+parent-to-child warm starts. On a single laptop, \cognac solves the classic
+2000 landmark nug30 in 82.8 seconds; on cloud fleets under \candor, it reduces
+the search tree for sko42 by $105\times$ compared to the 2021 proof of Fujii et
+al.\ (57,451 nodes in 279 CPU-hours) and proves optimality for four previously
+unsolved QAPLIB problems: tho40 (240,516), wil50 (48,816), tai50b
+(458,821,517), and tai60b (608,215,054).
 \end{abstract}
 
 \section{Introduction}
@@ -1757,7 +1751,7 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
   in: M. Gr\"otschel (ed.), \emph{The Sharpest Cut}, MPS/SIAM Series on
   Optimization 4, SIAM, Philadelphia (2004) 293--307.
 \bibitem{dnnplus} N.W. Brixius, An extended doubly nonnegative
-  bound for the quadratic assignment problem, in preparation (2026).
+  bound for the quadratic assignment problem, preprint (2026).
 \bibitem{burkardsurvey} R.E. Burkard, E. \c{C}ela, P.M. Pardalos and
   L.S. Pitsoulis, The quadratic assignment problem, in: D.-Z. Du and
   P.M. Pardalos (eds.), \emph{Handbook of Combinatorial Optimization}, vol.~3,
