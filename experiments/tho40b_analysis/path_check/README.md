@@ -192,3 +192,33 @@ python3 dive.py OUT --warm --instance qaplib/sko49t.dat --sln sko49.sln --transp
 ```
 (PAR: a copy of the recipe without its `sb.*` lines, e.g.
 `grep -v '^ *sb\.' ../infra/phase1/recipes/sko49_d2r10_sb_r12g.par > PAR`.)
+
+## sko42 arms of sko49's recipe (Dec 7): PASS
+
+The arms of `infra/phase1/specs/sko42-s49arms.spec` (`infra/phase1/recipes/sko42_s49_r12.par`, `_ho10.par`,
+`_cp.par`; `warm_sko42_s49_r12{,_ho10,_cp}.tsv`), each without its strong branching (its `strong` lines and `[sb]`
+sections), warm, from 15,814 toward `sko42.sln`, three at a time on the cloud container, cognac c7821ffd. The sbg arm
+differs from base only by strong branching, so its path is base's.
+
+| | base | ho10 | cp |
+|---|---|---|---|
+| nodes on the path | 40, depths 0 to 39 | 40 | 40 |
+| every node branched, path child kept | yes | yes | yes |
+| the leaf (depth 39, enumerated) | 15,812, the solution | the same | the same |
+| highest bound on the path | 15,812.0000 | 15,812.0000 | 15,812.0000 |
+| first within one unit of it | depth 13 | 13 | 10 |
+| lines at depths 3 to 6 | c6, c41, c13, c5 | the same | the same |
+| CPU | 1,336 s | 1,312 s | 1,300 s |
+
+Every bound on the three paths is at most the optimum, 15,812, under the cutoff 15,812.05. ho10 takes base's lines
+to depth 19, and on those nodes its earlier hand-overs leave 13 bounds lower (depth 3: 15,703.80 against 15,703.83)
+and two higher (depths 11 and 16). cp takes base's lines to depth 8 and another at depth 9 (r15 for r16); on
+depths 0 to 8 its cut-phase pair raises five bounds (depth 1: 15,581.04 against 15,577.50), as `r12g`'s raised
+sko49's, and lowers three (depths 3, 4, 6).
+
+```
+python3 dive.py OUT --warm --instance qaplib/sko42t.dat --sln sko42.sln --transposed \
+  --params PAR --sym SYM/sko42t.sym --grid 6x7 --plus 2
+```
+(PAR: the recipe without strong branching. A version-2 file refuses an `[sb]` section no block uses, so drop those
+with the `strong` lines.)

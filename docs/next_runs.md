@@ -130,7 +130,7 @@ each. One c7a.16xlarge an arm (256 of the 300 Spot vCPUs), about 8 h (sko42-ab's
 280-310 CPU h an arm, about 1,200 CPU h and $15 in all [e]. Only `cut.cp_wc_gap` is in objective units; the gates,
 the hand-over and the zone are relative, so a change that passes goes into sko49's file as it is, and cp's at 72
 (sko49's cutoff, 23,388). Changes that pass are not measured together: their sum is an expectation. The path
-check: `experiments/tho40b_analysis/path_check`, "sko42 arms".
+check passes for all four (`experiments/tho40b_analysis/path_check`, "sko42 arms").
 
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a

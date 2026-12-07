@@ -27,8 +27,8 @@
 # with each change that saves CPU here; cp's at 72 (sko49's cutoff, 23,388). Changes that each save a few percent
 # are not measured together: if two or more pass, their sum is the expectation, not a measurement.
 #
-# The path check (experiments/tho40b_analysis/path_check, "sko42 arms", Dec 7): base, ho10 and cp, each without
-# strong branching, which chooses lines and never bounds a node; sbg's path is base's.
+# The path check (experiments/tho40b_analysis/path_check, "sko42 arms", Dec 7): PASS for base, ho10 and cp, each
+# without strong branching, which chooses lines and never bounds a node; sbg's path is base's.
 #
 # The name carries the planned UTC date of the launch; another day, change it here and in the lines above, and
 # commit.
