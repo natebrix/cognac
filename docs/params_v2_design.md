@@ -347,4 +347,4 @@ the blocks from that depth list, and plain `dnn`, without it, above.
   solver in a worktree unless given one) makes a run of nug18 under a version-1 file shaped as sko49's at that tag, pauses
   it and dives it there, then on main: the refusals; a sampled run of it as it is, under an arm with a block more;
   the conversion; a dives run with an estimate; the resume, which ends with the serial solve's totals and nodes
-  by block.
+  by block. It passed on the file store and, with `--aws`, on the AWS backend against moto (Dec 7).

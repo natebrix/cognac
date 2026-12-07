@@ -3,10 +3,12 @@
 `qapctl params-v2` (coord/params_v1.py): what sko49-est-261204 needs before its pause can be resumed, dived again
 or sampled (docs/next_runs.md, "The paused estimate and params version 2").
 
-  python3 tests/params_v1_run_test.py [--v1 DIR]     (make paramsv1run; about 8 minutes)
+  python3 tests/params_v1_run_test.py [--v1 DIR] [--aws]     (make paramsv1run; about 4 minutes)
 
 DIR is a checkout at git tag params-v1 with latest/bnbdrv built (git worktree add --detach DIR params-v1;
-make -C DIR/latest); without --v1 the test makes one in a temporary directory and removes it after.
+make -C DIR/latest); without --v1 the test makes one in a temporary directory and removes it after. --aws runs
+it all on the AWS backend against a local moto server, as sko49-est-261204 is stored (boto3 and moto: run the
+test with VENV/bin/python and pass --python VENV/bin/python).
 
 Under the params-v1 build (its coord/ and its solver), nug18 under tests/par/v1/sko49_shape.par (sko49's eight
 levels, the DNN bound and strong branching at depth 1, QPB below): run p is solved part-way and paused, its units
@@ -28,6 +30,7 @@ import os
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -116,6 +119,7 @@ def main():
     ap.add_argument("--v1", help="a checkout at git tag params-v1 with latest/bnbdrv built")
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--keep", action="store_true", help="keep the temporary directory (its logs)")
+    ap.add_argument("--aws", action="store_true", help="the AWS backend, against a local moto server")
     a = ap.parse_args()
     from coord.backend import open_backend
     from coord.params_v1 import is_v2
@@ -128,9 +132,29 @@ def main():
     v1 = os.path.abspath(v1)
     if not os.path.exists(os.path.join(v1, "latest", "bnbdrv")):
         sys.exit(f"{v1}/latest/bnbdrv: build it first (make -C {v1}/latest)")
-    be = f"local:{os.path.join(tmp, 'store')}"
+    server = None
+    if a.aws:
+        # as tests/coord_test.py's aws scenarios: a moto server on a free port, the store's three services in it
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        server = subprocess.Popen([a.python, "-c", "from moto.server import ThreadedMotoServer; "
+                                   f"s = ThreadedMotoServer(ip_address='127.0.0.1', port={port}); s.start(); "
+                                   "import time; time.sleep(3600)"],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(2)
+        for k, v in (("AWS_ACCESS_KEY_ID", "test"), ("AWS_SECRET_ACCESS_KEY", "test"),
+                     ("NO_PROXY", "127.0.0.1,localhost"), ("no_proxy", "127.0.0.1,localhost")):
+            os.environ[k] = v
+        os.environ.pop("AWS_CA_BUNDLE", None)
+        be = f"aws:qaptest/pv1?region=eu-north-1&name=pv{int(time.time())}&endpoint=http://127.0.0.1:{port}"
+    else:
+        be = f"local:{os.path.join(tmp, 'store')}"
     b = open_backend(be)
     c = Ctl(a.python, be, tmp)
+    if a.aws:
+        c.run(ROOT, "aws-setup", tag="aws-setup")
     inst = os.path.join(ROOT, "qaplib", INST + ".dat")
     problems = []
     t_start = time.time()
@@ -249,6 +273,8 @@ def main():
         problems.append(str(ex))
     finally:
         c.cleanup()
+        if server:
+            server.kill()
         if made:
             subprocess.run(["git", "worktree", "remove", "--force", made], cwd=ROOT, capture_output=True)
     for pb in problems:
