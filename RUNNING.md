@@ -5,7 +5,7 @@ instances, and compare performance between code or parameter changes.
 
 ## Build
 
-Requires `make` and `g++`. The DNN bound (`-x`), which is built by default,
+Requires `make` and `g++`. The DNN bound, which is built by default,
 also needs LAPACK (see `latest/makefile`) and a C compiler for
 `latest/amx_gemm.c` (`cc`, which comes with g++ on the usual distributions).
 `make DNN=0` builds without the DNN bound and needs neither.
@@ -48,7 +48,7 @@ With no flags, the solver uses:
 
 | What | Default | Notes |
 |---|---|---|
-| Params file | `./PARAM/<name>.par` | If this file doesn't exist, the solver stops with an error. The reader also rejects a file whose level count or layout is off (it used to run on whatever values ended up in each field). Only a few instances (nug*, kra30b, esc32d, rou15, scr15, tai17a, tai20a, ste36a, …) have their own params file, so pass `-p` for anything else. |
+| Params file | `./PARAM/<name>.par` | If this file doesn't exist, the solver stops with an error. The reader also rejects a file it cannot read as written ("Params file format" below). Only a few instances (nug*, kra30b, esc32d, rou15, scr15, tai17a, tai20a, ste36a, …) have their own params file, so pass `-p` for anything else. |
 | Symmetry file | `./SYM/<name>.sym` | Optional. If missing, the solver prints "assuming no symmetry" and continues. |
 | Initial upper bound | none (1e100) |  The solver finds incumbents itself and prints `New objective value: …` each time it improves. |
 
@@ -61,16 +61,19 @@ Other flags (`./bnbdrv` with no arguments prints help):
 | `-u X` | initial upper bound (incumbent); rounded up to an attainable objective value (even, or integer) when it is not one |
 | `-U F` | incumbent file `obj [perm]`, re-read every 50 nodes and on SIGUSR2; a lower value is adopted |
 | `-F i:j,...` | start at the node with these assignments fixed; its depth is the number of fixes, so `-d D` counts from the root, not from this node |
-| `-d X` | stop at tree depth X (overrides the params file) |
+| `-d X` | stop at tree depth X |
 | `-f X` | scale reported times by X |
 | `-e` | estimate tree size with Knuth-style dives (`latest/estimate.C`). Reads `./estimate.par`: six numbers, `start_dive_level trials print_every print_everything_every score_exponent ignore_depth` (the checked-in file is `2 1000 100 100 1.5 1000`). Without the file it silently uses the defaults in `estimate.h` (10,000 trials, exponent 1.0). Pass the known optimum with `-u`: dives are weighted by it. `rand()` is seeded only when `QAP_EST_SEED` is set, so set a different seed per process when running several in parallel; `QAP_EST_HIST=F` writes the per-dive history (depth, node estimate, time estimate) to F instead of `dive_history_nug25_2.txt`. `QAP_EST_SURV=b` (Nov 18) replaces Knuth's dives with survivor dives: every node of the start stack (`-e -r F`: the state's open nodes) is a stratum, bounded with its children; a dive goes on into a child that branches (weights exp(b x), x the shortfall over the depth's median), bounding all of each node's children, so it ends where the tree does. `QAP_EST_BUDGET` (wall seconds), `QAP_EST_DIVES` (JSON lines: coord/dives.py adds them up), `QAP_EST_WARM_KEEP`; experiments/estimator_replay for why |
 | `-o F` | write the search state to F: at checkpoints, on `-t`, and at the end (with `-d D`, the open nodes at depth D) |
 | `-k X` | with `-o`, checkpoint every X CPU seconds |
 | `-t X` | with `-o`, stop after X CPU seconds, saving the state; exit code 3 |
 | `-r F` | resume from state file F instead of the root |
-| `-x D1:D2[:G[:H[:W]]]` | DNN bound (latest/dnn.C) on nodes QPB does not fathom at depths D1-D2 with relative gap (inc - QPB)/(inc - root QPB) at most G (default 1); H: give up on a node after H iterations when hopeless (default 0, never); W=1: start a node's ADMM from its parent's final multiplier when the parent's DNN bound missed (default 0; on nug25 -x 2:5:1:300 it cut iterations per fathomed node ~40% but DNN CPU only 4%). Needs LAPACK (see below) |
-| `--print-settings` | print the resolved settings (below) and exit; needs no instance. With `-p F` the params file's hash is included, with `-x` its values |
+| `--print-settings` | print the resolved settings (below) and exit; needs no instance. With `-p F` the params file's settings, hash and blocks are included |
+| `--print-blocks` | with `-p F`: print the blocks as the settings hash covers them (conditions and the values that act, no names) and exit |
 | `--allow-settings-change` | with `-r`: resume a state file written under other settings (a warning instead of a refusal) |
+
+The flag `-x` (the DNN bound's depths, `dnn.maxgap`, `dnn.giveup`, `dnn.warm`) went with params version 1 on
+Dec 6, 2026: a block lists the DNN bound ("The DNN bound" below), and `-x` is an error that says so.
 
 The heuristic (`-h`), benchmark mode (`-b`), the console (`-c`, `-a F`), its
 log file (`-l F`) and Frank-Wolfe patience (`-w W`, the key `fw.patience`) were
@@ -95,11 +98,12 @@ description; `docs/settings_plan.md` is the plan, `CONTRIBUTING.md` "Where
 settings live" the rule). The table is read once at startup, so every reader
 sees the same value. Where a setting lives follows from its class:
 
-- **policy** (changes the search): a key in the params file's `[settings]`
-  section, after the positional blocks ("Params file format" below). The
-  families are `dnn.*`, `cut.*`, `pool.*`, `ship.*`, `branch.*`, `sb.*`, `est.*`.
-  The flag `-x` is an alias of `dnn.depths`, `dnn.maxgap`, `dnn.giveup` and
-  `dnn.warm`, and overrides the file.
+- **policy** (changes the search): a key in the params file ("Params file
+  format" below). The families are `dnn.*`, `cut.*`, `pool.*`, `ship.*`,
+  `branch.*`, `sb.*`, `est.*`. A run-wide key goes in `[settings]`; a
+  per-node one (most `dnn.*` and `cut.*`, every `branch.*` and `sb.*`) goes
+  in `[settings]` as the default and in a `[dnn]`, `[branch]` or `[sb]`
+  section for the blocks that name it. The table's where column says which.
 - **experiment** (an A/B switch in flight): an environment variable (`DNN_*`).
   It graduates to a key or a default, or goes. None at present: the last
   ones went on Dec 3, 2026.
@@ -110,20 +114,25 @@ sees the same value. Where a setting lives follows from its class:
   `QAP_EST_HIST`, `QAP_SB_TRACE`.
 
 Each run prints the resolved table after it has read the params file, as the
-dump `bnbdrv --print-settings [-p file.par] [-x ...]` gives on its own:
+dump `bnbdrv --print-settings [-p file.par]` gives on its own:
 
 ```
-settings 64 hash ebd9848cb3f7e0d2
-setting dnn.depths 1:4 par policy
-setting dnn.maxgap 1 default policy
+settings 84 hash 6c439f1d16cdae5c
+setting dnn.maxgap 1 par policy
+setting dnn.giveup 20 par policy
 ...
-setting dnn.beta 0.21 default policy
-setting par.hash 3f2f813daeeb4a6b par policy
+setting par.hash 55d020e04fff6735 par policy
+setting par.file ../tests/par/ship_d1-3.par flag run
+blocks 10 in this order, the first a node meets is its block; the DNN bound to depth 3, ...
+block d0 | depth 0 | rule 9 candidates 30 lookahead_fw 25 (r9-la25-c30) | bounds qpb150 = qp-param fw 150 ...
+...
 ```
 
 One line per entry: name, value (`""` when empty), source (`default`, `env`,
-`flag`, `par`) and class. The hash covers every policy and experiment entry,
-defaults included, so a changed default changes it.
+`flag`, `par`) and class; then the blocks. A `[settings]` value is the
+`setting` line's; a block's own values are on its `block` line. The hash
+covers every policy and experiment entry, defaults included, so a changed
+default changes it, and the blocks as `--print-blocks` prints them.
 
 - **An unknown name is an error.** A `[settings]` key not in the table, a
   variable in the environment whose name starts with `QAP_DNN_`, `QAP_EST_`,
@@ -157,69 +166,65 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 <!-- settings-table-begin -->
 | setting | where | type | default | range | class | what |
 |---|---|---|---|---|---|---|
-| `dnn.depths` | par key or `-x` | text | unset | text | policy | -x dmin:dmax: the DNN bound's depth range (unset: no DNN bound) |
-| `dnn.maxgap` | par key or `-x` | number | `1` | 0..inf | policy | -x third field: relative gap (inc - QPB)/(inc - root QPB) at most this |
-| `dnn.giveup` | par key or `-x` | integer | `0` | 0..100000000 | policy | -x fourth field: give up on a hopeless node after this many iterations (0: never) |
-| `dnn.warm` | par key or `-x` | integer | `0` | 0..1 | policy | -x fifth field: 1: a child's ADMM starts from its parent's final state |
-| `dnn.giveup_warm` | par key | integer | `0` | 0..100000000 | policy | a warm-started node gives up after this many iterations instead of dnn.giveup (0: the same floor; the cut phase is unaffected) |
-| `dnn.ext` | par key | integer | `20` | 0..1000 | policy | levels below the last DNN depth at which a child of a DNN miss keeps the bound |
-| `dnn.gamma1` | par key | number | `1.0` | 0..2 | policy | Peaceman-Rachford first dual step (0: none) |
-| `dnn.gamma` | par key | number | `1.0` | 0..2 | policy | ADMM dual step length |
-| `dnn.cheb` | par key | integer | `3` | 1..12 | policy | Chebyshev filter degree of the subspace eigensolver |
-| `dnn.tight_lam` | par key | integer | `2` | 0..10 | policy | the filter's upper end lam_hi from this many Lanczos steps (0: off) |
-| `dnn.gap_ratio` | par key | number | `0` | 0..inf | policy | gap-ratio give-up rule in place of the extrapolation (0: off) |
-| `dnn.gu_zone` | par key | number | `0.003` | 0..1 | policy | a give-up within this fraction of the cutoff is confirmed 100 iterations later (0: off) |
-| `dnn.beta` | par key | number | `0.21` | 1e-06..100 | policy | ADMM penalty, as a multiple of dnn.py's m/3 |
-| `dnn.refresh` | par key | integer | `120` | 1..1000000 | policy | full eigendecomposition every this many iterations |
-| `dnn.warm_y` | par key | integer | `2` | 0..2 | policy | a child starts from its parent's Y too: 0 Z only, 1 restricted, 2 conditioned on its assignment |
-| `dnn.beta_sched` | par key | text | `w=0.36` | text | policy | ADMM penalty schedule: two,f=F,t=T (F x base until iteration T), w=FW (warm calls), wc=FC (a cut phase's solve); e.g. two,f=1.6667,t=60,w=0.25,wc=0.7 ("": off) |
-| `dnn.cross` | par key | integer | `2` | 0..100 | policy | extra certificates at the predicted cutoff crossing (0: off) |
-| `dnn.cross_first` | par key | integer | `0` | 0..1000 | policy | with dnn.cross: one more extra certificate at this iteration of a warm call (0: off) |
-| `dnn.lazycert` | par key | integer | `1` | 0..1 | policy | 1: Rump's test only at checks that can decide something |
-| `dnn.amx` | par key | integer | `0` | 0..2 | policy | AMX bf16 kernels: 1 W*Y, 2 also CholQR and Rayleigh-Ritz (no effect without AMX) |
-| `ship.bits` | par key | integer | `32` | 0..64 | policy | the parent's DNN state in state files: 0 none, 16 bf16, 32 fp32, 64 fp64 |
-| `cut.zone` | par key | number | `0` | 0..1 | policy | run the cut phase when the uncut bound ends within this fraction of |incumbent| of the cutoff (0: off) |
-| `cut.maxdepth` | par key | integer | `1073741824` | 0..inf | policy | the cut phase only at nodes of at most this depth |
-| `cut.side` | par key | integer | `0` | 0..1 | policy | regions over the first (0) or the second (1) matrix |
-| `cut.grid` | par key | text | unset | text | policy | R:C grid whose prefixes are the regions (unset: prefixes of the free elements) |
-| `cut.regions` | par key | text | unset | text | policy | file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes) |
-| `cut.regions.hash` | par key | text | unset | text | policy | FNV-1a of the cut.regions file's bytes (set by bnbdrv; a resume with another file fails the -r check) |
-| `cut.rounds` | par key | integer | `12` | 1..1000 | policy | R: with cut.iters I and cut.freeze F, the phase's iteration limit R x I + F when cut.cp_iters is 0 |
-| `cut.iters` | par key | integer | `300` | 1..1000000 | policy | I: see cut.rounds and cut.stall |
-| `cut.k` | par key | integer | `1000` | 0..1000000 | policy | triangle cuts separated on the first solve's Y before the phase starts |
-| `cut.stall` | par key | integer | `3` | 0..1000 | policy | S: after W = S x cut.iters iterations, the phase stops when its gap exceeds 3x the gain of the last W (0: off) |
-| `cut.freeze` | par key | integer | `600` | 0..1000000 | policy | F: see cut.rounds |
-| `cut.warmy` | par key | integer | `0` | 0..1 | policy | 1: the phase starts from the first solve's Y as well as its Z |
-| `cut.cp` | par key | text | `100:1000` | text | policy | k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations |
-| `cut.giveup` | par key | text | unset | text | policy | T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only) |
-| `cut.giveup_depth` | par key | integer | `0` | 0..inf | policy | cut.giveup applies at nodes of at least this depth (shallower phases stop by the stall rule only) |
-| `cut.cp_iters` | par key | integer | `0` | 0..100000000 | policy | CP-ADMM iteration limit (0: rounds x iters + freeze) |
-| `cut.handover` | par key | text | unset | text | policy | N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule) |
-| `cut.cp_sweeps` | par key | text | `1:1` | text | policy | S[:P]: Dykstra sweeps and passes per CP-ADMM iteration |
-| `cut.cp_extrap` | par key | text | unset | text | policy | E:GAMMA[:GUARD[:MODE]]: every E iterations the phase extrapolates its state by GAMMA times its change over the last E/2, guarded (unset: off) |
-| `cut.cp_wc_gap` | par key | number | `0` | 0..inf | policy | a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off) |
-| `cut.cp_wc_deficit` | par key | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
-| `cut.cp_lazycert` | par key | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
-| `cut.xbar` | par key | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
-| `pool.on` | par key | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
-| `dnn.retry` | par key | integer | `0` | 0..1 | policy | 1: a warm-started first solve that ends unfathomed more than 1% of the incumbent below the bound the node inherited is solved again, without its inherited pool and then cold (bound_lab/tai_solves; in the DNN trace as retry S rlb X) |
-| `branch.weighted` | par key | integer | `1` | 0..1 | policy | rules 1, 3 and 4: weight the U sums by the row's gap fraction |
-| `branch.weight` | par key | number | `0.5` | 0..1 | policy | the weight of that fraction |
-| `branch.xbar_lines` | par key | integer | `1` | 1..64 | policy | rules 9, 11 and 12: candidate rows and columns per side from the DNN shortlist |
-| `branch.la_exp` | par key | number | `0` | 0..500 | policy | rules 10 and 11: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); they need it set (32 in the runs measured); 0: unset. Rule 12 sets its own exponent at each node, ln(m) / the median QPB increase, whatever this is |
-| `sb.depths` | par key | text | unset | text | policy | DNN strong branching: dmin:dmax, the depths at which a branching node bounds the children of its candidate lines and branches on the line whose children predict the smallest tree (unset: off; needs dnn.depths over them and dnn.warm = 1) |
-| `sb.k` | par key | integer | `4` | 1..1000 | policy | sb: the candidate rows, and the candidate columns where no symmetry is left, by sb.shortlist |
-| `sb.shortlist` | par key | text | `xbar` | text | policy | sb: how candidate lines are shortlisted: xbar (marginal sum x_ij^2), udb (parent U_dB), ycov (full-Y covariance), or hybrid (interleaved ycov and udb, falling back to ycov when QPB gap exceeds 28%) |
-| `sb.all` | par key | integer | `-1` | -1..inf | policy | sb: through this depth every free line is a candidate (-1: none) |
-| `sb.iters` | par key | integer | `150` | 1..1000000 | policy | sb: warm ADMM iterations per child |
-| `sb.screen` | par key | text | unset | text | policy | sb: I:K: two-stage strong branching; stage 1 screens candidate lines at I (< sb.iters) warm ADMM iterations and keeps the best K, stage 2 runs sb.iters on those K (reusing children already fathomed in stage 1). Unset: single stage |
-| `sb.power` | par key | text | `0:8,1:1` | text | policy | sb: P, or D:P[,D:P...]: from depth D on a line's score is the sum over its children of shortfall^P (1: the sum of shortfalls; the default: the 8th power at the root, the sum below) |
-| `sb.exp` | par key | text | unset | text | policy | sb: V, or D:V[,D:V...]: from depth D on a line's score is the sum of exp(L x shortfall / the node's gap) - 1 (V = L > 0), or the Bellman characteristic root L solving exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1 (V = auto or auto:eps, default eps = 0.10), or the power again (V = 0). Unset: the power at every depth |
-| `sb.early` | par key | integer | `0` | 0..2 | policy | sb: 1 or 2: a candidate line is left as soon as its partial score passes the best complete line's, and its other children are not solved; the line chosen is the same. A line's children by decreasing marginal x_ij (1) or by increasing QPB bound (2). 0: every child of every candidate is solved |
-| `sb.reuse` | par key | integer | `0` | 0..1 | policy | sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there |
-| `sb.gap` | par key | text | unset | text | policy | sb: D:G[,D:G...]: from depth D on only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least G (unset: every node in sb.depths) |
-| `est.xbar` | par key | number | `0` | 0..inf | policy | estimator: child weights x_ij^a from the DNN marginals (0: QPB scores) |
-| `est.xbar_mix` | par key | number | `0.1` | 0..1 | policy | estimator: uniform share mixed into the x_ij^a weights |
+| `dnn.maxgap` | `[settings]` or `[dnn]` | number | `1` | 0..inf | policy | the DNN bound only at nodes whose own relative gap (inc - QPB)/(inc - root QPB) is at most this |
+| `dnn.giveup` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | give up on a hopeless node after this many iterations (0: never) |
+| `dnn.warm` | `[settings]` | integer | `0` | 0..1 | policy | 1: a child's ADMM starts from its parent's final state |
+| `dnn.giveup_warm` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | a warm-started node gives up after this many iterations instead of dnn.giveup (0: the same floor; the cut phase is unaffected) |
+| `dnn.ext` | `[settings]` | integer | `20` | 0..1000 | policy | below the deepest depth at which a block lists the DNN bound, a child of a DNN miss keeps it for this many levels, with [settings]' DNN values |
+| `dnn.gamma1` | `[settings]` or `[dnn]` | number | `1.0` | 0..2 | policy | Peaceman-Rachford first dual step (0: none) |
+| `dnn.gamma` | `[settings]` or `[dnn]` | number | `1.0` | 0..2 | policy | ADMM dual step length |
+| `dnn.cheb` | `[settings]` or `[dnn]` | integer | `3` | 1..12 | policy | Chebyshev filter degree of the subspace eigensolver |
+| `dnn.tight_lam` | `[settings]` or `[dnn]` | integer | `2` | 0..10 | policy | the filter's upper end lam_hi from this many Lanczos steps (0: off) |
+| `dnn.gap_ratio` | `[settings]` or `[dnn]` | number | `0` | 0..inf | policy | gap-ratio give-up rule in place of the extrapolation (0: off) |
+| `dnn.gu_zone` | `[settings]` or `[dnn]` | number | `0.003` | 0..1 | policy | a give-up within this fraction of the cutoff is confirmed 100 iterations later (0: off) |
+| `dnn.beta` | `[settings]` or `[dnn]` | number | `0.21` | 1e-06..100 | policy | ADMM penalty, as a multiple of dnn.py's m/3 |
+| `dnn.refresh` | `[settings]` or `[dnn]` | integer | `120` | 1..1000000 | policy | full eigendecomposition every this many iterations |
+| `dnn.warm_y` | `[settings]` | integer | `2` | 0..2 | policy | a child starts from its parent's Y too: 0 Z only, 1 restricted, 2 conditioned on its assignment |
+| `dnn.beta_sched` | `[settings]` or `[dnn]` | text | `w=0.36` | text | policy | ADMM penalty schedule: two,f=F,t=T (F x base until iteration T), w=FW (warm calls), wc=FC (a cut phase's solve); e.g. two,f=1.6667,t=60,w=0.25,wc=0.7 ("": off) |
+| `dnn.cross` | `[settings]` or `[dnn]` | integer | `2` | 0..100 | policy | extra certificates at the predicted cutoff crossing (0: off) |
+| `dnn.cross_first` | `[settings]` or `[dnn]` | integer | `0` | 0..1000 | policy | with dnn.cross: one more extra certificate at this iteration of a warm call (0: off) |
+| `dnn.lazycert` | `[settings]` or `[dnn]` | integer | `1` | 0..1 | policy | 1: Rump's test only at checks that can decide something |
+| `dnn.amx` | `[settings]` | integer | `0` | 0..2 | policy | AMX bf16 kernels: 1 W*Y, 2 also CholQR and Rayleigh-Ritz (no effect without AMX) |
+| `ship.bits` | `[settings]` | integer | `32` | 0..64 | policy | the parent's DNN state in state files: 0 none, 16 bf16, 32 fp32, 64 fp64 |
+| `cut.zone` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | run the cut phase when the uncut bound ends within this fraction of |incumbent| of the cutoff (0: off) |
+| `cut.side` | `[settings]` | integer | `0` | 0..1 | policy | regions over the first (0) or the second (1) matrix |
+| `cut.grid` | `[settings]` | text | unset | text | policy | R:C grid whose prefixes are the regions (unset: prefixes of the free elements) |
+| `cut.regions` | `[settings]` | text | unset | text | policy | file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes) |
+| `cut.regions.hash` | `[settings]` | text | unset | text | policy | FNV-1a of the cut.regions file's bytes (set by bnbdrv; a resume with another file fails the -r check) |
+| `cut.rounds` | `[settings]` or `[dnn]` | integer | `12` | 1..1000 | policy | R: with cut.iters I and cut.freeze F, the phase's iteration limit R x I + F when cut.cp_iters is 0 |
+| `cut.iters` | `[settings]` or `[dnn]` | integer | `300` | 1..1000000 | policy | I: see cut.rounds and cut.stall |
+| `cut.k` | `[settings]` or `[dnn]` | integer | `1000` | 0..1000000 | policy | triangle cuts separated on the first solve's Y before the phase starts |
+| `cut.stall` | `[settings]` or `[dnn]` | integer | `3` | 0..1000 | policy | S: after W = S x cut.iters iterations, the phase stops when its gap exceeds 3x the gain of the last W (0: off) |
+| `cut.freeze` | `[settings]` or `[dnn]` | integer | `600` | 0..1000000 | policy | F: see cut.rounds |
+| `cut.warmy` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the phase starts from the first solve's Y as well as its Z |
+| `cut.cp` | `[settings]` or `[dnn]` | text | `100:1000` | text | policy | k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations |
+| `cut.giveup` | `[settings]` or `[dnn]` | text | unset | text | policy | T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only) |
+| `cut.cp_iters` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | CP-ADMM iteration limit (0: rounds x iters + freeze) |
+| `cut.handover` | `[settings]` or `[dnn]` | text | unset | text | policy | N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule) |
+| `cut.cp_sweeps` | `[settings]` or `[dnn]` | text | `1:1` | text | policy | S[:P]: Dykstra sweeps and passes per CP-ADMM iteration |
+| `cut.cp_extrap` | `[settings]` or `[dnn]` | text | unset | text | policy | E:GAMMA[:GUARD[:MODE]]: every E iterations the phase extrapolates its state by GAMMA times its change over the last E/2, guarded (unset: off) |
+| `cut.cp_wc_gap` | `[settings]` or `[dnn]` | number | `0` | 0..inf | policy | a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off) |
+| `cut.cp_wc_deficit` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
+| `cut.cp_lazycert` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
+| `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
+| `pool.on` | `[settings]` | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
+| `dnn.retry` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: a warm-started first solve that ends unfathomed more than 1% of the incumbent below the bound the node inherited is solved again, without its inherited pool and then cold (bound_lab/tai_solves; in the DNN trace as retry S rlb X) |
+| `branch.weighted` | `[settings]` or `[branch]` | integer | `1` | 0..1 | policy | rules 1, 3 and 4: weight the U sums by the row's gap fraction |
+| `branch.weight` | `[settings]` or `[branch]` | number | `0.5` | 0..1 | policy | the weight of that fraction |
+| `branch.xbar_lines` | `[settings]` or `[branch]` | integer | `1` | 1..64 | policy | rules 9, 11 and 12: candidate rows and columns per side from the DNN shortlist |
+| `branch.la_exp` | `[settings]` or `[branch]` | number | `0` | 0..500 | policy | rules 10 and 11: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); they need it set (32 in the runs measured); 0: unset. Rule 12 sets its own exponent at each node, ln(m) / the median QPB increase, whatever this is |
+| `sb.k` | `[settings]` or `[sb]` | integer | `4` | 1..1000 | policy | sb: the candidate rows, and the candidate columns where no symmetry is left, by sb.shortlist |
+| `sb.shortlist` | `[settings]` or `[sb]` | text | `xbar` | text | policy | sb: how candidate lines are shortlisted: xbar (marginal sum x_ij^2), udb (parent U_dB), ycov (full-Y covariance), or hybrid (interleaved ycov and udb, falling back to ycov when QPB gap exceeds 28%) |
+| `sb.all` | `[settings]` or `[sb]` | integer | `0` | 0..1 | policy | sb: 1: every free line is a candidate (0: sb.k rows and columns) |
+| `sb.iters` | `[settings]` or `[sb]` | integer | `150` | 1..1000000 | policy | sb: warm ADMM iterations per child |
+| `sb.screen` | `[settings]` or `[sb]` | text | unset | text | policy | sb: I:K: two-stage strong branching; stage 1 screens candidate lines at I (< sb.iters) warm ADMM iterations and keeps the best K, stage 2 runs sb.iters on those K (reusing children already fathomed in stage 1). Unset: single stage |
+| `sb.power` | `[settings]` or `[sb]` | number | `1` | 0.01..1000 | policy | sb: P: a line's score is the sum over its children of shortfall^P (1: the sum of shortfalls) |
+| `sb.exp` | `[settings]` or `[sb]` | text | unset | text | policy | sb: V: a line's score is the sum of exp(L x shortfall / the node's gap) - 1 (V = L > 0), or the Bellman characteristic root L solving exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1 (V = auto or auto:eps, default eps = 0.10), or the power (V = 0). Unset: the power |
+| `sb.early` | `[settings]` or `[sb]` | integer | `0` | 0..2 | policy | sb: 1 or 2: a candidate line is left as soon as its partial score passes the best complete line's, and its other children are not solved; the line chosen is the same. A line's children by decreasing marginal x_ij (1) or by increasing QPB bound (2). 0: every child of every candidate is solved |
+| `sb.reuse` | `[settings]` or `[sb]` | integer | `0` | 0..1 | policy | sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there |
+| `sb.gap` | `[settings]` or `[sb]` | number | `0` | 0..inf | policy | sb: only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least this (0: every node) |
+| `est.xbar` | `[settings]` | number | `0` | 0..inf | policy | estimator: child weights x_ij^a from the DNN marginals (0: QPB scores) |
+| `est.xbar_mix` | `[settings]` | number | `0.1` | 0..1 | policy | estimator: uniform share mixed into the x_ij^a weights |
 | `par.hash` | the `-p` file | text | unset | text | policy | FNV-1a of the params file's bytes |
 | `QAP_EST_SEED` | environment | text | unset | text | run | estimator: seed for rand() (unset: the fixed sequence) |
 | `QAP_EST_SURV` | environment | text | unset | text | run | estimator: b, survivor dives with weights exp(b x); aBETA, survivor dives with weights exp(beta s), s the absolute shortfall; kQ, Knuth's dives inside each start node, g^Q of the child's QPB bound (estimate.C; unset: Knuth's dives from the root) |
@@ -265,7 +270,7 @@ state and stops it at the next node. Since version 8 the file also records
 the settings the run resolved ("Settings" above), and `-r` refuses a file
 written under other settings unless `--allow-settings-change` is given.
 
-With the DNN bound (`-x`), a branched node's final ADMM state (Z and Y), from
+With the DNN bound, a branched node's final ADMM state (Z and Y), from
 which its children start, is held in memory only. It goes into the state file
 (version 6) only with `ship.bits = 16|32|64` in the params file (bf16, fp32
 or the exact doubles). With 64, a stopped and resumed DNN search is the uninterrupted
@@ -383,7 +388,7 @@ After that come a per-depth table (nodes, fraction fathomed, fraction of
 columns eliminated, time), a breakdown of which params level handled each
 depth, and relative-gap statistics.
 
-When the DNN bound ran (`-x`), three more tables follow (Nov 9, state version
+When the DNN bound ran, three more tables follow (Nov 9, state version
 7, which saves their counts). From nug24 with the nug30 recipe:
 
 ```
@@ -402,15 +407,15 @@ level  fathoms	     qpb	     dnn	    cuts	  popped
 ```
 
 `DNN bound by level`: the nodes the DNN bound ran on, the fractions it
-fathomed and gave up on as hopeless (the `-x` give-up rule), its ADMM
+fathomed and gave up on as hopeless (`dnn.giveup`), its ADMM
 iterations and CPU seconds. `Cut phase by level` (only with
 `cut.zone`): nodes, fraction fathomed, CPU. `Fathoms by cause` splits
 each depth's fathoms: by QPB, by the DNN bound, by the cut phase, and nodes
 popped after the incumbent improved past their bound (`qpb` is what is left
 after the other three; a run resumed from a state file before version 7 has no
-causes for its first part). Runs without `-x` print exactly what they did.
+causes for its first part). Runs without the DNN bound print exactly what they did.
 
-With DNN strong branching (`sb.depths`, below) the head has one more line and
+With DNN strong branching (`strong =`, below) the head has one more line and
 a fourth table follows, both only where it chose a line (state version 10,
 written only then: other state files stay version 9):
 
@@ -433,48 +438,111 @@ summed RESULTS head.
 
 ### Params file format
 
-Each value goes on its own line, and anything after the value is a comment.
-Example from `PARAM/default.par`:
-
-```
-0     has the location of a symmetry file been provided?   (if 1, next line is the path)
--1    restriction on tree depth (-1 means none)
-3     number of branching levels (L)
---- repeated L times; the last level omits the first two lines ---
-0.20  use this level when the relative gap (opt-bnd)/opt is worse than...
-2     ...and depth is at most this
-4     branching rule: 1 U-sum, 2 U-fathom, 3 strong, 4 lookahead, 6 eccentric, 7 eccentric lookahead, 8 DNN marginals, 9 lookahead between the two marginal lines (8 and 9 need -x; lookahead where no DNN bound ran), 10 lookahead with the size score, 11 rule 9's lines with the size score (10 and 11 need branch.la_exp)
-150   Frank-Wolfe iterations for the bound
-100   Frank-Wolfe iterations when we know we can't fathom
-25    Frank-Wolfe iterations for row selection (lookahead children; each starts from the parent's X)
-1     bound: 0 QP, 1 QP parametric, 2 QP+GLB, 4 GLB, 5 the same as 0 (named PB)
-30    step for parametric bound
-30    compute B for the best _ rows of U
-```
-
-After the blocks an optional `[settings]` section holds the keyed settings
-("Settings" above), one `key = value` per line, `#` starting a comment:
+A params file (version 2, Dec 6, 2026; `docs/params_v2_design.md`, `latest/params.h`) is a list of named
+sections of `key = value` lines; `#` starts a comment. An example, after `tests/par/sb.par`:
 
 ```
 [settings]
-# the DNN bound from depth 1 through depth 4, with the cut phase in CP form
-dnn.depths = 1:4
-dnn.giveup = 300
-cut.cp = 100:1000
+ship.bits = 64
+dnn.giveup = 20
+dnn.warm = 1
+sb.k = 2
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[branch r4]
+rule = 4
+lookahead_fw = 25
+candidates = 30
+
+[branch r2]
+rule = 2
+
+[sb sb-d1-3]
+sb.iters = 40
+
+[block d0]
+when = depth 0
+branch = r4
+bounds = qpb150
+
+[block d1-3]
+when = depth 1:3
+branch = r4
+strong = sb-d1-3
+bounds = qpb150, dnn
+
+[block rest]
+branch = r2
+bounds = qpb150
 ```
 
-Files that have no section parse unchanged. An unknown key, or a
-value out of range, is an error. `experiments/wil50_feasibility/fullrun/fullrun.par`
-is a complete example; `bench/envpar.py base.par --env OLD=VALUE ... -o new.par`
-writes one from a pre-Nov-9 environment recipe.
+| section | holds |
+|---|---|
+| `[settings]` | the run-wide keys, and the default of every per-node key ("Settings" above: the table's where column) |
+| `[block NAME]` | `when`, `branch`, `bounds` and `strong`: which nodes, and how they are bounded and branched |
+| `[branch NAME]` | `rule`, `lookahead_fw`, `candidates`, and the `branch.*` keys that differ from `[settings]` |
+| `[qpb NAME]` | `qpb.kind`, `qpb.fw`, `qpb.fw_giveup`, `qpb.param_step` |
+| `[dnn NAME]` | the per-node `dnn.*` and `cut.*` keys that differ from `[settings]` |
+| `[sb NAME]` | DNN strong branching's `sb.*` keys that differ from `[settings]` |
+
+- **A node takes the first block whose `when` it meets**, in file order: `depth A`, `depth A:B` or `depth A:`
+  (A and deeper), then optionally `, gap > G` and/or `, gap <= H`. The gap is (inc - b) / (inc - root QPB), b the
+  bound the node inherited (its parent's, or the lookahead's prediction): 1 at the root and before an incumbent.
+  One block has no `when`, the last: every other node.
+- **`bounds = QPBNAME[, DNNNAME]`**: the `[qpb]` section's bound, then, where a second name is given, the DNN
+  bound (latest/dnn.C) at the nodes it does not fathom whose relative QPB gap (inc - QPB) / (inc - root QPB) is at
+  most `dnn.maxgap`, with that `[dnn]` section's values, or [settings]' for the built-in name `dnn`. A child of a
+  DNN miss at the deepest depth at which a block lists the bound (the startup line `DNN bound in blocks ...` names
+  it) keeps the bound for `dnn.ext` more levels, with [settings]' values.
+- **`strong = SBNAME`**: DNN strong branching with that section's values ("DNN strong branching" below). It needs
+  the block's DNN bound and `dnn.warm = 1`.
+- **`qpb.kind`**: `qp` (QPB), `qp-param` (QPB, parametric), `qp-glb` (QPB and GLB), `glb` (Gilmore-Lawler), `pb`
+  (QPB's Frank-Wolfe from J/n stopped after its first step, which is the projection bound, thesis Lemma 2.5.1).
+  `qpb.fw` and `qpb.fw_giveup` (Frank-Wolfe iterations for the bound, and once the node cannot fathom) belong to
+  the three QPB kinds, `qpb.param_step` (the parametric bound's step) to `qp-param` and `qp-glb`; `glb` and `pb`
+  take no budgets.
+- **`rule`**: 1 U-sum, 2 U-fathom, 3 strong, 4 lookahead, 6 eccentric, 7 eccentric lookahead, 8 DNN marginals,
+  9 lookahead between the two marginal lines, 10 lookahead with the size score, 11 rule 9's lines with the size
+  score, 12 the hybrid lookahead (8, 9, 11 and 12 use the DNN marginals where the bound ran; 10 and 11 need
+  `branch.la_exp`). Rules 3, 4 and 7-12 read `candidates` (the best _ rows of U, or `all`) and, under a QPB kind,
+  `lookahead_fw` (Frank-Wolfe iterations for each lookahead child, from the parent's X); rules 1, 2 and 6 read
+  neither.
+
+The reader checks what it can, and stops with exit code 2 and the file's line on an unknown section or key, a
+key in the wrong section, a name used twice, a reference to no section or to one of another type, a section no
+block uses, a `when` that does not parse, the catch-all block missing or not last, a block no node can reach
+(earlier blocks take every node it describes), a value a rule or bound kind does not read or one it needs and
+lacks, rule 10 or 11 without `branch.la_exp`, and strong branching without the DNN bound or `dnn.warm`. Each run
+prints the blocks after the settings (`block NAME | when | rule ... | bounds ... | strong ...`), as
+`--print-settings` does. The settings hash covers each block's condition and the values that act, not names,
+comments or the order of the other sections; `bnbdrv --print-blocks -p F` prints the text it hashes.
+
+`experiments/wil50_feasibility/fullrun/fullrun.par` and `infra/phase1/recipes/*.par` are complete examples;
+`bench/envpar.py base.par --env OLD=VALUE ... -o new.par` adds a pre-Nov-9 environment recipe to a file's
+`[settings]`.
+
+Version 1 (until Dec 6, 2026) was positional: a symmetry flag, a depth limit, a number of levels, then per level
+a gap and a depth threshold and seven numbers (rule, Frank-Wolfe iterations for the bound, when it cannot fathom,
+for row selection, the bound kind, the parametric step, the best _ rows), then `[settings]`, where `dnn.depths`,
+`sb.depths`, `cut.maxdepth` and `cut.giveup_depth` (and the flag `-x`) said where the DNN bound, strong branching
+and the cut phase ran. Every tracked file was converted by `tools/params_v1_to_v2.py` (each block notes the
+version-1 level it comes from; two files that set a depth limit say to pass `-d`); the old files and the solver
+that reads them are at git tag `params-v1`. The new solver refuses a version-1 file with a message that names
+both, and a state file written before resumes only with that build. `python3 tools/params_v1_to_v2.py translate
+OLD.par NEW.par` converts a file; `check OLD.par [NEW.par]` compares the two at every depth and on a grid of gaps.
 
 Rule 5 (learned branching, whose coefficients file `latest/lgb_init.txt` was
 never in the repository) and bounds 3 (QPB with the Frank-Wolfe improvement
 procedure; 1 is QPB without it), 6 (EVB3, whose code was not built, so it ran
 as bound 1) and 7 (never implemented) were removed on Dec 3, 2026: a params
-file that names one is refused, exit 1. Bound 5 stays, though it has always
-run the QP bound as 0 does (the projection bound's code, `pbnd`, was never
-called, and went with them). No checked-in params file named a
+file that names one is refused. Bound 5 (`pb`) stays: the QP bound with its
+Frank-Wolfe budgets forced to one step from J/n, which is PB (the projection
+bound's own code, `pbnd`, was never called, and went with them). No checked-in params file named a
 bound among them; the three that named rule 5 (`buff.par`, `nug20_5.par`,
 `top_5.par`) were removed with it.
 
@@ -486,15 +554,15 @@ suite 1.3x) but slower where the flow matrix is sparse and lookahead pays
 for itself (chr15a 1.4x slower, esc16a more than 2.9x slower), so it is not
 the default. See `bench/LOG.csv`.
 
-Rule 7 is lookahead on a smaller candidate set: the `use_best` most eccentric
-free locations (columns) and the `use_best`-1 rows with the largest U sums,
-instead of rule 4's `use_best` best rows and columns by U. `default.par`
-uses it at depths 3-4 with `use_best` 3. Measured against rule 4 there
+Rule 7 is lookahead on a smaller candidate set: the `candidates` most eccentric
+free locations (columns) and the `candidates`-1 rows with the largest U sums,
+instead of rule 4's `candidates` best rows and columns by U. `default.par`
+uses it at depths 3-4 with `candidates = 3`. Measured against rule 4 there
 (5 rows + 5 columns): standard suite time 0.938, nug24 0.937, large set
 about 0.84 (esc16a 0.69, chr15a 1.13 slower). It keeps lookahead's payoff
 on sparse-flow instances, which rule 6 loses.
 
-Rules 8 and 9 need the DNN bound (`-x`) and fall back to lookahead where it
+Rules 8 and 9 use the DNN bound's marginals and fall back to lookahead where it
 did not run.
 - **Rule 8** branches on the line (row or column) of the DNN solution's
   marginals x̄ with the largest sum of squares: the line where the relaxation
@@ -508,11 +576,10 @@ did not run.
   (`experiments/wil50_feasibility/tuning`).
 - **Rule 10** is rule 4's lookahead with another score (Nov 23;
   `experiments/branching_lab/ucheap` on `claude/cool-babbage-ilnogj`). The
-  candidates are the level's best "compute B for best _ rows of U" rows and
-  columns by U sum, every free line when that number is m or more (rows only
-  while symmetry is left). Every child of a candidate is bounded by QPB as
-  rule 4 bounds it, with the level's "Frank-Wolfe iterations, for row
-  selection". A child's shortfall s is the cutoff less that bound. The node
+  candidates are the branch's `candidates` best rows and columns by U sum,
+  every free line when that number is m or more (rows only while symmetry is
+  left). Every child of a candidate is bounded by QPB as rule 4 bounds it,
+  with the branch's `lookahead_fw` Frank-Wolfe iterations. A child's shortfall s is the cutoff less that bound. The node
   branches on the line with the least sum, over the children QPB does not
   drop, of exp(L s / G), G the node's own QPB gap and L = `branch.la_exp` (a
   child QPB drops adds nothing): one child far from the cutoff outweighs
@@ -524,7 +591,7 @@ did not run.
     nug30 recipe: nug30 3,420 nodes and 2,392 CPU s (rule 9: 4,285 to 4,365 and
     3,314 to 3,421), tho30 8,581 and 6,350 (14,815 and 9,375); the lookahead
     over every line is under 2% of that CPU. Under DNN strong branching at
-    depth 1 (`sb.depths = 1:1`): 3,140 and 7,757 nodes. On three depth-3
+    depth 1: 3,140 and 7,757 nodes. On three depth-3
     subtrees of tho40 every line gains nothing (1,862 nodes against rule 9's
     1,818, one subtree 38% larger): see rule 11. Not measured: a shortlist
     shorter than every line (by U sum), and any tai instance.
@@ -546,7 +613,7 @@ did not run.
   coupling energy (`sum ||Y_(ij),: - x_ij x||_2^2`) and smooth exponential
   parent-`U` score (`U_dB`, `sum exp(-k_U U_ij)` over open cells with
   `k_U = 0.5 ln(m) / median(U_open)`), taking `branch.xbar_lines` candidates
-  per side (or `use_best` rows by `U_dB` under symmetry or without DNN), and
+  per side (or `candidates` rows by `U_dB` under symmetry or without DNN), and
   scores them by rule 10's exponential QPB lookahead, whose exponent sets
   itself at each node, `k = ln(m) / median(dQPB)`, whatever `branch.la_exp`
   (rules 10 and 11's) says: every rule 12 result was measured so, and a file
@@ -556,7 +623,14 @@ did not run.
   cannot override the DNN lines. `PARAM/rule12.par` is the rule alone, for the
   brute-force check. See `docs/strong_branching_findings.md`.
 
-### The DNN bound (-x)
+### The DNN bound
+
+A block lists it: `bounds = QPBNAME, dnn` (or a `[dnn]` section's name), "Params file format" above. The runs
+below were made with version 1's flag `-x D1:D2[:G[:H[:W]]]` (until Dec 6, 2026): the bound at depths D1 to D2,
+with `dnn.maxgap` G (default 1), `dnn.giveup` H (0) and `dnn.warm` W (0). In version 2 the same run lists the bound
+in its blocks at those depths, with those keys in `[settings]`: `tests/par/default_ship64_d2-4.par` is
+`default_ship64.par` under `-x 2:4:1:0:1`, `PARAM/nug30_record.par` the nug30 record's
+`nug_deep_xbar9_all.par -x 1:7:1:200:1`. The flag is now an error that says so.
 
 `latest/dnn.C` computes a certified lower bound from the doubly nonnegative
 (DNN) SDP relaxation (experiments/dnn_bound). It is far stronger than QPB and
@@ -627,7 +701,7 @@ solver's default since Nov 8 2026**: with no `[settings]` section,
 
 ```sh
 python3 bench/parallel.py qaplib/nug30.dat --jobs 8 --ub 6124 \
-    --params PARAM/nug_deep_xbar9_all.par --extra "-x 1:7:1:200:1" \
+    --params PARAM/nug30_record.par \
     --checkpoint nug30.ckpt --checkpoint-every 300
 ```
 
@@ -678,15 +752,15 @@ drops about 1.5x with 10 processes running, since the AMX units are shared,
 but total throughput still rises up to 10). The solver cannot set
 Accelerate's thread count, so `export VECLIB_MAXIMUM_THREADS=1` before
 running several solver processes by hand; `bench/parallel.py` sets it for
-its workers, and `bnbdrv -x` warns when it is unset. Elsewhere, `pip
+its workers, and `bnbdrv` warns when it is unset and a block lists the DNN bound. Elsewhere, `pip
 install scipy-openblas32` gives an OpenBLAS the makefile finds (it falls
 back to the system liblapack/libblas, ~7x slower); `make DNN=0` builds
-without it (then `-x` is an error). Rebuild after installing or removing
+without it (then a params file whose blocks list the DNN bound is an error). Rebuild after installing or removing
 the OpenBLAS wheel. Its floating-point results depend on the BLAS kernels
-chosen for the CPU, so node counts with `-x` can differ between machines
+chosen for the CPU, so node counts with the DNN bound can differ between machines
 (rarely: only a bound within ~1e-6 of the cutoff decides differently).
 `make dnncheck` validates the bound itself; `python3 tests/brute_force.py
---solver-args "-x 0:20"` checks it inside the search.
+--params tests/params/dnn.par` checks it inside the search.
 
 The DNN settings, as `[settings]` keys of the params file (the table above
 has every one with its default; each has its experiment report; the values
@@ -725,7 +799,7 @@ items (defaults in parentheses; experiment reports in
   they do not pay.
 - `dnn.warm_y = 2`: a child starts from its parent's final Y, conditioned
   on its new assignment, as well as its Z (0: Z only; `warm_y/`). With it, a
-  child's `-x ...:W` warm start carries the primal too.
+  child's warm start (`dnn.warm = 1`) carries the primal too.
 - One CholQR pass in the subspace step (was `DNN_CHOLQR_PASSES`, default 2;
   `roadmap/node_speed.md`). Unconditional since Nov 9.
 - `ship.bits = 32`: carry the parent's ADMM state in state files, as
@@ -799,19 +873,22 @@ More QPB lookahead is not a lever. Branching on the DNN marginals is: rule 8
 in every block (`nug_deep_xbar_all.par`) cut nug30's depth-3 misses from 85
 to 59 and its CPU by 16% (above), though it lost on nug28.
 
-### DNN strong branching (sb.*)
+### DNN strong branching (strong, sb.*)
 
-`sb.depths = D1:D2` in the params file's `[settings]` turns it on at branching
-nodes of those depths (Nov 22; `experiments/branching_lab/root` and
+`strong = SBNAME` on a block ("Params file format" above) turns it on at that
+block's branching nodes, with the `[sb]` section's values over `[settings]`'
+`sb.*` keys (Nov 22; `experiments/branching_lab/root` and
 `experiments/branching_lab/port` for the measurements). It chooses the line in
-place of the level's rule; everything else about the node is unchanged. Off by
-default: without `sb.depths` the search is node for node what it was.
+place of the block's rule; everything else about the node is unchanged. Without
+`strong` the search is node for node what it was. (Version 1, until Dec 6,
+2026: `sb.depths = D1:D2` in `[settings]`, and `sb.all`, `sb.power`, `sb.gap`
+and `sb.exp` as lists by depth.)
 
 - **What it does at a node.** The candidates are the `sb.k` rows and the `sb.k`
   columns chosen by `sb.shortlist` (`xbar` default: marginal sum `x_ij^2`; `udb`:
   smooth exponential parent-`U` score `U_dB`; `ycov`: full-`Y` covariance energy;
   `hybrid`: interleaved `ycov` and `udb`, falling back to `ycov` when the QPB
-  relative gap exceeds 28%), or every free line through depth `sb.all`. With symmetry left only rows are candidates and a row's
+  relative gap exceeds 28%), or every free line with `sb.all = 1`. With symmetry left only rows are candidates and a row's
   children are the columns the node would create. Every child of a candidate that
   QPB does not already drop is bounded with `sb.iters` ADMM iterations, started
   as its own first solve would be (warm from the node, under the node's cut pool
@@ -828,25 +905,24 @@ default: without `sb.depths` the search is node for node what it was.
   sum over its children of shortfall^P, the shortfall being the cutoff less the
   child's bound (0 when it fathoms); the node branches on the line with the
   least, ties to the larger shortlist score.
-- **The exponent, by depth.** `sb.power = D:P[,D:P...]`: from depth D on, P (a
-  bare P: every depth). The
-  default `0:8,1:1` is the 8th power at the root and the plain sum below. At a
-  root every child is far from fathoming and a row is as bad as its worst
+- **The exponent.** `sb.power = P`, default 1 (the plain sum; version 1's default
+  was the 8th power at the root, and the root `[sb]` sections of the translated
+  files say so). At a root every child is far from fathoming and a row is as bad as its worst
   children: the sum's first choice was the worst tree run at nug30 and at tho30;
   the 8th power's is the best root row run at nug30, production's at tho30, and
   at tho40 row 2 for every power from 2 to 12. Below the root many children
   fathom or nearly and their number counts: on nug30 the 8th power at depths 1
   and 2 gave 3,374 nodes where the sum gave 3,020.
-- **The exponential score and Bellman characteristic root.** `sb.exp = D:V[,D:V...]`
-  (a bare V: every depth): from depth D on, `V = L > 0` scores a line by the sum
+- **The exponential score and Bellman characteristic root.** `sb.exp = V`:
+  `V = L > 0` scores a line by the sum
   over its children of exp(L x shortfall / gap) - 1 in place of the power,
   the gap being the cutoff less the node's own bound (the most a child can fall
   short; known before any child is solved, so `sb.early` works as with a power).
   `V = auto` (or `auto:eps`, default `eps = 0.10`) solves the self-consistent
   Bellman characteristic equation `exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1`
   for `L >= 0` (lower `L` wins; exact `sb.early` pruning fires as soon as the
-  evaluated prefix sum plus `exp(-L*)` exceeds 1). `V = 0` from a depth is the
-  power again; unset, the power everywhere. A subtree's
+  evaluated prefix sum plus `exp(-L*)` exceeds 1). `V = 0`, or unset: the
+  power. A subtree's
   work is close to exponential in its root's shortfall, and this is that law as a
   score: at wil50's depth-2 nodes it takes column 9 where the plain sum takes
   column 49 or a row, at about half the work under row 31 by that law; at four
@@ -877,16 +953,16 @@ default: without `sb.depths` the search is node for node what it was.
   certified fathomed in stage 1, ordering remaining children by decreasing
   stage-1 shortfall, and taking the tighter certified bound across both stages.
   Unset: single stage.
-- **Where it needs the DNN bound.** A node needs its own DNN state: `dnn.depths`
-  must cover `sb.depths` with `dnn.warm = 1`, or the run stops at startup. For the
-  root that means `dnn.depths` from 0 (the grids' recipes start at 1).
-- **The gap gate.** `sb.gap = D:G[,D:G...]`: from depth D on, only at nodes whose
-  relative gap (incumbent - the node's last DNN bound) / (incumbent - root QPB
-  bound) is at least G. The same quantity as the params blocks' "use this rule
-  when gap is worse than", with the DNN bound in place of QPB's and tested after
-  the node is bounded. For example `sb.depths = 0:2`, `sb.all = 0`,
-  `sb.gap = 2:0.06`: every row at the root, the shortlist at every depth-1 node,
-  and at the depth-2 nodes at least 6% of the root gap short.
+- **Where it needs the DNN bound.** A node needs its own DNN state: a block with
+  `strong` must list the DNN bound, and `dnn.warm = 1`, or the run stops at startup.
+- **The gap gate.** `sb.gap = G`: only at nodes whose relative gap (incumbent -
+  the node's last DNN bound) / (incumbent - root QPB bound) is at least G. The
+  same quantity as a block's `gap >` condition, with the node's DNN bound in place
+  of the bound it inherited, and tested after the node is bounded. For example an
+  `[sb]` section with `sb.all = 1` on the root's block, one without on the depth-1
+  blocks, and one with `sb.gap = 0.06` on the depth-2 blocks: every row at the
+  root, the shortlist at every depth-1 node, and at the depth-2 nodes at least 6%
+  of the root gap short.
 - **Leaving a losing line early.** `sb.early = 1` (or 2): a line's score is a sum of
   nonnegative terms, so once its partial sum passes the best complete line's it cannot
   win, and its remaining children are not solved. Lines are taken in decreasing
@@ -927,7 +1003,7 @@ default: without `sb.depths` the search is node for node what it was.
   defaults included. (Until Dec 3, 2026 they were hashed only with `sb.depths`
   set, some of them only when set, so that older state files kept resuming.)
 - **The marginals.** The shortlist's marginal scores are the node's own copy:
-  `sb.depths` does not change what rules 8 and 9 or the estimator's `est.xbar`
+  strong branching does not change what rules 8 and 9 or the estimator's `est.xbar`
   see at a node where strong branching does not choose the line.
 - `make sb` (`tests/sb_test.py`) checks the statistics, the trace, the progress
   file, `bench/parallel.py`'s totals, the gate, and that a state file is version

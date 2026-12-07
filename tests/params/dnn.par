@@ -1,0 +1,20 @@
+# tests/params/dnn.par: the DNN bound at every node QPB does not fathom, to check it inside the search:
+#   python3 tests/brute_force.py --params tests/params/dnn.par
+# (version 1, until Dec 6, 2026: --solver-args "-x 0:20" on the default params files)
+
+[settings]
+
+[qpb q]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[branch b]
+rule = 4
+lookahead_fw = 25
+candidates = 5
+
+[block every]
+branch = b
+bounds = q, dnn

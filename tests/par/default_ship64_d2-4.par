@@ -1,0 +1,95 @@
+# tests/par/default_ship64_d2-4.par (params version 2, docs/params_v2_design.md): tests/par/default_ship64.par with what
+# version 1's flag -x 2:4:1:0:1 set (tests/node_trace_test.py and tests/parallel_test.py passed it until Dec 6, 2026): the DNN bound's
+# depths, dnn.maxgap, dnn.giveup and dnn.warm. Translated by tools/params_v1_to_v2.py; each block notes
+# the level of version 1's file it comes from.
+
+[settings]
+# tests/parallel_test.py: the parent's DNN state in the state files as exact doubles, so the parallel tree is the serial one
+ship.bits = 64
+dnn.maxgap = 1
+dnn.giveup = 0
+dnn.warm = 1
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 75
+qpb.param_step = 30
+
+[branch r4]
+rule = 4
+lookahead_fw = 25
+candidates = 30
+
+[branch r7]
+rule = 7
+lookahead_fw = 12
+candidates = 3
+
+[branch r2]
+rule = 2
+
+# version 1: level 1
+[block d0]
+when = depth 0
+branch = r4
+bounds = qpb150
+
+# version 1: level 1
+[block d1-gt0.20]
+when = depth 1, gap > 0.20
+branch = r4
+bounds = qpb150
+
+# version 1: level 2
+[block d1-gt0.12]
+when = depth 1, gap > 0.12
+branch = r7
+bounds = qpb150
+
+# version 1: level 3
+[block d1]
+when = depth 1
+branch = r2
+bounds = qpb100
+
+# version 1: level 1
+[block d2-gt0.20]
+when = depth 2, gap > 0.20
+branch = r4
+bounds = qpb150, dnn
+
+# version 1: level 2
+[block d2-gt0.12]
+when = depth 2, gap > 0.12
+branch = r7
+bounds = qpb150, dnn
+
+# version 1: level 3
+[block d2]
+when = depth 2
+branch = r2
+bounds = qpb100, dnn
+
+# version 1: level 2
+[block d3-4-gt0.12]
+when = depth 3:4, gap > 0.12
+branch = r7
+bounds = qpb150, dnn
+
+# version 1: level 3
+[block d3-4]
+when = depth 3:4
+branch = r2
+bounds = qpb100, dnn
+
+# version 1: level 3
+[block rest]
+branch = r2
+bounds = qpb100

@@ -3,7 +3,8 @@
 
   python3 tests/sb_test.py [--solver PATH] [--jobs 4]
 
-For each case (an instance, its optimum as the upper bound, a params file with sb.depths):
+For each case (an instance, its optimum as the upper bound, a params file whose blocks at depths 0 to 2 or 1 to 3
+have strong = an [sb] section):
  * the run ends on the optimum and its statistics have the strong-branching line and table;
  * QAP_SB_TRACE has one line per strong-branching node, and its solves and iterations add up
    to the statistics';
@@ -15,12 +16,13 @@ For each case (an instance, its optimum as the upper bound, a params file with s
    the serial run's;
  * with sb.exp = 0 the tree and the lines are the power's; with sb.exp = 5 the run ends on the optimum
    and sb.early changes neither a line nor the tree;
- * with sb.gap out of reach the tree is the tree without sb.depths;
+ * with sb.gap out of reach the tree is the tree without strong branching;
  * at m > 20 (nug24 from a depth-2 node), sb.screen's stage 2 continues from stage-1 states kept in
    files, fp32 and fp64: fewer iterations than restarted, the same line, no file left behind; with
    sb.early = 2 stage 1 holds fewer states at once than it saves.
-And a value the solver cannot use (depths the DNN bound does not cover, a bad sb.gap, sb.gap
-alone, a bad sb.power, a bad sb.exp, sb.reuse = 2) stops it with exit code 2.
+And a value the solver cannot use (strong branching on a block without the DNN bound or without
+dnn.warm, a bad sb.gap, sb.power, sb.exp, sb.screen or sb.shortlist, version 1's lists by depth,
+sb.reuse = 2) stops it with exit code 2.
 """
 
 import argparse
@@ -62,12 +64,28 @@ def sb_table(text):
     return [tuple(int(x) for x in l.split()[:4]) for l in m.group(1).splitlines()] if m else None
 
 
-def variant(par, tmp, name, drop=(), add=()):
-    """a copy of a params file without the keys in drop and with the lines in add"""
-    lines = [l for l in open(par).read().splitlines() if l.split("=")[0].strip() not in drop]
+def variant(par, tmp, name, drop=(), add=(), into=None, nostrong=False, sub=()):
+    """a copy of a params file without the keys in drop, with the lines in add in [settings] (or in the section
+    into names, as "sb sb-root"), the text replacements in sub, and without strong branching if nostrong (its
+    blocks' strong lines and the [sb] sections)"""
+    text = open(par).read()
+    for a, b in sub:
+        assert a in text, a
+        text = text.replace(a, b)
+    out, skip, where = [], False, f"[{into}]" if into else "[settings]"
+    for l in text.splitlines():
+        t = l.strip()
+        if t.startswith("["):
+            skip = nostrong and t.startswith("[sb ")
+        if skip or (nostrong and t.split("=")[0].strip() == "strong") or t.split("=")[0].strip() in drop:
+            continue
+        out.append(l)
+        if t == where:
+            out += list(add)
+    assert where in text, where
     path = os.path.join(tmp, name)
     with open(path, "w") as f:
-        f.write("\n".join(lines + list(add)) + "\n")
+        f.write("\n".join(out) + "\n")
     return path
 
 
@@ -121,11 +139,11 @@ def main():
               f"{name} bench/parallel.py: nodes {nodes(q)}, strong branching {sb_line(q)}, table {'equal' if sb_table(q) == t1 else sb_table(q)}")
 
         # a gap no node has: the tree without strong branching
-        off = variant(par, tmp, name + ".off.par", drop=("sb.depths", "sb.all", "sb.k", "sb.iters"))
-        gated = variant(par, tmp, name + ".gated.par", add=("sb.gap = 0:1e9",))
+        off = variant(par, tmp, name + ".off.par", nostrong=True)
+        gated = variant(par, tmp, name + ".gated.par", add=("sb.gap = 1e9",))
         (rc0, o0), (rc1, o1) = solve(solver, off, opt, name), solve(solver, gated, opt, name)
         check(rc0 == 0 and rc1 == 0 and nodes(o0) == nodes(o1) and sb_line(o1) is None and sb_line(o0) is None,
-              f"{name} with sb.gap out of reach: nodes {nodes(o1)}, without sb.depths {nodes(o0)}")
+              f"{name} with sb.gap out of reach: nodes {nodes(o1)}, without strong branching {nodes(o0)}")
 
         # a state file is version 10 only once strong branching chose a line: 9 without it
         heads = []
@@ -210,12 +228,14 @@ def main():
                       and (not ba or float(ba[-1]) == opt),
                       f"{name} with sb.exp = auto: nodes {nodes(oa)}, sb {sa}; sb.early = {em} {sae}, the same lines")
             ta8 = os.path.join(tmp, f"{name}.exp_auto08.txt")
-            rca8, oa8 = solve(solver, variant(par, tmp, f"{name}.exp_auto08.par",
-                                              add=("sb.exp = 0:auto,1:auto:0.08", "sb.early = 2")), opt, name,
-                              {"QAP_SB_TRACE": ta8})
+            v8 = variant(par, tmp, f"{name}.exp_auto08a.par", add=("sb.exp = auto",), into="sb sb-root")
+            v8 = variant(v8, tmp, f"{name}.exp_auto08b.par", add=("sb.exp = auto:0.08",), into="sb sb-d1-2")
+            rca8, oa8 = solve(solver, variant(v8, tmp, f"{name}.exp_auto08.par", add=("sb.early = 2",)),
+                              opt, name, {"QAP_SB_TRACE": ta8})
             ba8 = re.findall(r"New objective value:\s*(\S+)", oa8)
             check(rca8 == 0 and sb_line(oa8) is not None and (not ba8 or float(ba8[-1]) == opt),
-                  f"{name} with sb.exp = 0:auto,1:auto:0.08, sb.early = 2: nodes {nodes(oa8)}, sb {sb_line(oa8)}")
+                  f"{name} with sb.exp = auto at the root and auto:0.08 below, sb.early = 2: nodes {nodes(oa8)}, "
+                  f"sb {sb_line(oa8)}")
 
             ts0 = os.path.join(tmp, f"{name}.scr0.txt")
             ps0 = os.path.join(tmp, f"{name}.scr0.prog")
@@ -302,24 +322,30 @@ def main():
 
     # values the solver refuses
     par = os.path.join(ROOT, "tests", "par", "sb.par")
-    for what, kw in (("sb.depths above dnn.depths", dict(drop=("sb.depths",), add=("sb.depths = 0:2",))),
-                     ("sb.depths below dnn.depths", dict(drop=("sb.depths",), add=("sb.depths = 1:9",))),
-                     ("sb.depths without dnn.warm", dict(drop=("dnn.warm",))),
-                     ("a bad sb.gap", dict(add=("sb.gap = 2:x",))),
-                     ("sb.gap with decreasing depths", dict(add=("sb.gap = 2:0.1,1:0.2",))),
-                     ("sb.gap without sb.depths", dict(drop=("sb.depths",), add=("sb.gap = 1:0.1",))),
-                     ("a bad sb.power", dict(add=("sb.power = 0:x",))),
-                     ("a bad sb.exp", dict(add=("sb.exp = 1:-2",))),
-                     ("sb.exp auto with eps=0", dict(add=("sb.exp = auto:0",))),
-                     ("sb.exp with decreasing depths", dict(add=("sb.exp = 2:auto,1:auto",))),
-                     ("sb.screen with I >= sb.iters", dict(add=("sb.screen = 40:2",))),
-                     ("sb.screen with K = 0", dict(add=("sb.screen = 10:0",))),
-                     ("a bad sb.screen", dict(add=("sb.screen = bogus",))),
-                     ("a bad sb.shortlist", dict(add=("sb.shortlist = bogus",))),
-                     ("sb.reuse = 2 (removed Dec 3)", dict(add=("sb.reuse = 2",))),
-                     ("sb.power starting below sb.depths", dict(add=("sb.power = 2:8",)))):
+    no_dnn = "[block d0]\nwhen = depth 0\nbranch = r4\nbounds = qpb150\n"
+    for what, kw, msg in (
+            ("strong branching where the block has no DNN bound",
+             dict(sub=((no_dnn, no_dnn + "strong = sb-d1-3\n"),)), "needs a DNN state"),
+            ("strong branching without dnn.warm", dict(drop=("dnn.warm",)), "needs dnn.warm"),
+            ("a bad sb.gap", dict(add=("sb.gap = x",)), "sb.gap"),
+            ("sb.gap as a list by depth (version 1)", dict(add=("sb.gap = 1:0.1",)), "sb.gap"),
+            ("a bad sb.power", dict(add=("sb.power = x",)), "sb.power"),
+            ("sb.power as a list by depth (version 1)", dict(add=("sb.power = 0:8,1:1",)), "sb.power"),
+            ("a bad sb.exp", dict(add=("sb.exp = -2",)), "sb.exp"),
+            ("sb.exp auto with eps=0", dict(add=("sb.exp = auto:0",)), "sb.exp"),
+            ("sb.exp as a list by depth (version 1)", dict(add=("sb.exp = 0:auto,1:auto",)), "sb.exp"),
+            ("sb.depths (version 1)", dict(add=("sb.depths = 1:3",)), "sb.depths"),
+            ("sb.screen with I >= sb.iters", dict(add=("sb.screen = 40:2",)), "sb.screen"),
+            ("sb.screen with K = 0", dict(add=("sb.screen = 10:0",)), "sb.screen"),
+            ("a bad sb.screen", dict(add=("sb.screen = bogus",)), "sb.screen"),
+            ("a bad sb.shortlist", dict(add=("sb.shortlist = bogus",)), "sb.shortlist"),
+            ("sb.reuse = 2 (removed Dec 3)", dict(add=("sb.reuse = 2",)), "sb.reuse"),
+            ("an sb key in a [dnn] section",
+             dict(sub=(("[block d4]\nwhen = depth 4\nbranch = r2\nbounds = qpb100, dnn\n",
+                        "[block d4]\nwhen = depth 4\nbranch = r2\nbounds = qpb100, dnn4\n\n[dnn dnn4]\nsb.k = 3\n"),)),
+             "sb.k")):
         rc, out = solve(solver, variant(par, tmp, "bad.par", **kw), 1930, "nug18")
-        check(rc == 2 and "sb." in out, f"{what}: exit code {rc}")
+        check(rc == 2 and msg in out, f"{what}: exit code {rc}" + ("" if msg in out else f", no '{msg}' in the message"))
 
     print(f"\n{'all strong-branching checks passed' if not fails else f'{fails} strong-branching check(s) FAILED'}")
     return 1 if fails else 0

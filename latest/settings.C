@@ -28,7 +28,7 @@ static Setting TABLE[] = {
   POLICY("dnn.giveup", NULL, 'i', "0", 0, 100000000, "give up on a hopeless node after this many iterations (0: never)"),
   POLICY("dnn.warm", NULL, 'i', "0", 0, 1, "1: a child's ADMM starts from its parent's final state"),
   POLICY("dnn.giveup_warm", "QAP_DNN_GIVEUP_WARM", 'i', "0", 0, 100000000, "a warm-started node gives up after this many iterations instead of dnn.giveup (0: the same floor; the cut phase is unaffected)"),
-  POLICY("dnn.ext", "QAP_DNN_EXT", 'i', "20", 0, 1000, "levels below the deepest depth at which a block lists DNN at which a child of a DNN miss keeps the bound, with [settings]' DNN values"),
+  POLICY("dnn.ext", "QAP_DNN_EXT", 'i', "20", 0, 1000, "below the deepest depth at which a block lists the DNN bound, a child of a DNN miss keeps it for this many levels, with [settings]' DNN values"),
   POLICY("dnn.gamma1", "QAP_DNN_GAMMA1", 'd', "1.0", 0, 2, "Peaceman-Rachford first dual step (0: none)"),
   POLICY("dnn.gamma", "QAP_DNN_GAMMA", 'd', "1.0", 0, 2, "ADMM dual step length"),
   POLICY("dnn.cheb", "QAP_DNN_CHEB", 'i', "3", 1, 12, "Chebyshev filter degree of the subspace eigensolver"),

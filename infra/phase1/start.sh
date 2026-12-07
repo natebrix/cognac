@@ -307,8 +307,9 @@ elif [ "$MODE" = new ]; then
     else break; fi
     [ "$NOASK" = 1 ] && exit 1
   done
-  KEYS=$(grep -E '^(ship\.bits|dnn\.depths|dnn\.giveup|pool\.on|cut\.grid|cut\.zone|cut\.regions) *=' "$PAR" | sed 's/  */ /g' | paste -sd, - | sed 's/,/, /g') || KEYS=""
-  note "${KEYS:-no ship.bits, dnn.depths, pool.on or cut keys: the defaults of the solver}"
+  KEYS=$(grep -E '^(ship\.bits|dnn\.giveup|pool\.on|cut\.grid|cut\.zone|cut\.regions) *=' "$PAR" | sed 's/  */ /g' | paste -sd, - | sed 's/,/, /g') || KEYS=""
+  NBLK=$(grep -c '^\[block ' "$PAR" || true); NDNN=$(grep -cE '^bounds *= *[^,]+, *[^ ]' "$PAR" || true)
+  note "${KEYS:-no ship.bits, pool.on or cut keys: the defaults of the solver}; the DNN bound in $NDNN of $NBLK blocks"
   grep -qE '^ship\.bits *= *32' "$PAR" || note "ship.bits is not 32: parent states in the store take twice the room (production runs use 32)"
   grid
   note "objective values: $GRIDWHAT"

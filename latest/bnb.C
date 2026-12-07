@@ -103,7 +103,8 @@ static void free_dnn_warm(void *p) { delete (DNNWarm *)p; }
           fathoms-by-cause table counts them: Q is every other fathom); P
           discarded when popped (pop_f_level); E enumerated (three or fewer
           free facilities); B branched
- rule     the params level that chose the line (pick_param); line r<facility>
+ rule     the block that chose the line, its index in the params file from 0 (pick_param;
+          until Dec 6, 2026 the version-1 level); line r<facility>
           or c<location>; kids the children created; all three "-" unless B
  cpu      CPU seconds from the pop to the line
  The node counter counts every line but P's: lines = node + sum(pop_f_level).
@@ -272,26 +273,29 @@ struct SBStateStore {
   }
 };
 
-// At a branching node of depth sb.depths that kept its DNN state (its bound ran and missed), the
-// candidate lines are the sb.k rows and the sb.k columns with the largest marginal scores (the sum of
-// squared x_ij over the line: rule 9's score), or every free line through depth sb.all; columns only
+// At a branching node whose block has strong = an [sb] section (params.h; sb below is its values) and
+// that kept its DNN state (its bound ran and missed), the candidate lines are the sb.k rows and the
+// sb.k columns with the largest marginal scores (the sum of squared x_ij over the line: rule 9's
+// score), or every free line with sb.all = 1; columns only
 // where no symmetry is left, and a row's children are the columns select() would create
 // (branch_children). Every child of a candidate that QPB's U does not already drop is bounded with
 // sb.iters ADMM iterations, warm from the node's state as its own first solve would be, and under the
 // node's cut pool where it hands one on (pool.on); no give-up, no cut phase. A child's bound is never taken below
 // QPB's for it (a pooled solve can end without a certificate). A line's score is the sum
 // over its children of shortfall^P (shortfall: cutoff - the child's bound, 0 when it fathoms or QPB
-// drops it), P from sb.power = D:P,... by depth, or with sb.exp = D:L,... of exp(L shortfall / gap) - 1,
+// drops it), P = sb.power, or with sb.exp = L of exp(L shortfall / gap) - 1,
 // gap the cutoff less the node's bound (experiments/line_truth: a subtree's work is exponential in its
 // root's shortfall, and at wil50's and sko42's depth-2 nodes this form took the cheap line where the
-// plain sum did not). The default is the power, 8 at the root and 1 below. At a root
+// plain sum did not). The default is the power, 1 (version 1 gave the root 8, and its translations
+// keep that in their root [sb] sections). At a root
 // the children are all far from fathoming and a row is as bad as its worst ones: the plain sum picked
 // the worst tree run at nug30 and at tho30, the 8th power the best row run at nug30 and production's
 // at tho30. Below the root many children fathom or nearly, their number counts, and the sum did
 // better (nug30 under r23: 3,020 nodes against 3,374 with the 8th power at depths 1 and 2). The node
-// branches on the line with the least score, ties to the larger marginal score. sb.gap = D:G,...:
-// from depth D on only at nodes whose relative gap (inc - the node's last DNN bound) / (inc - root
-// QPB bound) is at least G.
+// branches on the line with the least score, ties to the larger marginal score. sb.gap = G: only
+// at nodes whose relative gap (inc - the node's last DNN bound) / (inc - root QPB bound) is at
+// least G. (Until Dec 6, 2026, version 1's sb.depths, and sb.all, sb.power, sb.gap and sb.exp
+// as lists by depth.)
 // Returns whether it set bp to a line (BRANCH_FIXED). Its CPU is in the node's time (t_level) and in
 // stats' sb_*_level; QAP_SB_TRACE=file gets a line per node with every candidate's score.
 // Compute full-Y squared covariance line sums ||Y_(ij),: - x_ij x||_2^2 in one pass over Y.
