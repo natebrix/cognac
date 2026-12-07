@@ -95,7 +95,10 @@ blocks, and another hash), so the solver on `main` refused its params file and i
 from it (the tuning round) works as it is (`coord/sample.py` writes the arm's block count), and a second dives run of
 it or its resume as the run of record works once `python3 -m coord.qapctl params-v2 sko49-est-261204 --backend
 aws:...` has converted it in place (`coord/params_v1.py`, the version-1 files kept under its `params-v1/`; checked by
-`tests/params_v1_run_test.py` on nug18). And the tuning spec's draw costs
+`tests/params_v1_run_test.py` on nug18). Converted Dec 6, 8:43 PM PT: its 4,395 queued units' states and the totals
+(no checkpoints), settings hash 05718944ea5c9d80, which main's solver on Linux computes for both the translation and
+`recipes/sko49_d2r10_sb.par`. Nathan would run sko49 at 100,000 CPU h (Dec 7), so no second dives run: that CPU goes
+to the run of record, resumed from this pause. And the tuning spec's draw costs
 more than it says: `sample_design.py` on the collected estimate reads 2,880 CPU h an arm for depth 4 at n 150,
 pi ~ size^0.5 (2,220 at n 25), since the heavy nodes are taken with certainty; uniform, n 200 is 390 h but reads a
 ratio only to 31% at a sigma of 20%; depth 3 uniform, n 50, 305 h and 10%.
