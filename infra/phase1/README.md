@@ -134,7 +134,9 @@ step (the schedule was off Dec 5-6, while it was private). A scheduled workflow 
     Whatever is not as expected stops it with the workers protected and running. The instance
     builds the laptop checkout's HEAD: a run launched before Dec 6, 2026 (params version 1)
     relaunches or resumes only from `git switch --detach params-v1`, since the solver after it
-    refuses that run's params file and state.
+    refuses that run's params file and state. So does a run made from such a run's pause (`FROM`:
+    a dives run or a sampled run, such as `specs/sko49-tune.spec` from `sko49-est-261204`), until
+    its states are converted (`docs/next_runs.md`, "The paused estimate and params version 2").
   - No capacity rebalancing: it would terminate a worker without the notice the worker drains on.
     No Availability Zone rebalancing either (`AZRebalance` suspended, Nov 27): it launches a worker in
     an emptier zone, then terminates one elsewhere, also without the notice (wil50-261126 had it

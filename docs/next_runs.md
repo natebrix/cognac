@@ -73,6 +73,31 @@ not start its workers until this run let go of the quota at 17:00. Before the ne
 open depth-2 nodes before the dives, so their subtrees are sampled from depth 3; or give a depth-2 node's dives units
 of their own; or shrink the worker group once the queue is empty.
 
+**Reading the estimate (Dec 7; `experiments/estimates/sko49/est_strata.py` on the collected dives).** The method
+passed its replay; the sample is what is thin. Three things decide the 65,900:
+- **One sampled node is 27% of it.** Depth-4 node `45:0,27:1,40:16,46:7` (pi 0.1, 29 survivors) had two dives of 668
+  and 2,868 CPU h, so its subtree reads 1,768 h and stands for 17,700; its four sampled siblings read 1-20 h each,
+  and the next largest of the 130 depth-4 nodes sampled under `45:0,27:1`, 323 h. With either dive alone the tree
+  reads 54,900 or 76,900. Its
+  Horvitz-Thompson error at pi 0.1, 16,800 CPU h, is nearly all of the jackknife's 17,700: whether there are about
+  ten such nodes at depth 4 or one is what the estimate does not know.
+- **Depths 9-10 are one dive.** They hold 16,800 CPU h (25%), 98% of depth 10's and 68% of depth 9's from that node's
+  second dive; 18 dives reached depth 9 and 4 went on. By the rule in `experiments/estimates/README.md` (under 30
+  continuing dives) they are unmeasured.
+- **The 13 units left out likely hold large subtrees.** They are imputed at 2,400 CPU h from the merged units' mean.
+  A depth-2 dive's cost tracks its size (log against log, r = 0.87 over 164 dives), and these ran longest.
+
+So the estimate places sko49 between about 50,000 and 100,000 CPU h [e], 7-15 days on 295 slots; without the one
+node, about 48,000.
+
+**The paused estimate and params version 2 (Dec 7).** It ran under version 1 (8 levels; the converted recipe has 10
+blocks, and another hash), so the solver on `main` refuses its params file and its unit states: a sampled run from it
+(the tuning round), a second dives run of it, and resuming it as the run of record all need the `params-v1` build or
+a conversion of its states (`coord/sample.py` keeps the source's strategy count). And the tuning spec's draw costs
+more than it says: `sample_design.py` on the collected estimate reads 2,880 CPU h an arm for depth 4 at n 150,
+pi ~ size^0.5 (2,220 at n 25), since the heavy nodes are taken with certainty; uniform, n 200 is 390 h but reads a
+ratio only to 31% at a sigma of 20%; depth 3 uniform, n 50, 305 h and 10%.
+
 **Choosing among them (`infra/phase1/specs/sko49-tune.spec`, Dec 3; the estimate launched that night).** Two
 estimates, one a recipe, cannot tell a 10% difference: each is within 20% 75-90% of the time at its spend, and their
 trees differ. A tuning run from the estimate's pause can, as wil50's did (`specs/wil50-tune.spec`: four arms solving

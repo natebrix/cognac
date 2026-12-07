@@ -34,6 +34,9 @@
 #
 # The arms' path checks (Dec 3, experiments/tho40b_analysis/path_check, each file less its sb.* lines, as
 # sko49_d2r10_sb.par's of Nov 24): see that README's sko49 section.
+# Dec 7: not launchable as it stands. sko49-est-261204 ran under params version 1, which main's solver refuses
+# (docs/next_runs.md, "The paused estimate and params version 2"), and SAMPLE=4:150 reads 2,880 CPU h an arm on
+# the collected estimate, not 175-400: the heavy depth-4 nodes are taken with certainty.
 PROBLEM=sko49
 RUN=sko49-tune-261205
 FROM=sko49-est-261204
