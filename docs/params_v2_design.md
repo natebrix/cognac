@@ -316,8 +316,13 @@ the blocks from that depth list, and plain `dnn`, without it, above.
   strong-branching traces less CPU and the rule field, which is now the block's index): every `latest/PARAM`
   file on nug12, with GLB and two PB files written for it (no tracked file uses PB); `nug30.par` on nug12, nug20
   and nug22; `tho40c_sb.par` and `sko42_d2r10_sb.par` on nug20; `wil50_d2r10.par` on nug22; `tests/par/ship.par`
-  on nug20 (20 nodes under `dnn.ext`, below the deepest DNN depth). All the same. `tai50b.par` (regions) at
-  tai50b's root takes over half an hour per build here: its result is to follow. The plan's depth-2 runs of tho40 and sko42 are hours here (`sb.all` at n = 40 strong-branches every
+  on nug20 (20 nodes under `dnn.ext`, below the deepest DNN depth); region cuts on tai15b with its region
+  file `experiments/bound_lab/regions/regions/tai15b.rand1.txt`, under `tai50b.par`'s version-1 settings (4
+  cut phases: the root's without a give-up, as its `[dnn]` section says, two deeper ones giving up at 2,400
+  iterations) and under `experiments/bound_lab/integration/allkeys/tai15b.par`'s less its retired
+  `dnn.dscale` (5 phases, `cut.giveup_depth = 2` split into blocks). All the same. tai50b's own root was
+  dropped: half an hour or more per build for paths these runs cover in seconds (Nathan: check the semantics
+  on problems that are easy to run). The plan's depth-2 runs of tho40 and sko42 are hours here (`sb.all` at n = 40 strong-branches every
   line): the recipes on nug20 exercise the same blocks (the root's strong branching with `sb.all`, the gap-gated
   blocks on both sides of their thresholds, rule 10 at depth 2).
 - **`-x`** became two test files (`tests/par/default_ship64_d2-4.par`, `ship_d1-3.par`, traces checked against

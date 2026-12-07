@@ -9,6 +9,10 @@
 - Be persistent, but don't rush: settle a question with evidence before acting
   on it (a launch, a relaunch, a support case).
 - Give times in Pacific time (America/Los_Angeles), not UTC.
+- To check that a change keeps the solver's behaviour, take the complicated paths (DNN, cut phases
+  with regions, strong branching, gap-gated blocks) on problems that finish in seconds or minutes
+  (tai15b, nug17 to nug22), not a production recipe on its own problem for hours (Dec 7, the params
+  v2 equivalence runs: more bang for the buck).
 
 ## Watching a run
 
