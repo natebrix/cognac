@@ -97,8 +97,8 @@ it or its resume as the run of record works once `python3 -m coord.qapctl params
 aws:...` has converted it in place (`coord/params_v1.py`, the version-1 files kept under its `params-v1/`; checked by
 `tests/params_v1_run_test.py` on nug18). Converted Dec 6, 8:43 PM PT: its 4,395 queued units' states and the totals
 (no checkpoints), settings hash 05718944ea5c9d80, which main's solver on Linux computes for both the translation and
-`recipes/sko49_d2r10_sb.par`. Nathan would run sko49 at 100,000 CPU h (Dec 7), so no second dives run: that CPU goes
-to the run of record, resumed from this pause. And the tuning spec's draw costs
+`recipes/sko49_d2r10_sb.par`. Nathan would run sko49 at 100,000 CPU h (Dec 7), so no second dives run. And the run of
+record starts fresh from the root, not from this pause ("The run of record", below). And the tuning spec's draw costs
 more than it says: `sample_design.py` on the collected estimate reads 2,880 CPU h an arm for depth 4 at n 150,
 pi ~ size^0.5 (2,220 at n 25), since the heavy nodes are taken with certainty; uniform, n 200 is 390 h but reads a
 ratio only to 31% at a sigma of 20%; depth 3 uniform, n 50, 305 h and 10%.
@@ -113,6 +113,33 @@ sko42's); `r12g` (and the cut-phase pair). About 175-400 CPU h an arm [e], a nig
 sample from the estimate's dives first. The run of record takes the best arm, its size the estimate times that arm's
 ratio to base. The arms act from depth 4 down, where most of the tree is; rule 12's choice at depth 3 is not in them.
 The four recipes pass the path check (Dec 4, `experiments/tho40b_analysis/path_check`).
+
+**Step 2: the recipe on sko42 (Dec 7; `infra/phase1/specs/sko42-s49arms.spec`).** In place of the tuning round, whose
+sample would cost 2,880 CPU h an arm: four arms solving whole sko42 trees, sko49's family, each sko49's recipe with
+sko42's grid (`cut.grid = 6:7`) and at most one change, as rule 12 was measured (`specs/sko42-ab.spec`):
+
+| arm | file (`infra/phase1/recipes/`) | change | expected [e] |
+|---|---|---|---|
+| base | `sko42_s49_r12.par` | none: `sko49_d2r10_sb_r12.par`, rule 12 and `branch.xbar_lines = 2` from depth 3 (sko42's 0.90) | |
+| sbg | `sko42_s49_r12_sbg.par` | DNN strong branching at depths 2-3 at relative gaps 0.10 and 0.08, `sb.exp = 5` at depth 2 (`experiments/sb_gate`) | 4-16% |
+| ho10 | `sko42_s49_r12_ho10.par` | `cut.handover = 10:0:5` for `27:0:5` (`experiments/giveup_rules`) | 2-4% |
+| cp | `sko42_s49_r12_cp.par` | wil50's cut-phase pair, `cut.cp_wc_gap = 49` (wil50's 150 at sko42's cutoff) and `cut.cp_extrap` | wil50: 1.17 without it |
+
+The incumbent is the best known + 2, so each tree is fixed by its settings and a few percent reads from one run
+each. One c7a.16xlarge an arm (256 of the 300 Spot vCPUs), about 8 h (sko42-ab's arms took 8-8.3 h root included),
+280-310 CPU h an arm, about 1,200 CPU h and $15 in all [e]. Only `cut.cp_wc_gap` is in objective units; the gates,
+the hand-over and the zone are relative, so a change that passes goes into sko49's file as it is, and cp's at 72
+(sko49's cutoff, 23,388). Changes that pass are not measured together: their sum is an expectation. The path
+check: `experiments/tho40b_analysis/path_check`, "sko42 arms".
+
+**The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
+recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a
+switch would make the proof rest on two recipes, with the pause's depth-2-4 frontier branched under the old one.
+Starting fresh gives up the pause's solve phase, 2,295 CPU h (3% of the estimate), and repeats the root (5.5 h in
+`qapctl init`; the root cache's key holds the settings). Resuming under the estimate's recipe would give up rule 12's
+10% instead. So: `sko49_d2r10_sb_r12.par` with step 2's passing changes, 720 hours, launched with one worker and
+grown once depth 1 has branched (the recipe's note). `sko49-est-261204`'s conversion (above) is then not needed for
+it; it keeps the pause open to a second dives run.
 
 ## sko42 again, with strong branching and rule 10 (Nov 24)
 

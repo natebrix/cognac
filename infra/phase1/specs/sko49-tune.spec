@@ -37,6 +37,7 @@
 # Dec 7: not to be launched as it stands: SAMPLE=4:150 reads 2,880 CPU h an arm on the collected estimate, not
 # 175-400, since the heavy depth-4 nodes are taken with certainty (docs/next_runs.md, "The paused estimate and
 # params version 2"). That sko49-est-261204 ran under params version 1 no longer matters to a sampled run.
+# Superseded (Dec 7) by specs/sko42-s49arms.spec: the same question on whole sko42 trees, about 300 CPU h an arm.
 PROBLEM=sko49
 RUN=sko49-tune-261205
 FROM=sko49-est-261204
