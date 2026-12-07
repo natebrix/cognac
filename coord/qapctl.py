@@ -4,7 +4,7 @@
 files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
 
   python3 -m coord.qapctl init RUN --backend B --instance qaplib/nug20.dat \\
-        --params PARAM/default.par --ub 2570 --slots 4 [--extra "-x 0:4:1:300:1"] \\
+        --params PARAM/default.par --ub 2570 --slots 4 [--extra "-s SYM/nug20.sym"] \\
         [--env QAP_EST_SEED=7 ...] [--budget 1800] [--trace]
       init RUN ... --sample-from SRC --sample 3:150,4:150 [--sample-by SRC-dives] [--sample-seed 1]
         (a sampled run, coord/sample.py: no frontier pass; its first units are a sample of the paused
@@ -103,7 +103,7 @@ def main(argv=None):
     p.add_argument("--backend", required=True)
     p.add_argument("--instance")
     p.add_argument("--params", default="PARAM/default.par", help="relative to latest/")
-    p.add_argument("--extra", default="", help="solver flags, e.g. '-F 39:27 -x 0:4:1:300:1'")
+    p.add_argument("--extra", default="", help="solver flags, e.g. '-s SYM/nug20.sym -F 19:7'")
     p.add_argument("--env", action="append", default=[],
                    help="K=V for the solver's environment (repeat): experiment switches and diagnostics; "
                         "policy settings are keys in the params file (RUNNING.md, Settings)")

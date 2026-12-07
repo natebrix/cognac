@@ -17,8 +17,9 @@ the store:
   report.txt     the solver's report for them: the RESULTS head, the
                  solver's own tables, the coordinator's line
   history.json   one sample per publish, for charts over time
-  params.par     the params file the run was given (its levels and its
-                 [settings]), for the run page's branching rules
+  params.par     the params file the run was given (its blocks and its
+                 [settings]; version 1's levels before Dec 6, 2026), for the
+                 run page's branching rules
   tree/          a --trace run's tree, every merged node (coord/tree.py):
                  meta.json and the shards that changed since the last publish
 
@@ -171,7 +172,7 @@ class Publisher:
             "files": {"totals": "totals.state", "report": "report.txt", "history": "history.json"},
             "host": host_health(),
         }
-        # the params file the solver ran with (its levels and [settings]): the
+        # the params file the solver ran with (its blocks and [settings]): the
         # branching rules a run page lists; the file is in the public repo anyway
         params = b.get_bytes(run_key(run_id, "params.par"))
         if params is not None:

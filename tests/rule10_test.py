@@ -17,22 +17,17 @@ import argparse, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAR = os.path.join(ROOT, "bench", "parallel.py")
 ENV = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
-BLOCK = """ {rule}   branching rule
- 150  Frank-Wolfe iterations, for bound
- 100  Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- {best}   compute B for best _ rows of U
-"""
-
-
-def par(tmp, name, best, settings, rule=10):
+def par(tmp, name, best, settings, rule=10, dnn=None):
+    """a params file: `rule` on `best` candidates under QPB (qp-param), the DNN bound at depths `dnn` (A:B) if given,
+    and `settings` in [settings]"""
     path = os.path.join(tmp, name)
+    text = ("[settings]\n" + "".join(s + "\n" for s in settings) +
+            "\n[qpb q]\nqpb.kind = qp-param\nqpb.fw = 150\nqpb.fw_giveup = 100\nqpb.param_step = 30\n"
+            f"\n[branch b]\nrule = {rule}\nlookahead_fw = 25\ncandidates = {best}\n")
+    if dnn:
+        text += f"\n[block with-dnn]\nwhen = depth {dnn}\nbranch = b\nbounds = q, dnn\n"
     with open(path, "w") as f:
-        f.write("0    has the location of a symmetry file been provided?\n-1    restriction on tree depth\n"
-                "1    number of branching rules\n\n" + BLOCK.format(rule=rule, best=best) + "\n[settings]\n"
-                + "\n".join(settings) + "\n")
+        f.write(text + "\n[block rest]\nbranch = b\nbounds = q\n")
     return path
 
 
@@ -74,10 +69,10 @@ def main():
         rc, out = run(solver, ["-p", par(tmp, "noexp.par", 99, ["ship.bits = 64"], rule=rule), "-u", "1930", os.path.join(ROOT, "qaplib", "nug18.dat")])
         check(rc == 2 and "branch.la_exp" in out, f"rule {rule} without branch.la_exp: exit code {rc}")
 
-    dnn = ["ship.bits = 64", "dnn.depths = 1:4", "dnn.giveup = 20", "dnn.warm = 1", "branch.la_exp = 32"]
+    dnn = ["ship.bits = 64", "dnn.giveup = 20", "dnn.warm = 1", "branch.la_exp = 32"]
     for label, best, rule in (("rule 10, every line", 99, 10), ("rule 10, one row and one column", 1, 10),
                               ("rule 11 (rule 9's lines)", 5, 11)):
-        pf = par(tmp, f"dnn{rule}_{best}.par", best, dnn, rule=rule)
+        pf = par(tmp, f"dnn{rule}_{best}.par", best, dnn, rule=rule, dnn="1:4")
         rc, out = run(solver, ["-p", pf, "-u", "1930", os.path.join(ROOT, "qaplib", "nug18.dat")])
         n1 = nodes(out)
         best_obj = re.findall(r"New objective value:\s*(\S+)", out)
@@ -96,8 +91,8 @@ def main():
     check(rc == 0 and len(f) > 9 and f[9] == "r23",
           f"nug30's root, rule 12 (auto la_exp): branches on {f[9] if len(f) > 9 else None} (expected r23)")
 
-    dnn_auto = ["ship.bits = 64", "dnn.depths = 1:4", "dnn.giveup = 20", "dnn.warm = 1", "branch.xbar_lines = 2"]
-    pf = par(tmp, "dnn_r12.par", 2, dnn_auto, rule=12)
+    dnn_auto = ["ship.bits = 64", "dnn.giveup = 20", "dnn.warm = 1", "branch.xbar_lines = 2"]
+    pf = par(tmp, "dnn_r12.par", 2, dnn_auto, rule=12, dnn="1:4")
     rc, out = run(solver, ["-p", pf, "-u", "1930", os.path.join(ROOT, "qaplib", "nug18.dat")])
     n1 = nodes(out)
     best_obj = re.findall(r"New objective value:\s*(\S+)", out)
@@ -124,9 +119,9 @@ def main():
     # Loose-QPB fallback: on tai15b (QPB gap > 28%) with DNN, rule 12 with xl=2
     # falls back to rule 9 (xbar xl=1 + 2-step lookahead) at loose nodes and
     # closes cleanly with serial == parallel.
-    tai_dnn = ["ship.bits = 64", "dnn.depths = 0:4", "dnn.giveup = 40", "dnn.warm = 1"]
-    p_t9 = par(tmp, "tai15b_r9.par", 2, tai_dnn + ["branch.xbar_lines = 1"], rule=9)
-    p_t12 = par(tmp, "tai15b_r12.par", 2, tai_dnn + ["branch.xbar_lines = 2"], rule=12)
+    tai_dnn = ["ship.bits = 64", "dnn.giveup = 40", "dnn.warm = 1"]
+    p_t9 = par(tmp, "tai15b_r9.par", 2, tai_dnn + ["branch.xbar_lines = 1"], rule=9, dnn="0:4")
+    p_t12 = par(tmp, "tai15b_r12.par", 2, tai_dnn + ["branch.xbar_lines = 2"], rule=12, dnn="0:4")
     t9, t12 = os.path.join(tmp, "tai15b_r9.tr"), os.path.join(tmp, "tai15b_r12.tr")
     rc9, _ = run(solver, ["-p", p_t9, "-u", "51765268", "-d", "0", os.path.join(ROOT, "qaplib", "tai15b.dat")], {"QAP_NODE_TRACE": t9})
     rc12, _ = run(solver, ["-p", p_t12, "-u", "51765268", "-d", "0", os.path.join(ROOT, "qaplib", "tai15b.dat")], {"QAP_NODE_TRACE": t12})
@@ -142,10 +137,10 @@ def main():
     check(rc_s == 0 and r_p.returncode == 0 and n_s is not None and nodes(r_p.stdout) == n_s,
           f"tai15b, rule 12 loose-QPB fallback, serial == parallel: nodes {n_s} vs {nodes(r_p.stdout)}")
 
-    # Unknown rule (> 12) is rejected at startup
+    # Unknown rule (> 12) is rejected at startup (exit code 2, latest/params.C)
     p_bad = par(tmp, "bad_r13.par", 2, ["ship.bits = 64"], rule=13)
     rc_bad, out_bad = run(solver, ["-p", p_bad, "-u", "1150", os.path.join(ROOT, "qaplib", "nug15.dat")])
-    check(rc_bad != 0, f"rule 13 rejected: exit code {rc_bad}")
+    check(rc_bad == 2 and "does not exist" in out_bad, f"rule 13 rejected: exit code {rc_bad}")
 
     print(f"\n{'all rule 10 checks passed' if not fails else f'{fails} rule 10 check(s) FAILED'}")
     return 1 if fails else 0

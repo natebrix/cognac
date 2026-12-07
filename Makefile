@@ -1,9 +1,10 @@
 # Build the solver and run the checks. See RUNNING.md and CONTRIBUTING.md.
 #
 #   make               build latest/bnbdrv
-#   make test          brute-force, resume and parallel tests, the settings table, the regression check, the estimator, strong branching
+#   make test          brute-force, resume and parallel tests, the settings table, params files, the regression check, the estimator, strong branching
 #   make bruteforce    solver vs full enumeration on small random instances (~10 s)
 #   make regression    quick suite vs bench/reference/ (~15 s)
+#   make params        params files (version 2): the reader's errors, the hash, every tracked file against the translator's model (~15 s)
 #   make resume        stop/resume a run in slices; totals must not change (~10 s)
 #   make parallel      bench/parallel.py matches the serial solver (~20 s)
 #   make sb            DNN strong branching (sb.*): statistics, trace, progress file, parallel totals (~80 s)
@@ -15,14 +16,14 @@
 
 PYTHON ?= python3
 
-.PHONY: all solver test bruteforce resume parallel coord node-restart monitor settings-doc regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace
+.PHONY: all solver test bruteforce resume parallel coord node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace
 
 all: solver
 
 solver:
 	$(MAKE) -C latest
 
-test: bruteforce resume parallel coord node-restart monitor settings-doc regression estimate sb rule10
+test: bruteforce resume parallel coord node-restart monitor settings-doc params regression estimate sb rule10
 
 bruteforce: solver
 	$(PYTHON) tests/brute_force.py
@@ -50,6 +51,10 @@ monitor:
 # RUNNING.md's settings table is the solver's (tests/settings_doc.py --update rewrites it)
 settings-doc: solver
 	$(PYTHON) tests/settings_doc.py
+
+# params files, version 2 (latest/params.C, tools/params_v1_to_v2.py; docs/params_v2_design.md)
+params: solver
+	$(PYTHON) tests/params_test.py
 
 regression: solver
 	$(PYTHON) bench/bench.py check

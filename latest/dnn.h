@@ -210,9 +210,18 @@ struct DNNParams {
                        // dnn.lazycert only with cut.cp_lazycert as well
   int verbose;       // 1: print the certified bound at every check, 2: also a
                        // CPU profile at the end
+  // The per-node settings dnn.C reads itself, as a node's block has them (params.h;
+  // bnb.C sets them); unset, the registry's ([settings], or dnntest's):
+  const char *beta_sched;   // dnn.beta_sched's text (see BetaSched in dnn.C); NULL: unset
+  int cross, cross_first;   // dnn.cross, dnn.cross_first; -1: unset
+  int lazycert, cp_lazycert;  // dnn.lazycert, cut.cp_lazycert; -1: unset
 
   DNNParams();
 };
+
+// Exits 2 when a value of par that dnn.C parses itself does not parse (dnn.beta_sched):
+// bnb.C checks every block's at the start.
+void dnn_check_params(const DNNParams &par);
 
 struct DNNResult {
   double lb;           // certified lower bound, shift included (-HUGE_VAL if none)

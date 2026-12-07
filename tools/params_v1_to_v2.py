@@ -50,9 +50,11 @@ V1_ONLY = {'dnn.depths', 'sb.depths', 'cut.maxdepth', 'cut.giveup_depth'}
 # run-wide keys: a node's value reaches another node's computation beyond the bound it hands down
 RUN_WIDE = {'ship.bits', 'dnn.warm', 'dnn.ext', 'pool.on', 'dnn.amx', 'cut.grid', 'cut.side', 'cut.regions',
             'cut.regions.hash', 'dnn.warm_y', 'est.xbar', 'est.xbar_mix', 'par.hash'}
-# version 2 changes these defaults: one value per [sb] section, not a list by depth
-V2_DEFAULTS = {'sb.power': '1', 'sb.all': '0', 'sb.gap': '0', 'sb.exp': ''}
-V2_TYPES = {'sb.power': 'd', 'sb.all': 'i', 'sb.gap': 'd'}
+# version 1's entries for the keys version 2 retired (V1_ONLY) or changed (one value per [sb] section,
+# not a list by depth): latest/settings.C at git tag params-v1. REG is the registry as it is now.
+V1_REG = {'dnn.depths': ('s', ''), 'sb.depths': ('s', ''), 'cut.maxdepth': ('i', '1073741824'),
+          'cut.giveup_depth': ('i', '0'), 'sb.all': ('i', '-1'), 'sb.power': ('s', '0:8,1:1'),
+          'sb.gap': ('s', ''), 'sb.exp': ('s', '')}
 
 
 def registry():
@@ -65,6 +67,7 @@ def registry():
 
 
 REG = registry()
+REG1 = {**REG, **V1_REG}
 
 
 def retired():
@@ -91,7 +94,7 @@ def scope(key):
 
 
 def typed(key, text, v2=False):
-    t = (V2_TYPES.get(key) if v2 else None) or REG[key][0]
+    t = (REG if v2 else REG1)[key][0]
     if t == 'i':
         return int(text)
     if t == 'd':
@@ -191,7 +194,7 @@ def read_settings(lines):
 
 
 def v1_value(settings, key):
-    return typed(key, settings.get(key, REG[key][1]))
+    return typed(key, settings.get(key, REG1[key][1]))
 
 
 def depth_list(text):
@@ -247,7 +250,7 @@ class V1Model:
         self.cut_maxdepth = v1_value(s, 'cut.maxdepth')
         self.giveup_depth = v1_value(s, 'cut.giveup_depth')
         self.sb_all = v1_value(s, 'sb.all')
-        self.sb_power = depth_list(s.get('sb.power', REG['sb.power'][1]))
+        self.sb_power = depth_list(s.get('sb.power', REG1['sb.power'][1]))
         self.sb_gap = depth_list(s.get('sb.gap', ''))
         self.sb_exp = exp_list(s.get('sb.exp', ''))
 
@@ -434,7 +437,7 @@ class V2Model:
             self.settings[k] = _check_value(k, v, f'{where}: [settings]')
 
         def default(k):
-            return self.settings[k] if k in self.settings else typed(k, V2_DEFAULTS.get(k, REG[k][1]), v2=True)
+            return self.settings[k] if k in self.settings else typed(k, REG[k][1], v2=True)
 
         def own(typ, name, kv, allowed_scope, extra=()):
             out = {}
@@ -775,7 +778,7 @@ def translate(path):
             if kk == 'sb.exp':
                 if v is not None:
                     out.append(f'sb.exp = {fmt(v[1]) if v[0] == "L" else "auto" if v[1] == 0.10 else "auto:" + fmt(v[1])}')
-            elif v != typed(kk, V2_DEFAULTS[kk], v2=True):
+            elif v != typed(kk, REG[kk][1], v2=True):
                 out.append(f'{kk} = {fmt(v)}')
         if out[-1].startswith('[sb '):
             out.append("# [settings]' sb keys")

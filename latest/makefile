@@ -32,7 +32,7 @@ LDLIBS = -lm
 
 OBJS = qpbnd.o qpbnd2.o dlap.o qap.o assign.o link1.o \
        solution.o branch.o bnb.o util.o linalg.o fw.o estimate.o mat.o \
-       stats.o state.o symeig.o settings.o
+       stats.o state.o symeig.o settings.o params.o
 
 all:    bnb
 

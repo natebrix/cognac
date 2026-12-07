@@ -10,6 +10,7 @@
 
 #include <stdarg.h>
 #include <iostream>
+#include <string>
 #include <time.h>
 #include <fstream>
 
@@ -88,33 +89,49 @@ const int BRANCH_HYBRID_LA = 12;  // 2-stage lookahead: interleaved union of ful
 const int BRANCH_FIXED = -1;
 
 
+struct DNNBlock;   // params.h
+struct SBBlock;
+
 /*
-  changed 12/15/99.  Added a relative_gap parameter.  Use
-  this branching rule if
-        (opt-bnd)/opt >= relative_gap.
+  A block of the params file (params version 2, params.h; until Dec 6, 2026
+  a positional level, with a relative gap and a depth that a walk compared).
  */
 struct BNBParameters 
 {
-  double relative_gap;
-  int depth;
+  // the block's name and condition: a node at depth dmin..dmax (INT_MAX: no
+  // end) whose inherited relative gap g has gap_gt < g <= gap_le; the
+  // catch-all, the last block, has none
+  std::string name;
+  bool catch_all;
+  int dmin, dmax;
+  double gap_gt, gap_le;
 
-  // bound-related:
-  int which_bound;         // use parametric or nonparametric QPB?
+  // bound-related ([qpb]):
+  int which_bound;         // qpb.kind: QP_BND ... PB_BND
   bool compute_lapU;       // whether or not to solve LAP(U)
-  int maxier_bnd;          // maximum # Frank-Wolfe iterations
-  int maxier_nofathom;     // maximum # Frank-Wolfe iterations, when
-                           //  we know we can't fathom current node
-  int param_step;          // update S and T every step iterations
+  int maxier_bnd;          // qpb.fw: maximum # Frank-Wolfe iterations
+  int maxier_nofathom;     // qpb.fw_giveup: maximum # Frank-Wolfe iterations,
+                           //  when we know we can't fathom current node
+  int param_step;          // qpb.param_step: update S and T every step iterations
 
-  // branching-related:
-  int maxier_br;           // max FW iers, when computing B
+  // branching-related ([branch]):
+  int maxier_br;           // lookahead_fw: max FW iers, when computing B
   int rule;                // row selection rule
-  int use_best;            // num of rows of U to look at
+  int use_best;            // candidates: num of rows of U to look at
+  bool weighted;           // branch.weighted, branch.weight, branch.xbar_lines,
+  double weight;           //  branch.la_exp (branch.C reads them through
+  int xbar_lines;          //  set_branch_parameters)
+  double la_exp;
+  const DNNBlock *dnn;     // the DNN bound's values; NULL: QPB alone
+  const SBBlock *sb;       // DNN strong branching's; NULL: none
 
   // estimator-related
   double est_factor;
   double score_exponent;
 
+  BNBParameters() : catch_all(true), dmin(0), dmax(0), gap_gt(0), gap_le(0), which_bound(QP_BND_PARAM),
+    compute_lapU(false), maxier_bnd(0), maxier_nofathom(0), param_step(0), maxier_br(0), rule(0), use_best(0),
+    weighted(true), weight(0.5), xbar_lines(1), la_exp(0), dnn(NULL), sb(NULL), est_factor(1.0), score_exponent(0) {}
 };
 
 // for testing purposes...
@@ -152,10 +169,6 @@ inline bool is_qpbnd(bound_t bnd)
           );
 }
 
-void qap_read_params(char *filename, BNBParameters *&params, int &nlevel,
-		     char *&sym_file,int &max_depth);
-
-void print_bnb_params(BNBParameters *&params,int nlevel);
 void print_time(std::ostream &outs=std::cout);
 
 void ins_sort_ascending(double *v, int *order, int n);

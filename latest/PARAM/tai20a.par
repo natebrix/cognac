@@ -1,61 +1,88 @@
-0    has symmetry file been provided?
--1   restriction on tree depth (-1 means no restriction)
-6    number of branching strategies
+# latest/PARAM/tai20a.par in params version 2 (docs/params_v2_design.md),
+# translated from version 1 by tools/params_v1_to_v2.py: the same search. Version 1's levels, with their
+# comments, are at git tag params-v1. Each block notes the version-1 level it comes from.
 
-0.0 use this rule when gap is worse than..
-2    use this rule thru this depth.
- 4    branching rule at top of tree
- 150  Frank-Wolfe iterations, for bound 
- 150  Frank-Wolfe iterations, when we know we can't fathom
- 100  Frank-Wolfe iterations, for row selection
- 1    use parametric bound?
- 20   step for parametric bound
- 25   compute B for best _ rows of U
+[settings]
 
-0.0 use this rule when gap is worse than..
-3    use this rule thru this depth.
- 4    branching rule for this part of the tree
- 150   Frank-Wolfe iterations, for bound 
- 150   Frank-Wolfe iterations, when we know we can't fathom
- 50   Frank-Wolfe iterations, for row selection
- 1    use parametric bound?
- 20   step for parametric bound
- 10     compute B for best _ rows of U
+[qpb qpb150-150-s20]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 150
+qpb.param_step = 20
 
-0.0 use this rule when gap is worse than..
-4    use this rule thru this depth.
- 3    branching rule for this part of the tree
- 150  Frank-Wolfe iterations, for bound 
- 100  Frank-Wolfe iterations, when we know we can't fathom
- 20    Frank-Wolfe iterations, for row selection
- 1    use parametric bound?
- 20   step for parametric bound
- 5    compute B for best _ rows of U
+[qpb qpb150-100-s20]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 20
 
-0.00 use this rule when gap is worse than..
-6    use this rule thru this depth.
- 2    branching rule for this part of the tree
- 100   Frank-Wolfe iterations, for bound 
- 75   Frank-Wolfe iterations, when we know we can't fathom
- 1   Frank-Wolfe iterations, for row selection
- 1    use parametric bound?
- 20   step for parametric bound
- 1    compute B for best _ rows of U
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 75
+qpb.param_step = 20
 
-0.00 use this rule when gap is worse than..
-7    use this rule thru this depth.
- 2    branching rule for this part of the tree
- 75   Frank-Wolfe iterations, for bound 
- 50   Frank-Wolfe iterations, when we know we can't fathom
- 1   Frank-Wolfe iterations, for row selection
- 1    use parametric bound?
- 20   step for parametric bound
- 1    compute B for best _ rows of U
+[qpb qpb75]
+qpb.kind = qp-param
+qpb.fw = 75
+qpb.fw_giveup = 50
+qpb.param_step = 20
 
- 2    branching rule for this part of the tree
- 50   Frank-Wolfe iterations, for bound 
- 25   Frank-Wolfe iterations, when we know we can't fathom
- 1   Frank-Wolfe iterations, for row selection
- 1    use parametric bound?
- 20   step for parametric bound
- 1    compute B for best _ rows of U
+[qpb qpb50]
+qpb.kind = qp-param
+qpb.fw = 50
+qpb.fw_giveup = 25
+qpb.param_step = 20
+
+[branch r4-la100-c25]
+rule = 4
+lookahead_fw = 100
+candidates = 25
+
+[branch r4-la50-c10]
+rule = 4
+lookahead_fw = 50
+candidates = 10
+
+[branch r3]
+rule = 3
+lookahead_fw = 20
+candidates = 5
+
+[branch r2]
+rule = 2
+
+# version 1: level 1
+[block d0-2]
+when = depth 0:2
+branch = r4-la100-c25
+bounds = qpb150-150-s20
+
+# version 1: level 2
+[block d3]
+when = depth 3
+branch = r4-la50-c10
+bounds = qpb150-150-s20
+
+# version 1: level 3
+[block d4]
+when = depth 4
+branch = r3
+bounds = qpb150-100-s20
+
+# version 1: level 4
+[block d5-6]
+when = depth 5:6
+branch = r2
+bounds = qpb100
+
+# version 1: level 5
+[block d7]
+when = depth 7
+branch = r2
+bounds = qpb75
+
+# version 1: level 6
+[block rest]
+branch = r2
+bounds = qpb50

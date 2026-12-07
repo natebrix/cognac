@@ -131,7 +131,10 @@ step (the schedule was off Dec 5-6, while it was private). A scheduled workflow 
     terminates the coordinating instance, runs `start.sh PROBLEM --run RUN` (a resume: its
     defaults keep the group's instances and the limit the run was launched with, and its record
     is committed), watches the new coordinator's steps until it runs, and removes the protection.
-    Whatever is not as expected stops it with the workers protected and running.
+    Whatever is not as expected stops it with the workers protected and running. The instance
+    builds the laptop checkout's HEAD: a run launched before Dec 6, 2026 (params version 1)
+    relaunches or resumes only from `git switch --detach params-v1`, since the solver after it
+    refuses that run's params file and state.
   - No capacity rebalancing: it would terminate a worker without the notice the worker drains on.
     No Availability Zone rebalancing either (`AZRebalance` suspended, Nov 27): it launches a worker in
     an emptier zone, then terminates one elsewhere, also without the notice (wil50-261126 had it

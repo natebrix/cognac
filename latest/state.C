@@ -13,6 +13,8 @@
 static const char *STATE_MAGIC = "QAP-STATE";
 static const int STATE_VERSION = 10;   // 1: no warm starts, 2: no DNN counts, 3: no dnn_ext on the warm starts, 4: no cut pools, 5: no DNN state, 6: no per-level DNN counts, 7: no settings record, 8: no @path DNN references, 9: no strong-branching counts (all still read)
 bool state_allow_settings_change = false;   // driver.C --allow-settings-change: a settings mismatch on -r is a warning
+// a state written before params version 2 (Dec 6, 2026) has another hash and its levels for blocks
+#define PARAMS_V1_STATE " (a state from before params version 2, Dec 6, 2026, resumes with the solver at git tag params-v1)"
 
 // version 7: by level, the DNN bound, its cut phase and the nodes discarded
 // when popped (stats.h), in this order after dnn_time
@@ -420,7 +422,7 @@ bool read_state(const char *file, int n, Node *&stack, QAPSolution *s,
     return fail(file, "bad header");
   if (fn != n) return fail(file, "was written for a different instance size");
   if (fL != stats->n || fm != stats->m)
-    return fail(file, "was written with a different number of levels or strategies");
+    return fail(file, "was written with a different number of levels or blocks" PARAMS_V1_STATE);
 
   const int L = stats->n + 1, m = stats->m;
   if (!(f >> tag >> s->obj >> s->ifs_found) || tag != "incumbent")
@@ -440,7 +442,8 @@ bool read_state(const char *file, int n, Node *&stack, QAPSolution *s,
     rec.erase(0, rec.find_first_not_of(" \t"));
     std::string why;
     if (!settings_check_record(rec, why)) {
-      if (!state_allow_settings_change) return fail(file, (why + "; --allow-settings-change to resume anyway").c_str());
+      if (!state_allow_settings_change)
+        return fail(file, (why + "; --allow-settings-change to resume anyway" PARAMS_V1_STATE).c_str());
       std::cerr << "read_state: [" << file << "] warning: " << why << " (allowed)" << std::endl;
     }
   }

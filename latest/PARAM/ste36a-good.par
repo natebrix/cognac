@@ -1,31 +1,35 @@
-0    has the location of a symmetry file been provided?
--1    restriction on tree depth (-1 means none)
-3    number of branching rules
+# latest/PARAM/ste36a-good.par in params version 2 (docs/params_v2_design.md),
+# translated from version 1 by tools/params_v1_to_v2.py: the same search. Version 1's levels, with their
+# comments, are at git tag params-v1. Each block notes the version-1 level it comes from.
 
-0.0
-1
- 3    
- 150   Frank-Wolfe iterations, for bound 
- 150   Frank-wolfe iterations, when we know we can't fathom
- 50    Frank-Wolfe iterations, for row selection
- 4    which bound?
- 30   step for parametric bound
- 30    compute B for best _ rows of U
+[settings]
 
-0.0
-15
- 1    
- 0   Frank-Wolfe iterations, for bound 
- 0   Frank-wolfe iterations, when we know we can't fathom
- 0    Frank-Wolfe iterations, for row selection
- 4    which bound?
- 30   step for parametric bound
- 2    compute B for best _ rows of U
+[qpb glb]
+qpb.kind = glb
 
- 2    
- 0   Frank-Wolfe iterations, for bound 
- 0   Frank-wolfe iterations, when we know we can't fathom
- 0    Frank-Wolfe iterations, for row selection
- 4    which bound?
- 0   step for parametric bound
- 0    compute B for best _ rows of U
+[branch r3]
+rule = 3
+candidates = 30
+
+[branch r1]
+rule = 1
+
+[branch r2]
+rule = 2
+
+# version 1: level 1
+[block d0-1]
+when = depth 0:1
+branch = r3
+bounds = glb
+
+# version 1: level 2
+[block d2-15]
+when = depth 2:15
+branch = r1
+bounds = glb
+
+# version 1: level 3
+[block rest]
+branch = r2
+bounds = glb

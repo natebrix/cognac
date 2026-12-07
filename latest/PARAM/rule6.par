@@ -1,11 +1,19 @@
-0    has the location of a symmetry file been provided?
--1    restriction on tree depth (-1 means none)
-1    number of branching rules
+# latest/PARAM/rule6.par in params version 2 (docs/params_v2_design.md),
+# translated from version 1 by tools/params_v1_to_v2.py: the same search. Version 1's levels, with their
+# comments, are at git tag params-v1. Each block notes the version-1 level it comes from.
 
- 6    branching rule
- 150  Frank-Wolfe iterations, for bound 
- 150  Frank-wolfe iterations, when we know we can't fathom
- 50   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 1    compute B for best _ rows of U
+[settings]
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 150
+qpb.param_step = 30
+
+[branch r6]
+rule = 6
+
+# version 1: level 1
+[block rest]
+branch = r6
+bounds = qpb150

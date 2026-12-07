@@ -8,7 +8,7 @@ serial     nug12 QPB with the optimum as upper bound and without one (the
            second has nodes discarded when popped and enumerated nodes),
            nug16a with the DNN bound at depths 2-4 (QPB fathoms above and
            below), nug17 with the DNN bound, the cut phase and the pool
-           (tests/par/ship.par). Each:
+           (tests/par/ship_d1-3.par). Each:
            * the run with the trace makes the statistics of the run without
              (state files compared, CPU times aside)
            * lines = node counter + popped: the counter (stats.C anotherNode)
@@ -75,13 +75,13 @@ import envpar  # noqa: E402
 ENV = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
 ENV.pop("QAP_NODE_TRACE", None)
 DAT = lambda name: os.path.join(ROOT, "qaplib", name + ".dat")
-SHIP_PAR = os.path.join(ROOT, "tests", "par", "ship.par")
+SHIP_PAR = os.path.join(ROOT, "tests", "par", "ship_d1-3.par")   # ship.par, the DNN bound at depths 1 to 3
 # (name, instance, solver flags, environment)
 SERIAL = [
     ("nug12", "nug12", ["-p", "PARAM/default.par", "-u", "578"], {}),
     ("nug12-noub", "nug12", ["-p", "PARAM/default.par"], {}),
-    ("nug16a-dnn", "nug16a", ["-p", "../tests/par/default_ship64.par", "-u", "1610", "-x", "2:4:1:0:1"], {}),
-    ("nug17-cut", "nug17", ["-p", SHIP_PAR, "-u", "1732", "-x", "1:3:1:20:1"], {"QAP_DNN_POOL_CHECK": "20"}),
+    ("nug16a-dnn", "nug16a", ["-p", "../tests/par/default_ship64_d2-4.par", "-u", "1610"], {}),
+    ("nug17-cut", "nug17", ["-p", SHIP_PAR, "-u", "1732"], {"QAP_DNN_POOL_CHECK": "20"}),
 ]
 TIMES = ("t_level", "t_strat", "dnn_time", "dnn_t_level", "cut_t_level", "sb_t_level")
 TOL = 1e-3   # the trace prints 4 decimals
@@ -358,7 +358,7 @@ def coord(tmp, kill, dnn=None):
         # parent's exact state, which goes through the parent-state store (coord/warm.py)
         params = os.path.join(tmp, "ship64.par")
         envpar.write_par(SHIP_PAR, {"ship.bits": "64"}, params, solver=SOLVER)
-        inst, ub, extra, env = "nug17", 1732, "-x 1:3:1:20:1", {"QAP_DNN_POOL_CHECK": "20"}
+        inst, ub, extra, env = "nug17", 1732, "", {"QAP_DNN_POOL_CHECK": "20"}
     else:
         inst, ub, params, extra, env = "nug17", 1732, "PARAM/default.par", "", {}
     if kill:

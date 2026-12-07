@@ -1,0 +1,92 @@
+# latest/PARAM/nug30_record.par (params version 2, docs/params_v2_design.md): the nug30 record setting,
+# PARAM/nug_deep_xbar9_all.par with what version 1's flag -x 1:7:1:200:1 set (RUNNING.md, "The DNN bound"):
+# the DNN bound at depths 1 to 7, dnn.maxgap 1, dnn.giveup 200, dnn.warm 1. Translated by
+# tools/params_v1_to_v2.py; each block notes the level of version 1's file it comes from.
+
+[settings]
+dnn.maxgap = 1
+dnn.giveup = 200
+dnn.warm = 1
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 50
+qpb.param_step = 30
+
+[branch r9-la25-c30]
+rule = 9
+lookahead_fw = 25
+candidates = 30
+
+[branch r9-la12-c3]
+rule = 9
+lookahead_fw = 12
+candidates = 3
+
+[branch r9-la25-c5]
+rule = 9
+lookahead_fw = 25
+candidates = 5
+
+[branch r2]
+rule = 2
+
+# version 1: level 1
+[block d0]
+when = depth 0
+branch = r9-la25-c30
+bounds = qpb150
+
+# version 1: level 1
+[block d1-2-gt0.20]
+when = depth 1:2, gap > 0.20
+branch = r9-la25-c30
+bounds = qpb150, dnn
+
+# version 1: level 2
+[block d1-2-gt0.12]
+when = depth 1:2, gap > 0.12
+branch = r9-la12-c3
+bounds = qpb150, dnn
+
+# version 1: level 3
+[block d1-2]
+when = depth 1:2
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+# version 1: level 2
+[block d3-4-gt0.12]
+when = depth 3:4, gap > 0.12
+branch = r9-la12-c3
+bounds = qpb150, dnn
+
+# version 1: level 3
+[block d3-4]
+when = depth 3:4
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+# version 1: level 3
+[block d5-6]
+when = depth 5:6
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+# version 1: level 4
+[block d7]
+when = depth 7
+branch = r2
+bounds = qpb100, dnn
+
+# version 1: level 4
+[block rest]
+branch = r2
+bounds = qpb100

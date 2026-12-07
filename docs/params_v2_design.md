@@ -1,10 +1,11 @@
 # Params files, version 2: named blocks, bounds by reference, per-block DNN settings (design, Nov 25 2026)
 
-Status: design, not implemented. To be built after wil50's run and, if its estimate is reasonable, sko49's
-(their recipes passed their path checks in the current format). Nathan's proposal (Nov 24; his sketch is the
-"Origin" section) with the changes agreed in that discussion. Decided: when it lands, every params file moves to
-version 2 and the version-1 reader is removed; the last version-1 commit is tagged, so old runs and studies
-reproduce from git.
+Status: implemented Dec 6, 2026 (`latest/params.C`, `tools/params_v1_to_v2.py`, `tests/params_test.py`; the
+format as users see it is RUNNING.md's "Params file format"). Every tracked params file is version 2, the
+version-1 reader is gone, and the last version-1 commit is tagged `params-v1`, so old runs and studies reproduce
+from git. Nathan's proposal (Nov 24; his sketch is the "Origin" section) with the changes agreed in that
+discussion; the open questions at the end were settled on Dec 6 (below). The rest of this note is the design as
+written before the work, kept as the record.
 
 ## Why
 
@@ -302,11 +303,28 @@ new recipe writes only the cases it means. The depth-1 variants differ only in f
 `infra/phase1/recipes/tai60b.par`: `1000:0` from depth 1), becomes a `[dnn deep]` section with `cut.giveup` that
 the blocks from that depth list, and plain `dnn`, without it, above.
 
-## Open questions for the implementation
+## Open questions for the implementation, settled Dec 6
 
-- Whether `strong` on a block whose nodes may lack a DNN state is an error or a no-op (today the run stops at
-  startup when `dnn.depths` does not cover `sb.depths`).
-- Whether blocks may also gate on the node's own QPB gap after bounding (today only `dnn.maxgap` does), or that
-  stays a `[dnn]` key.
-- `qpb.kind = pb` sets the Frank-Wolfe budgets to 1 today (`util.C`, after the reader's loop): keep, or make
-  `qpb.fw` required and checked.
+- `strong` on a block that does not list the DNN bound, or without `dnn.warm = 1`, is an error at load (Nathan).
+- Blocks gate on depth and the inherited gap only; the node's own QPB gap stays `dnn.maxgap`, a `[dnn]` key.
+- `qpb.kind = pb` takes no Frank-Wolfe keys: PB is the first step from J/n, which the solver forces (Nathan: PB
+  does not use Frank-Wolfe for its computation).
+
+## As built: what differs from the plan above
+
+- **The equivalence runs** (old build on a version-1 file against the new one on its translation; node, DNN and
+  strong-branching traces less CPU and the rule field, which is now the block's index): every `latest/PARAM`
+  file on nug12, with GLB and two PB files written for it (no tracked file uses PB); `nug30.par` on nug12, nug20
+  and nug22; `tho40c_sb.par` and `sko42_d2r10_sb.par` on nug20; `wil50_d2r10.par` on nug22; `tests/par/ship.par`
+  on nug20 (20 nodes under `dnn.ext`, below the deepest DNN depth). All the same. `tai50b.par` (regions) at
+  tai50b's root takes over half an hour per build here: its result is to follow. The plan's depth-2 runs of tho40 and sko42 are hours here (`sb.all` at n = 40 strong-branches every
+  line): the recipes on nug20 exercise the same blocks (the root's strong branching with `sb.all`, the gap-gated
+  blocks on both sides of their thresholds, rule 10 at depth 2).
+- **`-x`** became two test files (`tests/par/default_ship64_d2-4.par`, `ship_d1-3.par`, traces checked against
+  version 1 with the flag) and `PARAM/nug30_record.par` for RUNNING.md's record command; the brute-force check of
+  the DNN bound in the search is `tests/brute_force.py --params tests/params/dnn.par`.
+- **The settings goldens** (`experiments/estimates/*/settings.golden`, `fullrun/settings.golden`,
+  `wil50_pair/*/settings.golden`) were not regenerated: they were stale before (the Dec 3 removals changed the
+  hash, and six of their eight files set a key retired then, which both builds refuse).
+- A state file from before carries another hash (and its levels for blocks); `-r` refuses it with a message that
+  names the tag.

@@ -23,13 +23,12 @@ static const double INF = 1e300;
 #define POLICY(key, old, type, def, lo, hi, desc) {key, NULL, old, type, def, lo, hi, SET_POLICY, desc}
 #define ENVVAR(env, type, def, lo, hi, cls, desc) {NULL, env, NULL, type, def, lo, hi, cls, desc}
 static Setting TABLE[] = {
-  // ---- the DNN bound (bnb.C -x, dnn.C)
-  POLICY("dnn.depths", NULL, 's', "", 0, 0, "-x dmin:dmax: the DNN bound's depth range (unset: no DNN bound)"),
-  POLICY("dnn.maxgap", NULL, 'd', "1", 0, INF, "-x third field: relative gap (inc - QPB)/(inc - root QPB) at most this"),
-  POLICY("dnn.giveup", NULL, 'i', "0", 0, 100000000, "-x fourth field: give up on a hopeless node after this many iterations (0: never)"),
-  POLICY("dnn.warm", NULL, 'i', "0", 0, 1, "-x fifth field: 1: a child's ADMM starts from its parent's final state"),
+  // ---- the DNN bound (bnb.C, dnn.C)
+  POLICY("dnn.maxgap", NULL, 'd', "1", 0, INF, "the DNN bound only at nodes whose own relative gap (inc - QPB)/(inc - root QPB) is at most this"),
+  POLICY("dnn.giveup", NULL, 'i', "0", 0, 100000000, "give up on a hopeless node after this many iterations (0: never)"),
+  POLICY("dnn.warm", NULL, 'i', "0", 0, 1, "1: a child's ADMM starts from its parent's final state"),
   POLICY("dnn.giveup_warm", "QAP_DNN_GIVEUP_WARM", 'i', "0", 0, 100000000, "a warm-started node gives up after this many iterations instead of dnn.giveup (0: the same floor; the cut phase is unaffected)"),
-  POLICY("dnn.ext", "QAP_DNN_EXT", 'i', "20", 0, 1000, "levels below the last DNN depth at which a child of a DNN miss keeps the bound"),
+  POLICY("dnn.ext", "QAP_DNN_EXT", 'i', "20", 0, 1000, "below the deepest depth at which a block lists the DNN bound, a child of a DNN miss keeps it for this many levels, with [settings]' DNN values"),
   POLICY("dnn.gamma1", "QAP_DNN_GAMMA1", 'd', "1.0", 0, 2, "Peaceman-Rachford first dual step (0: none)"),
   POLICY("dnn.gamma", "QAP_DNN_GAMMA", 'd', "1.0", 0, 2, "ADMM dual step length"),
   POLICY("dnn.cheb", "QAP_DNN_CHEB", 'i', "3", 1, 12, "Chebyshev filter degree of the subspace eigensolver"),
@@ -51,7 +50,6 @@ static Setting TABLE[] = {
   // ---- the cut phase and the pool (bnb.C, dnncut.C)
   POLICY("cut.zone", "QAP_DNN_CUT_ZONE", 'd', "0", 0, 1,
          "run the cut phase when the uncut bound ends within this fraction of |incumbent| of the cutoff (0: off)"),
-  POLICY("cut.maxdepth", "QAP_DNN_CUT_MAXDEPTH", 'i', "1073741824", 0, 1073741824, "the cut phase only at nodes of at most this depth"),
   POLICY("cut.side", "QAP_DNN_CUT_SIDE", 'i', "0", 0, 1, "regions over the first (0) or the second (1) matrix"),
   POLICY("cut.grid", "QAP_DNN_CUT_GRID", 's', "", 0, 0, "R:C grid whose prefixes are the regions (unset: prefixes of the free elements)"),
   POLICY("cut.regions", "QAP_DNN_CUT_REGIONS", 's', "", 0, 0, "file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes)"),
@@ -65,7 +63,6 @@ static Setting TABLE[] = {
   POLICY("cut.warmy", "QAP_DNN_CUT_WARMY", 'i', "0", 0, 1, "1: the phase starts from the first solve's Y as well as its Z"),
   POLICY("cut.cp", "QAP_DNN_CUT_CP", 's', "100:1000", 0, 0, "k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations"),
   POLICY("cut.giveup", "QAP_DNN_CUT_GIVEUP", 's', "", 0, 0, "T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only)"),
-  POLICY("cut.giveup_depth", "QAP_DNN_CUT_GIVEUP_DEPTH", 'i', "0", 0, 1073741824, "cut.giveup applies at nodes of at least this depth (shallower phases stop by the stall rule only)"),
   POLICY("cut.cp_iters", "QAP_DNN_CUT_CP_ITERS", 'i', "0", 0, 100000000, "CP-ADMM iteration limit (0: rounds x iters + freeze)"),
   POLICY("cut.handover", "QAP_DNN_CUT_HANDOVER", 's', "", 0, 0, "N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule)"),
   POLICY("cut.cp_sweeps", "QAP_DNN_CUT_CP_SWEEPS", 's', "1:1", 0, 0, "S[:P]: Dykstra sweeps and passes per CP-ADMM iteration"),
@@ -81,17 +78,16 @@ static Setting TABLE[] = {
   POLICY("branch.weight", NULL, 'd', "0.5", 0, 1, "the weight of that fraction"),
   POLICY("branch.xbar_lines", NULL, 'i', "1", 1, 64, "rules 9, 11 and 12: candidate rows and columns per side from the DNN shortlist"),
   POLICY("branch.la_exp", NULL, 'd', "0", 0, 500, "rules 10 and 11: L, a line's score is the sum, over the children QPB does not drop, of exp(L x the child's QPB shortfall / the node's QPB gap); they need it set (32 in the runs measured); 0: unset. Rule 12 sets its own exponent at each node, ln(m) / the median QPB increase, whatever this is"),
-  POLICY("sb.depths", NULL, 's', "", 0, 0, "DNN strong branching: dmin:dmax, the depths at which a branching node bounds the children of its candidate lines and branches on the line whose children predict the smallest tree (unset: off; needs dnn.depths over them and dnn.warm = 1)"),
   POLICY("sb.k", NULL, 'i', "4", 1, 1000, "sb: the candidate rows, and the candidate columns where no symmetry is left, by sb.shortlist"),
   POLICY("sb.shortlist", NULL, 's', "xbar", 0, 0, "sb: how candidate lines are shortlisted: xbar (marginal sum x_ij^2), udb (parent U_dB), ycov (full-Y covariance), or hybrid (interleaved ycov and udb, falling back to ycov when QPB gap exceeds 28%)"),
-  POLICY("sb.all", NULL, 'i', "-1", -1, 1073741824, "sb: through this depth every free line is a candidate (-1: none)"),
+  POLICY("sb.all", NULL, 'i', "0", 0, 1, "sb: 1: every free line is a candidate (0: sb.k rows and columns)"),
   POLICY("sb.iters", NULL, 'i', "150", 1, 1000000, "sb: warm ADMM iterations per child"),
   POLICY("sb.screen", NULL, 's', "", 0, 0, "sb: I:K: two-stage strong branching; stage 1 screens candidate lines at I (< sb.iters) warm ADMM iterations and keeps the best K, stage 2 runs sb.iters on those K (reusing children already fathomed in stage 1). Unset: single stage"),
-  POLICY("sb.power", NULL, 's', "0:8,1:1", 0, 0, "sb: P, or D:P[,D:P...]: from depth D on a line's score is the sum over its children of shortfall^P (1: the sum of shortfalls; the default: the 8th power at the root, the sum below)"),
-  POLICY("sb.exp", NULL, 's', "", 0, 0, "sb: V, or D:V[,D:V...]: from depth D on a line's score is the sum of exp(L x shortfall / the node's gap) - 1 (V = L > 0), or the Bellman characteristic root L solving exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1 (V = auto or auto:eps, default eps = 0.10), or the power again (V = 0). Unset: the power at every depth"),
+  POLICY("sb.power", NULL, 'd', "1", 0.01, 1000, "sb: P: a line's score is the sum over its children of shortfall^P (1: the sum of shortfalls)"),
+  POLICY("sb.exp", NULL, 's', "", 0, 0, "sb: V: a line's score is the sum of exp(L x shortfall / the node's gap) - 1 (V = L > 0), or the Bellman characteristic root L solving exp(-L) + sum exp(-L x (1 - shortfall / gap + eps)) = 1 (V = auto or auto:eps, default eps = 0.10), or the power (V = 0). Unset: the power"),
   POLICY("sb.early", NULL, 'i', "0", 0, 2, "sb: 1 or 2: a candidate line is left as soon as its partial score passes the best complete line's, and its other children are not solved; the line chosen is the same. A line's children by decreasing marginal x_ij (1) or by increasing QPB bound (2). 0: every child of every candidate is solved"),
   POLICY("sb.reuse", NULL, 'i', "0", 0, 1, "sb: 1: a child of the chosen line that strong branching fathomed is not created, and the others start from the bound they reached there"),
-  POLICY("sb.gap", NULL, 's', "", 0, 0, "sb: D:G[,D:G...]: from depth D on only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least G (unset: every node in sb.depths)"),
+  POLICY("sb.gap", NULL, 'd', "0", 0, INF, "sb: only at nodes whose relative gap (inc - the node's DNN bound)/(inc - root QPB) is at least this (0: every node)"),
   POLICY("est.xbar", "QAP_EST_XBAR", 'd', "0", 0, INF, "estimator: child weights x_ij^a from the DNN marginals (0: QPB scores)"),
   POLICY("est.xbar_mix", "QAP_EST_XBAR_MIX", 'd', "0.1", 0, 1, "estimator: uniform share mixed into the x_ij^a weights"),
   POLICY("par.hash", NULL, 's', "", 0, 0, "FNV-1a of the params file's bytes"),
@@ -176,6 +172,14 @@ static const Retired RETIRED[] = {
 #define AMX_KNOB "the AMX kernel's blocking and load knobs were fixed at the values every run used on Dec 3, 2026 (amx_gemm.c)"
   {"DNN_CORE_AMX_IB", AMX_KNOB}, {"DNN_CORE_AMX_KB", AMX_KNOB}, {"DNN_CORE_AMX_NT", AMX_KNOB}, {"DNN_CORE_AMX_ORDER", AMX_KNOB},
 #undef AMX_KNOB
+#define PARAMS_V1 "a version-1 key, replaced on Dec 6, 2026 by params version 2's blocks (docs/params_v2_design.md; tools/params_v1_to_v2.py translates a file): "
+  {"dnn.depths", PARAMS_V1 "the blocks whose bounds list a DNN have the DNN bound"},
+  {"sb.depths", PARAMS_V1 "the blocks with strong = an [sb] section branch by DNN strong branching"},
+  {"cut.maxdepth", PARAMS_V1 "a [dnn] section with cut.zone = 0 has no cut phase"},
+  {"cut.giveup_depth", PARAMS_V1 "a [dnn] section without cut.giveup stops its phases by the stall rule only"},
+  {"QAP_DNN_CUT_MAXDEPTH", PARAMS_V1 "a [dnn] section with cut.zone = 0 has no cut phase"},
+  {"QAP_DNN_CUT_GIVEUP_DEPTH", PARAMS_V1 "a [dnn] section without cut.giveup stops its phases by the stall rule only"},
+#undef PARAMS_V1
 };
 #undef ROUNDS_FORM
 #undef POOL_CP
@@ -216,38 +220,46 @@ static void internal(const char *name)
   abort();
 }
 
-// Parse `value` into `s` or exit 2.
-static void assign(Setting &s, const std::string &value, SettingSource src)
+// Parse `value` into `s`: "" when it does, else why not (and `s` unchanged).
+static std::string assign_why(Setting &s, const std::string &value, SettingSource src)
 {
   if (s.type == 'i') {
     errno = 0;
     char *end = NULL;
     const long v = strtol(value.c_str(), &end, 10);
-    if (value.empty() || *end || errno) die(std::string(s.name()) + "=" + value + " is not an integer");
+    if (value.empty() || *end || errno) return std::string(s.name()) + "=" + value + " is not an integer";
     if (v < s.lo || v > s.hi) {
       std::ostringstream o;
       o << s.name() << "=" << value << " is outside " << (long)s.lo << ".." << (long)s.hi;
-      die(o.str());
+      return o.str();
     }
     s.i = v; s.d = (double)v;
   } else if (s.type == 'd') {
     errno = 0;
     char *end = NULL;
     const double v = strtod(value.c_str(), &end);
-    if (value.empty() || *end || errno || !std::isfinite(v)) die(std::string(s.name()) + "=" + value + " is not a number");
+    if (value.empty() || *end || errno || !std::isfinite(v)) return std::string(s.name()) + "=" + value + " is not a number";
     if (v < s.lo || v > s.hi) {
       std::ostringstream o;
       o << s.name() << "=" << value << " is outside " << s.lo << ".." << s.hi;
-      die(o.str());
+      return o.str();
     }
     s.d = v; s.i = (long)v;
   } else {
     if (value.find_first_of(" \t\n\r") != std::string::npos)
-      die(std::string(s.name()) + " must not contain whitespace");
+      return std::string(s.name()) + " must not contain whitespace";
     s.i = 0; s.d = 0;
   }
   s.text = value;
   s.src = src;
+  return "";
+}
+
+// Parse `value` into `s` or exit 2.
+static void assign(Setting &s, const std::string &value, SettingSource src)
+{
+  const std::string why = assign_why(s, value, src);
+  if (!why.empty()) die(why);
 }
 
 static bool loaded = false;
@@ -301,7 +313,7 @@ void settings_read_par(const char *path)
 {
   settings_load();
   std::ifstream f(path);
-  if (!f) return;   // qap_read_params reports a missing file
+  if (!f) die(std::string("cannot read ") + path);
   std::string line;
   bool in = false;
   int lineno = 0;
@@ -309,18 +321,9 @@ void settings_read_par(const char *path)
   while (std::getline(f, line)) {
     lineno++;
     const std::string t = trim(line);
-    if (!in) {
-      if (t == "[settings]") in = true;
-      else if (t.size() > 1 && t[0] == '[' && t.compare(0, 6, "[block") == 0)
-        die(std::string(path) + ":" + std::to_string(lineno) + ": per-block settings ([block k]) are not supported yet");
-      continue;
-    }
+    if (!t.empty() && t[0] == '[') { in = t == "[settings]";  continue; }   // a version-2 file's other sections
+    if (!in) continue;
     if (t.empty() || t[0] == '#') continue;
-    if (t[0] == '[') {
-      if (t.compare(0, 6, "[block") == 0)
-        die(std::string(path) + ":" + std::to_string(lineno) + ": per-block settings ([block k]) are not supported yet");
-      die(std::string(path) + ":" + std::to_string(lineno) + ": unknown section " + t);
-    }
     const size_t eq = t.find('=');
     if (eq == std::string::npos) die(std::string(path) + ":" + std::to_string(lineno) + ": expected `key = value`, got `" + t + "`");
     std::string key = trim(t.substr(0, eq)), value = trim(t.substr(eq + 1));
@@ -373,6 +376,88 @@ void settings_override_default(const char *name, const std::string &value)
   assign(*s, value, SRC_DEFAULT);
 }
 
+// ---- params version 2 (params.C): scopes, a section's values, the [settings] section
+
+// The run-wide keys: a node's value would reach another node's computation beyond the bound it hands
+// down (state formats, the pool's structure, the cut geometry, the warm chain), or the estimator's
+// (docs/params_v2_design.md, "Run-wide and per-node keys"). tools/params_v1_to_v2.py has the same list.
+static const char *RUN_WIDE[] = {"ship.bits", "dnn.warm", "dnn.ext", "pool.on", "dnn.amx", "cut.grid", "cut.side",
+                                 "cut.regions", "cut.regions.hash", "dnn.warm_y", "est.xbar", "est.xbar_mix", "par.hash",
+                                 "par.file", NULL};
+
+SettingScope settings_scope(const Setting &s)
+{
+  if (!s.key) return SCOPE_RUN;
+  for (const char **p = RUN_WIDE; *p; p++)
+    if (strcmp(s.key, *p) == 0) return SCOPE_RUN;
+  if (strncmp(s.key, "branch.", 7) == 0) return SCOPE_BRANCH;
+  if (strncmp(s.key, "sb.", 3) == 0) return SCOPE_SB;
+  if (strncmp(s.key, "dnn.", 4) == 0 || strncmp(s.key, "cut.", 4) == 0) return SCOPE_DNN;
+  return SCOPE_RUN;
+}
+
+const char *settings_scope_name(SettingScope sc)
+{
+  static const char *NAMES[] = {"settings", "dnn", "branch", "sb"};
+  return NAMES[sc];
+}
+
+const Setting &SettingValues::get(const char *name) const
+{
+  for (const Setting &s : v)
+    if ((s.key && strcmp(s.key, name) == 0) || (s.env && strcmp(s.env, name) == 0)) return s;
+  internal(name);
+  abort();
+}
+
+SettingValues settings_values()
+{
+  settings_load();
+  SettingValues out;
+  out.v.assign(TABLE, TABLE + NTABLE);
+  return out;
+}
+
+// why `key` cannot be set in a params file: "" when it is a par key
+static std::string par_key_why(const std::string &key, Setting *&s)
+{
+  s = find(key.c_str());
+  if (s && s->key && strcmp(s->key, "par.file") != 0 && strcmp(s->key, "par.hash") != 0 &&
+      strcmp(s->key, "cut.regions.hash") != 0)
+    return "";
+  if (const char *r = retired_note(key)) return "the key " + key + " was retired: " + r;
+  return "unknown key " + key + " (bnbdrv --print-settings lists the keys)";
+}
+
+std::string settings_values_set(SettingValues &vals, const std::string &key, const std::string &value, SettingScope scope)
+{
+  Setting *s;
+  std::string why = par_key_why(key, s);
+  if (!why.empty()) return why;
+  const SettingScope sc = settings_scope(*s);
+  if (sc != scope)
+    return key + " is " + (sc == SCOPE_RUN ? std::string("a run-wide key: it belongs in [settings]")
+                                           : std::string("a [") + settings_scope_name(sc) + "] key: it belongs in [" +
+                                             settings_scope_name(sc) + "] or [settings]");
+  for (Setting &t : vals.v)
+    if (t.key && key == t.key) return assign_why(t, value, SRC_PAR);
+  internal(key.c_str());
+  return "";
+}
+
+std::string settings_par_set(const std::string &key, const std::string &value)
+{
+  settings_load();
+  Setting *s;
+  const std::string why = par_key_why(key, s);
+  if (!why.empty()) return why;
+  if (s->src == SRC_FLAG) return "";   // the flag wins
+  return assign_why(*s, value, SRC_PAR);
+}
+
+static std::string blocks_text;   // params.C's canonical form of the resolved blocks
+void settings_set_blocks(const std::string &canonical) { blocks_text = canonical; }
+
 static unsigned long long fnv1a(const std::string &bytes, unsigned long long h = 1469598103934665603ULL)
 {
   for (size_t k = 0; k < bytes.size(); k++) {
@@ -391,7 +476,10 @@ static std::string hex64(unsigned long long h)
 
 static bool recorded(const Setting &s) { return s.cls == SET_POLICY || s.cls == SET_EXPERIMENT; }
 
-// The hash covers every recorded entry, defaults included, so a changed default changes it.
+// The hash covers every recorded run-wide entry, defaults included, so a changed default changes
+// it, and the resolved blocks (params.C), which carry the per-node keys' values where they act: a
+// file and its faithful translation hash alike, and comments are free. par.hash, the file's bytes,
+// is in the dump and the record but not the hash (params version 2, Dec 6, 2026).
 // (Until Dec 3, 2026 the sb.* keys were hashed only with sb.depths set, some of them and
 // branch.la_exp only when set, so that older state files kept resuming as they were added.)
 static std::string hash_text()
@@ -399,7 +487,9 @@ static std::string hash_text()
   settings_load();
   unsigned long long h = 1469598103934665603ULL;
   for (int k = 0; k < NTABLE; k++)
-    if (recorded(TABLE[k])) h = fnv1a(std::string(TABLE[k].name()) + "=" + TABLE[k].text + "\n", h);
+    if (recorded(TABLE[k]) && settings_scope(TABLE[k]) == SCOPE_RUN && strcmp(TABLE[k].name(), "par.hash") != 0)
+      h = fnv1a(std::string(TABLE[k].name()) + "=" + TABLE[k].text + "\n", h);
+  h = fnv1a(blocks_text, h);
   return hex64(h);
 }
 
@@ -422,11 +512,9 @@ void settings_table(std::ostream &os)
   os << "| setting | where | type | default | range | class | what |\n|---|---|---|---|---|---|---|\n";
   for (int k = 0; k < NTABLE; k++) {
     const Setting &s = TABLE[k];
-    std::string where = s.key ? (strcmp(s.key, "par.file") == 0 ? "`-p`" : strcmp(s.key, "par.hash") == 0 ? "the `-p` file" : "par key")
-                              : "environment";
-    if (s.key && strncmp(s.key, "dnn.", 4) == 0 && (strcmp(s.key, "dnn.depths") == 0 || strcmp(s.key, "dnn.maxgap") == 0 ||
-                                                      strcmp(s.key, "dnn.giveup") == 0 || strcmp(s.key, "dnn.warm") == 0))
-      where = "par key or `-x`";
+    static const char *WHERE[] = {"`[settings]`", "`[settings]` or `[dnn]`", "`[settings]` or `[branch]`", "`[settings]` or `[sb]`"};
+    const std::string where = !s.key ? "environment" : strcmp(s.key, "par.file") == 0 ? "`-p`"
+                            : strcmp(s.key, "par.hash") == 0 ? "the `-p` file" : WHERE[settings_scope(s)];
     std::string range;
     if (s.type == 'i') { std::ostringstream o; o << (long)s.lo << ".." << (s.hi >= 1e9 ? std::string("inf") : std::to_string((long)s.hi)); range = o.str(); }
     else if (s.type == 'd') { std::ostringstream o; o << s.lo << ".."; if (s.hi >= 1e299) o << "inf"; else o << s.hi; range = o.str(); }

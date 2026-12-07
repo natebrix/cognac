@@ -6,7 +6,7 @@ Before Phase 2 a DNN configuration was a list of environment variables
 (QAP_DNN_BETA=0.3 QAP_DNN_CUT_ZONE=0.005 ...). The solver now reads those
 settings from keys in the params file (dnn.beta, cut.zone, ...) and rejects
 the old names. This module turns such a list into a params file: the base
-file's blocks, then a [settings] section with the keys.
+file's [settings] section with the keys added, then its other sections.
 
     python3 bench/envpar.py latest/PARAM/nug_deep_xbar9_all.par -o run.par \\
         --env QAP_DNN_BETA=0.3 --env QAP_DNN_CUT_ZONE=0.005 --env DNN_AMX=1
@@ -57,17 +57,17 @@ def split_env(env, smap):
 
 
 def read_par(path):
-    """(body, settings): the file's text before its [settings] section and the
-    section's key -> value (an empty dict when there is none)"""
+    """(body, settings): the file's text without its [settings] section, and the
+    section's key -> value (an empty dict when there is none). Comments in the
+    section go; the other sections keep their order (params version 2: any order)"""
     body, settings, in_settings = [], {}, False
     for line in open(path):
         s = line.strip()
-        if s.lower() == "[settings]":
-            in_settings = True
-            continue
+        if s.startswith("[") and s.endswith("]"):
+            in_settings = s.lower() == "[settings]"
+            if in_settings:
+                continue
         if in_settings:
-            if s.startswith("[") and s.endswith("]"):
-                raise SystemExit(f"{path}: a {s} block after [settings] is not supported")
             s = s.split("#", 1)[0].strip()
             if s:
                 k, _, v = s.partition("=")
@@ -78,11 +78,17 @@ def read_par(path):
 
 
 def par_text(body, settings, comment=None):
-    out = body.rstrip("\n") + "\n\n[settings]\n"
+    """[settings] after the body's leading comments, then the body's sections"""
+    lines = body.splitlines(keepends=True)
+    k = 0
+    while k < len(lines) and (not lines[k].strip() or lines[k].lstrip().startswith("#")):
+        k += 1
+    head, rest = "".join(lines[:k]).rstrip("\n"), "".join(lines[k:])
+    out = (head + "\n\n" if head else "") + "[settings]\n"
     if comment:
         out += "".join(f"# {c}\n" for c in comment.splitlines())
     out += "".join(f"{k} = {v}\n" for k, v in settings.items())
-    return out
+    return out + ("\n" + rest if rest.strip() else "")
 
 
 def write_par(base, env, out, solver=SOLVER, comment=None):

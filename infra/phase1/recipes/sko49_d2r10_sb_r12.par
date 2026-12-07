@@ -1,84 +1,6 @@
-0    has the location of a symmetry file been provided?
--1    restriction on tree depth (-1 means none)
-8    number of branching rules
-
-0.20 use this rule when gap is worse than...
-1    use this rule thru this depth. (the root, and depth 1 above 0.20: sko49.par's first block, which went to depth 2)
- 9    branching rule at top of tree
- 150  Frank-Wolfe iterations, for bound
- 100  Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 30    compute B for best _ rows of U
-
-0.12 use this rule when gap is worse than...
-1    use this rule thru this depth. (depth 1 at 0.12-0.20: sko49.par's second block)
- 9    branching rule at top of tree
- 150  Frank-Wolfe iterations, for bound
- 100  Frank-wolfe iterations, when we know we can't fathom
- 12   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 3    compute B for best _ rows of U
-
-0.12 use this rule when gap is worse than...
-2    use this rule thru this depth. (depth 2 above 0.12)
- 10   branching rule: every line, the size score on the children's QPB bounds
- 150  Frank-Wolfe iterations, for bound
- 100  Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection (25: what ucheap/sko42sub measured)
- 1    which bound?
- 30   step for parametric bound
- 99   compute B for best _ rows of U (rule 10: 99 = every row and column)
-
-0.12 use this rule when gap is worse than...
-4    use this rule thru this depth. (depths 3 and 4 above 0.12: sko49.par's second block, unchanged)
- 12   branching rule at top of tree (rule 12 for rule 9, this block's other lines kept)
- 150  Frank-Wolfe iterations, for bound
- 100  Frank-wolfe iterations, when we know we can't fathom
- 12   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 3    compute B for best _ rows of U
-
-0.0 use this rule when gap is worse than...
-1    use this rule thru this depth. (depth 1 at or below 0.12: sko49.par's third block)
- 9    branching rule at top of tree
- 100   Frank-Wolfe iterations, for bound
- 50   Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 5    compute B for best _ rows of U
-
-0.0 use this rule when gap is worse than...
-2    use this rule thru this depth. (depth 2 at or below 0.12)
- 10   branching rule: every line, the size score on the children's QPB bounds
- 100   Frank-Wolfe iterations, for bound
- 50   Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 99   compute B for best _ rows of U (rule 10: 99 = every row and column)
-
-0.0 use this rule when gap is worse than...
-6    use this rule thru this depth. (depths 3 to 6: sko49.par's third block, unchanged)
- 12   branching rule at top of tree (rule 12 for rule 9)
- 100   Frank-Wolfe iterations, for bound
- 50   Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 5    compute B for best _ rows of U
-
- 12   branching rule at bottom of tree (rule 12 for rule 9)
- 100   Frank-Wolfe iterations, for bound
- 50   Frank-wolfe iterations, when we know we can't fathom
- 25   Frank-Wolfe iterations, for row selection
- 1    which bound?
- 30   step for parametric bound
- 5    compute B for best _ rows of U
+# infra/phase1/recipes/sko49_d2r10_sb_r12.par in params version 2 (docs/params_v2_design.md),
+# translated from version 1 by tools/params_v1_to_v2.py: the same search. Version 1's levels, with their
+# comments, are at git tag params-v1. Each block notes the version-1 level it comes from.
 
 [settings]
 # --- sko49_d2r10_sb (Nov 23): sko49's next run. experiments/estimates/sko49/sko49.par (arm Cw with the bound
@@ -109,8 +31,6 @@ branch.la_exp = 32
 #    the symmetry), about 60 s each at n = 49 against sko42's 25: 8-9 h on one process inside qapctl init, before
 #    the workers start; the 10 depth-1 firings about 20 CPU h. Against a tree of tens of thousands of CPU hours
 #    both are small; the root's is wall time.
-sb.depths = 0:1
-sb.all = 0
 # sb.early = 2 (Nov 27): a candidate line is left once its partial score passes the best complete line's, and
 # its other children are not solved; the line chosen is the same. wil50's firings replayed from their saved
 # child solves (experiments/sb_early on claude/cool-babbage-ilnogj): the root 194 child solves of 750, a
@@ -184,7 +104,6 @@ dnn.cross = 2
 dnn.lazycert = 1
 # dnn.depths from 0 for the root's strong branching (item 2); 1:47 in sko49.par: the DNN bound at every depth
 # with two facilities left (m >= 2 in latest/bnb.C).
-dnn.depths = 0:47
 dnn.maxgap = 1
 dnn.giveup = 300
 dnn.warm = 1
@@ -201,3 +120,115 @@ dnn.warm = 1
 # sampled depth-4 nodes' own lines, their subtrees being below depth 4. sko49's QPB gap at the root is 10.2%,
 # under the rule's 28% gate, so it chooses for itself at every node it branches.
 branch.xbar_lines = 2
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 50
+qpb.param_step = 30
+
+[branch r9-la25-c30]
+rule = 9
+lookahead_fw = 25
+candidates = 30
+
+[branch r9-la12-c3]
+rule = 9
+lookahead_fw = 12
+candidates = 3
+
+[branch r9-la25-c5]
+rule = 9
+lookahead_fw = 25
+candidates = 5
+
+[branch r10]
+rule = 10
+lookahead_fw = 25
+candidates = 99
+
+[branch r12-la12-c3]
+rule = 12
+lookahead_fw = 12
+candidates = 3
+
+[branch r12-la25-c5]
+rule = 12
+lookahead_fw = 25
+candidates = 5
+
+[sb sb-root]
+sb.all = 1
+sb.power = 8
+
+[sb sb-d1]
+# [settings]' sb keys
+
+# version 1: level 1
+[block d0]
+when = depth 0
+branch = r9-la25-c30
+strong = sb-root
+bounds = qpb150, dnn
+
+# version 1: level 1
+[block d1-gt0.20]
+when = depth 1, gap > 0.20
+branch = r9-la25-c30
+strong = sb-d1
+bounds = qpb150, dnn
+
+# version 1: level 2
+[block d1-gt0.12]
+when = depth 1, gap > 0.12
+branch = r9-la12-c3
+strong = sb-d1
+bounds = qpb150, dnn
+
+# version 1: level 5
+[block d1]
+when = depth 1
+branch = r9-la25-c5
+strong = sb-d1
+bounds = qpb100, dnn
+
+# version 1: level 3
+[block d2-gt0.12]
+when = depth 2, gap > 0.12
+branch = r10
+bounds = qpb150, dnn
+
+# version 1: level 6
+[block d2]
+when = depth 2
+branch = r10
+bounds = qpb100, dnn
+
+# version 1: level 4
+[block d3-4-gt0.12]
+when = depth 3:4, gap > 0.12
+branch = r12-la12-c3
+bounds = qpb150, dnn
+
+# version 1: level 7
+[block d3-4]
+when = depth 3:4
+branch = r12-la25-c5
+bounds = qpb100, dnn
+
+# version 1: levels 7, 8
+[block d5-47]
+when = depth 5:47
+branch = r12-la25-c5
+bounds = qpb100, dnn
+
+# version 1: level 8
+[block rest]
+branch = r12-la25-c5
+bounds = qpb100

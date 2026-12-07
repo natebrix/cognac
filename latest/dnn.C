@@ -248,6 +248,9 @@ DNNParams::DNNParams()
   hopeless_zone = 0;
   hopeless_delay = 100;
   L_add = NULL;
+  beta_sched = NULL;
+  cross = cross_first = -1;
+  lazycert = cp_lazycert = -1;
   elim = NULL;
   L_add_abs = 0;
   cut_round = 0;
@@ -1532,9 +1535,8 @@ struct BetaSched {
   double f = 1, w = 0, wc = 0;   // wc: w for the warm solve of a cut phase
   int t = 60;
   static const int freeze = 200;   // no change after this iteration
-  BetaSched()
+  explicit BetaSched(const char *e)   // dnn.beta_sched: default w=0.36, the record recipe's warm-child beta; "" turns it off
   {
-    const char *e = setting_s("dnn.beta_sched");   // default w=0.36, the record recipe's warm-child beta; "" turns it off
     if (!*e) return;
     std::string s = e;
     for (size_t pos = 0; pos <= s.size();) {
@@ -1559,6 +1561,12 @@ struct BetaSched {
     if (!(f > 0) || !(w >= 0) || !(wc >= 0)) kind = 0, w = 0, wc = 0;
   }
 };
+
+void dnn_check_params(const DNNParams &par)
+{
+  BetaSched bs(par.beta_sched ? par.beta_sched : setting_s("dnn.beta_sched"));   // exits 2 on a bad token
+  (void)bs;
+}
 
 DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                     double cutoff, const DNNParams &par, const DNNWarm *start,
@@ -1640,12 +1648,12 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   // most n extra certificates per interval. An extra check tests the fathom only:
   // the give-up and stall rules see the regular checks alone, so with the switch
   // a node can only fathom earlier, never decide anything else differently.
-  const int cross_max = (int)setting_i("dnn.cross");
+  const int cross_max = par.cross >= 0 ? par.cross : (int)setting_i("dnn.cross");
   // dnn.cross_first = k (with dnn.cross, warm-started calls only): one more
   // extra certificate at iteration k < check_every, so that the first regular check
   // already has two points and can predict a crossing in its own first interval
   // (in the production search a third of the fathoms come at the second check)
-  const int cross_first = cross_max > 0 ? (int)setting_i("dnn.cross_first") : 0;
+  const int cross_first = cross_max > 0 ? (par.cross_first >= 0 ? par.cross_first : (int)setting_i("dnn.cross_first")) : 0;
   int cross_at = -1, cross_n = 0, cross_extra = 0;
   std::vector<std::pair<int, double>> cr_hist;   // (iteration, running best) at every check
 
@@ -1688,7 +1696,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
 
   const int guard_div = 20;   // subspace block guard = K / 20 (node_speed.md trim c: 40 was no better)
   // dnn.beta_sched (see BetaSched)
-  BetaSched bs;
+  BetaSched bs(par.beta_sched ? par.beta_sched : setting_s("dnn.beta_sched"));
   const bool warm_call = start && start->Z.size() == (size_t)n1 * n1;
   // dnn.giveup_warm: a warm call may give up earlier than a cold one (review_nov10, section 2.3)
   // (only where a give-up rule is active at all: the cut phase's solves set hopeless_after = 0 and
@@ -1720,8 +1728,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   // (par.ycuts) only with DNN_CP_LAZYCERT=1 as well: the skipped checks keep their
   // multipliers in the hook (DNNYCuts::snapshot), and the exit certifies them with
   // their own cut term (roadmap/admm/cpadmm, "In the search")
-  static const int lazy_env = (int)setting_i("dnn.lazycert");
-  static const int cp_lazy_env = (int)setting_i("cut.cp_lazycert");
+  const int lazy_env = par.lazycert >= 0 ? par.lazycert : (int)setting_i("dnn.lazycert");
+  const int cp_lazy_env = par.cp_lazycert >= 0 ? par.cp_lazycert : (int)setting_i("cut.cp_lazycert");
   const bool lazy_ok = lazy_env > 0 && !par.prototype_cert && par.stall_window == 0 &&
                        !par.child_bounds && (!par.ycuts || cp_lazy_env > 0);
   std::vector<double> lz_Z;                 // the stored multiplier with the best polyhedral estimate

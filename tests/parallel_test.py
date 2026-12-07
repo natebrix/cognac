@@ -108,19 +108,19 @@ def main():
         os.remove(ck)
     os.rmdir(tmp)
     # the DNN bound, its per-level counts through state version 7
-    name, ub, x = "nug16a", 1610, "2:4:1:0:1"
-    par = os.path.join(ROOT, "tests", "par", "default_ship64.par")   # default.par with ship.bits = 64
+    name, ub = "nug16a", 1610
+    par = os.path.join(ROOT, "tests", "par", "default_ship64_d2-4.par")   # default.par, ship.bits = 64, DNN at depths 2-4
     env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
-    s_out = subprocess.run([SOLVER, "-p", par, "-u", str(ub), "-x", x,
+    s_out = subprocess.run([SOLVER, "-p", par, "-u", str(ub),
                             os.path.join(ROOT, "qaplib", name + ".dat")],
                            cwd=os.path.dirname(SOLVER), capture_output=True, text=True, env=env).stdout
     q_out = subprocess.run([sys.executable, PAR, os.path.join(ROOT, "qaplib", name + ".dat"),
-                            "--jobs", str(args.jobs), "--ub", str(ub), "--params", par, "--extra", f"-x {x}"],
+                            "--jobs", str(args.jobs), "--ub", str(ub), "--params", par],
                            capture_output=True, text=True, env=env).stdout
     s, q = dnn_tree(s_out), dnn_tree(q_out)
     ok = s == q and None not in s[2] and s[1] is not None
     fails += not ok
-    print(f"{'ok  ' if ok else 'FAIL'} {name} -x {x} --ub opt: serial {s[0][0]}, DNN {s[1]}; "
+    print(f"{'ok  ' if ok else 'FAIL'} {name} with the DNN bound at depths 2-4, --ub opt: serial {s[0][0]}, DNN {s[1]}; "
           f"parallel {q[0][0]}, DNN {q[1]}; per-level DNN and cause tables "
           + ("equal" if s[2] == q[2] else f"differ:\n  serial   {s[2]}\n  parallel {q[2]}"))
 
