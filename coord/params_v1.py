@@ -29,8 +29,16 @@ import time
 
 from .common import ROOT, SOLVER, run_key, unit_key
 
-sys.path.insert(0, os.path.join(ROOT, "tools"))
-import params_v1_to_v2 as pv  # noqa: E402
+
+def _translator():
+    """tools/params_v1_to_v2.py, imported only by the conversion: tools/ is not in the archive an instance
+    builds from (infra/phase1/launch.sh), and the coordinator and the worker import this module (require_v2).
+    Imported at load time, it stopped every coordinator in the coord gate of sko42-261207's four arms (Dec 7)."""
+    d = os.path.join(ROOT, "tools")
+    if d not in sys.path:
+        sys.path.insert(0, d)
+    import params_v1_to_v2
+    return params_v1_to_v2
 
 BUSY = ("leased", "done", "returned", "failed")
 NEEDS = ("(a run from before params version 2, Dec 6, 2026: `qapctl params-v2 {run}` converts it for this "
@@ -66,6 +74,7 @@ def block_count(text):
 def strategy_map(v1_path, v2_path, rows):
     """{(depth, level): block} for every depth below rows: the block that takes, at that depth, the nodes the
     level took (both models on the translator's gap grid); (m1, m2, map)"""
+    pv = _translator()
     v1, v2 = pv.V1Model(v1_path), pv.V2Model(v2_path)
     grid = pv.gap_grid(v1, v2)
     seen = {}
@@ -146,6 +155,7 @@ def _backup_key(run_id, key):
 def convert_run(b, run_id, params=None, solver=SOLVER, log=print, threads=16):
     """convert run RUN in place (the module's docstring); returns 0, or 1 when there was nothing to do"""
     from .sample import settings_record
+    pv = _translator()
     run = b.get_run(run_id)
     if run is None:
         raise SystemExit(f"params-v2: no run {run_id}")

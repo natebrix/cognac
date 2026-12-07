@@ -21,8 +21,8 @@
 # and about $15 in all [e]. 24 h at most.
 #
 # Read each arm against base (collect.sh each; nodes.txt.gz for depths):
-#   for a in base sbg ho10 cp; do infra/phase1/collect.sh sko42-261207-$a; done
-#   grep -h -E "^nodes |^CPU s" infra/phase1/runs/sko42-261207-*/compare.txt
+#   for a in base sbg ho10 cp; do infra/phase1/collect.sh sko42-261208-$a; done
+#   grep -h -E "^nodes |^CPU s" infra/phase1/runs/sko42-261208-*/compare.txt
 # sko49's run of record (a fresh start from the root, 720 hours: docs/next_runs.md) takes sko49_d2r10_sb_r12.par
 # with each change that saves CPU here; cp's at 72 (sko49's cutoff, 23,388). Changes that each save a few percent
 # are not measured together: if two or more pass, their sum is the expectation, not a measurement.
@@ -31,9 +31,12 @@
 # without strong branching, which chooses lines and never bounds a node; sbg's path is base's.
 #
 # The name carries the planned UTC date of the launch; another day, change it here and in the lines above, and
-# commit.
+# commit. sko42-261207's four arms (Dec 7, 8:08 AM PT) stopped at their coord gate before init, each within
+# about 10 minutes: coord/params_v1.py imported a file from tools/, which the archive leaves out
+# (infra/phase1/archive_check.sh, run by launch.sh, now catches that at launch). Their names keep the hosts'
+# records, so the relaunch takes the next day's.
 PROBLEM=sko42
-RUN=sko42-261207
+RUN=sko42-261208
 ARMS="base=infra/phase1/recipes/sko42_s49_r12.par sbg=infra/phase1/recipes/sko42_s49_r12_sbg.par ho10=infra/phase1/recipes/sko42_s49_r12_ho10.par cp=infra/phase1/recipes/sko42_s49_r12_cp.par"
 WORKERS=1
 HOURS=24

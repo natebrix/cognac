@@ -8,7 +8,11 @@ settings. Then nug30 without `-u`, which must finish on 6124 with the
 incumbents passed through S3.
 
 `launch.sh` (on the laptop) creates the storage and an instance role, uploads
-the committed source and starts the instance. `node.sh` (on the instance) does
+the committed source and starts the instance. The source is a `git archive` of
+the paths the instance needs (not `tools/`, for one); before the upload,
+`archive_check.sh` imports every coord module from the archive alone and stops
+the launch, a dry run's too, if one fails (Dec 7: sko42-261207's four
+coordinators stopped at their coord gate on a module that imported from `tools/`). `node.sh` (on the instance) does
 the rest and terminates the instance at the end. Nothing listens on the
 instance: everything goes through the store.
 

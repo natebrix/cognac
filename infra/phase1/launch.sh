@@ -248,6 +248,8 @@ mkdir -p "$L"
 TAR=$L/qap-$COMMIT.tar.gz
 git -C "$R" archive --format=tar.gz -o "$TAR" HEAD Makefile latest qaplib QAPSOLN tests bench coord experiments/dnn_bound infra/phase1 \
   'experiments/estimates/*/*.par' experiments/wil50_feasibility/fullrun/fullrun.par ${SHIP_EXTRA[@]+"${SHIP_EXTRA[@]}"}   # the settings files recipes point at
+# every coord module must import from the archive alone, or each instance stops at its coord gate (Dec 7: sko42-261207)
+"$D/archive_check.sh" "$TAR" || { rm -f "$TAR"; echo "the archive above would stop every instance at its coord gate: nothing launched"; exit 1; }
 SRC=src/qap-$COMMIT.tar.gz
 say "uploading $(du -h "$TAR" | cut -f1) to s3://$B/$SRC"
 [ "$DRY" = 1 ] && echo "  [dry-run] aws s3 cp $TAR s3://$B/$SRC" | mask >&2 || aws s3 cp --only-show-errors "$TAR" "s3://$B/$SRC"

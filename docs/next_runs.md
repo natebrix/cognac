@@ -132,6 +132,14 @@ the hand-over and the zone are relative, so a change that passes goes into sko49
 (sko49's cutoff, 23,388). Changes that pass are not measured together: their sum is an expectation. The path
 check passes for all four (`experiments/tho40b_analysis/path_check`, "sko42 arms").
 
+Launched Dec 7 at 8:08 AM PT as sko42-261207: all four arms stopped at their instance's coord gate, before init, in
+about 10 minutes each. The cause was mine: `coord/params_v1.py` (step 1) imported `tools/params_v1_to_v2.py` at
+load time, `tools/` is not in the archive launch.sh ships, and qapctl imports the module before `coordinator` and
+`worker`. The translator is now imported only by the conversion, and `infra/phase1/archive_check.sh`, run by
+launch.sh after it builds the archive (a dry run included), imports every coord module from the archive alone, so
+such a launch stops at the laptop. The relaunch is sko42-261208. The run monitor did not report it: it sees a run
+from its first status, which init writes.
+
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a
 switch would make the proof rest on two recipes, with the pause's depth-2-4 frontier branched under the old one.
