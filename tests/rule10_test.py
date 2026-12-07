@@ -25,7 +25,7 @@ def par(tmp, name, best, settings, rule=10, dnn=None):
             "\n[qpb q]\nqpb.kind = qp-param\nqpb.fw = 150\nqpb.fw_giveup = 100\nqpb.param_step = 30\n"
             f"\n[branch b]\nrule = {rule}\nlookahead_fw = 25\ncandidates = {best}\n")
     if dnn:
-        text += f"\n[block dnn]\nwhen = depth {dnn}\nbranch = b\nbounds = q, dnn\n"
+        text += f"\n[block with-dnn]\nwhen = depth {dnn}\nbranch = b\nbounds = q, dnn\n"
     with open(path, "w") as f:
         f.write(text + "\n[block rest]\nbranch = b\nbounds = q\n")
     return path
