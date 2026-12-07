@@ -144,9 +144,10 @@ def settings_record(solver, sdir, params, flags, env):
     return rec
 
 
-def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0.5):
+def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0.5, strategies=None):
     """write tmp/frontier.state (its parents in tmp/warm) with the sampled open nodes of SRC; returns the
-    sample (draw()) with each node's line found"""
+    sample (draw()) with each node's line found. strategies: the arm's number of blocks (its statistics by
+    strategy are sized by it; SRC's may differ, as a run from before params version 2 has its levels)"""
     s = b.get_run(src)
     if s is None:
         raise SystemExit(f"sample: no run {src}")
@@ -188,6 +189,11 @@ def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0
         raise SystemExit(f"sample: {len(lost)} sampled nodes not in their units' state files (e.g. {lost[0]})")
     template.zero_stats()
     template.settings = record
+    if strategies is not None and strategies != template.strategies:
+        rows = len(template.arrays["n_level"])
+        template.arrays["n_strat"] = [0] * (rows * strategies)
+        template.arrays["t_strat"] = [0.0] * strategies
+        template.strategies = strategies
     inc = s.get("incumbent") or {}
     if inc.get("obj") is not None and float(inc["obj"]) < template.obj:
         template.obj = float(inc["obj"])

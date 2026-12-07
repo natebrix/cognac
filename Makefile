@@ -12,11 +12,13 @@
 #   make dnncheck      validate the DNN bound (tests/dnn_test.py, ~2 min)
 #   make continuationcheck  same-node DNN continuation and exact-bound checks
 #   make nodetrace     the node trace (QAP_NODE_TRACE) against the statistics, parallel.py and the coordinator (~1 min)
+#   make paramsv1run   a coordinator run made under git tag params-v1, converted by qapctl params-v2 and finished
+#                      here (~4 min; and builds that tag in a worktree unless V1=DIR names a built checkout)
 #   make clean
 
 PYTHON ?= python3
 
-.PHONY: all solver test bruteforce resume parallel coord node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace
+.PHONY: all solver test bruteforce resume parallel coord node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace paramsv1run
 
 all: solver
 
@@ -74,6 +76,10 @@ rule10: solver
 
 dnncheck: dnntest
 	$(PYTHON) tests/dnn_test.py
+
+# a run from before params version 2 (coord/params_v1.py): made at git tag params-v1, converted, finished here
+paramsv1run: solver
+	$(PYTHON) tests/params_v1_run_test.py $(if $(V1),--v1 $(V1))
 
 # the parent's DNN state through a stop and resume (state v6, QAP_DNN_SHIP), about 4 minutes
 shipcheck: solver

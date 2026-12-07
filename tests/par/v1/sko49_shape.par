@@ -1,0 +1,99 @@
+0    has the location of a symmetry file been provided?
+-1    restriction on tree depth (-1 means none)
+8    number of branching rules
+
+0.20 use this rule when gap is worse than...
+1    use this rule thru this depth. (the root, and depth 1 above 0.20: sko49.par's first block, which went to depth 2)
+ 9    branching rule at top of tree
+ 150  Frank-Wolfe iterations, for bound
+ 100  Frank-wolfe iterations, when we know we can't fathom
+ 25   Frank-Wolfe iterations, for row selection
+ 1    which bound?
+ 30   step for parametric bound
+ 30    compute B for best _ rows of U
+
+0.12 use this rule when gap is worse than...
+1    use this rule thru this depth. (depth 1 at 0.12-0.20: sko49.par's second block)
+ 9    branching rule at top of tree
+ 150  Frank-Wolfe iterations, for bound
+ 100  Frank-wolfe iterations, when we know we can't fathom
+ 12   Frank-Wolfe iterations, for row selection
+ 1    which bound?
+ 30   step for parametric bound
+ 3    compute B for best _ rows of U
+
+0.12 use this rule when gap is worse than...
+2    use this rule thru this depth. (depth 2 above 0.12)
+ 10   branching rule: every line, the size score on the children's QPB bounds
+ 150  Frank-Wolfe iterations, for bound
+ 100  Frank-wolfe iterations, when we know we can't fathom
+ 25   Frank-Wolfe iterations, for row selection (25: what ucheap/sko42sub measured)
+ 1    which bound?
+ 30   step for parametric bound
+ 99   compute B for best _ rows of U (rule 10: 99 = every row and column)
+
+0.12 use this rule when gap is worse than...
+4    use this rule thru this depth. (depths 3 and 4 above 0.12: sko49.par's second block, unchanged)
+ 9    branching rule at top of tree
+ 150  Frank-Wolfe iterations, for bound
+ 100  Frank-wolfe iterations, when we know we can't fathom
+ 12   Frank-Wolfe iterations, for row selection
+ 1    which bound?
+ 30   step for parametric bound
+ 3    compute B for best _ rows of U
+
+0.0 use this rule when gap is worse than...
+1    use this rule thru this depth. (depth 1 at or below 0.12: sko49.par's third block)
+ 9    branching rule at top of tree
+ 100   Frank-Wolfe iterations, for bound
+ 50   Frank-wolfe iterations, when we know we can't fathom
+ 25   Frank-Wolfe iterations, for row selection
+ 1    which bound?
+ 30   step for parametric bound
+ 5    compute B for best _ rows of U
+
+0.0 use this rule when gap is worse than...
+2    use this rule thru this depth. (depth 2 at or below 0.12)
+ 10   branching rule: every line, the size score on the children's QPB bounds
+ 100   Frank-Wolfe iterations, for bound
+ 50   Frank-wolfe iterations, when we know we can't fathom
+ 25   Frank-Wolfe iterations, for row selection
+ 1    which bound?
+ 30   step for parametric bound
+ 99   compute B for best _ rows of U (rule 10: 99 = every row and column)
+
+0.0 use this rule when gap is worse than...
+6    use this rule thru this depth. (depths 3 to 6: sko49.par's third block, unchanged)
+ 9    branching rule at top of tree
+ 100   Frank-Wolfe iterations, for bound
+ 50   Frank-wolfe iterations, when we know we can't fathom
+ 25   Frank-Wolfe iterations, for row selection
+ 1    which bound?
+ 30   step for parametric bound
+ 5    compute B for best _ rows of U
+
+ 9    branching rule at bottom of tree (rule 9 for 2: rule9_bottom)
+ 100   Frank-Wolfe iterations, for bound
+ 50   Frank-wolfe iterations, when we know we can't fathom
+ 25   Frank-Wolfe iterations, for row selection
+ 1    which bound?
+ 30   step for parametric bound
+ 5    compute B for best _ rows of U
+
+[settings]
+# A version-1 params file (git tag params-v1) for tests/params_v1_run_test.py: sko49_d2r10_sb.par's eight levels
+# as they were on Dec 6, 2026 (gap-gated levels at depths 1-4, rule 10 at depth 2, one level for depths 3 to 6,
+# which version 2 splits into two blocks), with settings for nug18 in a minute or two: the DNN bound and strong
+# branching at depth 1 alone, shipped at 64 bits (a resumed run is the same run), QPB below; no cut phase. The
+# solver on main refuses it; the test makes a run under it at that tag and converts the run (coord/params_v1.py).
+branch.la_exp = 32
+ship.bits = 64
+dnn.depths = 1:1
+dnn.ext = 0
+dnn.giveup = 20
+dnn.warm = 1
+sb.depths = 1:1
+sb.all = 0
+sb.early = 2
+sb.k = 2
+sb.iters = 40

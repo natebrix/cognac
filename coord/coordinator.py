@@ -712,9 +712,11 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
         e = dict(os.environ)
         e.update(env)
         record = settings_record(solver, sdir, params, flags, e)
+        from .params_v1 import block_count, print_settings
         frontier, picked, by = sample_frontier(backend, sample["src"], sample.get("by"), sample["plan"],
                                                sample.get("seed", 1), sample.get("mix", 0.2), tmp, record, log=log,
-                                               power=sample.get("power", 0.5))
+                                               power=sample.get("power", 0.5),
+                                               strategies=block_count(print_settings(solver, sdir, params, flags, e)))
         cfg = dict(cfg, sample={"src": sample["src"], "by": by, "plan": {str(k): v for k, v in sample["plan"].items()},
                                 "seed": sample.get("seed", 1), "mix": sample.get("mix", 0.2),
                                 "power": sample.get("power", 0.5)})

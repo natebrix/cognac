@@ -44,6 +44,10 @@ files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
   python3 -m coord.qapctl estimate NEW --backend B [--out DIR]   (SRC's work so far plus the
         dives' estimate of the rest, by depth: estimate.txt and estimate.json; results_estimate.txt,
         the estimated tree in results.txt's layout)
+  python3 -m coord.qapctl params-v2 RUN --backend B [--to V2.par]   (a paused or stopped run from before
+        params version 2, Dec 6, 2026: its params file and the states it will read again converted in place,
+        the version-1 files kept under runs/RUN/params-v1/, so that this solver resumes, dives and samples it;
+        coord/params_v1.py. coordinator, worker, resume, dives and estimate-flow refuse such a run until then)
   python3 -m coord.qapctl estimate-flow RUN --backend B --solve-wall S --dive-budget T [--dive-b 0.4]
         [--decide 0.15]
         (in place of `coordinator RUN`: the solve for S s of its wall time, then pause, dives of T s a
@@ -98,7 +102,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["init", "coordinator", "worker", "status", "pause", "resume", "local",
                                        "aws-setup", "requeue-leased", "revive", "publish", "unpublish", "nodes", "export", "stop",
-                                       "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results"])
+                                       "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results",
+                                       "params-v2"])
     p.add_argument("run", nargs="?")
     p.add_argument("--backend", required=True)
     p.add_argument("--instance")
@@ -168,6 +173,8 @@ def main(argv=None):
     p.add_argument("--decide", type=float, default=None,
                    help="estimate-flow: stop the dives and solve when they would cost over this share of the "
                         "estimated rest (default 0.15, coord/dives.py DECIDE; 0: off)")
+    p.add_argument("--to", metavar="V2.par", help="params-v2: the version-2 params file to convert to (relative to "
+                                                    "latest/; default: the translation of the run's own)")
     p.add_argument("--exit-when-idle", type=float)
     p.add_argument("--max-wall", type=float)
     a = p.parse_args(argv)
@@ -211,6 +218,14 @@ def main(argv=None):
                 wproc.kill()
         return 0 if out is not None else 3
 
+    if a.command in ("coordinator", "worker", "resume", "estimate-flow", "dives") and a.run:
+        # main's solver refuses a run from before params version 2 (its params file and its states)
+        from coord.params_v1 import require_v2
+        require_v2(b, a.run, a.command)
+    if a.command == "params-v2":
+        from coord.params_v1 import convert_run
+        convert_run(b, a.run, params=a.to, solver=a.solver, log=log)
+        return 0
     if a.command == "coordinator":
         out = Coordinator(b, a.run, log=log).loop(poll=a.poll, max_wall=a.max_wall)
         return 0 if out is not None else 3

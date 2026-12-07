@@ -333,3 +333,18 @@ the blocks from that depth list, and plain `dnn`, without it, above.
   hash, and six of their eight files set a key retired then, which both builds refuse).
 - A state file from before carries another hash (and its levels for blocks); `-r` refuses it with a message that
   names the tag.
+- **Runs from before it** (Dec 7, for `sko49-est-261204`'s pause). A run in the store made under version 1 is
+  resumed, dived again or sampled on main after `qapctl params-v2 RUN` (`coord/params_v1.py`): the run paused or
+  stopped with nothing in flight and its last merges in its saved totals, its `params.par` is replaced by the
+  translation (or `--to V2.par`, which must pass the translator's check), and every state file it reads again
+  (each unmerged unit's input and checkpoint, the totals) gets the version-2 file's block count, settings record
+  and statistics by strategy, the rest of the file unchanged. A level's nodes at depth d go to the block that takes
+  them there (the translator's two models), its CPU to its blocks by their nodes. The version-1 files stay under
+  `runs/RUN/params-v1/`, the run record's `params_v2` says what was done, and a second call has nothing to do.
+  Until then `coordinator`, `worker`, `resume`, `dives` and `estimate-flow` refuse such a run. A sampled run needs
+  no conversion of its source: `coord/sample.py` writes the frontier with the arm's own block count.
+  `tests/params_v1_run_test.py` (`make paramsv1run`, about 4 minutes on 4 cores, and the build of the `params-v1`
+  solver in a worktree unless given one) makes a run of nug18 under a version-1 file shaped as sko49's at that tag, pauses
+  it and dives it there, then on main: the refusals; a sampled run of it as it is, under an arm with a block more;
+  the conversion; a dives run with an estimate; the resume, which ends with the serial solve's totals and nodes
+  by block.

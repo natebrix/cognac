@@ -533,8 +533,10 @@ for row selection, the bound kind, the parametric step, the best _ rows), then `
 and the cut phase ran. Every tracked file was converted by `tools/params_v1_to_v2.py` (each block notes the
 version-1 level it comes from; two files that set a depth limit say to pass `-d`); the old files and the solver
 that reads them are at git tag `params-v1`. The new solver refuses a version-1 file with a message that names
-both, and a state file written before resumes only with that build. `python3 tools/params_v1_to_v2.py translate
-OLD.par NEW.par` converts a file; `check OLD.par [NEW.par]` compares the two at every depth and on a grid of gaps.
+both, and a state file written before resumes only with that build; a coordinator run from before resumes on
+this one once `python3 -m coord.qapctl params-v2 RUN --backend B` has converted it in place (coord/params_v1.py).
+`python3 tools/params_v1_to_v2.py translate OLD.par NEW.par` converts a file; `check OLD.par [NEW.par]` compares
+the two at every depth and on a grid of gaps.
 
 Rule 5 (learned branching, whose coefficients file `latest/lgb_init.txt` was
 never in the repository) and bounds 3 (QPB with the Frank-Wolfe improvement
