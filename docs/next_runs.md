@@ -165,8 +165,10 @@ run's own timing (when it finds 15,812, which tightens pruning) moves the totals
 hocp (`recipes/sko42_s49_r12_hocp.par`: base with ho10's and cp's changes, settings hash 1ae0207b5a692df7) and
 base2 (base's file again, unchanged). hocp against base gives the pair's saving; base2 against base what a repeat
 moves, and so what a few percent from one run is worth. hocp's path check passes (`experiments/tho40b_analysis/
-path_check`). About 6 h, 500 CPU h and $8 [e]. Before sko49's 720-hour
-run, where 10% is some 10,000 CPU h [e].
+path_check`). About 6 h, 500 CPU h and $8 [e], against sko49's 720-hour
+run, where 10% is some 10,000 CPU h [e]. Launched Dec 8 at 8:24 AM PT (1d542666, at 8a3a2524): both arms published
+their first status at about 10:35 AM PT, 2 h 10 min in (build, gates and the root, as the first four took), each
+with 12 units running on its 55 slots, the start every sko42 arm has had (the first four had 9 at 80 minutes).
 
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a
