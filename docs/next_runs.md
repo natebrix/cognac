@@ -143,6 +143,24 @@ such a launch stops at the laptop. The relaunch is sko42-261208 (67e48614): all 
 from its first status, after init. Since Dec 8 it reads the coordinating instance's steps before then
 (`monitor/boot/`, `infra/monitor/README.md`, "Before the first status").
 
+**Step 2's results (Dec 8, from the public run pages; collect.sh's readout by depth to follow).** All four finished
+between 12:08 and 12:42 AM PT, 5.7 to 6.3 h of wall (not the 9-10 h estimated), each finding 15,812 itself:
+
+| arm | CPU s | vs base | nodes | vs base | wall |
+|---|---|---|---|---|---|
+| base | 893,722 | | 56,820 | | 6.2 h |
+| sbg | 934,119 | +4.5% | 57,975 | +2.0% | 6.3 h |
+| ho10 | 833,613 | -6.7% | 60,023 | +5.6% | 5.7 h |
+| cp | 848,712 | -5.0% | 53,040 | -6.7% | 5.8 h |
+
+By block (the pages' strategies table): sbg's strong branching costs depth 2 two more hours (its blocks 19.3 h
+against 17.1) and the subtrees below do not shrink (depths 3-4 6.4 days against 6.2, depth 5 on 2.7 against 2.5).
+ho10 saves at depths 2 to 5, with more nodes, each cheaper: an earlier hand-over gives up a cut phase sooner. cp
+saves mostly from depth 5 (2.1 days against 2.5), with fewer nodes. So sbg fails on sko42, ho10 and cp pass, one
+run each. Base, sko49's recipe on sko42's grid, used 11% less CPU than sko42-ab's own rule-12 run (1,003,329 s).
+Not measured: ho10 and cp together (both change the cut phase, so their savings may overlap), and how much a
+run's own timing (when it finds 15,812, which tightens pruning) moves the totals.
+
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a
 switch would make the proof rest on two recipes, with the pause's depth-2-4 frontier branched under the old one.
