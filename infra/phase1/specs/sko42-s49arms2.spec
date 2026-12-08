@@ -19,8 +19,8 @@
 #   for a in hocp base2; do infra/phase1/collect.sh sko42-261208-$a; done
 #   grep -h -E "^nodes |^CPU s" infra/phase1/runs/sko42-261208-*/compare.txt
 #
-# The path check (experiments/tho40b_analysis/path_check, "sko42 arms"): base's passed (Dec 7); hocp's (without
-# strong branching, which chooses lines and never bounds a node) is to pass before the launch (Dec 8).
+# The path check (experiments/tho40b_analysis/path_check, "sko42 arms"): PASS for base (Dec 7) and hocp (Dec 8),
+# each without strong branching, which chooses lines and never bounds a node.
 #
 # The name carries the planned UTC date of the launch, the first four arms' (before 4 PM PT on Dec 8); another
 # day, change it here and in the lines above, and commit.

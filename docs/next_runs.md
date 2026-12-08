@@ -164,7 +164,8 @@ run's own timing (when it finds 15,812, which tightens pruning) moves the totals
 **Step 2's second batch (Nathan, Dec 8; `infra/phase1/specs/sko42-s49arms2.spec`).** Two arms, measuring both:
 hocp (`recipes/sko42_s49_r12_hocp.par`: base with ho10's and cp's changes, settings hash 1ae0207b5a692df7) and
 base2 (base's file again, unchanged). hocp against base gives the pair's saving; base2 against base what a repeat
-moves, and so what a few percent from one run is worth. About 6 h, 500 CPU h and $8 [e]. Before sko49's 720-hour
+moves, and so what a few percent from one run is worth. hocp's path check passes (`experiments/tho40b_analysis/
+path_check`). About 6 h, 500 CPU h and $8 [e]. Before sko49's 720-hour
 run, where 10% is some 10,000 CPU h [e].
 
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
