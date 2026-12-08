@@ -126,8 +126,9 @@ sko42's grid (`cut.grid = 6:7`) and at most one change, as rule 12 was measured 
 | cp | `sko42_s49_r12_cp.par` | wil50's cut-phase pair, `cut.cp_wc_gap = 49` (wil50's 150 at sko42's cutoff) and `cut.cp_extrap` | wil50: 1.17 without it |
 
 The incumbent is the best known + 2, so each tree is fixed by its settings and a few percent reads from one run
-each. One c7a.16xlarge an arm (256 of the 300 Spot vCPUs), about 8 h (sko42-ab's arms took 8-8.3 h root included),
-280-310 CPU h an arm, about 1,200 CPU h and $15 in all [e]. Only `cut.cp_wc_gap` is in objective units; the gates,
+each. One 48-core worker an arm (c7a.12xlarge or a sibling, 192 of the 300 Spot vCPUs; 55 slots with the
+coordinator's 7, where sko42-ab had 71), about 9-10 h (sko42-ab's arms took 8-8.3 h root included, about 4 h of
+it not shortened by slots), 280-310 CPU h an arm, about 1,200 CPU h and $15 in all [e]. Only `cut.cp_wc_gap` is in objective units; the gates,
 the hand-over and the zone are relative, so a change that passes goes into sko49's file as it is, and cp's at 72
 (sko49's cutoff, 23,388). Changes that pass are not measured together: their sum is an expectation. The path
 check passes for all four (`experiments/tho40b_analysis/path_check`, "sko42 arms").
@@ -137,8 +138,28 @@ about 10 minutes each. The cause was mine: `coord/params_v1.py` (step 1) importe
 load time, `tools/` is not in the archive launch.sh ships, and qapctl imports the module before `coordinator` and
 `worker`. The translator is now imported only by the conversion, and `infra/phase1/archive_check.sh`, run by
 launch.sh after it builds the archive (a dry run included), imports every coord module from the archive alone, so
-such a launch stops at the laptop. The relaunch is sko42-261208. The run monitor did not report it: it sees a run
-from its first status, which init writes.
+such a launch stops at the laptop. The relaunch is sko42-261208 (67e48614): all four arms were publishing at
+7:41 PM PT, 80 minutes in, each with 9 long units on its 55 slots at first, as sko42-ab began (Dec 2). The run monitor did not report it: it saw a run
+from its first status, after init. Since Dec 8 it reads the coordinating instance's steps before then
+(`monitor/boot/`, `infra/monitor/README.md`, "Before the first status").
+
+**Step 2's results (Dec 8, from the public run pages; collect.sh's readout by depth to follow).** All four finished
+between 12:08 and 12:42 AM PT, 5.7 to 6.3 h of wall (not the 9-10 h estimated), each finding 15,812 itself:
+
+| arm | CPU s | vs base | nodes | vs base | wall |
+|---|---|---|---|---|---|
+| base | 893,722 | | 56,820 | | 6.2 h |
+| sbg | 934,119 | +4.5% | 57,975 | +2.0% | 6.3 h |
+| ho10 | 833,613 | -6.7% | 60,023 | +5.6% | 5.7 h |
+| cp | 848,712 | -5.0% | 53,040 | -6.7% | 5.8 h |
+
+By block (the pages' strategies table): sbg's strong branching costs depth 2 two more hours (its blocks 19.3 h
+against 17.1) and the subtrees below do not shrink (depths 3-4 6.4 days against 6.2, depth 5 on 2.7 against 2.5).
+ho10 saves at depths 2 to 5, with more nodes, each cheaper: an earlier hand-over gives up a cut phase sooner. cp
+saves mostly from depth 5 (2.1 days against 2.5), with fewer nodes. So sbg fails on sko42, ho10 and cp pass, one
+run each. Base, sko49's recipe on sko42's grid, used 11% less CPU than sko42-ab's own rule-12 run (1,003,329 s).
+Not measured: ho10 and cp together (both change the cut phase, so their savings may overlap), and how much a
+run's own timing (when it finds 15,812, which tightens pruning) moves the totals.
 
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a

@@ -82,7 +82,11 @@ import json, sys
 s = json.load(sys.stdin)
 for run, e in sorted(s.get("runs", {}).items()):
     print(f"  {run}: " + ("; ".join(p["text"] for p in e.get("open", {}).values()) or "no problem open"))
-if not s.get("runs"):
+start = {r: b for r, b in s.get("boots", {}).items() if not b.get("published") and not b.get("ended")}
+for run, b in sorted(start.items()):
+    print(f"  {run}: starting, no status yet (monitor/boot/): "
+          + ("; ".join(p["text"] for p in b.get("open", {}).values()) or "no problem open"))
+if not s.get("runs") and not start:
     print("  (none)")'
 }
 

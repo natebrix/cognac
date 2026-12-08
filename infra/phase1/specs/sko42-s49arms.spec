@@ -15,10 +15,11 @@
 # run each, on the same instance types (every arm's worker and coordinator AMD EPYC 9R14 in sko42-ab; check
 # hosts in each collect). The root, the same in every arm but ho10's and cp's phases, is in each arm's CPU.
 #
-# One worker an arm (four c7a.16xlarge, 256 of the 300 Spot vCPUs, and four c7a.2xlarge coordinators on
-# demand): 71 slots an arm. sko42-ab's arms took 8 to 8.3 h from launch to the end, the root's strong branching
-# inside qapctl init included; sbg's firings at depths 2-3 add some [e]. About 280-310 CPU h an arm, 1,200 CPU h
-# and about $15 in all [e]. 24 h at most.
+# One worker an arm (a 48-core c7a.12xlarge or an m7a/r7a sibling, start.sh's default since Dec 4: four of them,
+# 192 of the 300 Spot vCPUs, and four c7a.2xlarge coordinators on demand): 55 slots an arm, where sko42-ab's had
+# 71 (16xlarge workers). sko42-ab's arms took 8 to 8.3 h from launch to the end, the root's strong branching inside
+# qapctl init included, about 4 h of it not shortened by slots; at 55 slots about 9-10 h [e], sbg's firings at
+# depths 2-3 adding some. About 280-310 CPU h an arm, 1,200 CPU h and about $15 in all [e]. 24 h at most.
 #
 # Read each arm against base (collect.sh each; nodes.txt.gz for depths):
 #   for a in base sbg ho10 cp; do infra/phase1/collect.sh sko42-261208-$a; done

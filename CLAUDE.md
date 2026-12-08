@@ -23,7 +23,8 @@ merged CPU an hour well below the slots, the units waiting to merge growing, a c
 A slower coordinator is the finding, never a reason to relax a check. Relaunch a coordinator only
 with `infra/phase1/relaunch.sh RUN` (its exit handler sets the worker group to 0). The run monitor
 (`infra/monitor/`, an AWS Lambda every 5 minutes, Dec 2) emails Nathan when one of these trips or
-clears; it cannot see a run before its first status (the init).
+clears. Before a run's first status (build, gates, init) it reads the coordinating instance's steps
+(`monitor/boot/`, Dec 8), so a failed gate or a silent instance is emailed too.
 
 ## Primary sources
 
