@@ -126,8 +126,9 @@ sko42's grid (`cut.grid = 6:7`) and at most one change, as rule 12 was measured 
 | cp | `sko42_s49_r12_cp.par` | wil50's cut-phase pair, `cut.cp_wc_gap = 49` (wil50's 150 at sko42's cutoff) and `cut.cp_extrap` | wil50: 1.17 without it |
 
 The incumbent is the best known + 2, so each tree is fixed by its settings and a few percent reads from one run
-each. One c7a.16xlarge an arm (256 of the 300 Spot vCPUs), about 8 h (sko42-ab's arms took 8-8.3 h root included),
-280-310 CPU h an arm, about 1,200 CPU h and $15 in all [e]. Only `cut.cp_wc_gap` is in objective units; the gates,
+each. One 48-core worker an arm (c7a.12xlarge or a sibling, 192 of the 300 Spot vCPUs; 55 slots with the
+coordinator's 7, where sko42-ab had 71), about 9-10 h (sko42-ab's arms took 8-8.3 h root included, about 4 h of
+it not shortened by slots), 280-310 CPU h an arm, about 1,200 CPU h and $15 in all [e]. Only `cut.cp_wc_gap` is in objective units; the gates,
 the hand-over and the zone are relative, so a change that passes goes into sko49's file as it is, and cp's at 72
 (sko49's cutoff, 23,388). Changes that pass are not measured together: their sum is an expectation. The path
 check passes for all four (`experiments/tho40b_analysis/path_check`, "sko42 arms").
@@ -137,7 +138,8 @@ about 10 minutes each. The cause was mine: `coord/params_v1.py` (step 1) importe
 load time, `tools/` is not in the archive launch.sh ships, and qapctl imports the module before `coordinator` and
 `worker`. The translator is now imported only by the conversion, and `infra/phase1/archive_check.sh`, run by
 launch.sh after it builds the archive (a dry run included), imports every coord module from the archive alone, so
-such a launch stops at the laptop. The relaunch is sko42-261208. The run monitor did not report it: it saw a run
+such a launch stops at the laptop. The relaunch is sko42-261208 (67e48614): all four arms were publishing at
+7:41 PM PT, 80 minutes in, each with 9 long units on its 55 slots at first, as sko42-ab began (Dec 2). The run monitor did not report it: it saw a run
 from its first status, after init. Since Dec 8 it reads the coordinating instance's steps before then
 (`monitor/boot/`, `infra/monitor/README.md`, "Before the first status").
 
