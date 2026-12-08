@@ -2,7 +2,7 @@
 
 **PART-WAY**: the estimate's dives run sko49-est-261204-dives is running, 4382 of 4395 dives units merged
 
-- STALE: the coordinator last wrote its status 3626 minutes ago (an interrupted coordinator? collect.sh shows the instances and why they stopped)
+- STALE: the coordinator last wrote its status 4330 minutes ago (an interrupted coordinator? collect.sh shows the instances and why they stopped)
 - PART-WAY: 13 of 4395 dives units not merged; their open nodes are imputed, depth by depth, from the merged units' (4% of the rest's CPU)
 - SLOW PENDING: 13 pending units have run longer than 90% of the merged ones took (1598 s): a unit runs long when its open nodes branch, so these likely hold the large subtrees, and the imputation stands in for them with small ones: read the estimate as a floor until they merge
 - HEAVY TAIL: the 10 largest dives make 54% of the rest's nodes and 43% of its CPU (the largest 32%, 23%): more dives where they come from
