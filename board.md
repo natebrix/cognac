@@ -4,6 +4,10 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
+| [sko42-261208-cp](runs/sko42-261208-cp/readout.md) | running | **RUNNING**: 1275 of 1438 units merged | - | 2026-12-08 02:24 | - |
+| [sko42-261208-ho10](runs/sko42-261208-ho10/readout.md) | running | **RUNNING**: 1154 of 1311 units merged | - | 2026-12-08 02:23 | - |
+| [sko42-261208-sbg](runs/sko42-261208-sbg/readout.md) | running | **RUNNING**: 1109 of 1273 units merged | - | 2026-12-08 02:22 | - |
+| [sko42-261208-base](runs/sko42-261208-base/readout.md) | running | **RUNNING**: 1289 of 1453 units merged | - | 2026-12-08 02:21 | - |
 | [nug30-261206](runs/nug30-261206/readout.md) | finished | **COMPLETE**: solved, best objective 6124 | - | 2026-12-06 01:02 | 2026-12-06 01:10 |
 | [tai60b-261205](runs/tai60b-261205/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-05 16:26 | 2026-12-06 00:04 |
 | [sko49-est-261204](runs/sko49-est-261204/readout.md) | paused | **PART-WAY**: the estimate's dives run sko49-est-261204-dives is running, 4382 of 4395 dives units merged | STALE, PART-WAY, SLOW PENDING, HEAVY TAIL, SETUP-BOUND, DEEP TAIL, WIDE | 2026-12-04 10:41 | - |
