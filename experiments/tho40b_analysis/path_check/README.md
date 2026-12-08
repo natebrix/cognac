@@ -218,9 +218,10 @@ sko49's, and lowers three (depths 3, 4, 6).
 
 hocp (Dec 8, `infra/phase1/recipes/sko42_s49_r12_hocp.par`, `warm_sko42_s49_r12_hocp.tsv`, the second batch's
 `specs/sko42-s49arms2.spec`; cognac ece74041) is ho10 and cp together: PASS. It takes base's and ho10's lines to
-depth 9 (where cp took r15 for r16) and leaves them at depth 10 (r3 for c12). On the nodes it shares with ho10, to
-depth 9, cp's pair raises seven bounds and lowers two (depth 1: 15,580.93 against 15,577.50); on those it shares
-with cp, to depth 8, ho10's earlier hand-overs leave eight of nine lower (depth 3: 15,703.46 against 15,703.50).
+depth 9 (where cp took r15 for r16) and leaves them at depth 10 (r3 for c12). Below the root, on the ten nodes it
+shares with ho10 (to depth 10), cp's pair raises eight bounds and lowers two (depth 1: 15,580.93 against 15,577.50);
+on the nine it shares with cp (to depth 9), ho10's earlier hand-overs leave all nine lower (depth 3: 15,703.46
+against 15,703.50).
 
 ```
 python3 dive.py OUT --warm --instance qaplib/sko42t.dat --sln sko42.sln --transposed \
