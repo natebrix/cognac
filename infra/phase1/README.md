@@ -24,7 +24,10 @@ instance: everything goes through the store.
 2. It builds the solver and runs the gates: `make bruteforce resume parallel
    regression dnncheck coord` (5 minutes on this container's 4 cores, 2.5 of
    them the `coord` scenarios). A failed gate stops the instance before any
-   unit runs (`--gates` changes the list).
+   unit runs (`--gates` changes the list). From its first step to its end the
+   coordinating instance also keeps the run monitor's record of its steps,
+   `monitor/boot/RUN.json` (`launch.sh` writes the first at the launch), so a
+   failure before the run's first status is emailed (`infra/monitor/README.md`).
 3. If the run is new, `qapctl init` with the recipe: the frontier pass runs
    here, so the whole tree comes from one build (the root bound alone differs
    between Accelerate and OpenBLAS rounding, `experiments/nug30_solve`). The
@@ -334,7 +337,9 @@ git add infra/phase1/runs && git commit -m 'phase 1: ...' && git push
     `src/`, write `public/runs/`, create, use and delete the `qap-units-*` queues,
     items on the two tables) and nothing else. Since Nov 19 the role may create
     and delete queues: the first launch after that comes from the laptop, which
-    rewrites the role's policy (the GitHub workflow's role cannot);
+    rewrites the role's policy (the GitHub workflow's role cannot). Since Dec 8 it
+    may also write `monitor/boot/` (the run monitor's records of launches), and
+    the first launch after that rewrites the policy likewise;
   - a security group `qap-phase1` in the default VPC, with no inbound rules.
 - **Disk and failures** (after tho40-a, Nov 14, whose 32 GB disk filled in 30
   minutes): `--disk GB` sizes the root disk (default 32; tho40 at 64 workers:

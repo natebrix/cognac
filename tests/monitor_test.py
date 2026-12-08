@@ -2,6 +2,10 @@
 checks in a row it needs; the start and the tail of a run, a paused run and a stale status trip
 nothing they should not; a run first seen and a run finished are noticed; the daily summary goes
 once a day; the coordinator publishes when it started (coord/publish.py), which a restart changes.
+Before a run's first status, from the coordinating instance's record (monitor/boot/): a launch is
+noticed, a failed gate is emailed once with its steps, an instance silent for 20 minutes opens a
+problem that clears, and the run's own checks take over once it is in the catalog; node.sh's boot()
+writes the record the monitor reads (end to end, on the local backend).
   python3 tests/monitor_test.py
 """
 import json
@@ -64,6 +68,21 @@ class Store:
             raise v
         return v
 
+    def ls(self, prefix):
+        if isinstance(self.d.get("ls:" + prefix), Exception):
+            raise self.d["ls:" + prefix]
+        return sorted(k for k in self.d if k.startswith(prefix))
+
+    def boot(self, run, t, steps, ended=None, host="i-0a1"):
+        """the coordinating instance's record (node.sh's boot(), launch.sh's at the launch), written at t"""
+        self.d[f"monitor/boot/{run}.json"] = json.dumps({"schema": 1, "run": run, "host": host, "updated_at": iso(t),
+                                                         "steps": steps, "ended": ended}).encode()
+
+
+def steps(t0, *texts):
+    """node.sh's steps.txt lines, a minute apart from t0"""
+    return [f"{iso(t0 + 60 * k).replace('+00:00', 'Z')} {s}" for k, s in enumerate(texts)]
+
 
 def expect(name, got, want):
     """got: the email or None; want: None (no email) or the words the subject and body must hold"""
@@ -114,6 +133,7 @@ def aws_handler():
             st = Store()
             now = datetime.now(timezone.utc).timestamp()
             st.put(status(now), history(now, 10 * 3600, 0.98))
+            st.boot("sko49-261208", now, steps(now, "launched from the laptop: c7a.8xlarge, on-demand, at fabe7c54"))
             for k, v in st.d.items():
                 s3.put_object(Bucket=bucket, Key=k, Body=v)
             os.environ.update({"BUCKET": bucket, "TOPIC_ARN": topic})
@@ -124,6 +144,8 @@ def aws_handler():
             ok("the Lambda handler on moto: one email, its state kept, a second check silent",
                len(mail) == 1 and "now watching" in mail[0]["Subject"] and RUN in state["runs"]
                and r1["emailed"] and r2["emailed"] is None, (r1, r2, [m.get("Subject") for m in mail]))
+            ok("  a launch's record listed and read (monitor/boot/)", r1.get("starting") == ["sko49-261208"]
+               and "sko49-261208: starting, no status yet" in mail[0]["Message"], (r1, mail and mail[0]["Message"]))
             r3 = M.handler({"summary": True}, None)
             ok("  a summary on request", r3["emailed"] and "summary: 1 run going" in r3["emailed"], r3)
     finally:
@@ -260,6 +282,117 @@ def main():
     got = M.check(s.get, state, T0 + 1500)
     ok("  missing: said so", got is None and "there is none" in state["runs"][RUN]["open"]["unreadable"]["text"],
        state["runs"][RUN]["open"])
+
+    # before the first status: the coordinating instance's record (monitor/boot/; launch.sh, node.sh)
+    def unpublished():
+        s = Store()
+        s.d["public/runs/index.json"] = json.dumps({"schema": 1, "runs": []}).encode()
+        return s
+    GATES = ("gates: bruteforce pass 54s resume pass 8s parallel pass 16s regression pass 6s dnncheck pass 59s "
+             "coord FAIL 53s")
+    START = ("start: run " + RUN + ", role all, host i-0a1", "machine: instance_type c7a.2xlarge",
+             "toolchain: g++ (GCC) 11.5.0 Python 3.11.18", "build ok: fabe7c54")
+    s, state = unpublished(), {}
+    s.boot(RUN, T0, steps(T0, "launched from the laptop: c7a.2xlarge, on-demand, at fabe7c54"))
+    got = M.check(s.get, state, T0, ls=s.ls)
+    expect("a launch is noticed before its first status", got,
+           [RUN + ": starting, no status yet: launched from the laptop: c7a.2xlarge", "Runs starting", "last word 1 minute"])
+    ok("  without a link to a page it does not have yet", got and f"{M.SITE}/{RUN}" not in got[1], got and got[1])
+    s.boot(RUN, T0 + 300, steps(T0 + 60, *START[:3]))
+    expect("  then nothing while it builds", M.check(s.get, state, T0 + 300, ls=s.ls), None)
+    s.boot(RUN, T0 + 900, steps(T0 + 60, *START, GATES, "a gate failed: stopping (out/gate_*.log)",
+                                f"worker group qap-{RUN}: 0 instances", "end (exit 1)"), ended="exit 1")
+    expect("a failed gate before the first status (Dec 7, sko42-261207)", M.check(s.get, state, T0 + 900, ls=s.ls),
+           ["PROBLEM", "stopped before the first status (exit 1)", "coord FAIL 53s; a gate failed: stopping",
+            "collect.sh " + RUN])
+    expect("  once", M.check(s.get, state, T0 + 1200, ls=s.ls), None)
+    got = M.check(s.get, state, T0 + 1500, ls=s.ls, summary=True)
+    ok("  and no longer starting", got and "Runs starting" not in got[1] and "No runs going" in got[1], got and got[1])
+
+    s, state = unpublished(), {}
+    s.boot(RUN, T0, steps(T0, "launched from the laptop: c7a.2xlarge, on-demand, at fabe7c54"))
+    M.check(s.get, state, T0, ls=s.ls)
+    s.boot(RUN, T0 + 300, steps(T0 + 60, *START, GATES.replace("FAIL", "pass"),
+                                "init: run " + RUN + " from recipes/sko42.sh, incumbent 15814, 71 slots: the frontier pass"))
+    expect("a long init, the record written every 5 minutes: nothing", M.check(s.get, state, T0 + 600, ls=s.ls), None)
+    expect("  19 minutes without a word: nothing", M.check(s.get, state, T0 + 300 + 1140, ls=s.ls), None)
+    expect("  25 minutes: the instance is silent", M.check(s.get, state, T0 + 1800, ls=s.ls),
+           ["PROBLEM", "no word from its coordinating instance for 25 minutes", "its last step: init: run"])
+    expect("  once", M.check(s.get, state, T0 + 2100, ls=s.ls), None)
+    s.put(status(T0 + 2400), history(T0 + 2400, 10 * 3600, 0.98))
+    got = M.check(s.get, state, T0 + 2400, ls=s.ls)
+    expect("the first status: the silence clears, the run's own checks take over", got,
+           ["cleared", "no word from its coordinating instance", "now watching it"])
+    ok("  and it is no longer starting", got and "Runs starting" not in got[1], got and got[1])
+    s.boot(RUN, T0 + 2700, steps(T0 + 60, *START, "coordinator and worker (8 slots) running"))
+    expect("  its record written as it runs: nothing", M.check(s.get, state, T0 + 2700, ls=s.ls), None)
+    s.put(status(T0 + 3000), history(T0 + 3000, 10 * 3600, 0.98))
+    s.boot(RUN, T0 + 3000, steps(T0 + 60, *START, "the run did not finish (worker 1, coordinator 1): see out/worker.log",
+                                 "end (exit 1)"), ended="exit 1")
+    expect("its instance stops with a failure after the first status", M.check(s.get, state, T0 + 3000, ls=s.ls),
+           ["PROBLEM", "its coordinating instance stopped (exit 1): ", "the run did not finish"])
+    s, state = Store(), {}
+    state = watched(s)
+    s.boot(RUN, T0, steps(T0, *START, "run " + RUN + " exists (running): resuming"), host="i-0b2")
+    expect("a relaunch of a run in the catalog: no notice", M.check(s.get, state, T0, ls=s.ls), None)
+    s.boot(RUN, T0 + 300, steps(T0, *START, "coordinator and worker (8 slots) running", "end (exit 0)"),
+           ended="exit 0", host="i-0b2")
+    expect("  a normal end: nothing", M.check(s.get, state, T0 + 300, ls=s.ls), None)
+
+    s, state = unpublished(), {}
+    s.boot(RUN, T0 - 1500, steps(T0 - 1500, *START))
+    M.check(s.get, state, T0, ls=s.ls)
+    expect("a silent launch 2 days on: closed, no longer watched", M.check(s.get, state, T0 - 1500 + 2 * 86400 + 60, ls=s.ls),
+           ["cleared", "no longer watched", "no word from its coordinating instance"])
+    s, state = unpublished(), {}
+    s.boot(RUN, T0 - 3 * 86400, steps(T0 - 3 * 86400, *START), host="i-0old")
+    expect("a record not written for 3 days: not read", M.check(s.get, state, T0, ls=s.ls), None)
+    ok("  nor kept", not state.get("boots"), state.get("boots"))
+    s.d["ls:monitor/boot/"] = OSError("AccessDenied")
+    expect("the records of launches unreadable once: nothing", M.check(s.get, state, T0 + 300, ls=s.ls), None)
+    expect("  twice: the monitor's own problem", M.check(s.get, state, T0 + 600, ls=s.ls),
+           ["PROBLEM", "the monitor", "records of launches", "AccessDenied"])
+
+    seven = datetime(2026, 12, 2, 15, 5, tzinfo=timezone.utc).timestamp()
+    s, state = unpublished(), {}
+    s.boot(RUN, seven - 600, steps(seven - 600, "launched from the laptop: c7a.2xlarge, on-demand, at fabe7c54"))
+    M.check(s.get, state, seven - 600, ls=s.ls)
+    s.boot(RUN, seven - 60, steps(seven - 540, *START))
+    expect("the daily summary with a run starting", M.check(s.get, state, seven, ls=s.ls),
+           ["summary: 0 runs going, 1 starting, all clear", "build ok: fabe7c54"])
+
+    # node.sh's boot() writes the record the monitor reads, through bk.py (the local backend here)
+    with tempfile.TemporaryDirectory() as d:
+        funcs = subprocess.run(["sed", "-n", "/^boot() {/,/^}/p", os.path.join(ROOT, "infra", "phase1", "node.sh")],
+                               capture_output=True, text=True).stdout
+
+        def node(lines, ended="", role="all"):
+            sh = (f'set -uo pipefail\nOUT={d}/out; RUN={RUN}; HOST=i-0e2e; ROLE={role}; ENDED="{ended}"; HAVE_BK=1; LOCAL=1\n'
+                  f'TMPDIR={d}/tmp; PY={sys.executable}; BK=local:{d}/bk; mkdir -p "$OUT" "$TMPDIR"\n'
+                  f'bk() {{ $PY {ROOT}/infra/phase1/bk.py "$BK" "$@"; }}\n{funcs}\n'
+                  + "".join(f'echo "{x}" >> "$OUT/steps.txt"\n' for x in lines) + "boot\n")
+            return subprocess.run(["bash", "-c", sh], capture_output=True, text=True)
+        store = os.path.join(d, "bk", "store")
+
+        def sget(key):
+            p = os.path.join(store, key)
+            return open(p, "rb").read() if os.path.exists(p) else None
+
+        def sls(prefix):
+            p = os.path.join(store, prefix)
+            return [prefix + f for f in os.listdir(p)] if os.path.isdir(p) else []
+        node(steps(T0, START[0])[:1], role="worker")
+        ok("node.sh: a worker writes no record", not sls("monitor/boot/"), sls("monitor/boot/"))
+        r = node(steps(T0, START[0]))
+        state, now = {}, datetime.now(timezone.utc).timestamp()
+        got = M.check(sget, state, now, ls=sls)
+        ok("node.sh's record, read by the monitor: a launch noticed", r.returncode == 0 and got is not None
+           and "starting, no status yet: start: run " + RUN in got[1], (r.stderr, got))
+        r = node(steps(T0 + 60, *START[1:], GATES, "a gate failed: stopping (out/gate_*.log)", "end (exit 1)"),
+                 ended="exit 1")
+        got = M.check(sget, state, now + 60, ls=sls)
+        ok("  its gate failure emailed", got is not None and "stopped before the first status (exit 1): " + GATES in got[1],
+           (r.stderr, got))
 
     # the daily summary: once, at 7 am Pacific, while a run is going
     seven = datetime(2026, 12, 2, 15, 5, tzinfo=timezone.utc).timestamp()

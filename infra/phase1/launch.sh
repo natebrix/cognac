@@ -187,6 +187,7 @@ POLICY="{\"Version\":\"2012-10-17\",\"Statement\":[
  {\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\",\"s3:PutObject\",\"s3:DeleteObject\",\"s3:AbortMultipartUpload\"],
   \"Resource\":\"arn:aws:s3:::qap-coord-$ACCT-*/runs/*\"},
  {\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::qap-coord-$ACCT-*/public/runs/*\"},
+ {\"Effect\":\"Allow\",\"Action\":\"s3:PutObject\",\"Resource\":\"arn:aws:s3:::qap-coord-$ACCT-*/monitor/boot/*\"},
  {\"Effect\":\"Allow\",\"Action\":[\"sqs:ReceiveMessage\",\"sqs:SendMessage\",\"sqs:DeleteMessage\",\"sqs:ChangeMessageVisibility\",
   \"sqs:GetQueueUrl\",\"sqs:GetQueueAttributes\",\"sqs:CreateQueue\",\"sqs:DeleteQueue\"],\"Resource\":\"arn:aws:sqs:*:$ACCT:qap-units-*\"},
  {\"Effect\":\"Allow\",\"Action\":[\"autoscaling:UpdateAutoScalingGroup\",\"autoscaling:SetDesiredCapacity\",
@@ -306,6 +307,20 @@ echo -e "$(date -u +%FT%TZ)\t$ROLE\t$TYPE\t$MARKET\t$PRICE\t$ID\t$AZ\t$COMMIT\t$
 # bucket.txt and userdata_*.sh name the bucket, whose name holds the account number:
 # .gitignore keeps them out of the repository (collect.sh works without bucket.txt)
 echo "$REGION" > "$L/region.txt"; echo "$B" > "$L/bucket.txt"
+# the run monitor's record of the launch (infra/monitor/README.md, "Before the first status"): the coordinating
+# instance's node.sh replaces it with its steps from its start, so an instance that never reports is seen too
+if [ "$ROLE" = all ]; then
+  if [ "$DRY" = 1 ]; then echo "  [dry-run] the run monitor's record of the launch: s3://$B/monitor/boot/$RUN.json" | mask >&2
+  else
+    python3 -c 'import json, sys, time; t = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+print(json.dumps({"schema": 1, "run": sys.argv[1], "host": sys.argv[2], "updated_at": t,
+                  "steps": [t + " launched from the laptop: " + sys.argv[3]], "ended": None}))' \
+      "$RUN" "$ID" "$TYPE, $MARKET, at $COMMIT" > "$L/boot.json" \
+      && aws s3 cp --only-show-errors "$L/boot.json" "s3://$B/monitor/boot/$RUN.json" \
+      || say "the run monitor's record of the launch was not written: the monitor sees the run from the instance's first step"
+    rm -f "$L/boot.json"
+  fi
+fi
 say "$TYPE: $ID in $AZ ($MARKET, \$$PRICE/h), shuts down by itself after $LIMIT minutes"
 say "build and gates take about 10-15 minutes. Then: infra/phase1/collect.sh $RUN"
 

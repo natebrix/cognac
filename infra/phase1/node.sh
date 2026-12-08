@@ -104,7 +104,34 @@ HOST=${QAP_HOST:-}
 [ -n "$HOST" ] || HOST=$(imds instance-id)
 [ -n "$HOST" ] || HOST=$(hostname)
 bk() { $PY infra/phase1/bk.py "$BK" "$@"; }
-up() {   # out/ to the store; never fatal
+# the run monitor's record of this instance (infra/monitor/README.md, "Before the first status"): the
+# coordinating instance's last steps, and how node.sh ended, in monitor/boot/RUN.json, written with out/
+# (each step, every 5 minutes, the end), so the monitor sees a run from its launch and not only from the
+# coordinator's first status after init (Dec 7: sko42-261207's four arms stopped at a gate unseen)
+ENDED=""
+boot() {   # never fatal
+  [ "$ROLE" = all ] || return 0
+  # the 5-minute loop's copy of ENDED is empty: once finish has begun, only finish writes the record
+  [ -z "$ENDED" ] && [ -f "$OUT/finished" ] && return 0
+  local f="$TMPDIR/boot.$BASHPID.json"
+  python3 - "$OUT/steps.txt" "$RUN" "$HOST" "$ENDED" > "$f" 2> /dev/null << 'PY' || { rm -f "$f"; return 0; }
+import json, sys, time
+steps, run, host, ended = sys.argv[1:5]
+try:
+    lines = [s.rstrip("\n") for s in open(steps) if s.strip()]
+except OSError:
+    lines = []
+print(json.dumps({"schema": 1, "run": run, "host": host, "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                  "steps": lines[-12:], "ended": ended or None}))
+PY
+  if [ "$HAVE_BK" = 1 ]; then bk put "monitor/boot/$RUN.json" "$f" > /dev/null 2>&1 || echo "monitor record: upload failed"
+  elif [ "$LOCAL" != 1 ] && [ -n "${QAP_BUCKET:-}" ]; then
+    aws s3 cp --only-show-errors "$f" "s3://$QAP_BUCKET/monitor/boot/$RUN.json" || echo "monitor record: upload failed"
+  fi
+  rm -f "$f"
+}
+up() {   # out/ to the store, and the monitor's record; never fatal
+  boot
   tar czf "$TMPDIR/out.tgz" -C "$R" out 2> /dev/null || return 0
   if [ "$HAVE_BK" = 1 ]; then bk put "runs/$RUN/hosts/$HOST/out.tgz" "$TMPDIR/out.tgz" || echo "upload failed"
   elif [ "$LOCAL" != 1 ] && [ -n "${QAP_BUCKET:-}" ]; then
@@ -120,6 +147,7 @@ group() {   # group N: the worker group's desired size (the coordinating instanc
 }
 finish() {
   echo "$(date -u +%FT%TZ) end ($1)" >> "$OUT/steps.txt"
+  ENDED=$1   # the monitor's record: "exit 0" a normal end, anything else a failure
   touch "$OUT/finished"
   for f in worker coordinator; do [ -f "$OUT/$f.pid" ] && kill -TERM "$(cat "$OUT/$f.pid")" 2> /dev/null; done
   kill $(jobs -p) 2> /dev/null
@@ -136,7 +164,7 @@ finish() {
   up
   [ "$LOCAL" = 1 ] || shutdown -h now
 }
-trap 'finish exit' EXIT
+trap 'finish "exit $?"' EXIT
 
 step "start: run $RUN, role $ROLE, host $HOST"
 # --- the machine
