@@ -4,6 +4,8 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
+| [sko42-261208-base2](runs/sko42-261208-base2/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-08 18:37 | 2026-12-09 00:42 |
+| [sko42-261208-hocp](runs/sko42-261208-hocp/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-08 18:34 | 2026-12-09 00:29 |
 | [sko42-261208-cp](runs/sko42-261208-cp/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-08 02:24 | 2026-12-08 08:11 |
 | [sko42-261208-ho10](runs/sko42-261208-ho10/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-08 02:23 | 2026-12-08 08:08 |
 | [sko42-261208-sbg](runs/sko42-261208-sbg/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-08 02:22 | 2026-12-08 08:42 |
