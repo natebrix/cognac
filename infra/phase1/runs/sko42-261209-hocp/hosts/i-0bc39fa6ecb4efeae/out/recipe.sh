@@ -1,0 +1,9 @@
+# run sko42-261209-hocp: the recipe launch.sh sent (runs/sko42-261209-hocp/recipe.sh on the laptop), 55 slots
+declare -- INSTANCE="qaplib/sko42t.dat"
+declare -- PARAMS="../infra/phase1/recipes/sko42_s49_r12_hocp.par"
+declare -- OPT="15812"
+declare -- UB="15814"
+declare -- GUIDE="QAPSOLN/sko42.sln"
+declare -- EXTRA="-s SYM/sko42t.sym"
+declare -- ENV=""
+declare -- COORD="--budget 1200 --target-unit-cpu 1200 --steal-after 300 --checkpoint-every 60 --ckpt-upload 300 --trace"

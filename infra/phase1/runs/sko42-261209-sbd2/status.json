@@ -1,0 +1,46 @@
+{
+ "run": "sko42-261209-sbd2",
+ "status": "finished",
+ "updated": 1796818999.740316,
+ "wall_s": 18816.689707756042,
+ "units": {
+  "merged": 3451
+ },
+ "queue": {
+  "prio": 0,
+  "large": 0,
+  "small": 0
+ },
+ "nodes": 53145,
+ "fathomed": 52043,
+ "dnn_nodes": 53144,
+ "dnn_fathomed": 49256,
+ "cpu_s": 812050.639646999,
+ "busy_wall_s": 809757.7989199162,
+ "units_merged": 3451,
+ "busy_fraction_merged": 0.7824367250527913,
+ "incumbent": 15812.0,
+ "coordinator": {
+  "waiting": 0,
+  "merge_round_units": 1,
+  "merge_round_s": 0.2,
+  "capped": false,
+  "merge_budget_s": 60,
+  "tick_s": 0.3,
+  "merge_round_parts": {
+   "mark": 0.02,
+   "fetch": 0.04,
+   "apply": 0.0,
+   "new_units": 0.0,
+   "save": 0.18
+  },
+  "tick_parts": {
+   "merge": 0.25,
+   "repair": 0.01,
+   "counts": 0.03,
+   "status": 0.01,
+   "cleanup": 0.0,
+   "publish": 0.0
+  }
+ }
+}
