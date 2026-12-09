@@ -106,3 +106,15 @@ tho40 and now sko42, all grid instances.
 python3 -I experiments/tai50b_ab/diverge.py \
   infra/phase1/runs/sko42-261202-base/nodes.txt.gz infra/phase1/runs/sko42-261202-r12/nodes.txt.gz
 ```
+
+## sko49's step-2 arms (Dec 8)
+
+Six whole sko42 trees, sko49's recipe on sko42's grid and at most one change each (`infra/phase1/specs/
+sko42-s49arms.spec`, `sko42-s49arms2.spec`; base, a repeat of it, strong branching gated, an earlier hand-over, cp's
+pair, the hand-over and cp's pair together). The write-up is in `docs/next_runs.md` ("Step 2's results" and "The
+second batch's results"); the comparison by depth is `arms_s49_by_depth.txt`:
+
+```
+python3 -I experiments/sko42_ab/arms_by_depth.py \
+  infra/phase1/runs/sko42-261208-{base,base2,ho10,cp,hocp,sbg}
+```

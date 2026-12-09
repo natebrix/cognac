@@ -143,7 +143,7 @@ such a launch stops at the laptop. The relaunch is sko42-261208 (67e48614): all 
 from its first status, after init. Since Dec 8 it reads the coordinating instance's steps before then
 (`monitor/boot/`, `infra/monitor/README.md`, "Before the first status").
 
-**Step 2's results (Dec 8, from the public run pages; collect.sh's readout by depth to follow).** All four finished
+**Step 2's results (Dec 8, from the public run pages; by depth with the second batch's, below).** All four finished
 between 12:08 and 12:42 AM PT, 5.7 to 6.3 h of wall (not the 9-10 h estimated), each finding 15,812 itself:
 
 | arm | CPU s | vs base | nodes | vs base | wall |
@@ -169,6 +169,39 @@ path_check`). About 6 h, 500 CPU h and $8 [e], against sko49's 720-hour
 run, where 10% is some 10,000 CPU h [e]. Launched Dec 8 at 8:24 AM PT (1d542666, at 8a3a2524): both arms published
 their first status at about 10:35 AM PT, 2 h 10 min in (build, gates and the root, as the first four took), each
 with 12 units running on its 55 slots, the start every sko42 arm has had (the first four had 9 at 80 minutes).
+
+**The second batch's results (Dec 8; all six arms collected, `experiments/sko42_ab/arms_by_depth.py`, its output
+`experiments/sko42_ab/arms_s49_by_depth.txt`).** hocp finished at 4:30 PM PT, base2 at 4:43, each finding 15,812
+itself:
+
+| arm | CPU s | vs base | vs base2 | nodes | wall |
+|---|---|---|---|---|---|
+| base | 893,722 | | +0.5% | 56,820 | 6.2 h |
+| base2 | 889,082 | -0.5% | | 57,537 | 6.1 h |
+| hocp | 874,666 | -2.1% | -1.6% | 57,591 | 5.9 h |
+| ho10 | 833,613 | -6.7% | -6.2% | 60,023 | 5.7 h |
+| cp | 848,712 | -5.0% | -4.5% | 53,040 | 5.8 h |
+| sbg | 934,119 | +4.5% | +5.1% | 57,975 | 6.3 h |
+
+- **The repeat.** base2's tree is base's to depth 4: the same nodes at every depth, 526 and 332 branched at depths 3
+  and 4 against 526 and 333. Its CPU there is 1.7% less, which on the same tree is the timing alone. Below depth 4
+  the two trees part, and base2 has 2.3% more nodes there and 3.2% more CPU; in all, -0.5%. So one run's total reads
+  to about 2% [e], and a depth's CPU to about 3%. base found 15,812 31 minutes before its end, every other arm in its
+  last 4 s to 3 min; base's totals do not show the earlier find. The worker types do not explain the spread: ho10
+  and cp ran on r7a.12xlarge, the rest on c7a.12xlarge, and their boot gates took the same time (dnncheck 60 s).
+- **The pair does not add.** hocp saves 2.1%, against 6.7% for ho10 and 5.0% for cp alone. By depth, ho10's saving
+  is above depth 5 (-8.4%, with 8.7% more nodes from depth 5) and cp's is from depth 5 (-13.0%, with 16.0% fewer
+  nodes). hocp keeps little of either: -1.3% above depth 5, where it branched 571 depth-3 nodes (base and cp 526,
+  ho10 540) and so had 8.6% more depth-4 nodes than base, each a little cheaper; and -4.7% from depth 5, about a
+  third of cp's. Both settings change one decision of the cut phase, to keep cutting or to branch: ho10 branches
+  sooner, cp's pair closes more nodes near the cutoff. The path check showed the same pull, hocp's bounds between the
+  two arms'. Why the pair branches more at depth 3 than either alone is not measured.
+- **What this means for sko49.** sko49's estimate (`sko49-est-261204`'s readout) puts 91% of its CPU at depth 5
+  and below (57,600 of 63,400 CPU h, the 13 imputed units aside); sko42's trees have 24% there. Depth for depth the
+  problems differ, but the deep levels of both are the nodes near the cutoff, where `cut.cp_wc_gap` acts. There cp
+  saves 13% (beyond the repeat's 3%), ho10 1.3% (within it) with 8.7% more nodes, and the pair 4.7%. So cp alone is
+  the change for sko49's run of record: `cut.cp_wc_gap = 72` and `cut.cp_extrap = 100:1:30:2`, `cut.handover` left at
+  27:0:5, about 12% of its CPU or 7,000-8,000 CPU h [e] if cp's deep saving carries over.
 
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a
