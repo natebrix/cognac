@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(ROOT, "bench"))
 from parallel import State, solver_tables  # noqa: E402  (the solver's state-file format, latest/state.h)
 
 SOLVER = os.path.join(ROOT, "latest", "bnbdrv")
-LANES = ("large", "small")
+LANES = ("prio", "large", "small")
 
 
 def run_key(run_id, *parts):
@@ -105,7 +105,7 @@ def plan_split(nodes, totals, cfg, queued):
     return [nodes[i:i + k] for i in range(0, N, k)]
 
 
-def new_unit(run_id, uid, parent, nodes, cfg, now=None):
+def new_unit(run_id, uid, parent, nodes, cfg, now=None, lane=None):
     depths = [node_depth(x) for x in nodes]
     by_depth = {}
     for d in depths:
@@ -114,7 +114,7 @@ def new_unit(run_id, uid, parent, nodes, cfg, now=None):
             "nodes": len(nodes), "depth_min": min(depths), "depth_max": max(depths),
             "by_depth": by_depth,   # the open nodes it was handed, by depth (the public status)
             "min_bound": min(node_bound(x) for x in nodes),
-            "lane": "large" if min(depths) <= cfg.get("large_depth", 4) else "small",
+            "lane": lane or ("large" if min(depths) <= cfg.get("large_depth", 4) else "small"),
             "budget": cfg["budget"], "in_key": unit_key(run_id, uid, "in.state"),
             "created": now or time.time()}
 

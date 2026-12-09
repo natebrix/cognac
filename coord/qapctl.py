@@ -113,6 +113,9 @@ def main(argv=None):
                    help="K=V for the solver's environment (repeat): experiment switches and diagnostics; "
                         "policy settings are keys in the params file (RUNNING.md, Settings)")
     p.add_argument("--ub", type=float)
+    p.add_argument("--guide", metavar="SLN",
+                   help="init, local: QAPLIB .sln file whose permutation (and grid-symmetry images) are "
+                        "prioritized via the prio lane and QAP_GUIDE_FILE until the incumbent reaches its objective")
     p.add_argument("--frontier-depth", type=int, default=0)
     p.add_argument("--sample-from", metavar="SRC", help="init: a sampled run of the paused run SRC's open nodes")
     p.add_argument("--sample", metavar="D:N,...", help="init --sample-from: how many open nodes at each depth")
@@ -197,7 +200,8 @@ def main(argv=None):
             sample = {"src": a.sample_from, "by": a.sample_by, "plan": parse_plan(a.sample),
                       "seed": a.sample_seed, "mix": a.sample_mix, "power": a.sample_power}
         init_run(b, a.run, a.instance, a.params, shlex.split(a.extra), env, a.ub, cfg_from(a),
-                 a.solver, a.frontier_depth, log=log, visibility=a.visibility, sample=sample)
+                 a.solver, a.frontier_depth, log=log, visibility=a.visibility, sample=sample,
+                 guide_sln=a.guide)
         if a.command == "init":
             return 0
         # one worker process with all the slots, the coordinator here

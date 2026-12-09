@@ -32,6 +32,7 @@ from .common import (LANES, SOLVER, State, fmt_secs, new_unit, plan_split, read_
                      solver_tables, unit_key, verify_incumbent, write_unit_state)
 from . import warm
 from .backend import check_queue_name
+from .guide import build_guide, format_guide, guide_active, node_matches_guide
 from .publish import Publisher
 
 PENDING = ("queued", "leased", "done", "returned", "failed")
@@ -258,15 +259,33 @@ class Coordinator:
         plan_key = unit_key(self.run_id, parent or "root", "split.json")
         plan = self.b.get_bytes(plan_key)
         if plan is not None:
-            sizes = json.loads(plan)["sizes"]
+            pdoc = json.loads(plan)
+            sizes, prio_k = pdoc["sizes"], pdoc.get("prio")
         else:
             # the queued units alone, counted on the status index: count_by_status here read every unit of the
             # run at each returned unit's merge, which on wil50-261126 (90,000 units) was most of a merge's 4.7 s
             queued = self.b.count_status(self.run_id, "queued")
-            sizes = [len(c) for c in plan_split(nodes, self.totals, self.cfg, queued)]
-            self.b.put_bytes(plan_key, json.dumps({"sizes": sizes}).encode())
+            prio_idx = None
+            if guide_active(self.run):
+                guide, n = self.run["guide"], self.inst[0]
+                for i, node in enumerate(nodes):
+                    if node_matches_guide(node, guide, n):
+                        prio_idx = i
+                        break
+            if prio_idx is not None:
+                # keep contiguous slices so siblings stay together and split.json replays identically
+                sizes = [len(c) for c in plan_split(nodes[:prio_idx], self.totals, self.cfg, queued)]
+                prio_k = len(sizes)
+                sizes.append(1)
+                sizes += [len(c) for c in plan_split(nodes[prio_idx + 1:], self.totals, self.cfg, queued + len(sizes))]
+                pdoc = {"sizes": sizes, "prio": prio_k}
+            else:
+                sizes, prio_k = [len(c) for c in plan_split(nodes, self.totals, self.cfg, queued)], None
+                pdoc = {"sizes": sizes}
+            self.b.put_bytes(plan_key, json.dumps(pdoc).encode())
         assert sum(sizes) == len(nodes), (parent, sizes, len(nodes))
         pos = 0
+        created = []
         for k, size in enumerate(sizes):
             chunk = nodes[pos:pos + size]
             pos += size
@@ -276,7 +295,7 @@ class Coordinator:
             uid = f"{parent}.{k}" if parent else f"u{k}{pad}"
             have = self.b.get_unit(self.run_id, uid)
             if have is None:
-                doc = new_unit(self.run_id, uid, parent, chunk, self.cfg)
+                doc = new_unit(self.run_id, uid, parent, chunk, self.cfg, lane="prio" if k == prio_k else None)
                 doc["warm"] = warm.node_refs(chunk)   # the parent states it starts from (coord/warm.py)
                 path = self._path("in.state")
                 self.template.obj, self.template.perm, self.template.found = \
@@ -285,6 +304,10 @@ class Coordinator:
                 self.b.put_file(doc["in_key"], path)
                 self.b.put_unit(self.run_id, doc)
                 have = doc
+            created.append((k, uid, have))
+        # send the priority unit first so an idle worker starts the guided dive immediately
+        order = sorted(created, key=lambda x: (0 if x[0] == prio_k else 1, x[0]))
+        for _, uid, have in order:
             if not have.get("sent_at"):
                 self.b.send(self.run_id, have["lane"], {"run": self.run_id, "uid": uid})
                 self.b.update_unit(self.run_id, uid, {"sent_at": time.time()})
@@ -387,8 +410,9 @@ class Coordinator:
         t = self.totals
         dc = t.arrays.get("dnn_counts", [0, 0])
         wall = now - self.t0
+        lanes = LANES if self.run.get("guide") else ("large", "small")
         doc = {"run": self.run_id, "status": self.run.get("status"), "updated": now, "wall_s": wall,
-               "units": counts, "queue": {l: self.b.depth(self.run_id, l) for l in LANES},
+               "units": counts, "queue": {l: self.b.depth(self.run_id, l) for l in lanes},
                "nodes": t.counters[0], "fathomed": t.counters[1], "dnn_nodes": dc[0], "dnn_fathomed": dc[1],
                "cpu_s": t.times[0], "busy_wall_s": self.busy_wall, "units_merged": self.units_merged,
                "busy_fraction_merged": self.busy_wall / (self.cfg["slots"] * wall) if wall > 0 else 0,
@@ -590,8 +614,9 @@ def ensure_queues(b, run_id, log=print, resend=False):
     record has no "queues": its messages are in the old shared lanes, which no worker reads now),
     a run whose queues were deleted, or resend: each queued unit is sent again. A unit sent twice
     is harmless: the second copy finds it taken and is deleted (coord/worker.py, _lease)."""
-    b.create_queues(run_id)
     run = b.get_run(run_id)
+    lanes = LANES if (run and run.get("guide")) else ("large", "small")
+    b.create_queues(run_id, lanes=lanes)
     if run is None or (run.get("queues") == "run" and not resend):
         return 0
     n = 0
@@ -679,7 +704,7 @@ def frontier_from_cache(b, key, tmp, traces):
 
 
 def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, frontier_depth=0, log=print,
-             visibility="public", sample=None):
+             visibility="public", sample=None, guide_sln=None):
     """the frontier pass, run here (as bench/parallel.py does): the root, or the
     -F node, expanded to frontier_depth; its open nodes become the first units.
     sample (coord/sample.py): {"src", "by", "plan", "seed", "mix"}: no frontier pass; the first units
@@ -689,6 +714,12 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
     if backend.get_run(run_id):
         raise SystemExit(f"run {run_id} exists")
     check_queue_name(run_id)   # before the frontier pass, which can take hours
+    guide = None
+    if guide_sln:
+        if sample:
+            raise SystemExit("guide: --guide does not apply to sampled runs")
+        guide = build_guide(read_instance(os.path.abspath(instance)), guide_sln)
+        log(f"coordinator: guide {guide['sln']}: target {guide['obj']}, {len(guide['perms'])} optimal image(s)")
     tmp = tempfile.mkdtemp(prefix=f"qapinit-{run_id}-")
     sdir = os.path.dirname(os.path.abspath(solver))
     frontier = os.path.join(tmp, "frontier.state")
@@ -725,7 +756,7 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
         _frontier_pass(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
                        frontier, log)
     _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
-                        frontier, log, visibility)
+                        frontier, log, visibility, guide=guide)
     if picked is not None:
         save_sample(backend, run_id, picked, cfg["sample"])
     c = Coordinator(backend, run_id, log=log)
@@ -780,13 +811,15 @@ def _frontier_pass(backend, run_id, solver, sdir, instance, params, flags, env, 
 
 
 def _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
-                        frontier, log, visibility):
+                        frontier, log, visibility, guide=None):
     """the run's record and files from its frontier state (the frontier pass's, or a sample's)"""
     warm.push(backend, run_id, frontier, set(), log=log)
     st = State(frontier)
     backend.put_file(run_key(run_id, "instance.dat"), os.path.abspath(instance))
     params_path = params if os.path.isabs(params) else os.path.join(sdir, params)
     backend.put_file(run_key(run_id, "params.par"), params_path)
+    if guide:
+        backend.put_bytes(run_key(run_id, "guide.txt"), format_guide(guide).encode())
     st.write(os.path.join(tmp, "totals.state"), [])
     backend.put_file(run_key(run_id, "totals.state"), os.path.join(tmp, "totals.state"))
     backend.put_bytes(run_key(run_id, "totals.json"), json.dumps({"last_seq": 0}).encode())
@@ -794,9 +827,12 @@ def _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, 
     if st.perm and all(x != "-1" for x in st.perm):
         inc["perm"] = [int(x) for x in st.perm]
     backend.put_bytes(run_key(run_id, "incumbent.json"), json.dumps(inc).encode())
-    backend.create_queues(run_id)
-    backend.put_run(run_id, {"run_id": run_id, "status": "running", "created": time.time(), "incumbent": inc,
-                             "visibility": visibility, "queues": "run",
-                             "config": cfg, "solver": {"flags": flags, "env": env, "ub": ub,
-                                                       "params": os.path.basename(params),
-                                                       "instance": os.path.basename(instance)}})
+    backend.create_queues(run_id, lanes=LANES if guide else ("large", "small"))
+    doc = {"run_id": run_id, "status": "running", "created": time.time(), "incumbent": inc,
+           "visibility": visibility, "queues": "run",
+           "config": cfg, "solver": {"flags": flags, "env": env, "ub": ub,
+                                     "params": os.path.basename(params),
+                                     "instance": os.path.basename(instance)}}
+    if guide:
+        doc["guide"] = guide
+    backend.put_run(run_id, doc)

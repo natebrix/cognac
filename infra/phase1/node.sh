@@ -377,14 +377,15 @@ elif [ "$ST" = none ]; then
   [ -n "${QAP_RECIPE_FILE:-}" ] && RF=$QAP_RECIPE_FILE && RN="the recipe launch.sh sent (runs/$RUN/recipe.sh on the laptop)"
   { [ -n "${QAP_RECIPE:-}" ] || [ -n "${QAP_RECIPE_FILE:-}" ]; } && [ -f "$RF" ] \
     || { step "no run $RUN and no recipe (QAP_RECIPE=${QAP_RECIPE:-}, QAP_RECIPE_FILE=${QAP_RECIPE_FILE:-}): stopping"; exit 1; }
-  INSTANCE= PARAMS= OPT= UB= EXTRA= ENV= COORD=
+  INSTANCE= PARAMS= OPT= UB= GUIDE= EXTRA= ENV= COORD=
   source "$RF"
-  [ "$NO_UB" = 1 ] && UB=
+  [ "$NO_UB" = 1 ] && { UB=; GUIDE=; }
   # the recipe as this run uses it, for the reference run and for a relaunch
-  { echo "# run $RUN: $RN$([ "$NO_UB" = 1 ] && echo ', --no-ub'), $RUN_SLOTS slots"; declare -p INSTANCE PARAMS OPT UB EXTRA ENV COORD; } > "$OUT/recipe.sh"
+  { echo "# run $RUN: $RN$([ "$NO_UB" = 1 ] && echo ', --no-ub'), $RUN_SLOTS slots"; declare -p INSTANCE PARAMS OPT UB GUIDE EXTRA ENV COORD; } > "$OUT/recipe.sh"
   args=(--instance "$INSTANCE" --params "$PARAMS" --slots "$RUN_SLOTS" "--extra=$EXTRA")
   for kv in $ENV; do args+=(--env "$kv"); done
   [ -n "$UB" ] && args+=(--ub "$UB")
+  [ -n "$GUIDE" ] && [ -z "$SAMPLE" ] && [ -f "$GUIDE" ] && args+=(--guide "$GUIDE")
   args+=(--visibility "${QAP_VISIBILITY:-public}" $COORD)
   if [ -n "$SAMPLE" ]; then   # a sampled run of FROM's open nodes (coord/sample.py)
     args+=(--sample-from "$FROM" --sample "$SAMPLE")

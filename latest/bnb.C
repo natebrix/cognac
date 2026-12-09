@@ -67,6 +67,72 @@ static void read_incumbent_file(QAPSolution *s, int n)
   fclose(f);
 }
 
+// QAP_GUIDE_FILE (settings.C, run class): target objective on the first non-comment
+// line, then one 0-based permutation (perm[facility] = location) per line (the
+// solution and its symmetry images). While the incumbent exceeds the target, a child
+// compatible with an image is pushed last on the LIFO stack so it is explored first,
+// and a stateful run (-o) returns cleanly as soon as it enumerates <= target so the
+// coordinator can publish the tightened incumbent immediately. Purely search order:
+// never changes bounds, branching choices or pruning.
+#include <sstream>
+struct Guide {
+  double obj;
+  std::vector<std::vector<int>> perms;
+  Guide() : obj(0.0) {}
+};
+
+static Guide load_guide(const char *path, int n)
+{
+  Guide g;
+  if (!path || !*path) return g;
+  std::ifstream f(path);
+  if (!f) {
+    std::cerr << "guide file " << path << ": cannot open; ignored" << std::endl;
+    return g;
+  }
+  std::string line;
+  bool have_obj = false;
+  while (std::getline(f, line)) {
+    size_t pos = line.find('#');
+    if (pos != std::string::npos) line.resize(pos);
+    std::istringstream ss(line);
+    if (!have_obj) {
+      if (ss >> g.obj) have_obj = true;
+      continue;
+    }
+    std::vector<int> perm, seen(n, 0);
+    int v;
+    bool ok = true;
+    while (ss >> v) {
+      if (v < 0 || v >= n || (int)perm.size() >= n || seen[v]++) { ok = false; break; }
+      perm.push_back(v);
+    }
+    if (perm.empty() && ok) continue;
+    if (!ok || (int)perm.size() != n) {
+      std::cerr << "guide file " << path << ": invalid permutation line; ignored" << std::endl;
+      continue;
+    }
+    g.perms.push_back(std::move(perm));
+  }
+  if (!have_obj || g.perms.empty()) {
+    std::cerr << "guide file " << path << ": no target or permutations; ignored" << std::endl;
+    g.perms.clear();
+  }
+  return g;
+}
+
+static bool guide_matches(const QAPAssignment &a, const Guide &g, int n)
+{
+  for (const auto &perm : g.perms) {
+    bool ok = true;
+    for (int r = 0; r < n; r++) {
+      if (a.p[r] > NONE && (int)a.p[r] != perm[r]) { ok = false; break; }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
 // The DNN bound: at the nodes QPB does not fathom whose block lists it (params.h) and whose
 // relative gap (inc - QPB)/(inc - root QPB) is at most the block's dnn.maxgap, and under
 // dnn.ext; with the block's dnn.* and cut.* values (until Dec 6, 2026 the globals that
@@ -1146,6 +1212,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
   static const char *node_trace_file = *setting_s("QAP_NODE_TRACE") ? setting_s("QAP_NODE_TRACE") : NULL;
   const char *trace = dive ? NULL : node_trace_file;   // node_trace above
   const int dnn_warm = (int)setting_i("dnn.warm");   // a child's DNN starts from its parent's final state
+  const Guide guide = dive ? Guide() : load_guide(setting_s("QAP_GUIDE_FILE"), n);
+  bool guide_return = false;
 
   // *********** branch and bound *********************
   while (stack != NULL)
@@ -1153,7 +1221,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       // Checkpoints and the time limit are taken here, before the next node
       // is popped, so a saved stack never loses a node.
       if (bnb_state_file) {
-	if (bnb_stop_requested ||
+	if (bnb_stop_requested || guide_return ||
 	    (bnb_time_limit > 0 &&
 	     stats->total_time - session_start >= bnb_time_limit)) {
 	  while (too_deep != NULL) {         // keep nodes set aside by -d
@@ -1185,6 +1253,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  read_incumbent_file(s, n);
 	}
       }
+      const bool had_guide_target = !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9;
 
       pop(stack, node, stats);
       stats->startIteration(node.depth);
@@ -1259,7 +1328,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	stats->anotherEnumeration();
 	obj = QAPobjective(q,node);
 	s->update(obj,node.p);
-	
+	if (!had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
+	  guide_return = true;
 	continue;
       }
 
@@ -1269,6 +1339,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	stats->anotherEnumeration();
 	solveSmallQAP(q,node,obj,p);
 	s->update(obj,p);
+	if (!had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
+	  guide_return = true;
 	continue;
       }
 
@@ -1785,10 +1857,17 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	else {
 	  stats->l_level[node.depth] += loc_in_row;
 	  stats->e_level[node.depth] += loc_in_row - loc_kept;
-	  
-	  for(i=0;i<kids;i++) {
-	    push(stack,kid[i],stats);
+
+	  int guide_idx = -1;
+	  if (!guide.perms.empty() && s->getObjective() > guide.obj + 1e-9) {
+	    for (i = 0; i < kids; i++) {
+	      if (guide_matches(kid[i], guide, n)) { guide_idx = i; break; }
+	    }
 	  }
+	  for (i = 0; i < kids; i++) {
+	    if (i != guide_idx) push(stack, kid[i], stats);
+	  }
+	  if (guide_idx >= 0) push(stack, kid[guide_idx], stats);
 	}
 	for (i = 0; i < kids; i++)
 	  kid[i].set_warm(NULL);    // the stack holds the references now

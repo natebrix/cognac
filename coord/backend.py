@@ -197,7 +197,7 @@ class LocalBackend:
         return out
 
     # queue (one table; a run's lanes are its rows)
-    def create_queues(self, run):
+    def create_queues(self, run, lanes=None):
         check_queue_name(run)
 
     def delete_queues(self, run):
@@ -544,8 +544,8 @@ class AwsBackend:
                 raise
         return self._qurl[k]
 
-    def create_queues(self, run):
-        for lane in ("large", "small"):
+    def create_queues(self, run, lanes=None):
+        for lane in (lanes or ("large", "small")):
             for i in range(10):
                 try:
                     self._qurl[(run, lane)] = self.sqs.create_queue(
@@ -560,7 +560,7 @@ class AwsBackend:
                 raise RuntimeError(f"queue {self._qname(run, lane)}: deleted recently, still not free after 100 s")
 
     def delete_queues(self, run):
-        for lane in ("large", "small"):
+        for lane in ("prio", "large", "small"):
             u = self._url(run, lane)
             self._qurl.pop((run, lane), None)
             if u:
@@ -582,8 +582,10 @@ class AwsBackend:
             if u is None:
                 continue
             try:
+                # prio is empty for almost the whole run: non-blocking check so large is polled at once
+                wait = 0 if lane == "prio" else 1
                 r = self.sqs.receive_message(QueueUrl=u, MaxNumberOfMessages=1,
-                                             VisibilityTimeout=int(visibility), WaitTimeSeconds=1,
+                                             VisibilityTimeout=int(visibility), WaitTimeSeconds=wait,
                                              AttributeNames=["ApproximateReceiveCount"])
             except Exception as e:
                 if _sqs_code(e) != "gone":
