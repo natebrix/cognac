@@ -1,0 +1,176 @@
+# infra/phase1/recipes/sko42_s49_r12_hocp_sbd23.par: an arm of specs/sko42-s49sb.spec (Dec 9).
+# Identical to sko42_s49_r12_hocp_sbd2.par at depths 0-2 (so d0-d2 match node-for-node), plus gated modernized
+# strong branching at depth 3: sb.gap = 0.045.
+# On sko42-261208-hocp, depth-3 gap >= 0.045 hits 32 of 571 branched depth-3 nodes (5.6%), covering 35.1% of
+# depth-3+ subtree CPU (mean subtree 1.66 CPU h), testing modernized SB directly against rule 12 on paired nodes.
+
+[settings]
+branch.la_exp = 32
+sb.early = 2
+sb.exp = auto
+sb.shortlist = hybrid
+sb.screen = 50:2
+sb.reuse = 1
+dnn.gamma1 = 1.0
+dnn.gamma = 1.0
+dnn.ext = 20
+dnn.amx = 1
+dnn.cheb = 3
+dnn.tight_lam = 2
+dnn.refresh = 40
+dnn.warm_y = 2
+pool.on = 1
+dnn.beta = 0.3
+dnn.gu_zone = 0
+cut.grid = 6:7
+cut.side = 1
+cut.zone = 0.028
+cut.warmy = 1
+cut.rounds = 12
+cut.iters = 200
+cut.freeze = 1000
+cut.cp = 100:1000
+dnn.giveup_warm = 100
+cut.handover = 10:0:5
+dnn.retry = 1
+ship.bits = 32
+dnn.beta_sched = two,f=1.6667,t=60,w=0.25,wc=1.4
+dnn.cross = 2
+dnn.lazycert = 1
+dnn.maxgap = 1
+dnn.giveup = 300
+dnn.warm = 1
+branch.xbar_lines = 2
+cut.cp_wc_gap = 49
+cut.cp_extrap = 100:1:30:2
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 50
+qpb.param_step = 30
+
+[branch r9-la25-c30]
+rule = 9
+lookahead_fw = 25
+candidates = 30
+
+[branch r9-la12-c3]
+rule = 9
+lookahead_fw = 12
+candidates = 3
+
+[branch r9-la25-c5]
+rule = 9
+lookahead_fw = 25
+candidates = 5
+
+[branch r10]
+rule = 10
+lookahead_fw = 25
+candidates = 99
+
+[branch r12-la12-c3]
+rule = 12
+lookahead_fw = 12
+candidates = 3
+
+[branch r12-la25-c5]
+rule = 12
+lookahead_fw = 25
+candidates = 5
+
+[sb sb-root]
+sb.all = 1
+
+[sb sb-d1]
+# [settings]' sb keys
+
+[sb sb-d2]
+sb.gap = 0.06
+
+[sb sb-d3]
+sb.gap = 0.045
+
+# version 1: level 1
+[block d0]
+when = depth 0
+branch = r9-la25-c30
+strong = sb-root
+bounds = qpb150, dnn
+
+# version 1: level 1
+[block d1-gt0.20]
+when = depth 1, gap > 0.20
+branch = r9-la25-c30
+strong = sb-d1
+bounds = qpb150, dnn
+
+# version 1: level 2
+[block d1-gt0.12]
+when = depth 1, gap > 0.12
+branch = r9-la12-c3
+strong = sb-d1
+bounds = qpb150, dnn
+
+# version 1: level 5
+[block d1]
+when = depth 1
+branch = r9-la25-c5
+strong = sb-d1
+bounds = qpb100, dnn
+
+# version 1: level 3
+[block d2-gt0.12]
+when = depth 2, gap > 0.12
+branch = r10
+strong = sb-d2
+bounds = qpb150, dnn
+
+# version 1: level 6
+[block d2]
+when = depth 2
+branch = r10
+strong = sb-d2
+bounds = qpb100, dnn
+
+# version 1: level 4 (split at depth 3 for sb-d3)
+[block d3-gt0.12]
+when = depth 3, gap > 0.12
+branch = r12-la12-c3
+strong = sb-d3
+bounds = qpb150, dnn
+
+[block d4-gt0.12]
+when = depth 4, gap > 0.12
+branch = r12-la12-c3
+bounds = qpb150, dnn
+
+# version 1: level 7 (split at depth 3 for sb-d3)
+[block d3]
+when = depth 3
+branch = r12-la25-c5
+strong = sb-d3
+bounds = qpb100, dnn
+
+[block d4]
+when = depth 4
+branch = r12-la25-c5
+bounds = qpb100, dnn
+
+# version 1: levels 7, 8
+[block d5-47]
+when = depth 5:47
+branch = r12-la25-c5
+bounds = qpb100, dnn
+
+# version 1: level 8
+[block rest]
+branch = r12-la25-c5
+bounds = qpb100
