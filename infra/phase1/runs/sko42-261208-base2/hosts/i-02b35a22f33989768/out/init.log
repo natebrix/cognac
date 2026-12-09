@@ -1,0 +1,109 @@
+18:37:33 [cognac]
+ip-172-31-7-141.eu-north-1.compute.internal
+parameters file: ../infra/phase1/recipes/sko42_s49_r12.par
+symmetry file: SYM/sko42t.sym
+incumbent: 15814
+max_depth has been set to 0
+state file: /opt/qap/tmp/qapinit-sko42-261208-base2-wt_c7i2_/frontier.state
+input file: /opt/qap/qaplib/sko42t.dat
+objective values are even integers: fathoming tolerance 1.95
+DNN bound in blocks d0 (strong sb-root) d1-gt0.20 (strong sb-d1) d1-gt0.12 (strong sb-d1) d1 (strong sb-d1) d2-gt0.12 d2 d3-4-gt0.12 d3-4 d5-47, extended 20 levels below a miss at depth 47, warm-started from the parent, OpenBLAS (prefix 'scipy_')
+settings 84 hash 815d08a0990d88b3
+setting dnn.maxgap 1 par policy
+setting dnn.giveup 300 par policy
+setting dnn.warm 1 par policy
+setting dnn.giveup_warm 100 par policy
+setting dnn.ext 20 par policy
+setting dnn.gamma1 1.0 par policy
+setting dnn.gamma 1.0 par policy
+setting dnn.cheb 3 par policy
+setting dnn.tight_lam 2 par policy
+setting dnn.gap_ratio 0 default policy
+setting dnn.gu_zone 0 par policy
+setting dnn.beta 0.3 par policy
+setting dnn.refresh 40 par policy
+setting dnn.warm_y 2 par policy
+setting dnn.beta_sched two,f=1.6667,t=60,w=0.25,wc=1.4 par policy
+setting dnn.cross 2 par policy
+setting dnn.cross_first 0 default policy
+setting dnn.lazycert 1 par policy
+setting dnn.amx 1 par policy
+setting ship.bits 32 par policy
+setting cut.zone 0.028 par policy
+setting cut.side 1 par policy
+setting cut.grid 6:7 par policy
+setting cut.regions "" default policy
+setting cut.regions.hash "" default policy
+setting cut.rounds 12 par policy
+setting cut.iters 200 par policy
+setting cut.k 1000 default policy
+setting cut.stall 3 default policy
+setting cut.freeze 1000 par policy
+setting cut.warmy 1 par policy
+setting cut.cp 100:1000 par policy
+setting cut.giveup "" default policy
+setting cut.cp_iters 0 default policy
+setting cut.handover 27:0:5 par policy
+setting cut.cp_sweeps 1:1 default policy
+setting cut.cp_extrap "" default policy
+setting cut.cp_wc_gap 0 default policy
+setting cut.cp_wc_deficit 0 default policy
+setting cut.cp_lazycert 0 default policy
+setting cut.xbar 0 default policy
+setting pool.on 1 par policy
+setting dnn.retry 1 par policy
+setting branch.weighted 1 default policy
+setting branch.weight 0.5 default policy
+setting branch.xbar_lines 2 par policy
+setting branch.la_exp 32 par policy
+setting sb.k 4 default policy
+setting sb.shortlist xbar default policy
+setting sb.all 0 default policy
+setting sb.iters 150 default policy
+setting sb.screen "" default policy
+setting sb.power 1 default policy
+setting sb.exp "" default policy
+setting sb.early 2 par policy
+setting sb.reuse 0 default policy
+setting sb.gap 0 default policy
+setting est.xbar 0 default policy
+setting est.xbar_mix 0.1 default policy
+setting par.hash 4fb1e75dfd1f275b par policy
+setting QAP_EST_SEED "" default run
+setting QAP_EST_SURV "" default run
+setting QAP_EST_SAMPLE 1 default run
+setting QAP_EST_ALLOC auto default run
+setting QAP_EST_SAMPLE_W unif default run
+setting QAP_EST_BUDGET 0 default run
+setting QAP_EST_MIN_DIVES 1 default run
+setting QAP_EST_SAMPLE_DEPTHS "" default run
+setting QAP_EST_WARM_KEEP 8 default run
+setting QAP_EST_SPILL_MB 1000 default run
+setting QAP_EST_DIVES "" default run
+setting QAP_EST_DNN_TRACE 0 default run
+setting QAP_SB_PROGRESS "" default run
+setting QAP_DNN_WARM_DIR /opt/qap/tmp/qapinit-sko42-261208-base2-wt_c7i2_/warm env run
+setting QAP_ALLOW_UNKNOWN 0 default run
+setting par.file ../infra/phase1/recipes/sko42_s49_r12.par flag run
+setting QAP_DNN_TRACE /opt/qap/tmp/qapinit-sko42-261208-base2-wt_c7i2_/trace.txt env diagnostic
+setting QAP_DNN_TRACE_HIST 0 default diagnostic
+setting QAP_NODE_TRACE /opt/qap/tmp/qapinit-sko42-261208-base2-wt_c7i2_/nodes.txt env diagnostic
+setting QAP_SB_TRACE "" default diagnostic
+setting QAP_DNN_POOL_CHECK 0 default diagnostic
+setting QAP_EST_HIST dive_history_nug25_2.txt default diagnostic
+setting QAP_EST_CHILD_QPB 0 default diagnostic
+setting QAP_XBAR_DEBUG 0 default diagnostic
+blocks 10 in this order, the first a node meets is its block; the DNN bound to depth 47, then dnn.ext 20 more levels under a miss there, with [settings]' DNN values
+block d0 | depth 0 | rule 9 candidates 30 lookahead_fw 25 (r9-la25-c30) | bounds qpb150 = qp-param fw 150 fw_giveup 100 param_step 30, dnn | strong sb-root = k=4 all=1 iters=150 early=2 reuse=0 shortlist=xbar screen=0:0 power=8 gap=0 exp=0
+block d1-gt0.20 | depth 1, gap > 0.2 | rule 9 candidates 30 lookahead_fw 25 (r9-la25-c30) | bounds qpb150 = qp-param fw 150 fw_giveup 100 param_step 30, dnn | strong sb-d1 = k=4 all=0 iters=150 early=2 reuse=0 shortlist=xbar screen=0:0 power=1 gap=0 exp=0
+block d1-gt0.12 | depth 1, gap > 0.12 | rule 9 candidates 3 lookahead_fw 12 (r9-la12-c3) | bounds qpb150 = qp-param fw 150 fw_giveup 100 param_step 30, dnn | strong sb-d1 = k=4 all=0 iters=150 early=2 reuse=0 shortlist=xbar screen=0:0 power=1 gap=0 exp=0
+block d1 | depth 1 | rule 9 candidates 5 lookahead_fw 25 (r9-la25-c5) | bounds qpb100 = qp-param fw 100 fw_giveup 50 param_step 30, dnn | strong sb-d1 = k=4 all=0 iters=150 early=2 reuse=0 shortlist=xbar screen=0:0 power=1 gap=0 exp=0
+block d2-gt0.12 | depth 2, gap > 0.12 | rule 10 candidates 99 lookahead_fw 25 (r10) | bounds qpb150 = qp-param fw 150 fw_giveup 100 param_step 30, dnn
+block d2 | depth 2 | rule 10 candidates 99 lookahead_fw 25 (r10) | bounds qpb100 = qp-param fw 100 fw_giveup 50 param_step 30, dnn
+block d3-4-gt0.12 | depth 3:4, gap > 0.12 | rule 12 candidates 3 lookahead_fw 12 (r12-la12-c3) | bounds qpb150 = qp-param fw 150 fw_giveup 100 param_step 30, dnn
+block d3-4 | depth 3:4 | rule 12 candidates 5 lookahead_fw 25 (r12-la25-c5) | bounds qpb100 = qp-param fw 100 fw_giveup 50 param_step 30, dnn
+block d5-47 | depth 5:47 | rule 12 candidates 5 lookahead_fw 25 (r12-la25-c5) | bounds qpb100 = qp-param fw 100 fw_giveup 50 param_step 30, dnn
+block rest | every other node | rule 12 candidates 5 lookahead_fw 25 (r12-la25-c5) | bounds qpb100 = qp-param fw 100 fw_giveup 50 param_step 30
+branching_weight() = 0.5
+read symmetry info from SYM/sko42t.sym
+18:37:37 coordinator: run sko42-261208-base2: frontier at depth 0 has 12 open nodes, 12 units, 55 slots
