@@ -69,7 +69,7 @@ cd "$R"
 # --- a spec file (--spec): its keys answer the questions; a key it does not set takes the default.
 # It is sourced (a committed file of this repository, as recipes/*.sh), and must be committed as it
 # is, so that the run's record names a file anyone can read at that commit
-SPEC_KEYS="PROBLEM RUN PARAMS ARMS ARMS_ENV FROM DIVES SAMPLE SAMPLE_BY SAMPLE_SEED INCUMBENT DATA FLAGS UNITS VISIBILITY ESTIMATE ESTIMATE_ENV ESTIMATE_DECIDE WORKERS WORKER_TYPE WORKER_TYPES MARKET WORKER_SLOTS COORD_TYPE COORD_SLOTS HOURS DISK"
+SPEC_KEYS="PROBLEM RUN PARAMS ARMS ARMS_ENV FROM DIVES SAMPLE SAMPLE_BY SAMPLE_SEED INCUMBENT GUIDE DATA FLAGS UNITS VISIBILITY ESTIMATE ESTIMATE_ENV ESTIMATE_DECIDE WORKERS WORKER_TYPE WORKER_TYPES MARKET WORKER_SLOTS COORD_TYPE COORD_SLOTS HOURS DISK"
 NOASK=$YES
 SPECREL=""
 unknown_keys() {   # the keys a spec sets that start.sh does not know (a function: macOS's bash 3.2
@@ -538,6 +538,17 @@ fi
 # (bash skips the rest of a block after an expansion error: Nov 16, a \r in tai50b.sln left it with none)
 [ "$MODE" != new ] || { [ -n "$PAR" ] && [ "${UBASKED:-0}" = 1 ]; } \
   || { echo "the params file or the incumbent was not settled: nothing launched"; exit 1; }
+# guided path priority (coord/guide.py, QAP_GUIDE_FILE): default to QAPSOLN/$P.sln when starting above
+# the best known on a fresh run, so the optimum is enumerated and published at the start; GUIDE=none turns it off
+GUIDE=""
+if [ "$MODE" = new ] && [ -z "$FROM" ]; then
+  if [ -n "${S_GUIDE+x}" ]; then
+    [ "$S_GUIDE" = none ] || [ -z "$S_GUIDE" ] || GUIDE=$S_GUIDE
+  elif [ -n "$UB" ] && [ -n "$BEST" ] && [ -f "QAPSOLN/$P.sln" ] && [ "$((UB - BEST))" -gt 0 ]; then
+    GUIDE="QAPSOLN/$P.sln"
+  fi
+  [ -z "$GUIDE" ] || [ -f "$GUIDE" ] || { echo "guide file not found: $GUIDE"; exit 2; }
+fi
 echo
 echo "Run $RUN: $([ "$MODE" = new ] && echo "a new run" || echo "add instances to the run ($MODE)"), commit $COMMIT ($BRANCH)"
 if [ "$MODE" = new ]; then
@@ -551,6 +562,7 @@ if [ "$MODE" = new ]; then
     note "params     $PAR"
   fi
   [ -z "$DIVES" ] && note "incumbent  ${UB:-none}$UBNOTE"
+  [ -n "$GUIDE" ] && note "guide      $GUIDE (path prioritized until incumbent reaches ${BEST:-target})"
   [ -n "$DIVES" ] && note "dives      run $RUN: $FROM's paused frontier dived again, $DIVES (DIVE_SECONDS[:B[:SAMPLE[:W]]])${EST_MORE:+, $EST_MORE}; $FROM is read, not changed"
   [ -n "$SAMPLE" ] && note "sample     of $FROM's open nodes: $SAMPLE (depth:count), sized by ${S_SAMPLE_BY:-the dives run of $FROM}, seed ${S_SAMPLE_SEED:-1}; every arm the same nodes"
   note "units      $COORD"
@@ -596,7 +608,7 @@ case $MODE in
         echo "# $P, the best known ${BEST:-?} (QAPSOLN/$P.sln). INSTANCE is relative to the repository,"
         echo "# PARAMS and EXTRA's paths to latest/, as in recipes/*.sh"
         [ -n "$DIVES" ] && echo "# a dives run of $FROM (QAP_FROM, QAP_DIVES): node.sh makes it with qapctl dives; this recipe is not used"
-        printf 'INSTANCE=%q\nPARAMS=%q\nOPT=%q\nUB=%q\nEXTRA=%q\nENV=%q\nCOORD=%q\n' "$DAT" "$PL" "$BEST" "$UB" "$EXTRA" "${ENVV:+$ENVV${AENV:+ }}$AENV" "$COORD"
+        printf 'INSTANCE=%q\nPARAMS=%q\nOPT=%q\nUB=%q\nGUIDE=%q\nEXTRA=%q\nENV=%q\nCOORD=%q\n' "$DAT" "$PL" "$BEST" "$UB" "$GUIDE" "$EXTRA" "${ENVV:+$ENVV${AENV:+ }}$AENV" "$COORD"
       } > "$RF"
       # what was launched, and from what: the spec as committed, and the answers as taken
       { [ -n "$SPECREL" ] && { echo "# spec $SPECREL at $COMMIT"; cat "$SPEC"; echo; }

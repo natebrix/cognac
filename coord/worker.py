@@ -98,6 +98,11 @@ class Worker:
         self.b.get_file(run_key(run_id, "instance.dat"), self.inst)
         self.params = os.path.join(self.workdir, self.sol["params"])
         self.b.get_file(run_key(run_id, "params.par"), self.params)
+        self.guide_file = None
+        if self.run.get("guide"):
+            gf = os.path.join(self.workdir, "guide.txt")
+            if self.b.get_file(run_key(run_id, "guide.txt"), gf):
+                self.guide_file = gf
         self.idle_since = time.time()
         self.busy = 0
         self.units_run = 0
@@ -291,6 +296,10 @@ class Worker:
         env["QAP_SB_PROGRESS"] = progf
         prog_mtime = os.stat(progf).st_mtime_ns if os.path.exists(progf) else None
         last_prog = time.time()
+        if self.guide_file:
+            gobj = self.run["guide"]["obj"]
+            if inc.get("obj", float("inf")) > gobj + 1e-9:
+                env["QAP_GUIDE_FILE"] = self.guide_file
         if trace:
             env["QAP_DNN_TRACE"] = tracef
             env["QAP_NODE_TRACE"] = nodesf
@@ -559,7 +568,8 @@ class Worker:
             if not self._room():
                 time.sleep(max(poll, 30))
                 continue
-            msg = self.b.receive(self.run_id, list(LANES), self.cfg["lease_s"])
+            lanes = list(LANES) if self.run.get("guide") else [l for l in LANES if l != "prio"]
+            msg = self.b.receive(self.run_id, lanes, self.cfg["lease_s"])
             if msg is None:
                 with self.lock:
                     if self.busy == 0 and self.exit_when_idle and time.time() - self.idle_since > self.exit_when_idle:

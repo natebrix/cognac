@@ -19,14 +19,14 @@
 
 PYTHON ?= python3
 
-.PHONY: all solver test bruteforce resume parallel coord node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace paramsv1run
+.PHONY: all solver test bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace paramsv1run
 
 all: solver
 
 solver:
 	$(MAKE) -C latest
 
-test: bruteforce resume parallel coord node-restart monitor settings-doc params regression estimate sb rule10
+test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10
 
 bruteforce: solver
 	$(PYTHON) tests/brute_force.py
@@ -42,6 +42,10 @@ parallel: solver
 # are importable (else it is skipped)
 coord: solver
 	$(PYTHON) tests/coord_test.py
+
+# guided search order (coord/guide.py, QAP_GUIDE_FILE, prio lane)
+guide: solver
+	$(PYTHON) tests/guide_test.py
 
 # infra/phase1/node.sh's coordinator restarts and its watchdog, against a stand-in coordinator
 node-restart:

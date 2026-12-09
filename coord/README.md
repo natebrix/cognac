@@ -96,6 +96,18 @@ once per problem and settings (72 minutes for tai50b, hours for tai60b). `QAP_RO
 runs it regardless. `tests/coord_test.py rootcache`: nug18 with the DNN and `--frontier-depth 1`,
 the second run from the cache, both runs equal to the serial run, DNN iterations by level included.
 
+Guided search order (`coord/guide.py`, `QAP_GUIDE_FILE`): `qapctl init RUN --guide QAPSOLN/PROBLEM.sln`
+(on by default in `infra/phase1/start.sh` and `infra/laptop/solve.sh` when starting above the best
+known; `GUIDE=none` turns it off) auto-detects direct vs. inverted orientation, expands exact
+grid-symmetry images of the permutation whose objective matches, and stores `runs/RUN/guide.txt`.
+While the run's incumbent is above the guide's objective, the coordinator isolates a guide-matching
+open node into a 1-node unit on the `prio` lane (polled ahead of `large` and `small`, non-blocking on
+SQS) and workers pass `QAP_GUIDE_FILE` to `bnbdrv`, which pushes the guide-matching child last on its
+LIFO stack and returns immediately (exit 3) once it enumerates the target so the tightened incumbent
+is published at once. Purely search order: no pruning or settings-hash change, and the root cache is
+shared with unguided runs. `tests/guide_test.py` checks symmetry expansion, solver stop/resume, full
+coordinator runs (`tools/tree_check.py`) and root-cache sharing.
+
 ## How a run works
 
 - **Units.** A unit is a state file holding some open nodes (consecutive in

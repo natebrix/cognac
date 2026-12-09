@@ -68,6 +68,14 @@ fi
 [ -n "$PAR" ] || { echo "no params file for $P: give one with PARAMS=path (relative to the repository)"; exit 2; }
 STEP=$($PY infra/phase1/objstep.py "$DAT" | awk '{print $1}') || exit 1
 UBV=${UB:-}; [ -z "$UBV" ] && [ -n "$BEST" ] && UBV=$((BEST + STEP))
+GUIDE_ARG=""
+if [ "${GUIDE:-auto}" = auto ]; then
+  if [ -n "$UBV" ] && [ -n "$BEST" ] && [ -f "QAPSOLN/$P.sln" ] && [ "$((UBV - BEST))" -gt 0 ]; then
+    GUIDE_ARG="$R/QAPSOLN/$P.sln"
+  fi
+elif [ "${GUIDE:-}" != none ] && [ -n "${GUIDE:-}" ]; then
+  GUIDE_ARG="$GUIDE"
+fi
 RCOORD=""
 [ -f "infra/phase1/recipes/$P.sh" ] && RCOORD=$(COORD=; source "infra/phase1/recipes/$P.sh" > /dev/null; echo "$COORD")
 COORDV=${COORD:-${RCOORD:-"--budget 600 --target-unit-cpu 600 --steal-after 60 --checkpoint-every 120 --ckpt-upload 300 --trace"}}
@@ -75,7 +83,7 @@ COORDV=${COORD:-${RCOORD:-"--budget 600 --target-unit-cpu 600 --steal-after 60 -
 res=$OUT/results.txt
 if [ -s "$res" ]; then say "$P: finished before ($res)"; exit 0; fi
 if [ -n "$EST" ] && [ -s "$OUT/estimate.txt" ]; then say "$P: estimated before ($OUT/estimate.txt)"; exit 0; fi
-say "$P: $DAT${SYM:+, -s $SYM}, params $PAR, incumbent ${UBV:-none} (best known ${BEST:-?} + $STEP), $SLOTS slots, $(free_gb) GB free, commit $(git rev-parse --short HEAD)"
+say "$P: $DAT${SYM:+, -s $SYM}, params $PAR, incumbent ${UBV:-none} (best known ${BEST:-?} + $STEP)${GUIDE_ARG:+, guide $(basename "$GUIDE_ARG")}, $SLOTS slots, $(free_gb) GB free, commit $(git rev-parse --short HEAD)"
 make solver PYTHON="$PY" > "$OUT/build.log" 2>&1 || { say "build failed: $OUT/build.log"; exit 1; }
 
 # --- stop the run when the disk runs low (parents' states and unit attempts live in OUT)
@@ -96,7 +104,7 @@ if [ -n "$EST" ]; then
   if [ "$status" = none ]; then
     say "$P: a new estimate run (the root first, in qapctl init; status: $OUT/coord.log)"
     $PY -m coord.qapctl init "$RUN" --backend "$BK" --instance "$R/$DAT" --params "$R/$PAR" \
-      ${UBV:+--ub "$UBV"} --slots "$SLOTS" ${SYM:+--extra "-s $R/latest/$SYM"} $COORDV \
+      ${UBV:+--ub "$UBV"} ${GUIDE_ARG:+--guide "$GUIDE_ARG"} --slots "$SLOTS" ${SYM:+--extra "-s $R/latest/$SYM"} $COORDV \
       --visibility private >> "$OUT/coord.log" 2>&1 || { say "init failed: $OUT/coord.log"; exit 1; }
   else
     say "$P: resuming the estimate run ($status, dives run $($PY infra/phase1/bk.py "$BK" status "$RUN-dives"))"
@@ -129,7 +137,7 @@ case $status in
   none)
     say "$P: a new run (the root first, in qapctl init; status: $OUT/coord.log)"
     $PY -m coord.qapctl local "$RUN" --backend "$BK" --instance "$R/$DAT" --params "$R/$PAR" \
-      ${UBV:+--ub "$UBV"} --slots "$SLOTS" ${SYM:+--extra "-s $R/latest/$SYM"} $COORDV \
+      ${UBV:+--ub "$UBV"} ${GUIDE_ARG:+--guide "$GUIDE_ARG"} --slots "$SLOTS" ${SYM:+--extra "-s $R/latest/$SYM"} $COORDV \
       --visibility private --workdir "$OUT/work" >> "$OUT/coord.log" 2>&1
     rc=$? ;;
   finished) rc=0 ;;
