@@ -202,6 +202,12 @@ itself:
   saves 13% (beyond the repeat's 3%), ho10 1.3% (within it) with 8.7% more nodes, and the pair 4.7%. So cp alone is
   the change for sko49's run of record: `cut.cp_wc_gap = 72` and `cut.cp_extrap = 100:1:30:2`, `cut.handover` left at
   27:0:5, about 12% of its CPU or 7,000-8,000 CPU h [e] if cp's deep saving carries over.
+- **The guide (`coord/guide.py`, Dec 9, after these runs).** start.sh now guides a fresh run that starts above the
+  best known to the optimum, so it holds 15,812 from the start; the six arms held it only at the end. From their
+  traces, the nodes branched with a bound within 2 of the start's cutoff (15,810.05 to 15,812.05), which the early
+  incumbent would fathom, have 0.2-1.2% of each arm's CPU below them (hocp 0.2%, ho10 and cp 0.4%, base 0.9%, base2
+  1.1%, sbg 1.2%), counting their subtrees only and not how a lower cutoff changes the cut phase above them. The guide
+  does not change the comparison.
 
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a
