@@ -156,8 +156,8 @@ between 12:08 and 12:42 AM PT, 5.7 to 6.3 h of wall (not the 9-10 h estimated), 
 By block (the pages' strategies table): sbg's strong branching costs depth 2 two more hours (its blocks 19.3 h
 against 17.1) and the subtrees below do not shrink (depths 3-4 6.4 days against 6.2, depth 5 on 2.7 against 2.5).
 ho10 saves at depths 2 to 5, with more nodes, each cheaper: an earlier hand-over gives up a cut phase sooner. cp
-saves mostly from depth 5 (2.1 days against 2.5), with fewer nodes. So sbg fails on sko42, ho10 and cp pass, one
-run each. Base, sko49's recipe on sko42's grid, used 11% less CPU than sko42-ab's own rule-12 run (1,003,329 s).
+saves mostly from depth 5 (2.1 days against 2.5), with fewer nodes. So ho10 and cp pass, one run each; sbg is not
+tested by sko42 (below: its gates admitted one depth-2 node, and its +4.5% is mostly its worker's speed). Base, sko49's recipe on sko42's grid, used 11% less CPU than sko42-ab's own rule-12 run (1,003,329 s).
 Not measured: ho10 and cp together (both change the cut phase, so their savings may overlap), and how much a
 run's own timing (when it finds 15,812, which tightens pruning) moves the totals.
 
@@ -174,40 +174,52 @@ with 12 units running on its 55 slots, the start every sko42 arm has had (the fi
 `experiments/sko42_ab/arms_s49_by_depth.txt`).** hocp finished at 4:30 PM PT, base2 at 4:43, each finding 15,812
 itself:
 
-| arm | CPU s | vs base | vs base2 | nodes | wall |
-|---|---|---|---|---|---|
-| base | 893,722 | | +0.5% | 56,820 | 6.2 h |
-| base2 | 889,082 | -0.5% | | 57,537 | 6.1 h |
-| hocp | 874,666 | -2.1% | -1.6% | 57,591 | 5.9 h |
-| ho10 | 833,613 | -6.7% | -6.2% | 60,023 | 5.7 h |
-| cp | 848,712 | -5.0% | -4.5% | 53,040 | 5.8 h |
-| sbg | 934,119 | +4.5% | +5.1% | 57,975 | 6.3 h |
+| arm | CPU s | vs base2 | host factor | CPU / factor | vs base2 | nodes | wall |
+|---|---|---|---|---|---|---|---|
+| base2 | 889,082 | | 1.000 | 889,082 | | 57,537 | 6.1 h |
+| base | 893,722 | +0.5% | 1.014 | 881,209 | -0.9% | 56,820 | 6.2 h |
+| hocp | 874,666 | -1.6% | 1.085 | 806,292 | **-9.3%** | 57,591 | 5.9 h |
+| ho10 | 833,613 | -6.2% | 0.990 | 842,203 | -5.3% | 60,023 | 5.7 h |
+| cp | 848,712 | -4.5% | 0.996 | 851,864 | -4.2% | 53,040 | 5.8 h |
+| sbg | 934,119 | +5.1% | 1.040 | 898,278 | +1.0% | 57,975 | 6.3 h |
 
+- **Host speed (Nathan's second reading, by Gemini, Dec 8; checked here).** The workers differ by up to 8.5% on the
+  same work, and this section's first version, which read raw CPU only, came to the wrong conclusion on the pair.
+  Identical DNN leaves (the same fixes, outcome and printed bounds) took 3.9% more CPU on sbg's worker than on
+  base2's (32,719 leaves) and 1.7% more on base's (36,072). Each arm's ms per DNN first-solve iteration at depths
+  3-6 (results.txt's "DNN bound by level": the matrix is the same size at a depth whatever the settings) gives 1.040
+  and 1.014 for the same two, and 1.085 for hocp's worker, 8-9% at every one of those depths; hocp has no leaves in
+  common with base2 to check it on, its settings changing the bounds. hocp's and sbg's workers were c7a.12xlarge in
+  eu-north-1b, base's and base2's in 1a and 1c, ho10's and cp's r7a.12xlarge in 1a. The boot gates do not show it
+  (they run on an idle machine). Pools are on, so a first solve can carry its parent's cuts, but ho10 and cp alone,
+  which change the parents' cut phases, leave the per-iteration time where base2's is: the factor is read as the
+  host's. The factor divides all of an arm's CPU, the coordinator's (c7a.2xlarge, 1c, 7 of 55 slots) included, so
+  it corrects a little too much. `arms_by_depth.py` prints it.
 - **The repeat.** base2's tree is base's to depth 4: the same nodes at every depth, 526 and 332 branched at depths 3
-  and 4 against 526 and 333. Its CPU there is 1.7% less, which on the same tree is the timing alone. Below depth 4
-  the two trees part, and base2 has 2.3% more nodes there and 3.2% more CPU; in all, -0.5%. So one run's total reads
-  to about 2% [e], and a depth's CPU to about 3%. base found 15,812 31 minutes before its end, every other arm in its
-  last 4 s to 3 min; base's totals do not show the earlier find. The worker types do not explain the spread: ho10
-  and cp ran on r7a.12xlarge, the rest on c7a.12xlarge, and their boot gates took the same time (dnncheck 60 s).
-- **The pair does not add.** hocp saves 2.1%, against 6.7% for ho10 and 5.0% for cp alone. By depth, ho10's saving
-  is above depth 5 (-8.4%, with 8.7% more nodes from depth 5) and cp's is from depth 5 (-13.0%, with 16.0% fewer
-  nodes). hocp keeps little of either: -1.3% above depth 5, where it branched 571 depth-3 nodes (base and cp 526,
-  ho10 540) and so had 8.6% more depth-4 nodes than base, each a little cheaper; and -4.7% from depth 5, about a
-  third of cp's. Both settings change one decision of the cut phase, to keep cutting or to branch: ho10 branches
-  sooner, cp's pair closes more nodes near the cutoff. The path check showed the same pull, hocp's bounds between the
-  two arms'. Why the pair branches more at depth 3 than either alone is not measured.
+  and 4 against 526 and 333, and base's 1.7% more CPU there is its worker's. Normalized, base is 0.9% under base2
+  in all, so a repeat moves a total by about 1% [e] (one pair). Below depth 4 the trees part (base 2.2% fewer
+  nodes there). base found 15,812 31 minutes before its end, every other arm in its last 4 s to 3 min.
+- **The pair adds.** Normalized against base2, hocp saves 9.3%, ho10 5.3% and cp 4.2%: about the sum. By depth,
+  hocp has ho10's saving above depth 5 (-7.5%; ho10 -5.9%, cp -0.5%) and cp's from depth 5 (-14.9%; cp -15.4%,
+  ho10 -3.4%), with 12% more nodes than cp from depth 5 (24,758 against 22,103) for the same CPU, each cheaper. The
+  path check showed both pulls, hocp's bounds between the two arms'.
 - **What this means for sko49.** sko49's estimate (`sko49-est-261204`'s readout) puts 91% of its CPU at depth 5
   and below (57,600 of 63,400 CPU h, the 13 imputed units aside); sko42's trees have 24% there. Depth for depth the
-  problems differ, but the deep levels of both are the nodes near the cutoff, where `cut.cp_wc_gap` acts. There cp
-  saves 13% (beyond the repeat's 3%), ho10 1.3% (within it) with 8.7% more nodes, and the pair 4.7%. So cp alone is
-  the change for sko49's run of record: `cut.cp_wc_gap = 72` and `cut.cp_extrap = 100:1:30:2`, `cut.handover` left at
-  27:0:5, about 12% of its CPU or 7,000-8,000 CPU h [e] if cp's deep saving carries over.
+  problems differ, but weighting sko42's normalized savings by those two parts, hocp and cp come to the same, about
+  14% (0.09 x 7.5% + 0.91 x 14.9%, against 0.09 x 0.5% + 0.91 x 15.4%), some 9,000 CPU h [e]. Between them: ho10's
+  saving above depth 5, about 1% of sko49 [e], against hocp's extra nodes deep (branched at depths 5-7: 200, 78
+  and 33 against cp's 187, 68 and 20), which a deeper tree may carry further. Either way `cut.cp_wc_gap = 72` and
+  `cut.cp_extrap = 100:1:30:2`; with hocp, `cut.handover = 10:0:5` as well (Nathan's choice).
+- **sbg.** Its gates (relative gaps 0.10 at depth 2 and 0.08 at depth 3) admitted one depth-2 node on sko42
+  (`22:0,40:41`, 2.4 h of strong branching) and none at depth 3, so sko42 does not test them; normalized, sbg is
+  1.0% over base2, about that one firing. On sko49, where `experiments/sb_gate` set them, they stay unmeasured.
 - **The guide (`coord/guide.py`, Dec 9, after these runs).** start.sh now guides a fresh run that starts above the
   best known to the optimum, so it holds 15,812 from the start; the six arms held it only at the end. From their
   traces, the nodes branched with a bound within 2 of the start's cutoff (15,810.05 to 15,812.05), which the early
   incumbent would fathom, have 0.2-1.2% of each arm's CPU below them (hocp 0.2%, ho10 and cp 0.4%, base 0.9%, base2
   1.1%, sbg 1.2%), counting their subtrees only and not how a lower cutoff changes the cut phase above them. The guide
-  does not change the comparison.
+  does not change the comparison. (The second reading put the early incumbent at 2-4%, from base against base2;
+  but the two trees part below depth 4 for other reasons too, and this count is the direct one.)
 
 **The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a

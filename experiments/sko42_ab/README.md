@@ -112,9 +112,11 @@ python3 -I experiments/tai50b_ab/diverge.py \
 Six whole sko42 trees, sko49's recipe on sko42's grid and at most one change each (`infra/phase1/specs/
 sko42-s49arms.spec`, `sko42-s49arms2.spec`; base, a repeat of it, strong branching gated, an earlier hand-over, cp's
 pair, the hand-over and cp's pair together). The write-up is in `docs/next_runs.md` ("Step 2's results" and "The
-second batch's results"); the comparison by depth is `arms_s49_by_depth.txt`:
+second batch's results"); the comparison by depth is `arms_s49_by_depth.txt`, with each arm's worker speed
+(ms per DNN iteration) and its CPU normalized by it, which the comparison needs: the workers differed by up to
+8.5% on the same work:
 
 ```
 python3 -I experiments/sko42_ab/arms_by_depth.py \
-  infra/phase1/runs/sko42-261208-{base,base2,ho10,cp,hocp,sbg}
+  infra/phase1/runs/sko42-261208-{base2,base,ho10,cp,hocp,sbg}
 ```
