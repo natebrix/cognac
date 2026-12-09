@@ -221,14 +221,46 @@ itself:
   does not change the comparison. (The second reading put the early incumbent at 2-4%, from base against base2;
   but the two trees part below depth 4 for other reasons too, and this count is the direct one.)
 
-**The run of record (Nathan, Dec 7): a fresh start from the root, no recipe switch.** A resume cannot take a new
+**Step 2's third batch: modernized & deeper strong branching + guided search order (Dec 9; `infra/phase1/specs/sko42-s49sb.spec`, `sko42-261209-*`).**
+Four nested arms on whole `sko42` trees with PR #2's guided search order (`GUIDE=QAPSOLN/sko42.sln`): `hocp`
+(control), `sb01` (modernized d0–d1 SB: `sb.exp = auto`, `sb.shortlist = hybrid`, `sb.screen = 50:2` with Stage
+1→2 ADMM continuation, `sb.reuse = 1`), `sbd2` (`sb01` + d2 SB at `sb.gap = 0.06`), and `sbd23` (`sbd2` + d3 SB at
+`sb.gap = 0.045`). All four workers ran at nearly identical speed (`0.994–1.002×`):
+
+| arm | norm CPU h | vs `261209-hocp` | depth 5+ norm h | nodes | SB CPU h (nodes) | wall | `15,812` found |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `261209-hocp` | **209.3** | — | 45.9 | 53,607 | 16.5 (13) | 5.59 h | 3.28 h early (7,123 nd) |
+| `261209-sb01` | **209.2** | -0.1% | **45.1 (-1.7%)** | 55,606 | **12.0** (13) | **4.88 h** | 3.47 h early (5,524 nd) |
+| `261209-sbd2` | 225.1 | +7.5% | **44.5 (-3.0%)** | **53,470** | 34.2 (42) | 5.23 h | 2.84 h early (11,902 nd) |
+| `261209-sbd23` | 239.4 | +14.4% | 45.3 (-1.2%) | 53,804 | 47.2 (66) | 5.70 h | 2.58 h early (20,937 nd) |
+
+- **Guided search order (PR #2):** `261209-hocp` vs `261208-hocp` (identical `.par`, only `c1fb88a9` between them)
+  cut normalized CPU **-6.4%** (`223.7 → 209.3 h`), nodes **-7.0%** (`57,624 → 53,607`), and depths 5+ **-11.6%**
+  (`51.9 → 45.9 h`) — holding `15,812` from the start tightens every cut phase and handover check across 87% of the
+  tree. Combined with `hocp`, `sko42` is down **-15.2%** total CPU (**-24.8%** at depths 5+) vs `261208-base2`.
+- **Modernized d0–d1 SB (`sb01` vs `hocp`):** cut root `init` **-32.5%** (`2.04 → 1.38 h`, same root row `r22`),
+  total SB CPU **-27.6%** (`16.5 → 12.0 h`), and wall time by **43 min** (`5.59 → 4.88 h`), with `sb.reuse = 1`
+  dropping 74 fathomed depth-2 children (`438 → 364`) at dead-even total normalized CPU (-0.1%).
+- **Depth-2 SB vs rule 10 (`sbd2` vs `sb01`, exact paired A/B):** on the 29 fired depth-2 nodes, SB disagreed with
+  rule 10 on 24 and won **20/24 on downstream CPU (`p = 0.0015`)**, cutting downstream CPU **-8.87%** (`96.86 → 88.27 h`;
+  **~10–11%** after adjusting for `sbd2`'s +2.9% baseline shift on unfired nodes from `15,812` arriving 58 min later).
+  On `sko42` the 3.7 h mean d2 subtree is too small to pay back a 0.77 h firing (+15.9 h net), but on `sko49` at
+  `sb.gap = 0.10` (~72 firings, ~220 CPU h = 0.35% of the run covering 95% of d2+ work) an 8–11% downstream cut
+  saves **~4,500–6,500 CPU h (~7–10%) [e]**.
+- **Depth-3 SB vs rule 12 (`sbd23` vs `sbd2`, exact paired A/B):** on 24 fired depth-3 nodes (+14.2 h SB), SB agreed
+  with rule 12 on 11 and went **5/13 (`p = 0.58`, -0.7% downstream CPU)** on disagreements. Rule 12 already matches
+  150-iter DNN SB at depth 3 for free; do not enable depth-3 SB on `sko49`.
+
+**The run of record (Nathan, Dec 7–9): a fresh start from the root, no recipe switch.** A resume cannot take a new
 recipe (the coordinator fixes the params file at `qapctl init`, and a state's settings record must match), and a
 switch would make the proof rest on two recipes, with the pause's depth-2-4 frontier branched under the old one.
-Starting fresh gives up the pause's solve phase, 2,295 CPU h (3% of the estimate), and repeats the root (5.5 h in
-`qapctl init`; the root cache's key holds the settings). Resuming under the estimate's recipe would give up rule 12's
-10% instead. So: `sko49_d2r10_sb_r12.par` with step 2's passing changes, 720 hours, launched with one worker and
-grown once depth 1 has branched (the recipe's note). `sko49-est-261204`'s conversion (above) is then not needed for
-it; it keeps the pause open to a second dives run.
+Starting fresh gives up the pause's solve phase, 2,295 CPU h (3% of the estimate), and repeats the root (~3.5 h in
+`qapctl init` with `sb.screen = 50:2`). The committed default recipe is `infra/phase1/recipes/sko49_d2r10_sb_r12_hocp_sbd2.par`
+(settings hash `e79492ec7542e4bf`: rule 12 from depth 3, `hocp` cut phase with `cut.handover = 10:0:5`,
+`cut.cp_wc_gap = 72`, `cut.cp_extrap = 100:1:30:2`, modernized SB at depths 0–2 with `sb.gap = 0.10` at depth 2, and
+`[block d3-4-gt0.12]` aligned to `r12-la25-c5`); run its OpenBLAS path check before launching (720 hours, one worker
+initially and grown once depth 1 has branched, with `start.sh`'s default `GUIDE=QAPSOLN/sko49.sln`).
+`sko49-est-261204`'s conversion (above) keeps the pause open to a second dives run.
 
 ## sko42 again, with strong branching and rule 10 (Nov 24)
 

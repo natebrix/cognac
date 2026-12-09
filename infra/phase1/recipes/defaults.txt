@@ -17,7 +17,13 @@ tho40   infra/phase1/recipes/tho40c.par
 sko42   infra/phase1/recipes/sko42_d2r10_sb_early_r12.par
 # sko49, wil50 (Nov 23): sko49_d2r10_sb's changes tested by sko42's retry (sko42-261124, Nov 24: 0.61 of
 # sko42-261120b's CPU); a solver process at n = 49-50 holds about 0.85 GB at the root, so the c7a default's 2 GiB a slot
-sko49   infra/phase1/recipes/sko49_d2r10_sb.par
+# sko49 (Dec 9): sko49_d2r10_sb_r12_hocp_sbd2.par (settings hash e79492ec7542e4bf): rule 12 from depth 3 down
+# (sko42-ab: -10.2% CPU), hocp cut phase (cut.handover=10:0:5, cut.cp_wc_gap=72, cut.cp_extrap=100:1:30:2;
+# sko42-261208: -9.3% norm CPU vs base2, -14.9% depth 5+), modernized SB at d0-d2 (sb.exp=auto, sb.shortlist=hybrid,
+# sb.screen=50:2, sb.reuse=1, d2 sb.gap=0.10; sko42-261209: -32.5% root init, d2 paired A/B 20/24 wins p=0.0015,
+# -8.9% to -11% downstream CPU vs rule 10; no d3 SB, where rule 12 matched SB 5/13 p=0.58), and [block d3-4-gt0.12]
+# aligned to r12-la25-c5. sko49_d2r10_sb.par stays as sko49-est-261204 ran it.
+sko49   infra/phase1/recipes/sko49_d2r10_sb_r12_hocp_sbd2.par
 # wil50 (Nov 26): wil50_d2r10_g150xl2 (0.80 of wil50_d2r10's CPU on 133 depth-4 subtrees, wil50-tune-261125)
 # with DNN strong branching at depth 1 (a hunch, not measured: the file's last comments; not at the root, a
 # coin flip there for 15 CPU h before any worker has work). The depth-1 firings take up to 7 h on at most 15
