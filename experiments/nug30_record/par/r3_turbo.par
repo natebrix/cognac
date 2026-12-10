@@ -1,0 +1,134 @@
+# experiments/nug30_record/par/r3_turbo.par: aggressive Round-3 stack: r3_d1_150 + cross_first=8 + d2+ cp_iters=250 & cut.giveup=100:6,200:2.
+
+[settings]
+dnn.gamma1 = 1.0
+dnn.gamma = 1.0
+dnn.cheb = 3
+dnn.tight_lam = 2
+dnn.beta = 0.21
+dnn.refresh = 120
+dnn.warm_y = 2
+dnn.ext = 20
+dnn.gu_zone = 0
+ship.bits = 32
+dnn.cross = 2
+dnn.cross_first = 8
+dnn.lazycert = 1
+dnn.beta_sched = w=0.36,wc=2.4
+dnn.maxgap = 1
+dnn.giveup = 200
+dnn.warm = 1
+pool.on = 1
+cut.grid = 5:6
+cut.side = 1
+cut.cp = 100:1000
+cut.warmy = 1
+cut.rounds = 12
+cut.iters = 200
+cut.freeze = 1000
+cut.zone = 0.03
+cut.giveup = 100:6,200:2
+cut.cp_wc_gap = 19
+cut.cp_extrap = 100:1:30:2
+cut.cp_lazycert = 1
+cut.cp_sweeps = 3:1
+cut.cp_iters = 250
+dnn.giveup_warm = 100
+branch.la_exp = 32
+branch.xbar_lines = 2
+dnn.retry = 1
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 50
+qpb.param_step = 30
+
+[branch r11-la25-c30]
+rule = 11
+lookahead_fw = 25
+candidates = 30
+
+[branch r11-la12-c3]
+rule = 11
+lookahead_fw = 12
+candidates = 3
+
+[branch r11-la25-c5]
+rule = 11
+lookahead_fw = 25
+candidates = 5
+
+[branch r2]
+rule = 2
+
+[dnn dnn-d1]
+dnn.giveup = 60
+cut.cp = 50:1000
+cut.giveup =
+cut.cp_iters = 150
+
+[block d0]
+when = depth 0
+branch = r11-la25-c30
+bounds = qpb150
+
+[block d1-gt0.20]
+when = depth 1, gap > 0.20
+branch = r11-la25-c30
+bounds = qpb150, dnn-d1
+
+[block d1-gt0.12]
+when = depth 1, gap > 0.12
+branch = r11-la12-c3
+bounds = qpb150, dnn-d1
+
+[block d1]
+when = depth 1
+branch = r11-la25-c5
+bounds = qpb100, dnn-d1
+
+[block d2-gt0.20]
+when = depth 2, gap > 0.20
+branch = r11-la25-c30
+bounds = qpb150, dnn
+
+[block d2-gt0.12]
+when = depth 2, gap > 0.12
+branch = r11-la12-c3
+bounds = qpb150, dnn
+
+[block d2]
+when = depth 2
+branch = r11-la25-c5
+bounds = qpb100, dnn
+
+[block d3-4-gt0.12]
+when = depth 3:4, gap > 0.12
+branch = r11-la12-c3
+bounds = qpb150, dnn
+
+[block d3-4]
+when = depth 3:4
+branch = r11-la25-c5
+bounds = qpb100, dnn
+
+[block d5-6]
+when = depth 5:6
+branch = r11-la25-c5
+bounds = qpb100, dnn
+
+[block d7]
+when = depth 7
+branch = r2
+bounds = qpb100, dnn
+
+[block rest]
+branch = r2
+bounds = qpb100
