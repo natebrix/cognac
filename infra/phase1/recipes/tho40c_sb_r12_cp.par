@@ -1,0 +1,159 @@
+# infra/phase1/recipes/tho40c_sb_r12_cp.par (Dec 9): tho40 rerun recipe, upgrading tho40c_sb.par
+# (tho40-261122: 6,795 CPU h, 27.6 h wall after 3.4 h init, 2,720,424 nodes) with all validated improvements
+# since Nov 22:
+#   1. Rule 12 (BRANCH_HYBRID_LA) from depth 2 down (replacing rule 9 everywhere below depth 1, keeping
+#      branch.xbar_lines = 2 and aligning all gt0.12 blocks to r12-la25-c5). tho40's root QPB gap is 18.2%,
+#      under rule 12's 28% gate, so rule 12 chooses at every node (docs/strong_branching_findings.md: -13.4%
+#      CPU on a tho40 depth-2 subtree, -16.5% on tho30, -10.2% on sko42).
+#   2. Modernized strong branching at depths 0-2 (sko42-261209):
+#        sb.early = 2, sb.exp = auto (Bellman characteristic root, eps=0.10), sb.shortlist = hybrid,
+#        sb.screen = 50:2 (Stage 1->2 ADMM continuation), sb.reuse = 1 (drop fathomed children; zero extra state)
+#      - d0-d1: cuts root init from ~3.4 h (had no sb.early) to ~1-1.3 h and replaces plain sum + xbar at d1
+#      - d2 at sb.gap = 0.10: fires on heavy depth-2 nodes (~60-100 nodes, ~30-50 CPU h = <1% of run);
+#        nodes below 0.10 fall back to rule 12. No d3 SB (rule 12 matched SB at d3 on sko42, 5/13 p=0.58).
+#   3. cut.cp_extrap = 100:1:30:2 (bound_lab/cpfast: 1.15-1.19x fewer CP iterations on tho40; validated on
+#      sko42-261208). Keeps tho40c's proven cut.zone = 0.06, wc = 2.88, cut.cp_wc_gap = 300,
+#      cut.handover = 20:0:0.22:1.5:100:3:1.25, dnn.retry = 1, and dnn.cross_first = 0 (tho40-tune-261119-cross5
+#      was +59% worse).
+#   4. Combined with start.sh's default GUIDE=QAPSOLN/tho40.sln (PR #2: finds 240,516 immediately after depth 1
+#      instead of 6.8 h in as on tho40-261122).
+
+[settings]
+dnn.gamma1 = 1.0
+dnn.gamma = 1.0
+dnn.cheb = 3
+dnn.tight_lam = 2
+dnn.beta = 0.21
+dnn.refresh = 120
+dnn.warm_y = 2
+dnn.ext = 20
+dnn.gu_zone = 0
+ship.bits = 32
+dnn.cross = 2
+dnn.lazycert = 1
+dnn.beta_sched = w=0.36,wc=2.88
+dnn.maxgap = 1
+dnn.giveup = 200
+dnn.warm = 1
+branch.xbar_lines = 2
+pool.on = 1
+cut.grid = 5:8
+cut.side = 1
+cut.cp = 100:1000
+cut.warmy = 1
+cut.rounds = 12
+cut.iters = 200
+cut.freeze = 1000
+cut.zone = 0.06
+dnn.giveup_warm = 100
+cut.handover = 20:0:0.22:1.5:100:3:1.25
+cut.cp_wc_gap = 300
+cut.cp_extrap = 100:1:30:2
+dnn.retry = 1
+sb.early = 2
+sb.exp = auto
+sb.shortlist = hybrid
+sb.screen = 50:2
+sb.reuse = 1
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 50
+qpb.param_step = 30
+
+[branch r9-la25-c30]
+rule = 9
+lookahead_fw = 25
+candidates = 30
+
+[branch r9-la12-c3]
+rule = 9
+lookahead_fw = 12
+candidates = 3
+
+[branch r9-la25-c5]
+rule = 9
+lookahead_fw = 25
+candidates = 5
+
+[branch r12-la25-c5]
+rule = 12
+lookahead_fw = 25
+candidates = 5
+
+[sb sb-root]
+sb.all = 1
+
+[sb sb-d1]
+# [settings]' sb keys
+
+[sb sb-d2]
+sb.gap = 0.10
+
+[block d0]
+when = depth 0
+branch = r9-la25-c30
+strong = sb-root
+bounds = qpb150, dnn
+
+[block d1-gt0.20]
+when = depth 1, gap > 0.20
+branch = r9-la25-c30
+strong = sb-d1
+bounds = qpb150, dnn
+
+[block d1-gt0.12]
+when = depth 1, gap > 0.12
+branch = r9-la12-c3
+strong = sb-d1
+bounds = qpb150, dnn
+
+[block d1]
+when = depth 1
+branch = r9-la25-c5
+strong = sb-d1
+bounds = qpb100, dnn
+
+[block d2-gt0.20]
+when = depth 2, gap > 0.20
+branch = r12-la25-c5
+strong = sb-d2
+bounds = qpb150, dnn
+
+[block d2-gt0.12]
+when = depth 2, gap > 0.12
+branch = r12-la25-c5
+strong = sb-d2
+bounds = qpb150, dnn
+
+[block d2]
+when = depth 2
+branch = r12-la25-c5
+strong = sb-d2
+bounds = qpb100, dnn
+
+[block d3-4-gt0.12]
+when = depth 3:4, gap > 0.12
+branch = r12-la25-c5
+bounds = qpb150, dnn
+
+[block d3-4]
+when = depth 3:4
+branch = r12-la25-c5
+bounds = qpb100, dnn
+
+[block d5-38]
+when = depth 5:38
+branch = r12-la25-c5
+bounds = qpb100, dnn
+
+[block rest]
+branch = r12-la25-c5
+bounds = qpb100
