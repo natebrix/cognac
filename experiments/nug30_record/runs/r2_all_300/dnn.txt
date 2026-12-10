@@ -1,0 +1,953 @@
+pid 82077 depth 1 fixes 23:12 | first lb 5982.8622 primal 5712.8388 status hopeless iters 140 cpu 1.99 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6058.5128 rounds 4 iters 300 cpu 5.22 status iter_limit cp 1 active 563 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 19207
+pid 82078 depth 1 fixes 23:13 | first lb 6002.6415 primal 5747.8467 status hopeless iters 150 cpu 1.95 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6079.4668 rounds 4 iters 300 cpu 5.31 status iter_limit cp 1 active 620 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 21136
+pid 82072 depth 1 fixes 23:1 | first lb 5964.8458 primal 5709.6655 status hopeless iters 140 cpu 1.93 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6046.3985 rounds 4 iters 300 cpu 5.42 status iter_limit cp 1 active 593 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 20257
+pid 82071 depth 1 fixes 23:0 | first lb 5970.4417 primal 5742.4989 status hopeless iters 140 cpu 2.00 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6048.2580 rounds 4 iters 300 cpu 5.37 status iter_limit cp 1 active 612 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 20865
+pid 82072 depth 2 fixes 23:1 29:24 | first lb 6129.6249 primal 6571.8017 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 556 dropped 37 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 1 fixes 23:6 | first lb 5964.3679 primal 5720.2538 status hopeless iters 140 cpu 2.01 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6043.3349 rounds 4 iters 300 cpu 5.55 status iter_limit cp 1 active 571 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 19497
+pid 82071 depth 2 fixes 23:0 29:24 | first lb 6141.1579 primal 5810.3371 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 571 dropped 41 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 1 fixes 23:7 | first lb 5970.8197 primal 5682.6246 status hopeless iters 140 cpu 2.13 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6053.3134 rounds 4 iters 300 cpu 5.30 status iter_limit cp 1 active 574 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 19597
+pid 82074 depth 2 fixes 23:6 29:24 | first lb 6148.2147 primal 5710.1599 status fathomed iters 10 cpu 0.21 warm 1 pool 1 kept 523 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 23:7 29:24 | first lb 6137.7021 primal 5921.4445 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 528 dropped 46 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:17 23:13 | first lb 6129.3581 primal 6576.2533 status fathomed iters 18 cpu 0.32 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 1 fixes 23:2 | first lb 5977.6453 primal 5691.3059 status hopeless iters 140 cpu 2.37 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6063.6226 rounds 4 iters 300 cpu 5.53 status iter_limit cp 1 active 600 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 20455
+pid 82076 depth 1 fixes 23:8 | first lb 6006.4197 primal 5737.7942 status hopeless iters 150 cpu 2.18 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6086.7891 rounds 4 iters 300 cpu 5.71 status iter_limit cp 1 active 597 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 20368
+pid 82077 depth 2 fixes 4:17 23:12 | first lb 6122.5231 primal 6144.9269 status fathomed iters 31 cpu 0.54 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:16 23:13 | first lb 6123.6732 primal 4542.6530 status fathomed iters 10 cpu 0.23 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 2 fixes 23:0 28:24 | first lb 6122.2675 primal 6121.3581 status fathomed iters 27 cpu 0.56 warm 1 pool 1 kept 544 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 23:8 29:5 | first lb 6145.7250 primal 6048.9220 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 544 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:15 23:13 | first lb 6124.3763 primal 4446.7434 status fathomed iters 7 cpu 0.14 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:16 23:12 | first lb 6142.8799 primal 6625.2065 status fathomed iters 17 cpu 0.26 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 23:6 28:24 | first lb 6122.8790 primal 6178.1996 status fathomed iters 35 cpu 0.57 warm 1 pool 1 kept 514 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:14 23:13 | first lb 6157.2984 primal 4677.8904 status fathomed iters 10 cpu 0.20 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:15 23:12 | first lb 6124.8036 primal 4754.2100 status fathomed iters 10 cpu 0.25 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 23:8 28:5 | first lb 6123.0709 primal 6266.3030 status fathomed iters 20 cpu 0.34 warm 1 pool 1 kept 537 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:12 23:13 | first lb 6126.2096 primal 6523.6628 status fathomed iters 20 cpu 0.29 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:14 23:12 | first lb 6124.3805 primal 4879.8122 status fathomed iters 10 cpu 0.23 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 23:7 28:24 | first lb 6122.3033 primal 6159.4713 status fathomed iters 77 cpu 1.16 warm 1 pool 1 kept 511 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:11 23:13 | first lb 6124.4273 primal 6322.4110 status fathomed iters 20 cpu 0.33 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:13 23:12 | first lb 6131.3243 primal 5726.5259 status fathomed iters 13 cpu 0.31 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 23:8 27:5 | first lb 6122.2607 primal 6140.8287 status fathomed iters 50 cpu 0.73 warm 1 pool 1 kept 530 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:10 23:13 | first lb 6137.8293 primal 5831.5328 status fathomed iters 13 cpu 0.27 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 23:8 26:5 | first lb 6127.8509 primal 6050.7124 status fathomed iters 13 cpu 0.20 warm 1 pool 1 kept 535 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 23:1 28:24 | first lb 6122.0690 primal 6118.0853 status fathomed iters 128 cpu 2.01 warm 1 pool 1 kept 528 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:29 23:2 | first lb 6122.0546 primal 6109.8080 status fathomed iters 97 cpu 1.59 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:9 23:13 | first lb 6132.2319 primal 4826.6608 status fathomed iters 10 cpu 0.26 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:11 23:12 | first lb 6122.8808 primal 6110.4815 status fathomed iters 48 cpu 0.64 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:8 23:13 | first lb 6130.2695 primal 4743.3327 status fathomed iters 10 cpu 0.25 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 23:8 25:5 | first lb 6122.1773 primal 6056.9329 status fathomed iters 23 cpu 0.44 warm 1 pool 1 kept 536 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:10 23:12 | first lb 6123.9334 primal 6469.9785 status fathomed iters 18 cpu 0.25 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:28 23:2 | first lb 6123.1165 primal 6006.5192 status fathomed iters 23 cpu 0.59 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:7 23:13 | first lb 6148.8086 primal 6480.6635 status fathomed iters 16 cpu 0.30 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:9 23:12 | first lb 6128.0155 primal 5944.3452 status fathomed iters 13 cpu 0.22 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 23:8 24:5 | first lb 6124.2776 primal 6598.6659 status fathomed iters 17 cpu 0.28 warm 1 pool 1 kept 519 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:27 23:2 | first lb 6123.4067 primal 6639.8560 status fathomed iters 17 cpu 0.34 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:8 23:12 | first lb 6142.6863 primal 6535.4243 status fathomed iters 17 cpu 0.31 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:6 23:13 | first lb 6127.3977 primal 6014.6793 status fathomed iters 27 cpu 0.45 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 22:5 23:8 | first lb 6123.1766 primal 6216.4888 status fathomed iters 30 cpu 0.46 warm 1 pool 1 kept 528 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:7 23:12 | first lb 6122.3929 primal 6478.3220 status fathomed iters 18 cpu 0.26 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 21:5 23:8 | first lb 6125.1873 primal 5504.4088 status fathomed iters 7 cpu 0.14 warm 1 pool 1 kept 549 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:26 23:2 | first lb 6125.5406 primal 6522.2371 status fathomed iters 18 cpu 0.34 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:6 23:12 | first lb 6122.7911 primal 6160.6688 status fathomed iters 32 cpu 0.46 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:5 23:13 | first lb 6122.2931 primal 6110.1442 status fathomed iters 48 cpu 0.66 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:25 23:2 | first lb 6124.0279 primal 6143.7253 status fathomed iters 37 cpu 0.57 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 20:5 23:8 | first lb 6122.3348 primal 6164.3525 status fathomed iters 34 cpu 0.60 warm 1 pool 1 kept 526 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:4 23:13 | first lb 6123.1315 primal 6132.1693 status fathomed iters 22 cpu 0.34 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 19:5 23:8 | first lb 6122.5288 primal 6117.4949 status fathomed iters 22 cpu 0.33 warm 1 pool 1 kept 554 dropped 43 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 18:5 23:8 | first lb 6126.1642 primal 5757.5781 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 548 dropped 49 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:3 23:13 | first lb 6122.2131 primal 6543.9125 status fathomed iters 17 cpu 0.27 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 17:5 23:8 | first lb 6123.9845 primal 6350.9439 status fathomed iters 20 cpu 0.29 warm 1 pool 1 kept 529 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:2 23:13 | first lb 6130.3287 primal 6302.6669 status fathomed iters 20 cpu 0.37 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 23:1 27:24 | first lb 6095.0306 primal 6097.1224 status hopeless iters 110 cpu 1.57 warm 1 pool 1 kept 517 dropped 76 | cut 1 best 6102.1361 rounds 2 iters 100 cpu 1.39 status stalled cp 1 active 550 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 18615
+pid 82076 depth 2 fixes 16:5 23:8 | first lb 6122.5185 primal 6078.6684 status fathomed iters 26 cpu 0.37 warm 1 pool 1 kept 538 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 15:5 23:8 | first lb 6124.7843 primal 6300.6093 status fathomed iters 11 cpu 0.20 warm 1 pool 1 kept 533 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:1 23:13 | first lb 6124.7252 primal 6130.4540 status fathomed iters 29 cpu 0.56 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:29 23:1 27:24 | first lb 6123.7251 primal 6392.3183 status fathomed iters 20 cpu 0.26 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:28 23:1 27:24 | first lb 6123.9731 primal 6291.7062 status fathomed iters 15 cpu 0.22 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 23:7 27:24 | first lb 6111.2538 primal 6113.2937 status hopeless iters 110 cpu 1.57 warm 1 pool 1 kept 503 dropped 71 | cut 1 best 6122.0830 rounds 2 iters 164 cpu 2.62 status fathomed cp 1 active 700 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 23:6 27:24 | first lb 6109.3708 primal 6109.8883 status hopeless iters 110 cpu 1.47 warm 1 pool 1 kept 496 dropped 75 | cut 1 best 6122.0622 rounds 3 iters 223 cpu 3.36 status fathomed cp 1 active 732 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:27 23:1 27:24 | first lb 6123.4054 primal 6048.2651 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:26 23:1 27:24 | first lb 6125.5525 primal 6060.4705 status fathomed iters 13 cpu 0.15 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 23:7 26:24 | first lb 6122.1035 primal 6350.5055 status fathomed iters 18 cpu 0.35 warm 1 pool 1 kept 507 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 23:6 26:24 | first lb 6123.3142 primal 6295.0970 status fathomed iters 20 cpu 0.30 warm 1 pool 1 kept 507 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:25 23:1 27:24 | first lb 6122.7259 primal 6406.2850 status fathomed iters 18 cpu 0.23 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:23 23:1 27:24 | first lb 6128.5816 primal 6399.0225 status fathomed iters 16 cpu 0.18 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:22 23:1 27:24 | first lb 6134.8138 primal 5330.1758 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:5 23:12 | first lb 6099.4596 primal 6091.2036 status hopeless iters 110 cpu 1.35 warm 1 pool 1 kept 509 dropped 54 | cut 1 best 6106.2726 rounds 2 iters 100 cpu 1.43 status stalled cp 1 active 609 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 20718
+pid 82072 depth 3 fixes 4:21 23:1 27:24 | first lb 6154.7987 primal 5453.9795 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 23:12 29:0 | first lb 6187.9838 primal 4555.4106 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 558 dropped 51 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 23:7 25:24 | first lb 6122.1902 primal 6115.6803 status fathomed iters 51 cpu 0.79 warm 1 pool 1 kept 519 dropped 55 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:20 23:1 27:24 | first lb 6141.4107 primal 5506.9613 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 23:12 28:0 | first lb 6138.4292 primal 5792.8287 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 538 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:19 23:1 27:24 | first lb 6126.6056 primal 6074.7644 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:24 23:2 | first lb 6103.5443 primal 6098.2539 status hopeless iters 110 cpu 1.53 warm 1 pool 1 kept 535 dropped 65 | cut 1 best 6108.2135 rounds 2 iters 100 cpu 1.63 status stalled cp 1 active 685 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 23414
+pid 82076 depth 2 fixes 14:5 23:8 | first lb 6122.0679 primal 6127.6217 status fathomed iters 121 cpu 1.78 warm 1 pool 1 kept 537 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 23:12 27:0 | first lb 6123.9212 primal 6364.8022 status fathomed iters 19 cpu 0.22 warm 1 pool 1 kept 540 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 23:2 29:0 | first lb 6192.0758 primal 4641.3653 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 626 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:18 23:1 27:24 | first lb 6124.5765 primal 6105.2955 status fathomed iters 27 cpu 0.29 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 2 fixes 23:0 27:24 | first lb 6107.5861 primal 6108.0689 status hopeless iters 110 cpu 1.51 warm 1 pool 1 kept 540 dropped 72 | cut 1 best 6121.2296 rounds 4 iters 350 cpu 5.20 status iter_limit cp 1 active 719 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 24421
+pid 82077 depth 3 fixes 4:5 23:12 26:0 | first lb 6153.8983 primal 5953.0096 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 535 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 23:2 28:0 | first lb 6122.6955 primal 5880.0273 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 612 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 23:7 24:24 | first lb 6124.2153 primal 6150.4168 status fathomed iters 36 cpu 0.59 warm 1 pool 1 kept 498 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:17 23:1 27:24 | first lb 6126.9032 primal 6131.6698 status fathomed iters 14 cpu 0.16 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 13:5 23:8 | first lb 6122.7933 primal 6120.7473 status fathomed iters 23 cpu 0.36 warm 1 pool 1 kept 540 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 23:0 27:24 29:5 | first lb 6154.5138 primal 4901.7533 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 665 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:16 23:1 27:24 | first lb 6151.2989 primal 5404.1216 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 23:2 27:0 | first lb 6122.2069 primal 6371.5615 status fathomed iters 18 cpu 0.23 warm 1 pool 1 kept 602 dropped 83 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 23:0 27:24 28:5 | first lb 6126.4510 primal 5444.0047 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 637 dropped 82 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 12:5 23:8 | first lb 6122.8114 primal 6489.0504 status fathomed iters 14 cpu 0.22 warm 1 pool 1 kept 501 dropped 96 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:15 23:1 27:24 | first lb 6142.3788 primal 4907.1354 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 23:2 26:0 | first lb 6124.1900 primal 5153.5634 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 608 dropped 77 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 23:0 26:5 27:24 | first lb 6133.9655 primal 5541.2025 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 642 dropped 77 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:14 23:1 27:24 | first lb 6129.0858 primal 5051.4110 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 23:12 25:0 | first lb 6122.4110 primal 6140.0658 status fathomed iters 40 cpu 0.51 warm 1 pool 1 kept 546 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 11:5 23:8 | first lb 6124.2939 primal 6435.2670 status fathomed iters 14 cpu 0.25 warm 1 pool 1 kept 549 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 23:0 25:5 27:24 | first lb 6122.4167 primal 6295.4004 status fathomed iters 14 cpu 0.19 warm 1 pool 1 kept 645 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:13 23:1 27:24 | first lb 6128.4920 primal 5519.5930 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 23:12 24:0 | first lb 6124.2031 primal 6529.9096 status fathomed iters 16 cpu 0.26 warm 1 pool 1 kept 531 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 10:5 23:8 | first lb 6123.5187 primal 6032.7322 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 538 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 23:0 24:5 27:24 | first lb 6124.0086 primal 5397.9977 status fathomed iters 7 cpu 0.17 warm 1 pool 1 kept 629 dropped 90 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 9:5 23:8 | first lb 6128.0515 primal 5070.9480 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 550 dropped 47 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 22:0 23:12 | first lb 6129.0587 primal 6538.0014 status fathomed iters 14 cpu 0.19 warm 1 pool 1 kept 537 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 23:2 25:0 | first lb 6122.1354 primal 6138.3848 status fathomed iters 48 cpu 0.57 warm 1 pool 1 kept 607 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 22:5 23:0 27:24 | first lb 6125.1954 primal 6230.2091 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 645 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 21:0 23:12 | first lb 6153.4983 primal 5327.1756 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 554 dropped 55 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 21:5 23:0 27:24 | first lb 6160.5504 primal 5154.4599 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 650 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 8:5 23:8 | first lb 6125.0013 primal 6151.6100 status fathomed iters 12 cpu 0.22 warm 1 pool 1 kept 533 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 23:2 24:0 | first lb 6123.1209 primal 6443.0378 status fathomed iters 16 cpu 0.22 warm 1 pool 1 kept 596 dropped 89 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 20:0 23:12 | first lb 6125.0375 primal 6453.1678 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 535 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:12 23:1 27:24 | first lb 6123.0059 primal 6175.6750 status fathomed iters 30 cpu 0.58 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 20:5 23:0 27:24 | first lb 6123.1766 primal 5991.8960 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 634 dropped 85 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 7:5 23:8 | first lb 6125.5031 primal 5443.4932 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 526 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 22:0 23:2 | first lb 6127.1327 primal 6387.7758 status fathomed iters 13 cpu 0.20 warm 1 pool 1 kept 610 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 19:5 23:0 27:24 | first lb 6125.1094 primal 6273.5914 status fathomed iters 15 cpu 0.17 warm 1 pool 1 kept 654 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 19:0 23:12 | first lb 6124.3563 primal 6514.3285 status fathomed iters 15 cpu 0.21 warm 1 pool 1 kept 565 dropped 44 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 6:5 23:8 | first lb 6151.8287 primal 5115.8988 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 556 dropped 41 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 21:0 23:2 | first lb 6158.7850 primal 5400.0068 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 627 dropped 58 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 18:5 23:0 27:24 | first lb 6132.4468 primal 5213.8697 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 652 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:11 23:1 27:24 | first lb 6123.0140 primal 6427.9620 status fathomed iters 19 cpu 0.28 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 18:0 23:12 | first lb 6137.1549 primal 5118.4515 status fathomed iters 7 cpu 0.14 warm 1 pool 1 kept 555 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:10 23:1 27:24 | first lb 6127.5302 primal 5436.6914 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 17:5 23:0 27:24 | first lb 6124.2088 primal 5916.0567 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 629 dropped 90 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 5:5 23:8 | first lb 6122.1916 primal 6373.0075 status fathomed iters 15 cpu 0.23 warm 1 pool 1 kept 543 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:9 23:1 27:24 | first lb 6124.1448 primal 5153.0477 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 17:0 23:12 | first lb 6127.1389 primal 6344.2715 status fathomed iters 13 cpu 0.16 warm 1 pool 1 kept 545 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 23:6 25:24 | first lb 6101.2214 primal 6097.8278 status hopeless iters 110 cpu 1.61 warm 1 pool 1 kept 520 dropped 51 | cut 1 best 6107.0537 rounds 2 iters 100 cpu 1.38 status stalled cp 1 active 608 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 20623
+pid 82073 depth 3 fixes 4:24 20:0 23:2 | first lb 6122.5162 primal 6372.6859 status fathomed iters 17 cpu 0.26 warm 1 pool 1 kept 599 dropped 86 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 16:5 23:0 27:24 | first lb 6124.4673 primal 6309.9979 status fathomed iters 16 cpu 0.22 warm 1 pool 1 kept 652 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:29 23:6 25:24 | first lb 6157.7836 primal 4990.0125 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:8 23:1 27:24 | first lb 6148.2769 primal 5430.7011 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 19:0 23:2 | first lb 6127.5995 primal 6362.5117 status fathomed iters 14 cpu 0.20 warm 1 pool 1 kept 619 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 15:5 23:0 27:24 | first lb 6146.8609 primal 5084.4283 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 647 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:28 23:6 25:24 | first lb 6124.5810 primal 5274.4822 status fathomed iters 7 cpu 0.13 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 18:0 23:2 | first lb 6140.9196 primal 5271.1126 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 630 dropped 55 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:7 23:1 27:24 | first lb 6122.4166 primal 5438.3251 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:27 23:6 25:24 | first lb 6124.3630 primal 5953.7954 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 17:0 23:2 | first lb 6124.9715 primal 6190.4984 status fathomed iters 12 cpu 0.20 warm 1 pool 1 kept 608 dropped 77 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 16:0 23:12 | first lb 6123.4103 primal 6145.7669 status fathomed iters 40 cpu 0.51 warm 1 pool 1 kept 544 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 4:5 23:8 | first lb 6122.1526 primal 6112.8750 status fathomed iters 40 cpu 0.58 warm 1 pool 1 kept 537 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 14:5 23:0 27:24 | first lb 6122.4323 primal 6289.2197 status fathomed iters 22 cpu 0.27 warm 1 pool 1 kept 661 dropped 58 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 15:0 23:12 | first lb 6153.5687 primal 4953.2603 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 550 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:26 23:6 25:24 | first lb 6124.9340 primal 6384.9862 status fathomed iters 15 cpu 0.25 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:6 23:1 27:24 | first lb 6124.3417 primal 6166.2872 status fathomed iters 30 cpu 0.38 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 13:5 23:0 27:24 | first lb 6123.8383 primal 6268.7377 status fathomed iters 15 cpu 0.18 warm 1 pool 1 kept 647 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 12:5 23:0 27:24 | first lb 6125.4205 primal 5286.0895 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 606 dropped 113 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:25 23:6 25:24 | first lb 6124.3380 primal 6352.9008 status fathomed iters 14 cpu 0.27 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 3:5 23:8 | first lb 6123.2907 primal 6197.5991 status fathomed iters 21 cpu 0.44 warm 1 pool 1 kept 528 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 14:0 23:12 | first lb 6122.4505 primal 6081.7148 status fathomed iters 28 cpu 0.37 warm 1 pool 1 kept 566 dropped 43 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 11:5 23:0 27:24 | first lb 6127.8185 primal 5962.1468 status fathomed iters 11 cpu 0.15 warm 1 pool 1 kept 652 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:5 23:1 27:24 | first lb 6122.1452 primal 6088.3771 status fathomed iters 30 cpu 0.33 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:23 23:6 25:24 | first lb 6125.8372 primal 5130.4789 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 16:0 23:2 | first lb 6122.2271 primal 6132.1538 status fathomed iters 49 cpu 0.53 warm 1 pool 1 kept 617 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 10:5 23:0 27:24 | first lb 6125.6067 primal 5211.0362 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 664 dropped 55 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 22:24 23:7 | first lb 6122.0795 primal 6137.9640 status fathomed iters 184 cpu 2.78 warm 1 pool 1 kept 513 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 2:5 23:8 | first lb 6123.7874 primal 6238.4268 status fathomed iters 13 cpu 0.20 warm 1 pool 1 kept 525 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:22 23:6 25:24 | first lb 6152.5171 primal 5864.0094 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 13:0 23:12 | first lb 6124.6799 primal 6524.3624 status fathomed iters 15 cpu 0.22 warm 1 pool 1 kept 541 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 9:5 23:0 27:24 | first lb 6135.3399 primal 5010.4485 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 637 dropped 82 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 15:0 23:2 | first lb 6162.9959 primal 5021.7192 status fathomed iters 7 cpu 0.17 warm 1 pool 1 kept 618 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:4 23:1 27:24 | first lb 6123.2189 primal 6406.6736 status fathomed iters 17 cpu 0.22 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 21:24 23:7 | first lb 6124.2195 primal 6342.0917 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 523 dropped 51 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:21 23:6 25:24 | first lb 6123.1630 primal 5864.1740 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 8:5 23:0 27:24 | first lb 6127.6646 primal 5505.9465 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 639 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 12:0 23:12 | first lb 6124.3659 primal 6593.1611 status fathomed iters 15 cpu 0.20 warm 1 pool 1 kept 511 dropped 98 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:3 23:1 27:24 | first lb 6128.5454 primal 5766.1560 status fathomed iters 12 cpu 0.17 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:20 23:6 25:24 | first lb 6123.6754 primal 6366.6043 status fathomed iters 16 cpu 0.19 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 7:5 23:0 27:24 | first lb 6167.9448 primal 5447.9910 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 625 dropped 94 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 14:0 23:2 | first lb 6122.2741 primal 6063.4019 status fathomed iters 24 cpu 0.35 warm 1 pool 1 kept 634 dropped 51 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 6:5 23:0 27:24 | first lb 6170.3738 primal 4941.1029 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 639 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:2 23:1 27:24 | first lb 6124.1917 primal 5405.7451 status fathomed iters 10 cpu 0.22 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 5:5 23:0 27:24 | first lb 6124.8304 primal 5608.7928 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 636 dropped 83 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 1:5 23:8 | first lb 6122.5189 primal 6215.0429 status fathomed iters 32 cpu 0.51 warm 1 pool 1 kept 525 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 13:0 23:2 | first lb 6127.3904 primal 6322.0491 status fathomed iters 13 cpu 0.20 warm 1 pool 1 kept 605 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82078 depth 2 fixes 4:0 23:13 | first lb 6113.0773 primal 6112.3185 status hopeless iters 110 cpu 1.42 warm 1 pool 1 kept 557 dropped 63 | cut 1 best 6122.0840 rounds 3 iters 263 cpu 4.00 status fathomed cp 1 active 714 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:19 23:6 25:24 | first lb 6122.9953 primal 6279.2338 status fathomed iters 20 cpu 0.36 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 11:0 23:12 | first lb 6122.3820 primal 6160.8269 status fathomed iters 40 cpu 0.46 warm 1 pool 1 kept 552 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82076 depth 2 fixes 0:5 23:8 | first lb 6126.9225 primal 5814.3326 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 528 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 10:0 23:12 | first lb 6137.9845 primal 5077.8511 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 561 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 12:0 23:2 | first lb 6122.5290 primal 6434.9211 status fathomed iters 14 cpu 0.21 warm 1 pool 1 kept 570 dropped 115 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 9:0 23:12 | first lb 6126.7175 primal 5313.1200 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 543 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82071 depth 3 fixes 4:5 23:0 27:24 | first lb 6123.6205 primal 6075.4209 status fathomed iters 30 cpu 0.38 warm 1 pool 1 kept 654 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:18 23:6 25:24 | first lb 6123.0163 primal 6184.8653 status fathomed iters 22 cpu 0.27 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 8:0 23:12 | first lb 6126.1158 primal 5685.9324 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 530 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:17 23:6 25:24 | first lb 6122.7101 primal 5146.8277 status fathomed iters 7 cpu 0.13 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:0 23:1 27:24 | first lb 6122.2076 primal 6139.2466 status fathomed iters 55 cpu 0.60 warm 1 pool 1 kept 496 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 7:0 23:12 | first lb 6164.6958 primal 5467.0968 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 528 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82116 depth 3 fixes 2:5 23:0 27:24 | first lb 6128.8578 primal 5552.1380 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 643 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82115 depth 3 fixes 3:5 23:0 27:24 | first lb 6127.6527 primal 5864.3182 status fathomed iters 12 cpu 0.16 warm 1 pool 1 kept 638 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:16 23:6 25:24 | first lb 6150.2837 primal 5786.4928 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 6:0 23:12 | first lb 6170.8558 primal 5281.4504 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 552 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 11:0 23:2 | first lb 6124.1509 primal 6153.8089 status fathomed iters 40 cpu 0.45 warm 1 pool 1 kept 617 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:15 23:6 25:24 | first lb 6128.7036 primal 5809.7816 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 10:0 23:2 | first lb 6149.0462 primal 5154.9292 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 626 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82121 depth 3 fixes 0:5 23:0 27:24 | first lb 6148.4179 primal 5480.5975 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 612 dropped 107 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 9:0 23:2 | first lb 6122.5157 primal 5391.8577 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 623 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:5 5:0 23:12 | first lb 6123.6902 primal 6253.2455 status fathomed iters 20 cpu 0.25 warm 1 pool 1 kept 543 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82119 depth 3 fixes 1:5 23:0 27:24 | first lb 6122.3354 primal 6264.1097 status fathomed iters 14 cpu 0.24 warm 1 pool 1 kept 641 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:14 23:6 25:24 | first lb 6123.6686 primal 6343.1823 status fathomed iters 15 cpu 0.21 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 23:1 26:24 | first lb 6124.1976 primal 6103.1839 status fathomed iters 26 cpu 0.49 warm 1 pool 1 kept 531 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 8:0 23:2 | first lb 6125.2396 primal 5793.3618 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 605 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 3:0 4:5 23:12 | first lb 6127.1903 primal 5325.0867 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 531 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 7:0 23:2 | first lb 6135.7633 primal 4772.8664 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 593 dropped 92 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 2:0 4:5 23:12 | first lb 6147.1286 primal 5605.3974 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 542 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 6:0 23:2 | first lb 6185.8401 primal 5269.0813 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 615 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82123 depth 2 fixes 23:0 26:24 | first lb 6122.8187 primal 6387.9016 status fathomed iters 18 cpu 0.27 warm 1 pool 1 kept 540 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:13 23:6 25:24 | first lb 6122.4826 primal 6163.1968 status fathomed iters 32 cpu 0.39 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 1:0 4:5 23:12 | first lb 6144.1533 primal 5793.2708 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 543 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:24 5:0 23:2 | first lb 6122.0874 primal 6214.8671 status fathomed iters 20 cpu 0.26 warm 1 pool 1 kept 624 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 0:0 4:5 23:12 | first lb 6123.8296 primal 6418.4776 status fathomed iters 14 cpu 0.19 warm 1 pool 1 kept 549 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 3:0 4:24 23:2 | first lb 6143.8441 primal 5588.6303 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 606 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 2:0 4:24 23:2 | first lb 6140.4362 primal 5726.2946 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 613 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:12 23:6 25:24 | first lb 6122.2357 primal 6132.4295 status fathomed iters 48 cpu 0.57 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 1:0 4:24 23:2 | first lb 6123.4644 primal 5883.9459 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 611 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:11 23:6 25:24 | first lb 6146.3312 primal 5761.0229 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 23:1 25:24 | first lb 6122.1860 primal 6116.1957 status fathomed iters 74 cpu 1.16 warm 1 pool 1 kept 533 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 0:0 4:24 23:2 | first lb 6128.7970 primal 6428.2737 status fathomed iters 13 cpu 0.21 warm 1 pool 1 kept 604 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 20:24 23:7 | first lb 6122.0589 primal 6123.3446 status fathomed iters 205 cpu 2.70 warm 1 pool 1 kept 497 dropped 77 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:10 23:6 25:24 | first lb 6125.4254 primal 5740.0025 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:9 23:6 25:24 | first lb 6125.9038 primal 6234.0175 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:4 23:12 | first lb 6122.2826 primal 6119.7094 status fathomed iters 65 cpu 1.05 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:23 23:2 | first lb 6122.8010 primal 6105.2859 status fathomed iters 29 cpu 0.46 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:8 23:6 25:24 | first lb 6122.9048 primal 6270.1140 status fathomed iters 20 cpu 0.24 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82128 depth 2 fixes 23:0 24:24 | first lb 6122.0640 primal 6120.8580 status fathomed iters 101 cpu 1.36 warm 1 pool 1 kept 532 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:22 23:2 | first lb 6124.7258 primal 5857.5678 status fathomed iters 13 cpu 0.24 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 23:1 24:24 | first lb 6122.2457 primal 6118.3802 status fathomed iters 55 cpu 0.84 warm 1 pool 1 kept 519 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:21 23:2 | first lb 6131.1070 primal 4803.4671 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:7 23:6 25:24 | first lb 6122.1388 primal 6157.3120 status fathomed iters 35 cpu 0.47 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:5 23:6 25:24 | first lb 6138.5340 primal 4791.8893 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:20 23:2 | first lb 6129.0156 primal 4878.4902 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 19:24 23:7 | first lb 6122.4842 primal 6122.8662 status fathomed iters 75 cpu 1.16 warm 1 pool 1 kept 534 dropped 40 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:3 23:12 | first lb 6122.3715 primal 6134.5143 status fathomed iters 53 cpu 0.76 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:4 23:6 25:24 | first lb 6138.1609 primal 5828.2000 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:19 23:2 | first lb 6122.7245 primal 6405.9807 status fathomed iters 15 cpu 0.23 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:3 23:6 25:24 | first lb 6123.6926 primal 6019.0467 status fathomed iters 11 cpu 0.15 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 18:24 23:7 | first lb 6124.7805 primal 6451.8386 status fathomed iters 15 cpu 0.21 warm 1 pool 1 kept 527 dropped 47 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:2 23:6 25:24 | first lb 6123.8180 primal 6399.8105 status fathomed iters 17 cpu 0.21 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:1 23:6 25:24 | first lb 6123.4047 primal 6207.7503 status fathomed iters 20 cpu 0.23 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82131 depth 2 fixes 22:24 23:0 | first lb 6122.0569 primal 6148.5093 status fathomed iters 80 cpu 1.31 warm 1 pool 1 kept 557 dropped 55 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:0 23:6 25:24 | first lb 6125.0086 primal 6439.0165 status fathomed iters 15 cpu 0.17 warm 1 pool 1 kept 532 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:2 23:12 | first lb 6122.1332 primal 6132.2051 status fathomed iters 49 cpu 0.81 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:18 23:2 | first lb 6122.1028 primal 6126.5146 status fathomed iters 54 cpu 0.78 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82133 depth 2 fixes 21:24 23:0 | first lb 6128.7233 primal 6319.7297 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 554 dropped 58 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 22:24 23:1 | first lb 6122.1653 primal 6137.1977 status fathomed iters 111 cpu 1.56 warm 1 pool 1 kept 531 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 17:24 23:7 | first lb 6122.4506 primal 6161.3623 status fathomed iters 65 cpu 1.00 warm 1 pool 1 kept 510 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:17 23:2 | first lb 6124.2069 primal 6046.3297 status fathomed iters 27 cpu 0.36 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82125 depth 2 fixes 23:0 25:24 | first lb 6114.4311 primal 6112.4202 status hopeless iters 110 cpu 1.43 warm 1 pool 1 kept 554 dropped 58 | cut 1 best 6122.2839 rounds 2 iters 140 cpu 2.33 status fathomed cp 1 active 729 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 21:24 23:1 | first lb 6124.1999 primal 6334.0658 status fathomed iters 10 cpu 0.25 warm 1 pool 1 kept 536 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:16 23:2 | first lb 6150.4265 primal 6527.7971 status fathomed iters 16 cpu 0.29 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:15 23:2 | first lb 6151.4505 primal 4928.4228 status fathomed iters 10 cpu 0.32 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:14 23:2 | first lb 6149.0536 primal 5024.4256 status fathomed iters 10 cpu 0.27 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:13 23:2 | first lb 6131.4063 primal 6026.9139 status fathomed iters 13 cpu 0.18 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:12 23:2 | first lb 6122.2951 primal 6133.8120 status fathomed iters 49 cpu 0.63 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:1 23:12 | first lb 6122.0926 primal 6115.5670 status fathomed iters 156 cpu 2.44 warm 1 pool 1 kept 509 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82135 depth 2 fixes 20:24 23:0 | first lb 6122.0773 primal 6121.9138 status fathomed iters 156 cpu 2.23 warm 1 pool 1 kept 543 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 23:6 24:24 | first lb 6122.0572 primal 6116.5613 status fathomed iters 187 cpu 2.61 warm 1 pool 1 kept 497 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 16:24 23:7 | first lb 6122.1148 primal 6122.6926 status fathomed iters 149 cpu 2.27 warm 1 pool 1 kept 517 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:11 23:2 | first lb 6122.6615 primal 6125.2007 status fathomed iters 49 cpu 0.73 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 15:24 23:7 | first lb 6122.8252 primal 6458.5544 status fathomed iters 15 cpu 0.24 warm 1 pool 1 kept 522 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82143 depth 2 fixes 18:24 23:0 | first lb 6124.2468 primal 6502.0089 status fathomed iters 14 cpu 0.36 warm 1 pool 1 kept 562 dropped 50 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82137 depth 2 fixes 19:24 23:0 | first lb 6115.0578 primal 6114.6102 status hopeless iters 110 cpu 1.31 warm 1 pool 1 kept 559 dropped 53 | cut 1 best 6122.0867 rounds 1 iters 71 cpu 1.06 status fathomed cp 1 active 772 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:10 23:2 | first lb 6140.6480 primal 6450.0368 status fathomed iters 19 cpu 0.32 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 20:24 23:1 | first lb 6102.7161 primal 6106.1753 status hopeless iters 110 cpu 1.63 warm 1 pool 1 kept 515 dropped 78 | cut 1 best 6110.0721 rounds 2 iters 100 cpu 1.30 status stalled cp 1 active 590 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 20019
+pid 82073 depth 2 fixes 4:9 23:2 | first lb 6128.6779 primal 4861.1371 status fathomed iters 10 cpu 0.42 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:8 23:2 | first lb 6131.3522 primal 4996.9716 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82145 depth 2 fixes 17:24 23:0 | first lb 6122.1771 primal 6150.6570 status fathomed iters 60 cpu 0.80 warm 1 pool 1 kept 539 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:29 20:24 23:1 | first lb 6123.7550 primal 6398.2581 status fathomed iters 17 cpu 0.30 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:28 20:24 23:1 | first lb 6126.8379 primal 6179.0704 status fathomed iters 15 cpu 0.17 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:7 23:2 | first lb 6122.7870 primal 6448.6038 status fathomed iters 15 cpu 0.26 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82149 depth 2 fixes 15:24 23:0 | first lb 6125.5809 primal 6526.7087 status fathomed iters 15 cpu 0.23 warm 1 pool 1 kept 556 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 1 fixes 23:14 | first lb 6057.9681 primal 5876.5401 status hopeless iters 180 cpu 2.72 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 6116.4372 rounds 4 iters 300 cpu 5.60 status iter_limit cp 1 active 629 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 21411
+pid 82072 depth 3 fixes 4:27 20:24 23:1 | first lb 6126.8424 primal 6230.6149 status fathomed iters 15 cpu 0.20 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 22:24 23:6 | first lb 6122.7118 primal 6130.0908 status fathomed iters 130 cpu 1.76 warm 1 pool 1 kept 503 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 21:24 23:6 | first lb 6125.6613 primal 6325.1000 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 530 dropped 41 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:26 20:24 23:1 | first lb 6122.4537 primal 6359.7337 status fathomed iters 19 cpu 0.33 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:17 23:14 | first lb 6129.9967 primal 5958.5328 status fathomed iters 12 cpu 0.20 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:25 20:24 23:1 | first lb 6122.8589 primal 6333.0587 status fathomed iters 20 cpu 0.22 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:16 23:14 | first lb 6125.1225 primal 6292.8179 status fathomed iters 14 cpu 0.26 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:23 20:24 23:1 | first lb 6133.3544 primal 6029.7977 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:22 20:24 23:1 | first lb 6144.7070 primal 5119.5785 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:15 23:14 | first lb 6131.2029 primal 6295.0475 status fathomed iters 14 cpu 0.25 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:21 20:24 23:1 | first lb 6124.1112 primal 5100.9838 status fathomed iters 7 cpu 0.13 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 2 fixes 4:0 23:12 | first lb 6098.3835 primal 6096.6857 status hopeless iters 110 cpu 1.57 warm 1 pool 1 kept 509 dropped 54 | cut 1 best 6106.2156 rounds 2 iters 100 cpu 1.39 status stalled cp 1 active 620 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 21128
+pid 82072 depth 3 fixes 4:20 20:24 23:1 | first lb 6145.2360 primal 5475.9795 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 23:12 29:24 | first lb 6187.7991 primal 4737.9842 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 567 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:13 23:14 | first lb 6123.2496 primal 6398.0216 status fathomed iters 18 cpu 0.32 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:19 20:24 23:1 | first lb 6126.6860 primal 6006.8498 status fathomed iters 13 cpu 0.18 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 23:12 28:24 | first lb 6125.0603 primal 6409.0063 status fathomed iters 13 cpu 0.19 warm 1 pool 1 kept 556 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 14:24 23:7 | first lb 6087.3579 primal 6086.6053 status hopeless iters 110 cpu 1.43 warm 1 pool 1 kept 520 dropped 54 | cut 1 best 6094.4685 rounds 2 iters 100 cpu 1.48 status stalled cp 1 active 588 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 19981
+pid 82113 depth 2 fixes 0:12 23:14 | first lb 6123.8437 primal 6352.1226 status fathomed iters 14 cpu 0.35 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:18 20:24 23:1 | first lb 6122.4044 primal 6169.2225 status fathomed iters 24 cpu 0.33 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:29 14:24 23:7 | first lb 6134.3853 primal 4626.5145 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 20:24 23:6 | first lb 6122.1251 primal 6126.8362 status fathomed iters 107 cpu 1.53 warm 1 pool 1 kept 502 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 23:12 27:24 | first lb 6122.4966 primal 6231.4902 status fathomed iters 20 cpu 0.31 warm 1 pool 1 kept 547 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:17 20:24 23:1 | first lb 6123.0100 primal 5200.9929 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:11 23:14 | first lb 6124.8928 primal 5755.2264 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:28 14:24 23:7 | first lb 6150.8226 primal 5259.5183 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 23:12 26:24 | first lb 6126.7486 primal 5167.0963 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 538 dropped 82 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:16 20:24 23:1 | first lb 6124.0321 primal 4882.5073 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:15 20:24 23:1 | first lb 6147.9775 primal 4848.1547 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 2 fixes 16:24 23:0 | first lb 6102.3047 primal 6106.8524 status hopeless iters 110 cpu 1.60 warm 1 pool 1 kept 552 dropped 60 | cut 1 best 6110.1642 rounds 2 iters 100 cpu 1.54 status stalled cp 1 active 610 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 20662
+pid 82075 depth 3 fixes 0:27 14:24 23:7 | first lb 6126.0246 primal 5355.1882 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:10 23:14 | first lb 6127.1824 primal 5959.9875 status fathomed iters 12 cpu 0.23 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:14 20:24 23:1 | first lb 6134.8966 primal 5109.9634 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:29 16:24 23:0 | first lb 6156.4057 primal 4544.9019 status fathomed iters 7 cpu 0.14 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:26 14:24 23:7 | first lb 6127.2293 primal 6325.7644 status fathomed iters 15 cpu 0.21 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:13 20:24 23:1 | first lb 6134.1119 primal 5506.8076 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:28 16:24 23:0 | first lb 6126.9974 primal 4798.3034 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 23:12 25:24 | first lb 6127.9288 primal 6145.3236 status fathomed iters 30 cpu 0.41 warm 1 pool 1 kept 555 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:9 23:14 | first lb 6124.5830 primal 6313.8312 status fathomed iters 14 cpu 0.30 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:27 16:24 23:0 | first lb 6150.8612 primal 5729.3527 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 23:12 24:24 | first lb 6124.3631 primal 6362.1304 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 539 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:25 14:24 23:7 | first lb 6123.2618 primal 6309.1189 status fathomed iters 19 cpu 0.30 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:26 16:24 23:0 | first lb 6131.2301 primal 5797.2683 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:8 23:14 | first lb 6122.1713 primal 6438.5945 status fathomed iters 16 cpu 0.22 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:12 20:24 23:1 | first lb 6122.5948 primal 6164.5598 status fathomed iters 33 cpu 0.38 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:23 14:24 23:7 | first lb 6160.4116 primal 5226.0721 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 22:24 23:12 | first lb 6123.4172 primal 6475.9285 status fathomed iters 16 cpu 0.22 warm 1 pool 1 kept 545 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:6 23:2 | first lb 6122.0943 primal 6120.5916 status fathomed iters 186 cpu 2.84 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 21:24 23:12 | first lb 6168.1962 primal 5364.0013 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 560 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:7 23:14 | first lb 6122.9596 primal 6392.6190 status fathomed iters 15 cpu 0.23 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:22 14:24 23:7 | first lb 6141.6785 primal 5073.3905 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:25 16:24 23:0 | first lb 6123.6843 primal 6205.1966 status fathomed iters 12 cpu 0.26 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:11 20:24 23:1 | first lb 6132.0376 primal 5955.2391 status fathomed iters 14 cpu 0.21 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:23 16:24 23:0 | first lb 6123.3507 primal 4823.1976 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 2 fixes 14:24 23:0 | first lb 6079.3752 primal 6076.3250 status hopeless iters 110 cpu 1.50 warm 1 pool 1 kept 564 dropped 48 | cut 1 best 6083.7129 rounds 2 iters 100 cpu 1.46 status stalled cp 1 active 630 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 21403
+pid 82072 depth 3 fixes 4:10 20:24 23:1 | first lb 6141.3585 primal 5135.3778 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:6 23:14 | first lb 6126.9815 primal 6438.5337 status fathomed iters 13 cpu 0.19 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:21 14:24 23:7 | first lb 6122.4423 primal 5220.0833 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 20:24 23:12 | first lb 6123.3360 primal 6361.2842 status fathomed iters 16 cpu 0.27 warm 1 pool 1 kept 535 dropped 85 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:22 16:24 23:0 | first lb 6122.2915 primal 4942.2258 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:9 20:24 23:1 | first lb 6125.2258 primal 5002.7912 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:5 23:14 | first lb 6162.8440 primal 6005.5578 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 23:0 29:5 | first lb 6151.5203 primal 5680.5631 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 588 dropped 42 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:21 16:24 23:0 | first lb 6149.4661 primal 5736.5158 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:8 20:24 23:1 | first lb 6129.0511 primal 5195.3111 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:20 14:24 23:7 | first lb 6122.4756 primal 6331.4440 status fathomed iters 15 cpu 0.20 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 19:24 23:12 | first lb 6124.2565 primal 6300.9218 status fathomed iters 13 cpu 0.25 warm 1 pool 1 kept 566 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:4 23:14 | first lb 6123.9252 primal 5806.3871 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:7 20:24 23:1 | first lb 6122.6157 primal 5394.6990 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:20 16:24 23:0 | first lb 6132.0809 primal 5764.6846 status fathomed iters 10 cpu 0.23 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 23:0 28:5 | first lb 6123.0877 primal 6464.6469 status fathomed iters 19 cpu 0.28 warm 1 pool 1 kept 560 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 18:24 23:12 | first lb 6150.9330 primal 5035.4040 status fathomed iters 7 cpu 0.17 warm 1 pool 1 kept 567 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:3 23:14 | first lb 6124.9069 primal 6187.2072 status fathomed iters 13 cpu 0.23 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:19 16:24 23:0 | first lb 6128.2664 primal 6268.3798 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 17:24 23:12 | first lb 6125.8385 primal 6216.5400 status fathomed iters 12 cpu 0.14 warm 1 pool 1 kept 545 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:19 14:24 23:7 | first lb 6126.4181 primal 6149.1602 status fathomed iters 40 cpu 0.46 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:2 23:14 | first lb 6127.8225 primal 6317.3727 status fathomed iters 14 cpu 0.23 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:6 20:24 23:1 | first lb 6122.7865 primal 6173.2765 status fathomed iters 34 cpu 0.44 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:18 16:24 23:0 | first lb 6123.8168 primal 6320.2704 status fathomed iters 18 cpu 0.23 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 19:24 23:6 | first lb 6122.0595 primal 6116.5609 status fathomed iters 166 cpu 2.22 warm 1 pool 1 kept 526 dropped 45 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:18 14:24 23:7 | first lb 6123.5197 primal 6196.5142 status fathomed iters 22 cpu 0.29 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:1 23:14 | first lb 6124.3513 primal 6450.2117 status fathomed iters 13 cpu 0.19 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:17 16:24 23:0 | first lb 6149.4269 primal 5694.0634 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:5 20:24 23:1 | first lb 6128.7215 primal 6261.4362 status fathomed iters 16 cpu 0.20 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82113 depth 2 fixes 0:0 23:14 | first lb 6124.2486 primal 5451.8244 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 564 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 18:24 23:6 | first lb 6124.6095 primal 6481.9890 status fathomed iters 15 cpu 0.23 warm 1 pool 1 kept 526 dropped 45 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:17 14:24 23:7 | first lb 6143.4913 primal 5128.2646 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:16 16:24 23:0 | first lb 6148.3831 primal 5698.0755 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:4 20:24 23:1 | first lb 6131.0097 primal 5935.6044 status fathomed iters 14 cpu 0.16 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 16:24 23:12 | first lb 6122.1783 primal 6154.6372 status fathomed iters 40 cpu 0.58 warm 1 pool 1 kept 536 dropped 84 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:15 16:24 23:0 | first lb 6145.4874 primal 5726.6732 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 15:24 23:12 | first lb 6167.9795 primal 4890.1205 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 566 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:16 14:24 23:7 | first lb 6125.0904 primal 5244.1150 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:3 20:24 23:1 | first lb 6129.6118 primal 5268.7993 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:14 16:24 23:0 | first lb 6129.0708 primal 5759.1999 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:2 20:24 23:1 | first lb 6134.9190 primal 5402.9725 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:15 14:24 23:7 | first lb 6130.4111 primal 6025.0074 status fathomed iters 13 cpu 0.22 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:13 16:24 23:0 | first lb 6124.8936 primal 6383.9486 status fathomed iters 15 cpu 0.23 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:14 14:24 23:7 | first lb 6122.8556 primal 6178.7139 status fathomed iters 34 cpu 0.38 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 3 fixes 4:0 20:24 23:1 | first lb 6122.0965 primal 6134.3288 status fathomed iters 52 cpu 0.53 warm 1 pool 1 kept 528 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:12 16:24 23:0 | first lb 6127.2517 primal 6166.0577 status fathomed iters 30 cpu 0.32 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 14:24 23:12 | first lb 6122.3240 primal 6133.7476 status fathomed iters 60 cpu 0.71 warm 1 pool 1 kept 569 dropped 51 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 13:24 23:12 | first lb 6125.9086 primal 6297.0619 status fathomed iters 13 cpu 0.16 warm 1 pool 1 kept 552 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82172 depth 2 fixes 13:24 23:0 | first lb 6122.1113 primal 6127.1748 status fathomed iters 71 cpu 1.04 warm 1 pool 1 kept 549 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 17:24 23:6 | first lb 6122.1713 primal 6143.5594 status fathomed iters 82 cpu 1.16 warm 1 pool 1 kept 503 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:11 16:24 23:0 | first lb 6132.7403 primal 5727.2221 status fathomed iters 10 cpu 0.30 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 12:24 23:12 | first lb 6123.3709 primal 6435.4254 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 536 dropped 84 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 23:0 27:5 | first lb 6122.1881 primal 6135.9194 status fathomed iters 140 cpu 1.98 warm 1 pool 1 kept 551 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:10 16:24 23:0 | first lb 6128.2824 primal 5688.1494 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 23:0 26:5 | first lb 6125.5253 primal 5658.8962 status fathomed iters 11 cpu 0.14 warm 1 pool 1 kept 564 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 11:24 23:12 | first lb 6122.1254 primal 6134.8287 status fathomed iters 22 cpu 0.33 warm 1 pool 1 kept 560 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:9 16:24 23:0 | first lb 6122.1688 primal 5711.9530 status fathomed iters 10 cpu 0.20 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82180 depth 2 fixes 12:24 23:0 | first lb 6122.8600 primal 6194.2636 status fathomed iters 31 cpu 0.47 warm 1 pool 1 kept 508 dropped 104 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 10:24 23:12 | first lb 6155.8923 primal 5011.2067 status fathomed iters 7 cpu 0.13 warm 1 pool 1 kept 565 dropped 55 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 23:0 25:5 | first lb 6128.2413 primal 6081.7971 status fathomed iters 27 cpu 0.31 warm 1 pool 1 kept 562 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:8 16:24 23:0 | first lb 6126.2400 primal 6271.3280 status fathomed iters 13 cpu 0.16 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 9:24 23:12 | first lb 6139.4875 primal 5263.0307 status fathomed iters 7 cpu 0.18 warm 1 pool 1 kept 564 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 8:24 23:12 | first lb 6125.9728 primal 5672.2635 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 563 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 23:0 24:5 | first lb 6122.4160 primal 6446.3221 status fathomed iters 20 cpu 0.34 warm 1 pool 1 kept 551 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 7:24 23:12 | first lb 6128.5055 primal 4793.5843 status fathomed iters 7 cpu 0.21 warm 1 pool 1 kept 546 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:7 16:24 23:0 | first lb 6122.0600 primal 6164.1767 status fathomed iters 30 cpu 0.50 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 22:5 23:0 | first lb 6124.7827 primal 6587.2248 status fathomed iters 16 cpu 0.22 warm 1 pool 1 kept 555 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82188 depth 2 fixes 11:24 23:0 | first lb 6122.3597 primal 6145.0988 status fathomed iters 45 cpu 0.61 warm 1 pool 1 kept 560 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 21:5 23:0 | first lb 6135.1800 primal 4943.9184 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 560 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 6:24 23:12 | first lb 6156.3117 primal 5143.5017 status fathomed iters 7 cpu 0.19 warm 1 pool 1 kept 562 dropped 58 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:6 16:24 23:0 | first lb 6122.1667 primal 6142.5126 status fathomed iters 40 cpu 0.42 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82194 depth 2 fixes 10:24 23:0 | first lb 6122.6824 primal 6488.3669 status fathomed iters 16 cpu 0.23 warm 1 pool 1 kept 567 dropped 45 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 4:0 5:24 23:12 | first lb 6123.5133 primal 6429.0115 status fathomed iters 16 cpu 0.26 warm 1 pool 1 kept 548 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:5 16:24 23:0 | first lb 6137.3743 primal 5764.8445 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 3:24 4:0 23:12 | first lb 6144.7860 primal 5453.1514 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 545 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:4 16:24 23:0 | first lb 6125.6413 primal 6131.1210 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 2:24 4:0 23:12 | first lb 6127.5762 primal 5572.6479 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 556 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82197 depth 2 fixes 9:24 23:0 | first lb 6124.9650 primal 5924.5357 status fathomed iters 11 cpu 0.24 warm 1 pool 1 kept 558 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:5 23:2 | first lb 6114.3045 primal 6109.5923 status hopeless iters 110 cpu 1.58 warm 1 pool 1 kept 535 dropped 65 | cut 1 best 6122.0701 rounds 2 iters 170 cpu 2.98 status fathomed cp 1 active 734 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:3 16:24 23:0 | first lb 6124.8633 primal 6382.5178 status fathomed iters 15 cpu 0.18 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82077 depth 3 fixes 1:24 4:0 23:12 | first lb 6122.8627 primal 6423.0237 status fathomed iters 18 cpu 0.24 warm 1 pool 1 kept 557 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:13 14:24 23:7 | first lb 6108.7110 primal 6115.8023 status hopeless iters 110 cpu 1.21 warm 1 pool 1 kept 531 dropped 57 | cut 1 best 6111.7527 rounds 2 iters 100 cpu 1.22 status stalled cp 1 active 623 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 21260
+pid 82077 depth 3 fixes 0:24 4:0 23:12 | first lb 6122.6344 primal 6384.8886 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 555 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:29 14:24 23:7 | first lb 6131.1946 primal 5958.5128 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:2 16:24 23:0 | first lb 6122.3786 primal 6182.3397 status fathomed iters 30 cpu 0.38 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82202 depth 2 fixes 8:24 23:0 | first lb 6126.7780 primal 6134.6092 status fathomed iters 28 cpu 0.39 warm 1 pool 1 kept 532 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:4 23:2 | first lb 6122.7378 primal 6116.9853 status fathomed iters 30 cpu 0.48 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:28 14:24 23:7 | first lb 6134.7526 primal 5847.9771 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:27 14:24 23:7 | first lb 6137.3943 primal 5525.0840 status fathomed iters 12 cpu 0.12 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82209 depth 2 fixes 6:24 23:0 | first lb 6139.4208 primal 6039.9015 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 558 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82207 depth 2 fixes 7:24 23:0 | first lb 6126.5672 primal 6304.1811 status fathomed iters 20 cpu 0.29 warm 1 pool 1 kept 532 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:3 23:2 | first lb 6122.7217 primal 6483.7022 status fathomed iters 16 cpu 0.30 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:26 14:24 23:7 | first lb 6138.0216 primal 5506.7341 status fathomed iters 12 cpu 0.13 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 16:24 23:6 | first lb 6089.7874 primal 6093.2102 status hopeless iters 110 cpu 1.58 warm 1 pool 1 kept 508 dropped 63 | cut 1 best 6097.6921 rounds 2 iters 100 cpu 1.36 status stalled cp 1 active 579 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 19621
+pid 82075 depth 4 fixes 0:13 4:25 14:24 23:7 | first lb 6137.0272 primal 6192.3896 status fathomed iters 16 cpu 0.20 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 20:5 23:0 | first lb 6122.5244 primal 6130.5387 status fathomed iters 140 cpu 1.73 warm 1 pool 1 kept 561 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 23:6 29:0 | first lb 6201.5011 primal 4318.7423 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 533 dropped 46 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82211 depth 2 fixes 5:24 23:0 | first lb 6126.6027 primal 6191.8993 status fathomed iters 28 cpu 0.35 warm 1 pool 1 kept 552 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82147 depth 3 fixes 11:1 16:24 23:0 | first lb 6122.0923 primal 6132.3822 status fathomed iters 70 cpu 0.79 warm 1 pool 1 kept 548 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:1 23:2 | first lb 6124.3593 primal 6102.0244 status fathomed iters 29 cpu 0.45 warm 1 pool 1 kept 535 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:23 14:24 23:7 | first lb 6138.1451 primal 6330.1796 status fathomed iters 17 cpu 0.20 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 23:6 28:0 | first lb 6145.3192 primal 5263.8798 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 517 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:22 14:24 23:7 | first lb 6133.0468 primal 5240.4315 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82217 depth 2 fixes 2:24 23:0 | first lb 6122.3906 primal 6189.5390 status fathomed iters 20 cpu 0.29 warm 1 pool 1 kept 547 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:21 14:24 23:7 | first lb 6128.0761 primal 5281.1016 status fathomed iters 7 cpu 0.15 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 23:6 27:0 | first lb 6130.0753 primal 6183.1356 status fathomed iters 30 cpu 0.33 warm 1 pool 1 kept 502 dropped 77 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 19:5 23:0 | first lb 6124.1321 primal 6158.7119 status fathomed iters 40 cpu 0.55 warm 1 pool 1 kept 570 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:20 14:24 23:7 | first lb 6156.3815 primal 5286.5435 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 23:6 26:0 | first lb 6148.8737 primal 5886.0927 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 517 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82215 depth 2 fixes 3:24 23:0 | first lb 6123.3031 primal 6135.7158 status fathomed iters 36 cpu 0.53 warm 1 pool 1 kept 547 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:19 14:24 23:7 | first lb 6125.0535 primal 5313.2872 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 18:5 23:0 | first lb 6123.4155 primal 5900.9193 status fathomed iters 10 cpu 0.22 warm 1 pool 1 kept 577 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:18 14:24 23:7 | first lb 6136.7605 primal 6420.2443 status fathomed iters 18 cpu 0.16 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:17 14:24 23:7 | first lb 6135.2771 primal 6326.5380 status fathomed iters 17 cpu 0.17 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82221 depth 2 fixes 0:24 23:0 | first lb 6123.2108 primal 6101.9663 status fathomed iters 22 cpu 0.33 warm 1 pool 1 kept 532 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 17:5 23:0 | first lb 6125.0652 primal 6273.7692 status fathomed iters 14 cpu 0.42 warm 1 pool 1 kept 552 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:16 14:24 23:7 | first lb 6148.6199 primal 5356.3448 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:15 14:24 23:7 | first lb 6142.8244 primal 5258.0057 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:14 14:24 23:7 | first lb 6141.6503 primal 5389.0062 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82072 depth 2 fixes 19:24 23:1 | first lb 6110.9698 primal 6106.6934 status hopeless iters 110 cpu 1.33 warm 1 pool 1 kept 539 dropped 54 | cut 1 best 6122.0581 rounds 3 iters 216 cpu 3.45 status fathomed cp 1 active 721 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 16:5 23:0 | first lb 6123.2485 primal 6363.7989 status fathomed iters 19 cpu 0.26 warm 1 pool 1 kept 561 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 23:6 25:0 | first lb 6122.1278 primal 6131.7615 status fathomed iters 79 cpu 0.81 warm 1 pool 1 kept 527 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:12 14:24 23:7 | first lb 6139.0866 primal 5937.4099 status fathomed iters 14 cpu 0.15 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 14:24 15:5 23:0 | first lb 6138.9854 primal 5638.7989 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 567 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82219 depth 2 fixes 1:24 23:0 | first lb 6122.0843 primal 6131.3770 status fathomed iters 81 cpu 1.11 warm 1 pool 1 kept 545 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:11 14:24 23:7 | first lb 6125.9020 primal 6335.1482 status fathomed iters 18 cpu 0.18 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 23:6 24:0 | first lb 6122.2780 primal 6361.3650 status fathomed iters 20 cpu 0.26 warm 1 pool 1 kept 515 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82223 depth 2 fixes 18:24 23:1 | first lb 6122.7749 primal 6444.5913 status fathomed iters 16 cpu 0.29 warm 1 pool 1 kept 548 dropped 45 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:10 14:24 23:7 | first lb 6124.4752 primal 5432.8375 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 13:5 14:24 23:0 | first lb 6125.3082 primal 6122.6011 status fathomed iters 30 cpu 0.32 warm 1 pool 1 kept 564 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 22:0 23:6 | first lb 6123.0038 primal 6465.4606 status fathomed iters 13 cpu 0.19 warm 1 pool 1 kept 506 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:9 14:24 23:7 | first lb 6147.2899 primal 5442.7346 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 21:0 23:6 | first lb 6151.6708 primal 5505.3630 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 531 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:8 14:24 23:7 | first lb 6143.5889 primal 5433.8368 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 20:0 23:6 | first lb 6124.8493 primal 6132.0914 status fathomed iters 12 cpu 0.18 warm 1 pool 1 kept 503 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:6 14:24 23:7 | first lb 6131.4518 primal 6273.5014 status fathomed iters 16 cpu 0.18 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82229 depth 2 fixes 15:24 23:1 | first lb 6124.7491 primal 6114.6954 status fathomed iters 25 cpu 0.34 warm 1 pool 1 kept 540 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82224 depth 2 fixes 17:24 23:1 | first lb 6122.2468 primal 6162.4040 status fathomed iters 47 cpu 0.72 warm 1 pool 1 kept 518 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 12:5 14:24 23:0 | first lb 6123.8872 primal 6199.9977 status fathomed iters 23 cpu 0.42 warm 1 pool 1 kept 537 dropped 93 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 19:0 23:6 | first lb 6123.1102 primal 6073.4482 status fathomed iters 12 cpu 0.16 warm 1 pool 1 kept 526 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 11:5 14:24 23:0 | first lb 6127.2174 primal 6063.9894 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 574 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:5 14:24 23:7 | first lb 6122.1907 primal 6123.6223 status fathomed iters 30 cpu 0.34 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 18:0 23:6 | first lb 6124.7381 primal 5232.3119 status fathomed iters 7 cpu 0.21 warm 1 pool 1 kept 534 dropped 45 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 10:5 14:24 23:0 | first lb 6127.4733 primal 5861.1636 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 583 dropped 47 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 16:24 17:0 23:6 | first lb 6124.9548 primal 6379.7506 status fathomed iters 13 cpu 0.15 warm 1 pool 1 kept 504 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 9:5 14:24 23:0 | first lb 6152.5599 primal 5537.6967 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 570 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:4 14:24 23:7 | first lb 6122.1551 primal 6357.6175 status fathomed iters 19 cpu 0.19 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 2 fixes 4:24 23:0 | first lb 6087.1644 primal 6084.3179 status hopeless iters 110 cpu 1.51 warm 1 pool 1 kept 558 dropped 54 | cut 1 best 6092.5096 rounds 2 iters 100 cpu 1.55 status stalled cp 1 active 634 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 21573
+pid 82074 depth 3 fixes 15:0 16:24 23:6 | first lb 6159.8415 primal 4941.1985 status fathomed iters 7 cpu 0.14 warm 1 pool 1 kept 530 dropped 49 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 8:5 14:24 23:0 | first lb 6122.7467 primal 6386.2331 status fathomed iters 15 cpu 0.18 warm 1 pool 1 kept 560 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 23:0 29:5 | first lb 6126.2943 primal 5134.0012 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 590 dropped 44 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 2 fixes 4:0 23:2 | first lb 6099.0412 primal 6100.9703 status hopeless iters 110 cpu 1.40 warm 1 pool 1 kept 535 dropped 65 | cut 1 best 6105.2934 rounds 2 iters 100 cpu 1.42 status stalled cp 1 active 626 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 21278
+pid 82227 depth 2 fixes 16:24 23:1 | first lb 6122.1480 primal 6118.1949 status fathomed iters 87 cpu 1.25 warm 1 pool 1 kept 539 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:3 14:24 23:7 | first lb 6135.7011 primal 6369.7333 status fathomed iters 19 cpu 0.25 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 7:5 14:24 23:0 | first lb 6126.2120 primal 5320.7687 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 549 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 23:2 29:5 | first lb 6154.1114 primal 4965.8072 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 572 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 23:0 28:5 | first lb 6126.1878 primal 6099.9872 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 559 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 6:5 14:24 23:0 | first lb 6125.7571 primal 4920.3983 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 556 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:2 14:24 23:7 | first lb 6135.9407 primal 6169.5749 status fathomed iters 15 cpu 0.17 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 5:5 14:24 23:0 | first lb 6127.0766 primal 6308.4325 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 568 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:1 14:24 23:7 | first lb 6129.0541 primal 6385.6164 status fathomed iters 18 cpu 0.17 warm 1 pool 1 kept 556 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 23:2 28:5 | first lb 6125.5383 primal 6425.5690 status fathomed iters 15 cpu 0.29 warm 1 pool 1 kept 551 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 14:0 16:24 23:6 | first lb 6122.4031 primal 6132.2747 status fathomed iters 58 cpu 0.61 warm 1 pool 1 kept 534 dropped 45 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82251 depth 2 fixes 12:24 23:1 | first lb 6122.4714 primal 6171.9676 status fathomed iters 40 cpu 0.62 warm 1 pool 1 kept 499 dropped 94 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 13:0 16:24 23:6 | first lb 6124.8443 primal 6009.7242 status fathomed iters 11 cpu 0.28 warm 1 pool 1 kept 527 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 23:2 27:5 | first lb 6122.1319 primal 6088.1829 status fathomed iters 24 cpu 0.34 warm 1 pool 1 kept 553 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 12:0 16:24 23:6 | first lb 6123.6920 primal 6304.6707 status fathomed iters 13 cpu 0.22 warm 1 pool 1 kept 490 dropped 89 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 23:2 26:5 | first lb 6144.4260 primal 5836.0790 status fathomed iters 10 cpu 0.23 warm 1 pool 1 kept 555 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 23:0 27:5 | first lb 6122.1065 primal 6135.0169 status fathomed iters 88 cpu 1.04 warm 1 pool 1 kept 568 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 23:2 25:5 | first lb 6123.5585 primal 6224.7419 status fathomed iters 21 cpu 0.26 warm 1 pool 1 kept 568 dropped 58 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82253 depth 2 fixes 11:24 23:1 | first lb 6122.2001 primal 6073.1884 status fathomed iters 22 cpu 0.48 warm 1 pool 1 kept 546 dropped 47 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 23:0 26:5 | first lb 6125.0399 primal 6111.7158 status fathomed iters 12 cpu 0.18 warm 1 pool 1 kept 555 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 23:2 24:5 | first lb 6126.6932 primal 6277.7882 status fathomed iters 14 cpu 0.20 warm 1 pool 1 kept 553 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 23:0 25:5 | first lb 6123.2531 primal 6399.6576 status fathomed iters 18 cpu 0.22 warm 1 pool 1 kept 559 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82238 depth 2 fixes 13:24 23:1 | first lb 6122.1027 primal 6119.0567 status fathomed iters 150 cpu 2.32 warm 1 pool 1 kept 528 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 22:5 23:2 | first lb 6122.3213 primal 6364.0689 status fathomed iters 19 cpu 0.23 warm 1 pool 1 kept 551 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 21:5 23:2 | first lb 6160.8948 primal 5231.0822 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 578 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82255 depth 2 fixes 10:24 23:1 | first lb 6124.8973 primal 6198.7976 status fathomed iters 30 cpu 0.41 warm 1 pool 1 kept 545 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82257 depth 2 fixes 9:24 23:1 | first lb 6126.4329 primal 5587.3339 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 549 dropped 44 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 23:0 24:5 | first lb 6122.8488 primal 6152.7208 status fathomed iters 24 cpu 0.36 warm 1 pool 1 kept 554 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 20:5 23:2 | first lb 6124.3438 primal 6118.6725 status fathomed iters 28 cpu 0.32 warm 1 pool 1 kept 538 dropped 88 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 11:0 16:24 23:6 | first lb 6122.0627 primal 6131.3136 status fathomed iters 95 cpu 1.19 warm 1 pool 1 kept 518 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 22:5 23:0 | first lb 6123.8155 primal 6351.0160 status fathomed iters 20 cpu 0.30 warm 1 pool 1 kept 565 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 10:0 16:24 23:6 | first lb 6139.1004 primal 5069.8180 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 531 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82265 depth 2 fixes 8:24 23:1 | first lb 6123.9103 primal 6160.2833 status fathomed iters 30 cpu 0.39 warm 1 pool 1 kept 522 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 2 fixes 14:24 23:1 | first lb 6088.5732 primal 6080.9461 status hopeless iters 110 cpu 1.58 warm 1 pool 1 kept 547 dropped 46 | cut 1 best 6095.0603 rounds 2 iters 100 cpu 1.38 status stalled cp 1 active 618 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 20985
+pid 82213 depth 3 fixes 4:24 21:5 23:0 | first lb 6122.1671 primal 5074.3737 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 567 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82267 depth 2 fixes 7:24 23:1 | first lb 6128.2513 primal 6277.5071 status fathomed iters 20 cpu 0.32 warm 1 pool 1 kept 523 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 19:5 23:2 | first lb 6123.5819 primal 6356.9277 status fathomed iters 17 cpu 0.31 warm 1 pool 1 kept 570 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 9:0 16:24 23:6 | first lb 6150.2644 primal 5977.6320 status fathomed iters 10 cpu 0.23 warm 1 pool 1 kept 523 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 18:5 23:2 | first lb 6129.3659 primal 5133.7080 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 573 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82269 depth 2 fixes 6:24 23:1 | first lb 6166.0119 primal 6041.2411 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 541 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 8:0 16:24 23:6 | first lb 6125.9260 primal 5840.9116 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 513 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 4:5 14:24 23:0 | first lb 6100.3686 primal 6104.8853 status hopeless iters 110 cpu 1.05 warm 1 pool 1 kept 570 dropped 60 | cut 1 best 6103.3579 rounds 2 iters 100 cpu 1.23 status stalled cp 1 active 672 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 22808
+pid 82213 depth 3 fixes 4:24 20:5 23:0 | first lb 6125.6938 primal 6118.9487 status fathomed iters 30 cpu 0.31 warm 1 pool 1 kept 562 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:29 14:24 23:1 | first lb 6122.2766 primal 5987.1756 status fathomed iters 26 cpu 0.30 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 7:0 16:24 23:6 | first lb 6138.8738 primal 5599.8234 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 509 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 17:5 23:2 | first lb 6126.7458 primal 6440.7538 status fathomed iters 20 cpu 0.31 warm 1 pool 1 kept 558 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:28 14:24 23:1 | first lb 6129.6086 primal 6341.3232 status fathomed iters 15 cpu 0.19 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 6:0 16:24 23:6 | first lb 6143.7677 primal 5491.3035 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 515 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:29 4:5 14:24 23:0 | first lb 6127.6455 primal 6359.3139 status fathomed iters 16 cpu 0.17 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:28 4:5 14:24 23:0 | first lb 6123.1386 primal 5671.8495 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 5:0 16:24 23:6 | first lb 6123.5622 primal 6372.2354 status fathomed iters 12 cpu 0.14 warm 1 pool 1 kept 516 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:27 14:24 23:1 | first lb 6131.7918 primal 5913.3671 status fathomed iters 13 cpu 0.16 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 19:5 23:0 | first lb 6123.9099 primal 6157.0225 status fathomed iters 40 cpu 0.41 warm 1 pool 1 kept 581 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:27 4:5 14:24 23:0 | first lb 6127.0208 primal 5381.0121 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82271 depth 2 fixes 5:24 23:1 | first lb 6128.7037 primal 6169.0946 status fathomed iters 28 cpu 0.65 warm 1 pool 1 kept 536 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:26 4:5 14:24 23:0 | first lb 6127.5788 primal 5231.3208 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 18:5 23:0 | first lb 6125.2461 primal 5700.2338 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 588 dropped 46 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 16:5 23:2 | first lb 6122.1195 primal 6120.1717 status fathomed iters 31 cpu 0.42 warm 1 pool 1 kept 560 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:25 4:5 14:24 23:0 | first lb 6133.5893 primal 5255.5690 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:26 14:24 23:1 | first lb 6133.2551 primal 6170.6363 status fathomed iters 14 cpu 0.27 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 15:5 23:2 | first lb 6145.0578 primal 5130.4414 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 565 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 17:5 23:0 | first lb 6123.5660 primal 6470.7113 status fathomed iters 20 cpu 0.23 warm 1 pool 1 kept 552 dropped 82 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:23 4:5 14:24 23:0 | first lb 6122.4320 primal 6256.4797 status fathomed iters 22 cpu 0.25 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 4:0 16:24 23:6 | first lb 6122.2452 primal 6135.9041 status fathomed iters 45 cpu 0.50 warm 1 pool 1 kept 509 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:25 14:24 23:1 | first lb 6122.5020 primal 6495.6880 status fathomed iters 19 cpu 0.26 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:22 4:5 14:24 23:0 | first lb 6124.5358 primal 5724.9774 status fathomed iters 11 cpu 0.13 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 3:0 16:24 23:6 | first lb 6142.8554 primal 5418.2613 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 503 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:21 4:5 14:24 23:0 | first lb 6123.9161 primal 5340.8978 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 2:0 16:24 23:6 | first lb 6148.5941 primal 5766.0330 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 523 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:20 4:5 14:24 23:0 | first lb 6122.5694 primal 5204.4436 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 16:5 23:0 | first lb 6126.3142 primal 6138.8295 status fathomed iters 30 cpu 0.36 warm 1 pool 1 kept 563 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 1:0 16:24 23:6 | first lb 6126.6198 primal 6143.0020 status fathomed iters 12 cpu 0.16 warm 1 pool 1 kept 508 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 15:5 23:0 | first lb 6126.7078 primal 5748.0708 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 582 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:23 14:24 23:1 | first lb 6123.7120 primal 6536.1547 status fathomed iters 19 cpu 0.41 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:19 4:5 14:24 23:0 | first lb 6125.3056 primal 5251.8488 status fathomed iters 7 cpu 0.18 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:18 4:5 14:24 23:0 | first lb 6140.6423 primal 5246.4169 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:22 14:24 23:1 | first lb 6126.0941 primal 4919.8524 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:21 14:24 23:1 | first lb 6154.3169 primal 5030.1941 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 3 fixes 0:0 16:24 23:6 | first lb 6122.3794 primal 6429.4561 status fathomed iters 17 cpu 0.29 warm 1 pool 1 kept 511 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 14:5 23:2 | first lb 6122.1107 primal 6131.4696 status fathomed iters 88 cpu 1.04 warm 1 pool 1 kept 576 dropped 50 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:20 14:24 23:1 | first lb 6145.1904 primal 5072.3045 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 15:24 23:6 | first lb 6122.1478 primal 6441.3205 status fathomed iters 15 cpu 0.23 warm 1 pool 1 kept 518 dropped 53 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82278 depth 2 fixes 3:24 23:1 | first lb 6122.0716 primal 6111.6686 status fathomed iters 97 cpu 1.33 warm 1 pool 1 kept 524 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:19 14:24 23:1 | first lb 6129.9049 primal 5586.4784 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 13:5 23:2 | first lb 6126.6000 primal 6467.6695 status fathomed iters 17 cpu 0.19 warm 1 pool 1 kept 557 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 4 fixes 0:13 4:0 14:24 23:7 | first lb 6117.9267 primal 6131.6942 status hopeless iters 110 cpu 1.02 warm 1 pool 1 kept 556 dropped 67 | cut 1 best 6122.0551 rounds 3 iters 294 cpu 3.23 status fathomed cp 1 active 764 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:17 4:5 14:24 23:0 | first lb 6122.1748 primal 6141.6091 status fathomed iters 57 cpu 0.62 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 12:5 23:2 | first lb 6127.2337 primal 6457.9984 status fathomed iters 14 cpu 0.18 warm 1 pool 1 kept 535 dropped 91 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:16 4:5 14:24 23:0 | first lb 6126.1865 primal 6053.4937 status fathomed iters 13 cpu 0.14 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:18 14:24 23:1 | first lb 6123.0604 primal 6292.9238 status fathomed iters 22 cpu 0.37 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 11:5 23:2 | first lb 6123.4487 primal 6430.4570 status fathomed iters 16 cpu 0.19 warm 1 pool 1 kept 567 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:15 4:5 14:24 23:0 | first lb 6128.1217 primal 5334.9565 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 10:5 23:2 | first lb 6124.3634 primal 5179.9650 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 571 dropped 55 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:14 4:5 14:24 23:0 | first lb 6133.2165 primal 5163.3546 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82284 depth 2 fixes 2:24 23:1 | first lb 6123.8369 primal 6146.7837 status fathomed iters 30 cpu 0.44 warm 1 pool 1 kept 532 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:17 14:24 23:1 | first lb 6123.4089 primal 6515.6004 status fathomed iters 17 cpu 0.22 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:13 4:5 14:24 23:0 | first lb 6132.3056 primal 5158.4886 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 9:5 23:2 | first lb 6124.0060 primal 5133.2764 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 561 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:12 4:5 14:24 23:0 | first lb 6148.3755 primal 5096.6058 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:16 14:24 23:1 | first lb 6137.0524 primal 5113.3495 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 8:5 23:2 | first lb 6123.4521 primal 5522.4252 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 555 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:15 14:24 23:1 | first lb 6130.0002 primal 4578.0649 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:14 14:24 23:1 | first lb 6123.8613 primal 4750.0155 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 7:5 23:2 | first lb 6159.3626 primal 5509.4370 status fathomed iters 10 cpu 0.23 warm 1 pool 1 kept 542 dropped 84 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:12 14:24 23:7 | first lb 6122.0632 primal 6140.6946 status fathomed iters 84 cpu 0.98 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 6:5 23:2 | first lb 6156.4583 primal 5132.4628 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 570 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 2 fixes 4:24 23:1 | first lb 6080.5490 primal 6078.3288 status hopeless iters 110 cpu 1.53 warm 1 pool 1 kept 529 dropped 64 | cut 1 best 6085.6552 rounds 2 iters 100 cpu 1.47 status stalled cp 1 active 620 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 21112
+pid 82237 depth 3 fixes 4:13 14:24 23:1 | first lb 6129.6043 primal 5125.0547 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:11 14:24 23:7 | first lb 6130.0334 primal 5221.9958 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 4:0 5:5 23:2 | first lb 6125.0946 primal 6325.5594 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 558 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:10 14:24 23:7 | first lb 6123.0626 primal 6041.6904 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:12 14:24 23:1 | first lb 6122.3988 primal 6380.3465 status fathomed iters 20 cpu 0.22 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 23:1 29:5 | first lb 6147.6741 primal 5980.2888 status fathomed iters 10 cpu 0.22 warm 1 pool 1 kept 578 dropped 42 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 3:5 4:0 23:2 | first lb 6123.8127 primal 5444.8153 status fathomed iters 10 cpu 0.21 warm 1 pool 1 kept 558 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 23:1 28:5 | first lb 6122.6029 primal 6394.0679 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 558 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:9 14:24 23:7 | first lb 6122.6982 primal 6350.0818 status fathomed iters 19 cpu 0.23 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 2:5 4:0 23:2 | first lb 6133.6989 primal 6089.4924 status fathomed iters 13 cpu 0.16 warm 1 pool 1 kept 547 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:11 14:24 23:1 | first lb 6122.1355 primal 6342.5325 status fathomed iters 21 cpu 0.34 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:10 14:24 23:1 | first lb 6127.1778 primal 5329.3441 status fathomed iters 11 cpu 0.23 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:8 14:24 23:7 | first lb 6122.2841 primal 6144.2682 status fathomed iters 40 cpu 0.48 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:9 14:24 23:1 | first lb 6140.9162 primal 5186.7514 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 1:5 4:0 23:2 | first lb 6122.8983 primal 6389.2615 status fathomed iters 19 cpu 0.47 warm 1 pool 1 kept 548 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:8 14:24 23:1 | first lb 6144.3348 primal 5202.7366 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82073 depth 3 fixes 0:5 4:0 23:2 | first lb 6127.8491 primal 6132.8082 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 560 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:7 14:24 23:1 | first lb 6123.3230 primal 5110.4831 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 23:1 27:5 | first lb 6122.1773 primal 6129.1616 status fathomed iters 77 cpu 0.90 warm 1 pool 1 kept 548 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:6 14:24 23:7 | first lb 6123.4307 primal 6153.8111 status fathomed iters 40 cpu 0.56 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 23:1 26:5 | first lb 6122.9326 primal 6412.8009 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 555 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82300 depth 2 fixes 0:24 23:1 | first lb 6125.3510 primal 6526.2312 status fathomed iters 15 cpu 0.22 warm 1 pool 1 kept 519 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82074 depth 2 fixes 14:24 23:6 | first lb 6072.3669 primal 6070.1614 status hopeless iters 110 cpu 1.31 warm 1 pool 1 kept 527 dropped 44 | cut 1 best 6077.7513 rounds 2 iters 100 cpu 1.42 status stalled cp 1 active 599 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 20332
+pid 82075 depth 3 fixes 0:5 14:24 23:7 | first lb 6161.2071 primal 5329.8251 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:6 14:24 23:1 | first lb 6130.5114 primal 6160.3418 status fathomed iters 30 cpu 0.41 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:4 14:24 23:7 | first lb 6122.0815 primal 5372.8664 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 23:1 25:5 | first lb 6123.2180 primal 6102.9170 status fathomed iters 23 cpu 0.28 warm 1 pool 1 kept 541 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:3 14:24 23:7 | first lb 6124.7200 primal 6258.3593 status fathomed iters 14 cpu 0.18 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82303 depth 3 fixes 4:28 14:24 23:6 | first lb 6123.3417 primal 6500.4468 status fathomed iters 19 cpu 0.31 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 23:1 24:5 | first lb 6122.2362 primal 6130.4220 status fathomed iters 32 cpu 0.36 warm 1 pool 1 kept 548 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:2 14:24 23:7 | first lb 6129.8874 primal 6137.8841 status fathomed iters 29 cpu 0.32 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82306 depth 3 fixes 4:27 14:24 23:6 | first lb 6128.0479 primal 6505.3436 status fathomed iters 18 cpu 0.24 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82302 depth 3 fixes 4:29 14:24 23:6 | first lb 6122.1310 primal 6123.3923 status fathomed iters 50 cpu 0.70 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 22:5 23:1 | first lb 6122.9207 primal 6227.0800 status fathomed iters 23 cpu 0.34 warm 1 pool 1 kept 541 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 21:5 23:1 | first lb 6124.2186 primal 4915.8269 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 554 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:1 14:24 23:7 | first lb 6122.2924 primal 6161.5226 status fathomed iters 32 cpu 0.39 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82308 depth 3 fixes 4:26 14:24 23:6 | first lb 6127.2647 primal 6509.3325 status fathomed iters 18 cpu 0.27 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82310 depth 3 fixes 4:25 14:24 23:6 | first lb 6122.8235 primal 6056.5526 status fathomed iters 27 cpu 0.30 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 0:0 14:24 23:7 | first lb 6122.4867 primal 6456.4251 status fathomed iters 15 cpu 0.19 warm 1 pool 1 kept 531 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 20:5 23:1 | first lb 6124.1635 primal 6106.3930 status fathomed iters 27 cpu 0.37 warm 1 pool 1 kept 541 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82314 depth 3 fixes 4:22 14:24 23:6 | first lb 6137.1873 primal 6068.8824 status fathomed iters 14 cpu 0.21 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82312 depth 3 fixes 4:23 14:24 23:6 | first lb 6123.6409 primal 6088.1178 status fathomed iters 30 cpu 0.46 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 14:5 23:0 | first lb 6111.7735 primal 6113.8711 status hopeless iters 110 cpu 1.18 warm 1 pool 1 kept 581 dropped 53 | cut 1 best 6118.1256 rounds 4 iters 300 cpu 3.96 status stalled cp 1 active 805 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 27475
+pid 82316 depth 3 fixes 4:21 14:24 23:6 | first lb 6127.1073 primal 4992.4906 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 19:5 23:1 | first lb 6122.3129 primal 6136.8251 status fathomed iters 46 cpu 0.53 warm 1 pool 1 kept 560 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 13:24 23:7 | first lb 6122.2534 primal 6128.5080 status fathomed iters 56 cpu 0.71 warm 1 pool 1 kept 516 dropped 58 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82318 depth 3 fixes 4:20 14:24 23:6 | first lb 6124.2927 primal 4940.5538 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:29 4:24 14:5 23:0 | first lb 6128.6529 primal 5978.1331 status fathomed iters 12 cpu 0.13 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 18:5 23:1 | first lb 6123.3241 primal 5817.6769 status fathomed iters 11 cpu 0.14 warm 1 pool 1 kept 575 dropped 45 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:5 14:24 23:1 | first lb 6117.6635 primal 6121.7249 status hopeless iters 110 cpu 1.17 warm 1 pool 1 kept 549 dropped 69 | cut 1 best 6122.0833 rounds 1 iters 64 cpu 0.91 status fathomed cp 1 active 714 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:28 4:24 14:5 23:0 | first lb 6127.8102 primal 6343.0432 status fathomed iters 17 cpu 0.16 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82320 depth 3 fixes 4:19 14:24 23:6 | first lb 6134.0550 primal 6225.2580 status fathomed iters 15 cpu 0.28 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:11 4:5 14:24 23:0 | first lb 6114.3977 primal 6117.4562 status hopeless iters 110 cpu 1.12 warm 1 pool 1 kept 603 dropped 69 | cut 1 best 6118.8764 rounds 4 iters 300 cpu 3.18 status stalled cp 1 active 823 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 28140
+pid 82322 depth 3 fixes 4:18 14:24 23:6 | first lb 6123.8859 primal 6118.8551 status fathomed iters 25 cpu 0.27 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:27 4:24 14:5 23:0 | first lb 6123.3203 primal 6298.0580 status fathomed iters 20 cpu 0.25 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:29 1:11 4:5 14:24 23:0 | first lb 6173.1252 primal 4258.5007 status fathomed iters 7 cpu 0.06 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 17:5 23:1 | first lb 6126.4308 primal 6169.0191 status fathomed iters 29 cpu 0.40 warm 1 pool 1 kept 543 dropped 77 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:28 1:11 4:5 14:24 23:0 | first lb 6146.3123 primal 4623.3871 status fathomed iters 7 cpu 0.06 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:4 14:24 23:1 | first lb 6122.8723 primal 6131.8408 status fathomed iters 30 cpu 0.34 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:27 1:11 4:5 14:24 23:0 | first lb 6126.0820 primal 4898.7015 status fathomed iters 7 cpu 0.06 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 12:24 23:7 | first lb 6122.5726 primal 6208.6602 status fathomed iters 35 cpu 0.61 warm 1 pool 1 kept 486 dropped 88 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:26 1:11 4:5 14:24 23:0 | first lb 6146.3662 primal 5508.5935 status fathomed iters 10 cpu 0.09 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82326 depth 3 fixes 4:16 14:24 23:6 | first lb 6135.6476 primal 5539.3383 status fathomed iters 12 cpu 0.21 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:3 14:24 23:1 | first lb 6122.7482 primal 6152.3403 status fathomed iters 14 cpu 0.20 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:25 1:11 4:5 14:24 23:0 | first lb 6124.8161 primal 5580.9141 status fathomed iters 10 cpu 0.08 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:26 4:24 14:5 23:0 | first lb 6123.3386 primal 6118.8537 status fathomed iters 26 cpu 0.31 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82324 depth 3 fixes 4:17 14:24 23:6 | first lb 6122.6717 primal 6149.7075 status fathomed iters 32 cpu 0.42 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:23 1:11 4:5 14:24 23:0 | first lb 6146.2923 primal 4547.3644 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:22 1:11 4:5 14:24 23:0 | first lb 6133.3777 primal 4844.5451 status fathomed iters 7 cpu 0.06 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:2 14:24 23:1 | first lb 6125.2446 primal 6209.9544 status fathomed iters 14 cpu 0.21 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 11:24 23:7 | first lb 6126.5736 primal 6137.5794 status fathomed iters 25 cpu 0.33 warm 1 pool 1 kept 528 dropped 46 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 16:5 23:1 | first lb 6124.2307 primal 6164.0762 status fathomed iters 40 cpu 0.51 warm 1 pool 1 kept 546 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82328 depth 3 fixes 4:15 14:24 23:6 | first lb 6148.4631 primal 5119.8539 status fathomed iters 10 cpu 0.20 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82330 depth 3 fixes 4:14 14:24 23:6 | first lb 6142.0493 primal 5052.7624 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:21 1:11 4:5 14:24 23:0 | first lb 6126.4628 primal 5098.8493 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:20 1:11 4:5 14:24 23:0 | first lb 6139.1630 primal 5593.8249 status fathomed iters 10 cpu 0.08 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 15:5 23:1 | first lb 6124.4786 primal 5761.1754 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 571 dropped 49 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 10:24 23:7 | first lb 6122.2095 primal 6319.1236 status fathomed iters 17 cpu 0.23 warm 1 pool 1 kept 524 dropped 50 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:19 1:11 4:5 14:24 23:0 | first lb 6123.9780 primal 6075.7449 status fathomed iters 13 cpu 0.11 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82333 depth 3 fixes 4:13 14:24 23:6 | first lb 6133.8276 primal 5503.3273 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82334 depth 3 fixes 4:12 14:24 23:6 | first lb 6124.6699 primal 6434.8956 status fathomed iters 16 cpu 0.21 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 9:24 23:7 | first lb 6127.8507 primal 5772.4845 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 525 dropped 49 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:25 4:24 14:5 23:0 | first lb 6122.1321 primal 6125.6229 status fathomed iters 62 cpu 0.66 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:18 1:11 4:5 14:24 23:0 | first lb 6125.0794 primal 6139.8432 status fathomed iters 30 cpu 0.23 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:23 4:24 14:5 23:0 | first lb 6134.5412 primal 5836.3529 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:17 1:11 4:5 14:24 23:0 | first lb 6136.7882 primal 4828.6678 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:16 1:11 4:5 14:24 23:0 | first lb 6126.8771 primal 5103.7081 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82339 depth 3 fixes 4:10 14:24 23:6 | first lb 6123.8446 primal 6371.9719 status fathomed iters 16 cpu 0.23 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:22 4:24 14:5 23:0 | first lb 6127.4977 primal 5817.3819 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:15 1:11 4:5 14:24 23:0 | first lb 6141.5566 primal 5592.7081 status fathomed iters 10 cpu 0.08 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 8:24 23:7 | first lb 6124.3313 primal 6162.5995 status fathomed iters 28 cpu 0.36 warm 1 pool 1 kept 505 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:21 4:24 14:5 23:0 | first lb 6125.2197 primal 5780.2255 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:14 1:11 4:5 14:24 23:0 | first lb 6128.3477 primal 6109.7237 status fathomed iters 13 cpu 0.11 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:20 4:24 14:5 23:0 | first lb 6128.9580 primal 5760.0210 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82337 depth 3 fixes 4:11 14:24 23:6 | first lb 6122.2911 primal 6133.9096 status fathomed iters 58 cpu 0.61 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 7:24 23:7 | first lb 6123.9571 primal 6621.5477 status fathomed iters 15 cpu 0.23 warm 1 pool 1 kept 508 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82341 depth 3 fixes 4:9 14:24 23:6 | first lb 6129.0668 primal 5689.3480 status fathomed iters 12 cpu 0.31 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 6:24 23:7 | first lb 6125.5005 primal 5002.1177 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 525 dropped 49 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82237 depth 3 fixes 4:0 14:24 23:1 | first lb 6122.1273 primal 6132.6100 status fathomed iters 96 cpu 1.13 warm 1 pool 1 kept 549 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:13 1:11 4:5 14:24 23:0 | first lb 6123.0240 primal 6170.5946 status fathomed iters 35 cpu 0.26 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:19 4:24 14:5 23:0 | first lb 6122.8663 primal 6361.7995 status fathomed iters 17 cpu 0.22 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82343 depth 3 fixes 4:8 14:24 23:6 | first lb 6133.9652 primal 5638.1259 status fathomed iters 12 cpu 0.19 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82345 depth 3 fixes 4:7 14:24 23:6 | first lb 6124.7082 primal 6310.8648 status fathomed iters 15 cpu 0.20 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:18 4:24 14:5 23:0 | first lb 6122.4959 primal 6136.8470 status fathomed iters 30 cpu 0.29 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:17 4:24 14:5 23:0 | first lb 6123.9458 primal 5290.1703 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:12 1:11 4:5 14:24 23:0 | first lb 6122.1546 primal 6131.8567 status fathomed iters 60 cpu 0.45 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 5:24 23:7 | first lb 6128.9815 primal 6154.3388 status fathomed iters 27 cpu 0.48 warm 1 pool 1 kept 515 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:16 4:24 14:5 23:0 | first lb 6144.6914 primal 5880.0486 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:10 1:11 4:5 14:24 23:0 | first lb 6138.4349 primal 5547.7683 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:15 4:24 14:5 23:0 | first lb 6127.9803 primal 5221.7418 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:9 1:11 4:5 14:24 23:0 | first lb 6131.3021 primal 5943.8510 status fathomed iters 12 cpu 0.13 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:14 4:24 14:5 23:0 | first lb 6124.7365 primal 5230.0827 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:8 1:11 4:5 14:24 23:0 | first lb 6122.2455 primal 6382.4682 status fathomed iters 17 cpu 0.15 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:13 4:24 14:5 23:0 | first lb 6131.6812 primal 5731.7128 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:12 4:24 14:5 23:0 | first lb 6124.6968 primal 6295.3693 status fathomed iters 14 cpu 0.14 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 2 fixes 1:24 23:1 | first lb 6106.2124 primal 6115.6298 status hopeless iters 110 cpu 1.56 warm 1 pool 1 kept 528 dropped 65 | cut 1 best 6120.6662 rounds 4 iters 350 cpu 5.57 status iter_limit cp 1 active 740 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 0 pool_out 25272
+pid 82154 depth 5 fixes 0:7 1:11 4:5 14:24 23:0 | first lb 6122.2752 primal 6154.6766 status fathomed iters 35 cpu 0.27 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82351 depth 3 fixes 4:3 14:24 23:6 | first lb 6122.3253 primal 6146.3211 status fathomed iters 58 cpu 0.75 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:11 4:24 14:5 23:0 | first lb 6122.3369 primal 5306.6984 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 23:1 29:5 | first lb 6149.5469 primal 4931.5517 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 672 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:10 4:24 14:5 23:0 | first lb 6141.8801 primal 5933.6156 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:9 4:24 14:5 23:0 | first lb 6140.7699 primal 5860.1814 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 23:1 28:5 | first lb 6151.8578 primal 5556.7475 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 661 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:6 1:11 4:5 14:24 23:0 | first lb 6122.4833 primal 6163.0475 status fathomed iters 40 cpu 0.32 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:8 4:24 14:5 23:0 | first lb 6125.2000 primal 5217.0734 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:4 1:11 4:5 14:24 23:0 | first lb 6136.6632 primal 5579.6364 status fathomed iters 10 cpu 0.09 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:7 4:24 14:5 23:0 | first lb 6132.8369 primal 5746.0330 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 23:1 27:5 | first lb 6125.6220 primal 6411.4328 status fathomed iters 17 cpu 0.23 warm 1 pool 1 kept 650 dropped 90 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:3 1:11 4:5 14:24 23:0 | first lb 6130.3677 primal 6229.8518 status fathomed iters 14 cpu 0.16 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:6 4:24 14:5 23:0 | first lb 6129.5445 primal 6112.4024 status fathomed iters 12 cpu 0.12 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 3 fixes 4:24 14:5 23:1 | first lb 6105.4622 primal 6107.7465 status hopeless iters 110 cpu 1.33 warm 1 pool 1 kept 569 dropped 51 | cut 1 best 6109.0341 rounds 2 iters 100 cpu 1.42 status stalled cp 1 active 697 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 23787
+pid 82353 depth 3 fixes 4:2 14:24 23:6 | first lb 6122.4466 primal 6150.1735 status fathomed iters 52 cpu 0.61 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 23:1 26:5 | first lb 6127.6360 primal 5531.7639 status fathomed iters 10 cpu 0.23 warm 1 pool 1 kept 650 dropped 90 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:4 4:24 14:5 23:0 | first lb 6126.6812 primal 5338.3935 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:2 1:11 4:5 14:24 23:0 | first lb 6123.0116 primal 6175.1692 status fathomed iters 23 cpu 0.20 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:3 4:24 14:5 23:0 | first lb 6128.4168 primal 5292.2364 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:29 4:24 14:5 23:1 | first lb 6154.0409 primal 4543.7295 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82349 depth 3 fixes 4:4 14:24 23:6 | first lb 6122.0915 primal 6128.1664 status fathomed iters 152 cpu 1.73 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 23:1 25:5 | first lb 6123.6269 primal 6181.8940 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 660 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:28 4:24 14:5 23:1 | first lb 6132.5272 primal 4689.7785 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:2 4:24 14:5 23:0 | first lb 6131.1443 primal 5192.1510 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:27 4:24 14:5 23:1 | first lb 6126.5563 primal 4938.1157 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 5 fixes 0:1 1:11 4:5 14:24 23:0 | first lb 6126.6060 primal 6137.3070 status fathomed iters 30 cpu 0.22 warm 1 pool 1 kept 723 dropped 100 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 4 fixes 1:1 4:24 14:5 23:0 | first lb 6124.4301 primal 5213.5107 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 734 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:26 4:24 14:5 23:1 | first lb 6141.8650 primal 5674.4732 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:25 4:24 14:5 23:1 | first lb 6139.0929 primal 5749.2222 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 23:1 24:5 | first lb 6129.2977 primal 6464.7916 status fathomed iters 19 cpu 0.29 warm 1 pool 1 kept 656 dropped 84 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 3 fixes 4:5 14:24 23:6 | first lb 6095.8047 primal 6099.4633 status hopeless iters 110 cpu 1.19 warm 1 pool 1 kept 535 dropped 64 | cut 1 best 6098.8780 rounds 2 iters 100 cpu 1.14 status stalled cp 1 active 643 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 21874
+pid 82274 depth 4 fixes 0:23 4:24 14:5 23:1 | first lb 6128.7346 primal 4755.4041 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 22:5 23:1 | first lb 6122.5926 primal 6345.4653 status fathomed iters 15 cpu 0.18 warm 1 pool 1 kept 654 dropped 86 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 13:5 23:0 | first lb 6122.1878 primal 6062.7460 status fathomed iters 27 cpu 0.39 warm 1 pool 1 kept 560 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:22 4:24 14:5 23:1 | first lb 6126.2134 primal 4814.7232 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:29 4:5 14:24 23:6 | first lb 6150.7419 primal 4364.6527 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:10 4:5 14:24 23:0 | first lb 6122.3031 primal 6153.4432 status fathomed iters 41 cpu 0.44 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 21:5 23:1 | first lb 6147.7048 primal 5177.3596 status fathomed iters 7 cpu 0.12 warm 1 pool 1 kept 658 dropped 82 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:21 4:24 14:5 23:1 | first lb 6152.1041 primal 5537.9252 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:28 4:5 14:24 23:6 | first lb 6128.7874 primal 4637.0502 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:9 4:5 14:24 23:0 | first lb 6126.3323 primal 5659.0274 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 12:5 23:0 | first lb 6127.5197 primal 6498.4277 status fathomed iters 19 cpu 0.24 warm 1 pool 1 kept 535 dropped 99 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:27 4:5 14:24 23:6 | first lb 6154.6292 primal 5475.1247 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 20:5 23:1 | first lb 6127.9569 primal 5460.8315 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 656 dropped 84 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:8 4:5 14:24 23:0 | first lb 6146.0699 primal 5697.1513 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:20 4:24 14:5 23:1 | first lb 6123.0058 primal 5726.1275 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:26 4:5 14:24 23:6 | first lb 6129.6870 primal 5615.5010 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 11:5 23:0 | first lb 6126.1243 primal 6286.6002 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 571 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:19 4:24 14:5 23:1 | first lb 6128.8627 primal 6270.3624 status fathomed iters 13 cpu 0.13 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 19:5 23:1 | first lb 6124.1386 primal 6284.2902 status fathomed iters 16 cpu 0.20 warm 1 pool 1 kept 671 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:7 4:5 14:24 23:0 | first lb 6155.0938 primal 5735.8403 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:25 4:5 14:24 23:6 | first lb 6124.8099 primal 6072.3112 status fathomed iters 12 cpu 0.14 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:6 4:5 14:24 23:0 | first lb 6139.0416 primal 5125.3978 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 10:5 23:0 | first lb 6127.1765 primal 5833.7103 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 585 dropped 49 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:18 4:24 14:5 23:1 | first lb 6127.2864 primal 5866.6599 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 18:5 23:1 | first lb 6124.4577 primal 5283.0867 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 674 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82355 depth 3 fixes 4:1 14:24 23:6 | first lb 6122.0803 primal 6130.9429 status fathomed iters 108 cpu 1.21 warm 1 pool 1 kept 535 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:23 4:5 14:24 23:6 | first lb 6129.1263 primal 4547.5985 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 9:5 23:0 | first lb 6148.6988 primal 5507.2810 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 562 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:17 4:24 14:5 23:1 | first lb 6154.8051 primal 5372.3750 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 17:5 23:1 | first lb 6124.1777 primal 6179.8215 status fathomed iters 15 cpu 0.19 warm 1 pool 1 kept 666 dropped 74 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:22 4:5 14:24 23:6 | first lb 6158.8284 primal 5412.5772 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:16 4:24 14:5 23:1 | first lb 6151.6613 primal 5482.2522 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:21 4:5 14:24 23:6 | first lb 6143.9280 primal 5531.8742 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:15 4:24 14:5 23:1 | first lb 6131.6802 primal 5591.3775 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 2 fixes 4:24 23:7 | first lb 6103.0632 primal 6096.8501 status hopeless iters 110 cpu 1.49 warm 1 pool 1 kept 520 dropped 54 | cut 1 best 6108.9774 rounds 2 iters 100 cpu 1.56 status stalled cp 1 active 683 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 23380
+pid 82213 depth 3 fixes 4:24 8:5 23:0 | first lb 6130.1123 primal 5898.1179 status fathomed iters 13 cpu 0.29 warm 1 pool 1 kept 561 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 16:5 23:1 | first lb 6122.9804 primal 6414.2366 status fathomed iters 19 cpu 0.24 warm 1 pool 1 kept 662 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:20 4:5 14:24 23:6 | first lb 6123.0033 primal 5671.7156 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 15:5 23:1 | first lb 6126.5490 primal 5071.4921 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 671 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:14 4:24 14:5 23:1 | first lb 6128.0422 primal 6281.2873 status fathomed iters 14 cpu 0.14 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 7:5 23:0 | first lb 6127.5132 primal 5935.0601 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 562 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:19 4:5 14:24 23:6 | first lb 6122.7536 primal 6350.0701 status fathomed iters 17 cpu 0.18 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 6:5 23:0 | first lb 6131.5787 primal 5027.8692 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 577 dropped 57 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:13 4:24 14:5 23:1 | first lb 6124.0349 primal 6369.4997 status fathomed iters 16 cpu 0.16 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:29 4:24 23:7 | first lb 6122.7965 primal 6387.6420 status fathomed iters 17 cpu 0.27 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:12 4:24 14:5 23:1 | first lb 6126.8130 primal 6346.3494 status fathomed iters 14 cpu 0.14 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 4:24 5:5 23:0 | first lb 6132.5734 primal 6256.9104 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 568 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:11 4:24 14:5 23:1 | first lb 6131.2755 primal 5501.3797 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:28 4:24 23:7 | first lb 6122.0564 primal 6337.3752 status fathomed iters 20 cpu 0.24 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 14:5 23:1 | first lb 6122.2940 primal 6137.4569 status fathomed iters 42 cpu 0.57 warm 1 pool 1 kept 680 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:10 4:24 14:5 23:1 | first lb 6124.0294 primal 5706.9121 status fathomed iters 11 cpu 0.15 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 3:5 4:24 23:0 | first lb 6122.1404 primal 6330.4728 status fathomed iters 20 cpu 0.29 warm 1 pool 1 kept 561 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:18 4:5 14:24 23:6 | first lb 6122.2992 primal 6145.5732 status fathomed iters 49 cpu 0.52 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:17 4:5 14:24 23:6 | first lb 6122.2386 primal 4837.8682 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:9 4:24 14:5 23:1 | first lb 6122.3968 primal 6348.0617 status fathomed iters 16 cpu 0.17 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:27 4:24 23:7 | first lb 6123.7170 primal 6116.1168 status fathomed iters 25 cpu 0.33 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 2:5 4:24 23:0 | first lb 6130.8102 primal 6038.8302 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 563 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 13:5 23:1 | first lb 6125.2189 primal 6259.3864 status fathomed iters 15 cpu 0.27 warm 1 pool 1 kept 652 dropped 88 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:16 4:5 14:24 23:6 | first lb 6139.9862 primal 5566.4546 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82360 depth 2 fixes 13:24 23:6 | first lb 6122.3213 primal 6131.6372 status fathomed iters 79 cpu 1.34 warm 1 pool 1 kept 510 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 12:5 23:1 | first lb 6130.5517 primal 5219.5954 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 629 dropped 111 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 1:5 4:24 23:0 | first lb 6126.9309 primal 6349.2209 status fathomed iters 12 cpu 0.21 warm 1 pool 1 kept 564 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:15 4:5 14:24 23:6 | first lb 6126.6983 primal 5614.0966 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:8 4:24 14:5 23:1 | first lb 6122.1791 primal 6153.4389 status fathomed iters 40 cpu 0.35 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 11:5 23:1 | first lb 6122.1287 primal 5742.7852 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 677 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:4 4:5 14:24 23:0 | first lb 6119.6075 primal 6124.6958 status hopeless iters 110 cpu 1.03 warm 1 pool 1 kept 603 dropped 69 | cut 1 best 6122.0616 rounds 1 iters 63 cpu 0.69 status fathomed cp 1 active 720 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82213 depth 3 fixes 0:5 4:24 23:0 | first lb 6123.5871 primal 5621.3286 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 555 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:14 4:5 14:24 23:6 | first lb 6124.1771 primal 6356.5615 status fathomed iters 15 cpu 0.17 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:26 4:24 23:7 | first lb 6122.9834 primal 6142.4351 status fathomed iters 40 cpu 0.47 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 10:5 23:1 | first lb 6145.8787 primal 5783.4954 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 688 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:3 4:5 14:24 23:0 | first lb 6122.3429 primal 6320.6229 status fathomed iters 19 cpu 0.20 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 9:5 23:1 | first lb 6168.3447 primal 5393.6162 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 662 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:2 4:5 14:24 23:0 | first lb 6126.4507 primal 5820.2862 status fathomed iters 11 cpu 0.12 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 8:5 23:1 | first lb 6136.1058 primal 5213.3168 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 658 dropped 82 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 4 fixes 1:1 4:5 14:24 23:0 | first lb 6130.4598 primal 5669.6175 status fathomed iters 10 cpu 0.10 warm 1 pool 1 kept 603 dropped 69 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82357 depth 3 fixes 4:0 14:24 23:6 | first lb 6113.5761 primal 6120.2575 status hopeless iters 110 cpu 1.22 warm 1 pool 1 kept 535 dropped 64 | cut 1 best 6122.3308 rounds 2 iters 140 cpu 1.90 status fathomed cp 1 active 778 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:7 4:24 14:5 23:1 | first lb 6122.0657 primal 6138.0679 status fathomed iters 46 cpu 0.54 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82362 depth 2 fixes 12:24 23:6 | first lb 6122.5320 primal 6217.1889 status fathomed iters 33 cpu 0.67 warm 1 pool 1 kept 480 dropped 91 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 7:5 23:1 | first lb 6131.4208 primal 5383.7394 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 629 dropped 111 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:25 4:24 23:7 | first lb 6122.2730 primal 6125.7471 status fathomed iters 56 cpu 0.57 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:13 4:5 14:24 23:6 | first lb 6122.1067 primal 6142.5162 status fathomed iters 64 cpu 0.59 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:6 4:24 14:5 23:1 | first lb 6123.3367 primal 6410.4457 status fathomed iters 16 cpu 0.16 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 6:5 23:1 | first lb 6161.8571 primal 4920.3141 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 660 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 3:5 14:24 23:0 | first lb 6122.7327 primal 6294.0244 status fathomed iters 21 cpu 0.33 warm 1 pool 1 kept 562 dropped 68 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:23 4:24 23:7 | first lb 6128.3907 primal 6212.2014 status fathomed iters 13 cpu 0.16 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 5:5 23:1 | first lb 6128.1342 primal 5754.1577 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 668 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82366 depth 2 fixes 10:24 23:6 | first lb 6123.6443 primal 6370.1692 status fathomed iters 17 cpu 0.32 warm 1 pool 1 kept 522 dropped 49 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:4 4:24 14:5 23:1 | first lb 6123.6897 primal 6383.1107 status fathomed iters 18 cpu 0.25 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82368 depth 2 fixes 9:24 23:6 | first lb 6126.1365 primal 6259.8179 status fathomed iters 12 cpu 0.22 warm 1 pool 1 kept 523 dropped 48 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:22 4:24 23:7 | first lb 6126.8433 primal 6059.8051 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 4:5 23:1 | first lb 6148.0674 primal 5735.9018 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 667 dropped 73 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 2:5 14:24 23:0 | first lb 6123.3741 primal 6475.9881 status fathomed iters 17 cpu 0.24 warm 1 pool 1 kept 571 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:21 4:24 23:7 | first lb 6125.1608 primal 5733.7462 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 3:5 23:1 | first lb 6126.4663 primal 5775.4378 status fathomed iters 11 cpu 0.15 warm 1 pool 1 kept 661 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:20 4:24 23:7 | first lb 6124.0539 primal 5730.3210 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 1:24 2:5 23:1 | first lb 6126.5078 primal 5348.9923 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 651 dropped 89 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82364 depth 2 fixes 11:24 23:6 | first lb 6122.1477 primal 6127.3438 status fathomed iters 96 cpu 1.27 warm 1 pool 1 kept 524 dropped 47 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82371 depth 2 fixes 8:24 23:6 | first lb 6124.7115 primal 6172.7881 status fathomed iters 30 cpu 0.40 warm 1 pool 1 kept 507 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:3 4:24 14:5 23:1 | first lb 6122.4301 primal 6135.7705 status fathomed iters 47 cpu 0.51 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:19 4:24 23:7 | first lb 6122.6214 primal 6401.1879 status fathomed iters 15 cpu 0.22 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82292 depth 3 fixes 0:5 1:24 23:1 | first lb 6143.5641 primal 5680.5259 status fathomed iters 10 cpu 0.20 warm 1 pool 1 kept 657 dropped 83 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82372 depth 2 fixes 7:24 23:6 | first lb 6122.6350 primal 6295.7340 status fathomed iters 20 cpu 0.55 warm 1 pool 1 kept 504 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 1:5 14:24 23:0 | first lb 6122.2691 primal 6138.1112 status fathomed iters 49 cpu 0.58 warm 1 pool 1 kept 553 dropped 77 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82382 depth 2 fixes 6:24 23:6 | first lb 6142.7750 primal 6139.0753 status fathomed iters 10 cpu 0.18 warm 1 pool 1 kept 519 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82154 depth 3 fixes 0:5 14:24 23:0 | first lb 6138.9139 primal 5461.0701 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 554 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:18 4:24 23:7 | first lb 6122.3343 primal 6137.9954 status fathomed iters 30 cpu 0.48 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82383 depth 2 fixes 5:24 23:6 | first lb 6123.5595 primal 6158.1164 status fathomed iters 38 cpu 0.52 warm 1 pool 1 kept 515 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:17 4:24 23:7 | first lb 6126.5976 primal 5971.5045 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82391 depth 2 fixes 2:24 23:6 | first lb 6123.7537 primal 6185.0667 status fathomed iters 20 cpu 0.30 warm 1 pool 1 kept 506 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82075 depth 3 fixes 1:16 4:24 23:7 | first lb 6129.2850 primal 5882.6940 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82388 depth 2 fixes 3:24 23:6 | first lb 6122.2986 primal 6131.1687 status fathomed iters 35 cpu 0.60 warm 1 pool 1 kept 504 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82398 depth 3 fixes 1:15 4:24 23:7 | first lb 6122.6843 primal 5139.4887 status fathomed iters 7 cpu 0.11 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82399 depth 3 fixes 1:14 4:24 23:7 | first lb 6123.1211 primal 5005.1284 status fathomed iters 7 cpu 0.14 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82402 depth 3 fixes 1:13 4:24 23:7 | first lb 6132.4597 primal 5749.8487 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82396 depth 2 fixes 0:24 23:6 | first lb 6122.6302 primal 6160.3809 status fathomed iters 31 cpu 0.49 warm 1 pool 1 kept 512 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82404 depth 3 fixes 1:12 4:24 23:7 | first lb 6123.2104 primal 6451.1602 status fathomed iters 15 cpu 0.20 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82406 depth 3 fixes 1:11 4:24 23:7 | first lb 6126.2469 primal 6055.4540 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 4 fixes 0:12 4:5 14:24 23:6 | first lb 6108.0831 primal 6117.5061 status hopeless iters 110 cpu 1.05 warm 1 pool 1 kept 562 dropped 81 | cut 1 best 6110.7838 rounds 2 iters 100 cpu 1.07 status stalled cp 1 active 682 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 23317
+pid 82410 depth 3 fixes 1:9 4:24 23:7 | first lb 6136.1202 primal 5932.0184 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82393 depth 2 fixes 1:24 23:6 | first lb 6122.1800 primal 6140.9193 status fathomed iters 70 cpu 1.02 warm 1 pool 1 kept 505 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82408 depth 3 fixes 1:10 4:24 23:7 | first lb 6124.3790 primal 5995.1106 status fathomed iters 10 cpu 0.25 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 5 fixes 0:12 4:5 14:24 23:6 29:0 | first lb 6216.6239 primal 4540.8958 status fathomed iters 7 cpu 0.06 warm 1 pool 1 kept 622 dropped 60 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 5 fixes 0:12 4:5 14:24 23:6 28:0 | first lb 6128.5766 primal 5159.2781 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 612 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82412 depth 3 fixes 1:8 4:24 23:7 | first lb 6144.5498 primal 5924.5206 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82413 depth 3 fixes 1:6 4:24 23:7 | first lb 6123.2287 primal 6464.6143 status fathomed iters 15 cpu 0.20 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82416 depth 3 fixes 1:5 4:24 23:7 | first lb 6137.8866 primal 6155.4983 status fathomed iters 10 cpu 0.19 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82418 depth 3 fixes 1:4 4:24 23:7 | first lb 6124.4392 primal 6057.7259 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82420 depth 3 fixes 1:3 4:24 23:7 | first lb 6128.3004 primal 6016.1172 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 5 fixes 0:12 4:5 14:24 23:6 27:0 | first lb 6122.4473 primal 6455.8481 status fathomed iters 16 cpu 0.16 warm 1 pool 1 kept 595 dropped 87 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 5 fixes 0:12 4:5 14:24 23:6 26:0 | first lb 6131.4302 primal 5364.8371 status fathomed iters 7 cpu 0.06 warm 1 pool 1 kept 604 dropped 78 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82422 depth 3 fixes 1:2 4:24 23:7 | first lb 6133.7644 primal 6004.0681 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82424 depth 3 fixes 1:1 4:24 23:7 | first lb 6124.2282 primal 5904.0382 status fathomed iters 10 cpu 0.17 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82426 depth 3 fixes 1:0 4:24 23:7 | first lb 6124.7699 primal 6459.1181 status fathomed iters 15 cpu 0.21 warm 1 pool 1 kept 602 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82274 depth 4 fixes 0:2 4:24 14:5 23:1 | first lb 6118.5709 primal 6125.6761 status hopeless iters 110 cpu 0.99 warm 1 pool 1 kept 617 dropped 80 | cut 1 best 6122.0765 rounds 2 iters 108 cpu 1.16 status fathomed cp 1 active 751 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82429 depth 2 fixes 2:24 23:7 | first lb 6122.6535 primal 6129.4917 status fathomed iters 21 cpu 0.43 warm 1 pool 1 kept 508 dropped 66 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82435 depth 2 fixes 0:24 23:7 | first lb 6122.4312 primal 6502.7219 status fathomed iters 14 cpu 0.24 warm 1 pool 1 kept 515 dropped 59 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82428 depth 2 fixes 3:24 23:7 | first lb 6122.5032 primal 6127.2194 status fathomed iters 35 cpu 0.48 warm 1 pool 1 kept 509 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82437 depth 4 fixes 0:0 4:24 14:5 23:1 | first lb 6123.6008 primal 6374.4588 status fathomed iters 14 cpu 0.15 warm 1 pool 1 kept 617 dropped 80 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82444 depth 3 fixes 4:24 10:5 23:1 | first lb 6124.1227 primal 5770.2025 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 569 dropped 51 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82443 depth 3 fixes 4:24 11:5 23:1 | first lb 6123.9011 primal 6443.1556 status fathomed iters 15 cpu 0.19 warm 1 pool 1 kept 566 dropped 54 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82441 depth 3 fixes 4:24 12:5 23:1 | first lb 6128.8790 primal 6438.8362 status fathomed iters 20 cpu 0.30 warm 1 pool 1 kept 526 dropped 94 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82438 depth 3 fixes 4:24 13:5 23:1 | first lb 6123.2680 primal 6165.7515 status fathomed iters 34 cpu 0.39 warm 1 pool 1 kept 545 dropped 75 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82447 depth 3 fixes 4:24 9:5 23:1 | first lb 6139.9836 primal 5395.5877 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 550 dropped 70 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82450 depth 3 fixes 4:24 7:5 23:1 | first lb 6123.0409 primal 6157.2909 status fathomed iters 13 cpu 0.19 warm 1 pool 1 kept 541 dropped 79 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82449 depth 3 fixes 4:24 8:5 23:1 | first lb 6124.4908 primal 6180.1707 status fathomed iters 14 cpu 0.19 warm 1 pool 1 kept 549 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82453 depth 3 fixes 4:24 6:5 23:1 | first lb 6132.0152 primal 4939.7746 status fathomed iters 7 cpu 0.15 warm 1 pool 1 kept 564 dropped 56 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 5 fixes 0:12 4:5 14:24 23:6 25:0 | first lb 6118.8549 primal 6134.3276 status hopeless iters 110 cpu 0.93 warm 1 pool 1 kept 610 dropped 72 | cut 1 best 6122.0877 rounds 1 iters 20 cpu 0.23 status fathomed cp 1 active 773 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82455 depth 3 fixes 4:24 5:5 23:1 | first lb 6126.9535 primal 6257.7495 status fathomed iters 13 cpu 0.19 warm 1 pool 1 kept 556 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82460 depth 3 fixes 1:5 4:24 23:1 | first lb 6122.2219 primal 5935.4463 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 559 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82459 depth 3 fixes 2:5 4:24 23:1 | first lb 6129.9042 primal 5991.4967 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 556 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82347 depth 5 fixes 0:12 4:5 14:24 23:6 24:0 | first lb 6122.9269 primal 6341.1075 status fathomed iters 16 cpu 0.12 warm 1 pool 1 kept 588 dropped 94 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82457 depth 3 fixes 3:5 4:24 23:1 | first lb 6129.5161 primal 6086.5259 status fathomed iters 30 cpu 0.33 warm 1 pool 1 kept 548 dropped 72 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82463 depth 3 fixes 0:5 4:24 23:1 | first lb 6127.6595 primal 6047.2544 status fathomed iters 12 cpu 0.19 warm 1 pool 1 kept 543 dropped 77 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82386 depth 2 fixes 4:24 23:6 | first lb 6094.5260 primal 6090.1342 status hopeless iters 110 cpu 1.39 warm 1 pool 1 kept 515 dropped 56 | cut 1 best 6102.2781 rounds 2 iters 100 cpu 1.53 status stalled cp 1 active 607 stalled 1 gaveup 1 | cutoff 6122.0500 fathomed 0 pool_out 20693
+pid 82466 depth 5 fixes 0:12 4:5 14:24 21:0 23:6 | first lb 6150.3223 primal 5323.4870 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 584 dropped 98 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82469 depth 5 fixes 0:12 4:5 14:24 18:0 23:6 | first lb 6154.3755 primal 5518.8423 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 620 dropped 62 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82465 depth 5 fixes 0:12 4:5 14:24 22:0 23:6 | first lb 6124.7971 primal 5826.2957 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 590 dropped 92 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82467 depth 5 fixes 0:12 4:5 14:24 20:0 23:6 | first lb 6134.0317 primal 5988.4187 status fathomed iters 12 cpu 0.12 warm 1 pool 1 kept 621 dropped 61 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82473 depth 5 fixes 0:12 4:5 14:24 17:0 23:6 | first lb 6128.3716 primal 6296.9571 status fathomed iters 14 cpu 0.12 warm 1 pool 1 kept 598 dropped 84 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82468 depth 5 fixes 0:12 4:5 14:24 19:0 23:6 | first lb 6126.8421 primal 5668.8093 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 630 dropped 52 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82479 depth 5 fixes 0:12 4:5 14:24 15:0 23:6 | first lb 6181.0089 primal 5515.6633 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 606 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82481 depth 5 fixes 0:12 4:5 13:0 14:24 23:6 | first lb 6125.6864 primal 5797.1717 status fathomed iters 10 cpu 0.11 warm 1 pool 1 kept 611 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82486 depth 5 fixes 0:12 4:5 10:0 14:24 23:6 | first lb 6151.8263 primal 5478.5375 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 617 dropped 65 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82482 depth 5 fixes 0:12 4:5 12:0 14:24 23:6 | first lb 6133.3366 primal 6014.1760 status fathomed iters 12 cpu 0.14 warm 1 pool 1 kept 576 dropped 106 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82489 depth 5 fixes 0:12 4:5 9:0 14:24 23:6 | first lb 6123.3148 primal 5487.4276 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 593 dropped 89 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82491 depth 5 fixes 0:12 4:5 8:0 14:24 23:6 | first lb 6125.3846 primal 5710.8550 status fathomed iters 7 cpu 0.10 warm 1 pool 1 kept 599 dropped 83 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82493 depth 5 fixes 0:12 4:5 7:0 14:24 23:6 | first lb 6131.4870 primal 5243.6910 status fathomed iters 7 cpu 0.08 warm 1 pool 1 kept 591 dropped 91 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82433 depth 2 fixes 1:24 23:7 | first lb 6122.2253 primal 6146.4269 status fathomed iters 132 cpu 1.72 warm 1 pool 1 kept 511 dropped 63 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82499 depth 5 fixes 0:12 3:0 4:5 14:24 23:6 | first lb 6124.8936 primal 5148.6703 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 606 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82495 depth 5 fixes 0:12 4:5 6:0 14:24 23:6 | first lb 6179.1915 primal 5499.7792 status fathomed iters 7 cpu 0.09 warm 1 pool 1 kept 574 dropped 108 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82496 depth 5 fixes 0:12 4:5 5:0 14:24 23:6 | first lb 6125.5198 primal 6112.9136 status fathomed iters 12 cpu 0.13 warm 1 pool 1 kept 597 dropped 85 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82503 depth 5 fixes 0:12 1:0 4:5 14:24 23:6 | first lb 6135.6465 primal 5222.5593 status fathomed iters 7 cpu 0.07 warm 1 pool 1 kept 618 dropped 64 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82501 depth 5 fixes 0:12 2:0 4:5 14:24 23:6 | first lb 6155.7111 primal 5665.3533 status fathomed iters 10 cpu 0.09 warm 1 pool 1 kept 611 dropped 71 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82506 depth 4 fixes 0:10 4:5 14:24 23:6 | first lb 6125.0886 primal 5573.5500 status fathomed iters 10 cpu 0.12 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82477 depth 5 fixes 0:12 4:5 14:24 16:0 23:6 | first lb 6122.1935 primal 6136.6599 status fathomed iters 66 cpu 0.55 warm 1 pool 1 kept 606 dropped 76 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82505 depth 4 fixes 0:11 4:5 14:24 23:6 | first lb 6153.0687 primal 5552.7425 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82509 depth 4 fixes 0:9 4:5 14:24 23:6 | first lb 6125.3736 primal 6257.2570 status fathomed iters 14 cpu 0.15 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82513 depth 4 fixes 0:4 4:5 14:24 23:6 | first lb 6140.0561 primal 5678.8843 status fathomed iters 10 cpu 0.16 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82517 depth 4 fixes 0:3 4:5 14:24 23:6 | first lb 6124.4075 primal 6085.8421 status fathomed iters 12 cpu 0.18 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82518 depth 4 fixes 0:2 4:5 14:24 23:6 | first lb 6122.2721 primal 6303.6486 status fathomed iters 20 cpu 0.20 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82511 depth 4 fixes 0:8 4:5 14:24 23:6 | first lb 6124.2661 primal 6155.0409 status fathomed iters 30 cpu 0.33 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82519 depth 4 fixes 0:1 4:5 14:24 23:6 | first lb 6128.1268 primal 6143.9427 status fathomed iters 30 cpu 0.28 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82523 depth 4 fixes 0:0 4:5 14:24 23:6 | first lb 6123.3147 primal 6349.1792 status fathomed iters 19 cpu 0.25 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82525 depth 3 fixes 1:29 4:24 23:6 | first lb 6122.5684 primal 6309.5185 status fathomed iters 20 cpu 0.29 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82535 depth 3 fixes 1:23 4:24 23:6 | first lb 6124.1736 primal 6313.8484 status fathomed iters 14 cpu 0.19 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82528 depth 3 fixes 1:27 4:24 23:6 | first lb 6122.3114 primal 6097.0067 status fathomed iters 30 cpu 0.35 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82527 depth 3 fixes 1:28 4:24 23:6 | first lb 6122.3238 primal 6116.2465 status fathomed iters 32 cpu 0.40 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82537 depth 3 fixes 1:22 4:24 23:6 | first lb 6125.1747 primal 6294.1005 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82539 depth 3 fixes 1:21 4:24 23:6 | first lb 6123.7580 primal 6066.0490 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82541 depth 3 fixes 1:20 4:24 23:6 | first lb 6123.8464 primal 6068.3244 status fathomed iters 12 cpu 0.16 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82543 depth 3 fixes 1:19 4:24 23:6 | first lb 6122.2608 primal 6352.4671 status fathomed iters 18 cpu 0.23 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82531 depth 3 fixes 1:26 4:24 23:6 | first lb 6122.3197 primal 6132.6367 status fathomed iters 54 cpu 0.74 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82547 depth 3 fixes 1:17 4:24 23:6 | first lb 6123.0291 primal 6062.1130 status fathomed iters 11 cpu 0.16 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82549 depth 3 fixes 1:16 4:24 23:6 | first lb 6123.6692 primal 5882.9929 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82545 depth 3 fixes 1:18 4:24 23:6 | first lb 6124.2979 primal 6150.3328 status fathomed iters 30 cpu 0.31 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82512 depth 4 fixes 0:7 4:5 14:24 23:6 | first lb 6122.5873 primal 6133.1377 status fathomed iters 140 cpu 1.31 warm 1 pool 1 kept 562 dropped 81 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82553 depth 3 fixes 1:14 4:24 23:6 | first lb 6131.9518 primal 5830.8259 status fathomed iters 10 cpu 0.15 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82551 depth 3 fixes 1:15 4:24 23:6 | first lb 6132.3888 primal 5831.9877 status fathomed iters 10 cpu 0.21 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82555 depth 3 fixes 1:13 4:24 23:6 | first lb 6124.5736 primal 5769.9605 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82533 depth 3 fixes 1:25 4:24 23:6 | first lb 6122.0925 primal 6121.0009 status fathomed iters 99 cpu 1.01 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82559 depth 3 fixes 1:11 4:24 23:6 | first lb 6122.4163 primal 6282.0601 status fathomed iters 12 cpu 0.15 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82557 depth 3 fixes 1:12 4:24 23:6 | first lb 6122.8898 primal 6296.7372 status fathomed iters 13 cpu 0.19 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82560 depth 3 fixes 1:10 4:24 23:6 | first lb 6125.0604 primal 6363.7359 status fathomed iters 13 cpu 0.17 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82563 depth 3 fixes 1:9 4:24 23:6 | first lb 6123.0893 primal 5899.1944 status fathomed iters 10 cpu 0.14 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82569 depth 3 fixes 1:5 4:24 23:6 | first lb 6125.6487 primal 6062.5776 status fathomed iters 10 cpu 0.13 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82567 depth 3 fixes 1:7 4:24 23:6 | first lb 6125.0973 primal 6197.8155 status fathomed iters 12 cpu 0.17 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82564 depth 3 fixes 1:8 4:24 23:6 | first lb 6122.1857 primal 5892.5586 status fathomed iters 10 cpu 0.21 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82572 depth 3 fixes 1:3 4:24 23:6 | first lb 6124.7310 primal 6384.4893 status fathomed iters 13 cpu 0.16 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82573 depth 3 fixes 1:2 4:24 23:6 | first lb 6125.3892 primal 6259.5622 status fathomed iters 12 cpu 0.18 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82571 depth 3 fixes 1:4 4:24 23:6 | first lb 6122.7130 primal 6471.7537 status fathomed iters 14 cpu 0.20 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82577 depth 3 fixes 1:1 4:24 23:6 | first lb 6125.9940 primal 6404.1956 status fathomed iters 14 cpu 0.17 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82579 depth 3 fixes 1:0 4:24 23:6 | first lb 6126.2742 primal 6409.5338 status fathomed iters 14 cpu 0.15 warm 1 pool 1 kept 540 dropped 67 | cut 0 | cutoff 6122.0500 fathomed 1 pool_out 0
+pid 82485 depth 5 fixes 0:12 4:5 11:0 14:24 23:6 | first lb 6118.4040 primal 6129.4572 status hopeless iters 110 cpu 0.75 warm 1 pool 1 kept 607 dropped 75 | cut 1 best 6122.0556 rounds 3 iters 207 cpu 1.72 status fathomed cp 1 active 830 stalled 0 gaveup 0 | cutoff 6122.0500 fathomed 1 pool_out 0
