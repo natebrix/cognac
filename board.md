@@ -4,7 +4,11 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tho40-261210](runs/tho40-261210/readout.md) | running | **RUNNING**: 49588 of 49925 units merged | - | 2026-12-10 04:47 | - |
+| [tai50b-261210-hocp](runs/tai50b-261210-hocp/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-11 03:13 | 2026-12-11 08:28 |
+| [tai50b-261210-ho](runs/tai50b-261210-ho/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-11 03:12 | 2026-12-11 09:23 |
+| [tai50b-261210-base](runs/tai50b-261210-base/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-11 03:11 | 2026-12-11 07:21 |
+| [tai50b-261210-hocp_c2](runs/tai50b-261210-hocp_c2/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-11 02:56 | 2026-12-11 08:09 |
+| [tho40-261210](runs/tho40-261210/readout.md) | finished | **COMPLETE**: solved, best objective 240516 | - | 2026-12-10 04:47 | 2026-12-11 01:04 |
 | [sko42-261209-hocp](runs/sko42-261209-hocp/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-09 07:47 | 2026-12-09 13:23 |
 | [sko42-261209-sbd23](runs/sko42-261209-sbd23/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-09 07:10 | 2026-12-09 12:52 |
 | [sko42-261209-sbd2](runs/sko42-261209-sbd2/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-09 07:09 | 2026-12-09 12:23 |
@@ -69,4 +73,3 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [nug17-f](runs/nug17-f/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 19:49 | 2026-11-13 19:49 |
 | [nug17-e](runs/nug17-e/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 19:48 | 2026-11-13 19:49 |
 | [nug17-d](runs/nug17-d/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 19:40 | 2026-11-13 19:41 |
-| [a220aws](runs/a220aws/readout.md) | finished | **COMPLETE**: solved, best objective 48816 | - | 2026-11-11 14:15 | 2026-11-11 14:32 |
