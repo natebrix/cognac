@@ -1,0 +1,9 @@
+2026-12-10T14:22:57Z start: run tho40-261210, role worker, host i-0274b54b2c7f5de77
+2026-12-10T14:22:57Z machine: instance_type r7a.12xlarge az eu-north-1a lifecycle spot host i-0274b54b2c7f5de77 physical_cores 48 slots 48 run_slots 295 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 369 kernel 6.18.65-133.194.amzn2023.x86_64 
+2026-12-10T14:23:31Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.44.22 
+2026-12-10T14:23:54Z build ok: 624eab59 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007fceca800000) 
+2026-12-10T14:31:28Z gates: bruteforce pass 55s resume pass 11s parallel pass 15s regression pass 6s dnncheck pass 60s coord pass 307s 
+2026-12-10T14:31:29Z worker: 48 slots on run tho40-261210 (running)
+2026-12-11T01:04:53Z worker: run tho40-261210 finished (5967 units)
+2026-12-11T01:04:54Z end (exit 0)
+2026-12-11T01:04:54Z left the worker group qap-tho40-261210
