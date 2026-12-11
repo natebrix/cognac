@@ -292,18 +292,43 @@ used **100% AMD EPYC 9R14** (`c7a`/`m7a`/`r7a`), making the comparison clean app
   60 min → `u0.0.0` 20 min → `u0.0.0.0` 2 min → 240,516), vs 14 splits deep (`u0.9.1.1...`) after 6 h 47 min on
   `tho40-261122`.
 
-## tai50b modernization A/B (Dec 10; in progress)
+## tai50b modernization A/B (Dec 10–11)
 
-**`tai50b-261210-*`** (`infra/phase1/specs/tai50b-modern.spec`, launched Dec 10 at 5:43 PM PT once `tho40-261210` freed
-Spot quota; 1 Spot 48-core worker per arm = 192 Spot vCPUs): four nested arms testing whether our unified cut-phase and
-subspace-kernel philosophy carries over to the `tai*b` Euclidean family (informing `tai60b` and `sko49`):
-- `base` (`tai50b.par`): 104 CPU h record recipe, now with PR #2 guided order;
-- `ho` (`tai50b_ho.par`): `dnn.gu_zone = 0` + params-v2 `[dnn dnn-root]` keeping the 6,000-iter un-stalled root while
-  enabling `cut.handover = 10:0:5` on all children;
-- `hocp` (`tai50b_hocp.par`): `ho` + `cut.cp_extrap = 100:1:30:2`, `cut.cp_lazycert = 1`, `cut.cp_sweeps = 2:1`,
-  `cut.cp_wc_gap = 150000` (calibrated to `tai50b-261202-r9`'s near-miss bottom quartile);
-- `hocp_c2` (`tai50b_hocp_c2.par`): `hocp` + `dnn.cheb = 2`, `dnn.tight_lam = 1` (the `nug30` Round-4 -7.5% `ms/iter`
-  kernel win, tested at n = 50 on AWS hardware).
+**`tai50b-261210-*`** (`infra/phase1/specs/tai50b-modern.spec`, launched Dec 10 at 5:43 PM PT; 1 Spot 48-core worker per
+arm = 192 Spot vCPUs; all four collected under `infra/phase1/runs/tai50b-261210-*`): four nested arms testing whether
+our unified cut-phase and subspace-kernel philosophy carries over to the `tai*b` Euclidean family (and testing
+`dnn.cheb = 2, dnn.tight_lam = 1` at n = 50 for `sko49`):
+
+| arm | nodes | CPU h | DNN h | Cut h | CutN (fathom%) | wall | worker |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `tai50b-261202-r9` (prior record) | 6,629 | 104.0 | 43.0 | 60.4 | 482 (61.0%) | 4.15 h | `r7a.16xl@1c` |
+| **`base`** (`tai50b.par` + PR #2 guide) | **6,613** | **104.6** | 41.9 | 62.3 | 482 (61.0%) | 4.17 h | `c7a.12xl@1a` |
+| `ho` (`gu_zone=0` + `handover=10:0:5`) | 71,207 | 313.1 | 164.9 | 144.4 | 4,458 (55.6%) | 6.18 h | `c7a.12xl@1b` |
+| `hocp` (`ho` + CP accel) | 55,431 | 271.3 | 148.9 | 118.9 | 3,612 (60.1%) | 5.25 h | `c7a.12xl@1c` |
+| `hocp_c2` (`hocp` + `cheb=2, tight_lam=1`) | 64,584 | 269.2 | 143.9 | 120.3 | 4,218 (59.1%) | 5.20 h | `c7a.12xl@1c` |
+
+Three clear findings from node-by-node comparison (`nodes.txt.gz`):
+- **Why `ho` blew up 3.0× (and why `tai*b` differs from `sko`/`tho`):** `cut.handover = 10:0:5` cut off `tai50b`'s
+  cluster-region cut phases 500k–630k lower than `base` (at ~150–280 s vs ~550–675 s), flipping **55 common nodes
+  across depths 1–5 from cut-fathomed to branched** (`base=C → ho=B`: 1, 9, 2, 25, 18) vs **0** the other way. On
+  `tai50b`, cluster cuts keep climbing through 600–2,400 iterations and branching factor is ~45, so quitting early
+  cascades down to depth 20 (`d12`: 156 → 7,020 nodes). Turning off `base`'s `dnn.gu_zone = 0.003` (`dnn.gu_zone = 0`)
+  compounded it, pushing 336 nodes across depths 1–5 from DNN-fathomed into cut phases.
+- **CP acceleration alone (`hocp` vs `ho`) was a clean win:** on top of `ho`, adding `cut.cp_sweeps = 2:1`,
+  `cut.cp_extrap = 100:1:30:2`, `cut.cp_wc_gap = 150000`, `cut.cp_lazycert = 1` tightened the 6,000-iter root bound by
+  **+66,388** (455,451,615 → 455,518,002) in 39 s less time, raised cut-phase fathom rate 55.6% → 60.1%, and cut nodes
+  **-22.2%** (71,207 → 55,431) and CPU **-13.3%** (313.1 → 271.3 h; `1b` vs `1c` host speed was ~1–3%).
+- **`dnn.cheb = 2, dnn.tight_lam = 1` (`hocp_c2` vs `hocp`, both `c7a.12xl@1c`) — do NOT add to `sko49`:** per-iteration
+  speed jumped **15–17%** across depths 1–8 (**-25.4%** on the 6,000-iter root: 4,247 → 3,167 s), cutting common-node
+  CPU 7–14%, **but** weaker bounds (root first solve -10.1M, root cut phase -77k) flipped **35 common nodes across
+  depths 2–7 from fathomed to branched vs 0 the other way**, adding **+16.5% nodes** (55,431 → 64,584) and erasing the
+  entire speedup (271.3 → 269.2 h). Keep `dnn.cheb = 3, dnn.tight_lam = 2` on `sko49`.
+- **PR #2 guide on `base`:** unit `u7.0.0.0...0` rode child `.0` every step, but a `1 / 458.8M` cutoff step barely moves
+  pruning, so `base` reproduced `261202-r9` (104.6 vs 104.0 h).
+
+**Follow-up (`infra/phase1/specs/tai50b-cp.spec`, `tai50b-261211`):** cheap 2-arm test (`base` vs `tai50b_cp.par`, ~180–200
+CPU h / ~$2.50 total) isolating the four CP-ADMM accelerators directly on top of `tai50b.par` (preserving
+`dnn.gu_zone = 0.003`, `cut.giveup = 2400:0`, and no `cut.handover`).
 
 ## sko42 again, with strong branching and rule 10 (Nov 24)
 
