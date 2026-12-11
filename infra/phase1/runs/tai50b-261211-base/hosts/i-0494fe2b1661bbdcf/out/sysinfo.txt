@@ -1,0 +1,14 @@
+instance_type c7a.12xlarge
+az eu-north-1c
+lifecycle spot
+host i-0494fe2b1661bbdcf
+physical_cores 48
+slots 48
+run_slots 55
+vcpus 48
+arch x86_64
+model AMD EPYC 9R14
+amx_bf16 0
+mem_gb 92
+kernel 6.18.65-133.195.amzn2023.x86_64
+openblas_coretype auto
