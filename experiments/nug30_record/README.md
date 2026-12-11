@@ -8,6 +8,38 @@ counted in **wall time** and from the **optimum given** (`--ub 6124`), as every 
 `par/g5e.par` with one setting changed (checked by diff). The solver is `70eac8d7` with no tracked
 change under `latest/`. Each `runs/*/env.txt` has the commit and the load at the run's start.
 
+## Dec 9–10 on the laptop: four-round sweep breaks 60 s — new record, 58.97 s [m]
+
+Four rounds of `experiments/nug30_record/run.sh` on the M2 Pro (8 jobs, `UB = 6124`, traces on, params v2, commits
+`49ef4f34` through `743cff91`) cut the Nov 23 record (`g5e_r11x2_gu83_rt`: **82.8–82.9 s wall, 586 CPU s**) by
+**28.9% in wall time** and **29.6% in CPU** down to **58.97 s wall / 412.8 s CPU** (`par/r4_cheb2.par`, run
+`runs/r4_cheb2-2/`):
+
+| round / run | key change (cumulative from previous winner) | nodes | DNN s | cut s | CPU s | wall s |
+|---|---|---:|---:|---:|---:|---:|
+| baseline `g5e_r11x2_gu83_rt-4` | Nov 23 record rerun on current solver | 856 | 366.5 | 213.2 | 586.2 | 82.92 |
+| R1 `combo_r11` | `dnn.cross_first = 5`, `cut.cp_extrap = 100:1:30:2`, `cut.cp_wc_gap = 19`, d1 `cut.cp_iters = 400`, `cut.cp_sweeps = 2:1`, `cut.cp_lazycert = 1` | 828 | 322.9 | 160.4 | 489.6 | 68.56 |
+| R1 `r12` / `combo_r12` | Rule 12 vs Rule 11 (5×6 grid prefers Rule 11, root `r23`) | 972 / 890 | 408.8 / 366.2 | 224.2 / 192.4 | 639.6 / 564.6 | 92.54 / 79.17 |
+| R2 `r2_all_300` | `dnn.cross_first = 7`, d1 `cut.cp_iters = 300`, `wc = 2.0`, `cut.cp_sweeps = 3:1` | 954 | 338.7 | 127.3 | 473.0 | 65.14 |
+| R2 `r2_all_250` | same with d1 `cut.cp_iters = 250` (lower CPU, 926 nodes) | 926 | 332.6 | 121.0 | 460.5 | 65.44 |
+| R3 `r3_sep50` | `dnn.giveup_warm = 100`, `dnn.cross_first = 8`, d1 `cut.cp = 50:1000`, `cut.cp_iters = 200`, `wc = 2.4` | 898 | 324.9 | 106.3 | 437.8 | 61.28 |
+| R3 `r3_turbo` | same + d1 `cut.cp_iters = 150`, d2+ `cut.cp_iters = 250` (9 jobs: 61.46 s, hits E-cores) | 954 | 329.3 | 97.0 | 433.3 | 61.08 |
+| **R4 `r4_cheb2-2`** | **`r3_turbo` + `dnn.cheb = 2`, `dnn.tight_lam = 1`, `dnn.refresh = 200`** | **954** | **313.2** | **92.2** | **412.8** | **58.97** |
+| R4 `r4_cheb1-2` | `r3_turbo` + `dnn.cheb = 1`, `dnn.tight_lam = 1` | 1,008 | 331.7 | 95.8 | 435.3 | 59.60 |
+| R4 `r4_d1gap-2` / `r4_sub60-2` | `dnn.gap_ratio = 0.01` on d1 (exited at iter 60 outside `cut.zone = 0.03`, skipping all d1 cut pools) | 1,674 / 1,757 | 1,159.6 / 1,101.6 | 110.8 / 107.5 | 1,281.4 / 1,221.0 | 171.94 / 162.80 |
+
+Every completed arm proved optimality (`6124`) with zero open nodes. Three mechanisms drove the **−24 s** drop:
+1. **Depth-1 cut-phase acceleration (`136.7 s → 26.0 s`, 5.3× faster):** on `nug30`, depth-1 cut phases exist only to seed
+   depth-2 cut pools (0 of 9 fathom under `r4_cheb2`). Tightening `cut.cp = 50:1000`, `cut.cp_iters = 150`, `wc = 2.4`,
+   `cut.cp_sweeps = 3:1`, `cut.cp_extrap = 100:1:30:2`, and `cut.cp_lazycert = 1` cut total cut-phase CPU from
+   **213.2 s → 92.2 s (-56.8%)** while keeping depth-2+ trees small.
+2. **Cheaper leaf first solves (`dnn.cross_first = 8`):** 73% of `nug30` leaves fathom within 20 iterations, so testing
+   the primal/dual crossing at iter 8 catches easy fathoms early (note: this is `nug30`-specific; `cross_first = 5` was
+   +59% worse on `tho40`).
+3. **Subspace kernel speedup (`dnn.cheb = 2, dnn.tight_lam = 1, dnn.refresh = 200`):** cut DNN `ms/iter` by **-7.5%**
+   on the exact same 954-node tree (`r4_cheb2-2` vs `r3_turbo`: 412.8 vs 433.3 CPU s, **-4.7% CPU / -2.1 s wall**),
+   breaking the 60-second barrier at **58.97 s** (and now being tested at n = 50 in `infra/phase1/specs/tai50b-modern.spec`).
+
 ## Nov 23: the record recipe under rules 10 and 11 (candidates; not yet run on the laptop)
 
 Rules 10 and 11 (RUNNING.md; cognac 7db305d9) are rules 4 and 9 with a size score on the children's QPB bounds.

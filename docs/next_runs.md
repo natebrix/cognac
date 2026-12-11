@@ -258,9 +258,52 @@ Starting fresh gives up the pause's solve phase, 2,295 CPU h (3% of the estimate
 `qapctl init` with `sb.screen = 50:2`). The committed default recipe is `infra/phase1/recipes/sko49_d2r10_sb_r12_hocp_sbd2.par`
 (settings hash `e79492ec7542e4bf`: rule 12 from depth 3, `hocp` cut phase with `cut.handover = 10:0:5`,
 `cut.cp_wc_gap = 72`, `cut.cp_extrap = 100:1:30:2`, modernized SB at depths 0–2 with `sb.gap = 0.10` at depth 2, and
-`[block d3-4-gt0.12]` aligned to `r12-la25-c5`); run its OpenBLAS path check before launching (720 hours, one worker
-initially and grown once depth 1 has branched, with `start.sh`'s default `GUIDE=QAPSOLN/sko49.sln`).
+`[block d3-4-gt0.12]` aligned to `r12-la25-c5`); its warm Mac OpenBLAS path check passed Dec 9 (`dive.py --warm` without
+SB: 47 nodes to depth 46, leaf 23,386, max bound 23,386.0000, `PASS`). Ready to launch when decided (720 hours, one
+worker initially and grown once depth 1 has branched, with `start.sh`'s default `GUIDE=QAPSOLN/sko49.sln`).
 `sko49-est-261204`'s conversion (above) keeps the pause open to a second dives run.
+
+## tho40 rerun: 5,567 CPU h, 21.4 h wall (Dec 10)
+
+**`tho40-261210`** (`infra/phase1/specs/tho40-r12.spec`, `infra/phase1/recipes/tho40c_sb_r12_cp.par`, hash
+`efe351c4f7521091`, cognac `624eab59`; c7a.2xlarge coordinator + 6 Spot workers = 295 slots, from incumbent 240,518 with
+PR #2's default `GUIDE=QAPSOLN/tho40.sln`): launched Dec 9 at 7:33 PM PT (root `init` done 8:47 PM PT, optimum 240,516
+found 11:03 PM PT, finished Dec 10 at 5:04 PM PT; `infra/phase1/runs/tho40-261210/`, "PASS: the optimum"). Both runs
+used **100% AMD EPYC 9R14** (`c7a`/`m7a`/`r7a`), making the comparison clean apples-to-apples:
+
+| metric | `tho40-261122` (`tho40c_sb.par`) | `tho40-261210` (`tho40c_sb_r12_cp.par`) | change |
+|---|---:|---:|---:|
+| Total CPU | 24,460,549 s = 6,794.6 h | **20,041,601 s = 5,567.1 h** | **-18.1% (-1,227.5 h)** |
+| Nodes (fathomed) | 2,720,424 (2,641,077) | **2,000,446 (1,943,065)** | **-26.5% (-720k)** |
+| Root `init` wall | 3 h 25 min | **1 h 06 min** | **-68% (-2 h 19 min)** |
+| Tree wall (coordinator) | 27 h 34 min | **20 h 17 min** | **-26.4%** |
+| Total wall (`init` → done) | 31 h 00 min | **21 h 23 min** | **-31.0% (-9 h 37 min)** |
+| Optimum `240516` found | 6 h 47 min (1,523 CPU h, 492k nd) | **2 h 15 min (459 CPU h, 107k nd)** | **3.0x sooner** |
+| Strong branching | 13 nd, 3,216 solves, 19.6 h | 68 nd (55 at d2), 15,217 solves, 48.2 h | 0.87% of run |
+| Slots / busy / Spot reclaims | 263 / 93.9% / 7 | 295 / 93.3% / 11 | 274.5x speedup |
+
+- **Modernized SB (`sb.early=2`, `sb.screen=50:2`, `sb.exp=auto`, `sb.reuse=1`):** cut root SB **-68%** (12,266 →
+  3,919 s) and depth-1 SB **-62%** (58,155 → 21,957 s); depth-2 SB fired on 55 nodes (41.0 CPU h, 0.7% of total CPU).
+- **Rule 12 + d2 SB + early `240516` collapsed the deep tree:** depths 3–4 were wider (+14.8% / +17.4%), then depths
+  6–14 fell monotonically (-18%, -35%, -47%, -59%, -69%, -78%, -86%, -90%, -92%), and depths 15–37 had **1 node per
+  level** (zero off-path branches, vs 226 extra nodes in `tho40-261122`). Cut-phase fathom rate rose from 64.8% to
+  68.9% (+4–14 pp at every depth 3–11), cut `s/node` dropped 3–12%, and DNN `ms/iter` was 4–11% faster at depths 5–11.
+- **Guided search order (PR #2):** the optimum rode child `.0` at every split with zero queue wait (`u0` 53 min → `u0.0`
+  60 min → `u0.0.0` 20 min → `u0.0.0.0` 2 min → 240,516), vs 14 splits deep (`u0.9.1.1...`) after 6 h 47 min on
+  `tho40-261122`.
+
+## tai50b modernization A/B (Dec 10; in progress)
+
+**`tai50b-261210-*`** (`infra/phase1/specs/tai50b-modern.spec`, launched Dec 10 at 5:43 PM PT once `tho40-261210` freed
+Spot quota; 1 Spot 48-core worker per arm = 192 Spot vCPUs): four nested arms testing whether our unified cut-phase and
+subspace-kernel philosophy carries over to the `tai*b` Euclidean family (informing `tai60b` and `sko49`):
+- `base` (`tai50b.par`): 104 CPU h record recipe, now with PR #2 guided order;
+- `ho` (`tai50b_ho.par`): `dnn.gu_zone = 0` + params-v2 `[dnn dnn-root]` keeping the 6,000-iter un-stalled root while
+  enabling `cut.handover = 10:0:5` on all children;
+- `hocp` (`tai50b_hocp.par`): `ho` + `cut.cp_extrap = 100:1:30:2`, `cut.cp_lazycert = 1`, `cut.cp_sweeps = 2:1`,
+  `cut.cp_wc_gap = 150000` (calibrated to `tai50b-261202-r9`'s near-miss bottom quartile);
+- `hocp_c2` (`tai50b_hocp_c2.par`): `hocp` + `dnn.cheb = 2`, `dnn.tight_lam = 1` (the `nug30` Round-4 -7.5% `ms/iter`
+  kernel win, tested at n = 50 on AWS hardware).
 
 ## sko42 again, with strong branching and rule 10 (Nov 24)
 
