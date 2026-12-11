@@ -4,7 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tho40-261210](runs/tho40-261210/readout.md) | running | **RUNNING**: 5535 of 6425 units merged | - | 2026-12-10 04:47 | - |
+| [tho40-261210](runs/tho40-261210/readout.md) | running | **RUNNING**: 49588 of 49925 units merged | - | 2026-12-10 04:47 | - |
 | [sko42-261209-hocp](runs/sko42-261209-hocp/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-09 07:47 | 2026-12-09 13:23 |
 | [sko42-261209-sbd23](runs/sko42-261209-sbd23/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-09 07:10 | 2026-12-09 12:52 |
 | [sko42-261209-sbd2](runs/sko42-261209-sbd2/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-09 07:09 | 2026-12-09 12:23 |

@@ -1,6 +1,6 @@
 # tho40-261210
 
-**RUNNING**: 5535 of 6425 units merged
+**RUNNING**: 49588 of 49925 units merged
 
 ## The run
 
@@ -17,8 +17,8 @@
 
 | | |
 |---|---|
-| wall | 2 h 31 min |
-| nodes | 127,708 (127,707 DNN, 115,189 DNN-fathomed) |
-| CPU | 534.2 h |
-| units | leased 295, merged 5535, queued 593, returned 2 |
-| status written | 2026-12-10 07:19 UTC |
+| wall | 20 h 07 min |
+| nodes | 1,989,949 (1,989,948 DNN, 1,805,455 DNN-fathomed) |
+| CPU | 5,555.8 h |
+| units | done 259, leased 78, merged 49588 |
+| status written | 2026-12-11 00:55 UTC |
