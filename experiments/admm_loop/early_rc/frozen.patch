@@ -1,0 +1,167 @@
+--- a/latest/dnn.h
++++ b/latest/dnn.h
+@@ -128,4 +128,5 @@
+   // Optional output on an open CP solve only. Never part of a warm start.
+   RCCertificate *rc_out = nullptr;
++  double frozen_shift = 0, frozen_hsum = 0;
+   int max_iter;        // ADMM iteration limit (default 4000)
+   double time_limit;   // CPU seconds, <= 0 for none (default 0)
+--- a/latest/dnncut.C
++++ b/latest/dnncut.C
+@@ -1055,4 +1055,6 @@
+     p.L_add = L.data();
+     p.L_add_abs = abs_add;
++    p.frozen_shift = shift;
++    p.frozen_hsum = hsum;
+   }
+   DNNResult r = dnn_bound(A, B, C, shift - hsum, cutoff, p, start, save);
+--- a/latest/rcbound.h
++++ b/latest/rcbound.h
+@@ -14,5 +14,5 @@
+   std::vector<long long> matrix;
+   long long offset = 0;
+-  double poly = 0;
++  double poly = 0, final_gl = 0;
+   double cpu = 0;  // extra CP certificate time (included in the cut phase)
+ };
+@@ -37,4 +37,5 @@
+   bool exclude(int row, int col, int max_nodes);
+
++  double fixed_gl = 0;
+   long long nodes = 0, leaves = 0;  // cumulative visits including interruptions
+ private:
+--- a/latest/rcbound.C
++++ b/latest/rcbound.C
+@@ -262,4 +262,5 @@
+     p->offset = cert.offset;
+     if (!p->objective(A, B, C, shift) || !p->reduce(cert)) return false;
++    fixed_gl = p->offset + (double)p->gl / 256;
+     impl = std::move(p);
+     return true;
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -1301,4 +1301,32 @@
+ }
+
++// Identical rounding for a frozen objective and a CP handover.
++static void extract_rc(Work &w, const std::vector<double> &objective, const double *Zc,
++                       double scale, double shift, double hsum, const CertInfo &ci,
++                       RCCertificate &out)
++{
++  const size_t count = (size_t)w.n1 * w.n1;
++  // Every selected entry has coefficient +1. Include the full rounding
++  // and spectral margin, subtract one further objective unit and round
++  // down. Publish only a complete, range-checked residual.
++  LowerSum base;
++  base.add(shift);
++  base.add(-hsum);
++  base.add(-ci.margin);
++  base.add(-1);
++  const double b = floor(base.lower());
++  if (!std::isfinite(b) || fabs(b) > 1e12) return;
++  std::vector<long long> a(count);
++  for (size_t k = 0; k < count; ++k) {
++    const double x = floor(256.0 * (objective[k] + scale * Zc[k]));
++    if (!std::isfinite(x) || fabs(x) > 1e12) return;
++    a[k] = (long long)x;
++  }
++  out.m = w.m;
++  out.offset = (long long)b;
++  out.poly = ci.poly;
++  out.matrix.swap(a);
++}
++
+ // One fresh check at the CP handover. In particular, do not reuse the
+ // margin of a running best, lazy check or pre-extrapolation iterate.
+@@ -1322,24 +1350,5 @@
+   if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return;
+
+-  // Every selected entry has coefficient +1. Include the full rounding
+-  // and spectral margin, subtract one further objective unit and round
+-  // down. Publish only a complete, range-checked residual.
+-  LowerSum base;
+-  base.add(shift);
+-  base.add(-hsum);
+-  base.add(-ci.margin);
+-  base.add(-1);
+-  const double b = floor(base.lower());
+-  if (!std::isfinite(b) || fabs(b) > 1e12) return;
+-  std::vector<long long> a(count);
+-  for (size_t k = 0; k < count; ++k) {
+-    const double x = floor(256.0 * (w.Lcp[k] + scale * Zc[k]));
+-    if (!std::isfinite(x) || fabs(x) > 1e12) return;
+-    a[k] = (long long)x;
+-  }
+-  out.m = w.m;
+-  out.offset = (long long)b;
+-  out.poly = ci.poly;
+-  out.matrix.swap(a);
++  extract_rc(w, w.Lcp, Zc, scale, shift, hsum, ci, out);
+ }
+
+@@ -2239,4 +2248,18 @@
+     }
+   }
++  if (par.rc_out && !yc && par.L_add && m <= RCBound::max_free && !par.elim &&
++      !par.prototype_cert && status != DNN_ERROR && status != DNN_FATHOMED &&
++      std::isfinite(cutoff) && best <= cutoff) {
++    // w.L includes the fixed cuts already. Recheck the live exit multiplier
++    // before the first solve releases its workspace, never the saved final Z.
++    const double t = thread_cpu();
++    CertInfo ci;
++    const double lb = certify(w, Zc, scale, (double)sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
++    if (ci.chol_ok && std::isfinite(lb) && ci.margin >= 0) {
++      extract_rc(w, w.L, Zc, scale, par.frozen_shift, par.frozen_hsum, ci, *par.rc_out);
++      par.rc_out->final_gl = nextafter(lb + shift, -HUGE_VAL);
++    }
++    par.rc_out->cpu = thread_cpu() - t;
++  }
+   if (par.rc_out && yc && m <= RCBound::max_free && !par.elim && !par.L_add && !par.prototype_cert &&
+       status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
+--- a/latest/save.C
++++ b/latest/save.C
+@@ -1,3 +1,5 @@
+ #include "nodes.h"
++#include <ctime>
++#include <cmath>
+
+ int main(int argc, char **argv) {
+@@ -40,11 +42,31 @@
+     require(dnn_warm_child(w, a, b, start, 2), "warm child");
+     int kept = 0;
+-    auto f = dnn_pool_bound(child.A, child.B, child.C, child.shift, c.cutoff, c.p, c.rows, c.n,
+-                            c.cp, &start, &save, &kept);
+-    printf("child %s first %.12f kept %d it %d cpu %.3f %s\n", name.c_str(), f.lb, kept,
+-           f.iterations, f.cpu, dnn_status_name(f.status));
+-    fflush(stdout);
+-    require(f.status != DNN_ERROR && kept > 0, "frozen child");
+-    if (f.status == DNN_FATHOMED) continue;
++    DNNResult f;
++    for (int cap : {10, 50, 110, 300}) {
++      c.p.max_iter = cap;
++      RCCertificate cert;
++      c.p.rc_out = &cert;
++      f = dnn_pool_bound(child.A, child.B, child.C, child.shift, c.cutoff, c.p, c.rows, c.n,
++                              c.cp, &start, &save, &kept);
++      printf("child %s first %.12f kept %d it %d cpu %.3f %s\n", name.c_str(), f.lb, kept,
++             f.iterations, f.cpu, dnn_status_name(f.status));
++      fflush(stdout);
++      require(f.status != DNN_ERROR && kept > 0, "frozen child");
++      require(f.status != DNN_FATHOMED, "unexpected frozen close");
++      require(f.iterations == cap && cert.m == save.m, "missing frozen certificate");
++      const clock_t t = clock();
++      RCBound rc;
++      // Self-consistency is checked against the true reduced QAP, so pass its
++      // original shift. The pool constant was already included in cert.offset.
++      require(rc.init(cert, child.A, child.B, child.C, child.shift, c.cutoff), "bad RC input");
++      // Target the cutoff directly. floor(cutoff) is only a search seed.
++      const bool closed = rc.improve(std::floor(c.cutoff), 100000) > c.cutoff;
++      const double rc_cpu = (clock() - t) / (double)CLOCKS_PER_SEC;
++      printf("probe cap=%d child=%s m=%d cutoff=%.17g first=%.17g final_gl=%.17g fixed_gl=%.17g "
++             "visits=%lld leaves=%lld closed=%d cert_s=%.6f rc_s=%.6f cpu_s=%.6f\n",
++             cap, name.c_str(), cert.m, c.cutoff, f.lb, cert.final_gl, rc.fixed_gl,
++             rc.nodes, rc.leaves, (int)closed, cert.cpu, rc_cpu, cert.cpu + rc_cpu);
++      fflush(stdout);
++    }
+     std::ofstream out(std::string(argv[4]) + "." + name + ".bin", std::ios::binary);
+     out.write((char *)&save.m, sizeof(int));

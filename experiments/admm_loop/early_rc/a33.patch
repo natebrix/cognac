@@ -1,0 +1,24 @@
+--- a/latest/bnb.C
++++ b/latest/bnb.C
+@@ -1635,6 +1635,21 @@
+             pc.side = cut_side; pc.pool_in = &pool_in; pc.pool_out = &pool_mid;
+             pc.other_orig = &other_orig; pc.pool_check = pool_check;
++            RCCertificate frozen;
++            if (getenv("SAVE_CP_INPUT")) dp.rc_out = &frozen;
+             r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
+                                &pool_kept, &pool_dropped);
++            if (dp.rc_out == &frozen) {
++              dp.rc_out = nullptr;
++              const clock_t t = clock();
++              const double cutoff = inc - DELTA;
++              RCBound test;
++              if (!test.init(frozen, qr->A, qr->B, qr->C, qr->shift, cutoff)) exit(5);
++              // floor(cutoff) is only the probe seed. Never install it as a bound.
++              const bool closed = test.improve(std::floor(cutoff), 100000) > cutoff;
++              const double cpu = double(clock() - t) / CLOCKS_PER_SEC;
++              fprintf(stderr, "frozen final_gl=%.17g fixed_gl=%.17g visits=%lld leaves=%lld "
++                      "closed=%d cert_s=%.6f rc_s=%.6f cpu_s=%.6f\n", frozen.final_gl, test.fixed_gl,
++                      test.nodes, test.leaves, int(closed), frozen.cpu, cpu, frozen.cpu + cpu);
++            }
+             if (pool_kept == 0) have_pool = false;
+           } else
