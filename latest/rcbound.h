@@ -25,13 +25,16 @@ public:
   RCBound();
   ~RCBound();
 
-  // False disables both methods. A successful init retains no input pointers.
+  // False disables all searches. A successful init retains no input pointers.
   bool init(const RCCertificate &cert, const MAT *A, const MAT *B, const MAT *C,
             double shift, double cutoff);
   // Apply only finished stages within max_nodes visits, preserving base.
   // If a finished stage proves its own minimum below target, also
   // return a minimizing local A-row -> B-column permutation.
   double improve(double base, int max_nodes, std::vector<int> *completion = nullptr);
+  // Test the final target directly, without a starting bound. True proves
+  // every completion exceeds cutoff. An interrupted search returns false.
+  bool fathom(int max_nodes);
   // True proves that every completion of this local A-row:B-column
   // assignment exceeds cutoff. A visit limit leaves the child open.
   bool exclude(int row, int col, int max_nodes);

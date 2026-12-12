@@ -207,6 +207,8 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.cp_wc_deficit` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
 | `cut.cp_lazycert` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
 | `cut.rc_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound) |
+| `cut.rc_probe_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits per early reduced-cost proof at regular CP checks 10 and 50, before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC |
+| `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..60 | policy | maximum number of free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
 | `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
 | `pool.on` | `[settings]` | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
@@ -811,13 +813,32 @@ zero. They count search visits, independent of processor speed.
   into linear costs for a smaller assignment problem. A child stays
   open if its search runs out of visits without a proof.
 
-Set `QAP_RC_TRACE` to a file path to append one record per attempt.
-`ready 0` means the reduced costs were unavailable. Compare `base`
+**Early RC proofs during CP.** Set `cut.rc_probe_nodes = 100000` for a
+trial with at most 100,000 search visits at each of iterations 10 and
+50. The default is zero. This independent option requires surviving
+inherited cuts, `cut.warmy = 1`, no DNN time limit, and at most
+`cut.rc_probe_max` free assignments (default 30). A probe runs only at
+a regular check before the iteration limit, after normal stops, and
+skips a check that rolled back an extrapolation. It uses a fresh
+certificate even when the frozen bound still dominates. Only a proof
+that every completion exceeds the cutoff can end CP early. On a miss
+the solver continues the same iteration sequence. No partial result or
+incumbent is taken from a probe. See the [paired tests](experiments/admm_loop/early_rc/).
+
+Set `QAP_RC_TRACE` to a file path to append one record per attempted node.
+`ready 1` means an exit certificate was available. Compare `base`
 with `bound` for the node, and `excluded` with `children` for its
 chosen line. `parent_nodes` and `child_nodes` count visits, including
 unfinished searches. `updated 1` marks a new incumbent. `cpu` includes
-recertification, the node search and any child screening. The trace
-has no effect on the settings hash.
+recertification at exit, the node search and any child screening.
+When a probe runs, `frozen` gives the incoming bound, `probe10` and
+`probe50` count visits, `probe_hit` is the closing iteration (zero on
+a miss), and `probe_cpu` gives their combined CPU seconds, already
+included in the cut phase. For each attempted check, `ready10` or
+`ready50` indicates a usable certificate. Compare `gl10` and `gl50`
+(fresh exact-LAP scalar bounds) with `best10` and `best50` (running
+certified CP bests before each probe). With no exit search, `base` and
+`bound` bracket the cut phase. The trace has no effect on the settings hash.
 
 These settings require a cut phase (`cut.zone` positive). They leave
 the ordinary search in place when there are more than 60 free assignments,

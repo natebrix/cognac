@@ -117,6 +117,7 @@ struct DNNCutParams {
 };
 
 struct DNNCutResult {
+  RCProbes probes;    // optional RC attempts during CP, included in cpu
   double first_lb;    // the uncut certified bound
   double best_lb;     // best certified bound of the phase: valid
   int status;         // DNN_FATHOMED when best_lb > cutoff, else the solve's status (-1: no

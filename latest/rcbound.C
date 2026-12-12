@@ -289,6 +289,15 @@ double RCBound::improve(double base, int max_nodes, std::vector<int> *completion
   return base;
 }
 
+bool RCBound::fathom(int max_nodes)
+{
+  if (!impl || max_nodes <= 0) return false;
+  Impl &p = *impl;
+  Bits all = bit(p.m) - 1;
+  I best = p.goal;
+  return p.visit(all, all, p.budget(p.goal), p.outer, best, max_nodes, *this) && best == p.goal;
+}
+
 bool RCBound::exclude(int row, int col, int max_nodes)
 {
   if (!impl || max_nodes < 0) return false;

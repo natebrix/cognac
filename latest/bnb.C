@@ -215,6 +215,8 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
 // A CP certificate belongs to this node alone. Reduce it once for both
 // the parent bound and the chosen line, then release it before the next pop.
 struct NodeRC {
+  RCProbes probes;
+  double frozen = 0;
   RCBound search;
   bool attempted = false, ready = false, updated = false;
   double base = 0, bound = 0, cpu = 0;
@@ -299,14 +301,29 @@ struct NodeRC {
   }
 
   void trace(const QAPAssignment &node, int m) const {
-    if (!attempted) return;
+    const bool probed = probes[0].iteration || probes[1].iteration;
+    if (!attempted && !probed) return;
     static const char *file = setting_s("QAP_RC_TRACE");
     if (*file) {
       if (FILE *f = fopen(file, "a")) {
+        std::string extra;
+        if (probed) {
+          char buf[256];
+          snprintf(buf, sizeof buf, " frozen %.17g probe10 %lld probe50 %lld probe_hit %d probe_cpu %.6f",
+                   frozen, probes[0].visits, probes[1].visits, probes[0].proved ? 10 : (probes[1].proved ? 50 : 0),
+                   probes[0].cpu + probes[1].cpu);
+          extra = buf;
+          for (const auto &p : probes) if (p.iteration) {
+            snprintf(buf, sizeof buf, " ready%d %d gl%d %.17g best%d %.17g", p.iteration, (int)p.ready,
+                     p.iteration, p.gl, p.iteration, p.best);
+            extra += buf;
+          }
+        }
         fprintf(f, "pid %d depth %d m %d ready %d base %.17g bound %.17g parent_nodes %lld parent_leaves %lld"
-                   " children %d excluded %d child_nodes %lld child_leaves %lld cpu %.6f updated %d fixes %s\n",
+                   " children %d excluded %d child_nodes %lld child_leaves %lld cpu %.6f updated %d%s fixes %s\n",
                 (int)getpid(), node.depth, m, (int)ready, base, bound, parent_nodes, parent_leaves, children,
-                excluded, search.nodes - parent_nodes, search.leaves - parent_leaves, cpu, (int)updated, trace_fixes(node).c_str());
+                excluded, search.nodes - parent_nodes, search.leaves - parent_leaves, cpu, (int)updated,
+                extra.c_str(), trace_fixes(node).c_str());
         fclose(f);
       }
     }
@@ -1730,8 +1747,14 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    RCCertificate cert;
 	    if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= RCBound::max_free)
 	      dp.rc_out = &cert;
+	    if (DELTA > 0 && have_pool && m <= db->v.i("cut.rc_probe_max"))
+	      dp.rc_probe_nodes = (int)db->v.i("cut.rc_probe_nodes");
 	    DNNWarm *wc = new DNNWarm(*save);
 	    DNNCutResult cr = dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, cp, wc, r.lb, r.primal);
+	    rc.probes = cr.probes;
+	    rc.frozen = r.lb;
+	    rc.base = std::max(node.bound, r.lb);
+	    rc.bound = std::max(node.bound, cr.best_lb);
 	    if (dp.rc_out && cr.status != DNN_ERROR && cr.iterations > 0 && cr.best_lb <= inc - DELTA)
 	      rc.apply(cert, *qr, node, q, s, rc_visits, cr);
 	    if (rc.updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)

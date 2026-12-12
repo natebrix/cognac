@@ -144,6 +144,7 @@ void exhaustive()
         for (I t : residuals)
           if (c.offset + t / 256.0 <= std::floor(cutoff)) ++leaves;
         check(bound.leaves == leaves, "affordable leaves");
+        check(bound.fathom(100000) == (opt > cutoff), "direct cutoff proof");
         for (int i = 0; i < m; ++i)
           for (int j = 0; j < m; ++j) {
             bool expected = forced[i*m+j] > cutoff;
@@ -153,12 +154,13 @@ void exhaustive()
         ++count;
       }
     }
-  std::printf("%d exhaustive parent bounds, leaf counts and all child decisions passed\n", count);
+  std::printf("%d exhaustive parent bounds, cutoff proofs, leaf counts and all child decisions passed\n", count);
 }
 
 void limits()
 {
   RCBound bound;
+  check(!bound.fathom(100), "uninitialized proof");
   Matrix A(3);
   auto c = zero(3);
   c.matrix[0] = 120000 * 256;
@@ -171,6 +173,13 @@ void limits()
   check(bound.improve(0, 17) == 150000, "shared stage cap");
   check(!bound.exclude(-1, 0, 10) && !bound.exclude(1, 3, 10), "indices");
 
+  // Directly testing the final target takes 1 + 3 + 6 + 6 visits.
+  // The staged search above also spends one visit at 100000.
+  check(bound.init(c, &A.a, &A.a, &A.a, 180000, 149999.05), "direct cap setup");
+  check(!bound.fathom(0) && !bound.fathom(-1) && bound.nodes == 0, "empty proof budget");
+  check(!bound.fathom(15) && bound.nodes == 15, "interrupted proof");
+  check(bound.fathom(16) && bound.nodes == 31, "exact proof visit cap");
+
   Perm witness;
   check(bound.init(zero(3), &A.a, &A.a, &A.a, 1, 3.05), "witness setup");
   check(bound.improve(0, 16, &witness) == 1 && witness.size() == 3, "completed witness");
@@ -178,7 +187,7 @@ void limits()
 
   auto rejects = [&](const RCCertificate &bad, double shift = 0, double cutoff = 0) {
     check(!bound.init(bad, &A.a, &A.a, &A.a, shift, cutoff), "failed to reject invalid data");
-    check(!bound.exclude(0, 0, 100) && bound.improve(-12, 100) == -12, "stale proof");
+    check(!bound.fathom(100) && !bound.exclude(0, 0, 100) && bound.improve(-12, 100) == -12, "stale proof");
   };
   rejects(c, .1); rejects(c, 0, HUGE_VAL);
   A[1][1] = .5; rejects(c);

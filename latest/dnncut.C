@@ -1149,6 +1149,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   par.max_iter = cp.cp_iters > 0 ? cp.cp_iters : std::max(1, cp.rounds * cp.iters + std::max(0, cp.freeze_iters));
   par.hopeless_after = 0; par.hopeless_gap_ratio = 0;   // the phase never gives up on the bound's own rule
   par.warm_primal = cp.warm_primal;
+  if (cuts.empty() || !cp.warm_primal) par.rc_probe_nodes = 0;  // no inherited cuts or no warm Y
   par.cut_round = 1;   // dnn.beta_sched's wc
   // cut.cp_wc_gap: a phase that starts within this of the cutoff keeps the children's factor w
   // (not wc): the change of penalty costs the first 30-150 iterations, which is most of
@@ -1174,6 +1175,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
     return out;
   }
   out.iterations = res.iterations;
+  out.probes = res.probes;
   out.rounds = pj.n_sep;
   out.best_lb = std::max(first_lb, res.lb);
   out.stalled = pj.stalled ? 1 : 0;

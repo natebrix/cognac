@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise production CP handover and both reduced-cost budgets against enumeration.
+"""Exercise early CP probes and both exit RC budgets against enumeration.
 
 Run python3 tests/rcbound_integration.py [--solver path/to/bnbdrv].
 The solver must reach the exact optimum. Check every traced cut bound and every
@@ -51,6 +51,12 @@ branch = b
 bounds = q, dnn
 """
 
+# A low penalty leaves warm children open long enough for both probes.
+PROBE_PARAMS = PARAMS.replace(
+    "cut.cp_iters = 10",
+    "dnn.beta = 0.08\ncut.cp_iters = 60\ncut.rc_probe_nodes = {probe}",
+)
+
 
 def enumerate_all(a, b, c):
     # Score the original input independently of symmetrization, reduction,
@@ -92,9 +98,9 @@ def check_tree(trace, costs):
     return nodes
 
 
-def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS):
+def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0):
     par = folder / "run.par"
-    par.write_text(params.format(side=side, parent=parent, child=child))
+    par.write_text(params.format(side=side, parent=parent, child=child, probe=probe))
     trace, rc = folder / "nodes", folder / "rc"
     trace.write_text("")
     rc.write_text("")
@@ -106,6 +112,10 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS):
         QAP_NODE_TRACE=str(trace),
         QAP_RC_TRACE=str(rc),
     )
+    if probe:
+        dnn = folder / "dnn"
+        dnn.write_text("")
+        env["QAP_DNN_TRACE"] = str(dnn)
     result = subprocess.run(
         [solver, "-p", par, "-u", str(ub), "-s", folder / "none.sym", folder / "x.dat"],
         cwd=solver.parent,
@@ -121,11 +131,45 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS):
     found = re.findall(r"New objective value:\s*([-0-9.eE+]+)", result.stdout)
     assert (float(found[-1]) if found else ub) == min(costs.values()), (ub, found)
     nodes = check_tree(trace.read_text(), costs)
+    if probe:
+        phases = {}
+        for line in dnn.read_text().splitlines():
+            key, first, cut, *_ = line.split(" | ")
+            if cut.startswith("cut 1 "):
+                fixes = frozenset(key.split()[5:])
+                kept = int(first.split(" kept ")[1].split()[0])
+                iters = int(cut.split(" iters ")[1].split()[0])
+                phases[fixes] = kept, iters
     active = set()
+    seen = set()
     for line in rc.read_text().splitlines():
         tokens = line.split()
         row = dict(zip(tokens[::2], tokens[1::2]))
-        assert parent or child, row
+        assert row["fixes"] not in seen, row
+        seen.add(row["fixes"])
+        if "probe_hit" in row:
+            assert probe and int(row["depth"]) > 0, row
+            kept, iters = phases[frozenset(row["fixes"].split(","))]
+            v10, v50 = int(row["probe10"]), int(row["probe50"])
+            hit = int(row["probe_hit"])
+            assert kept > 0 and 0 <= v10 <= probe and 0 <= v50 <= probe, row
+            assert hit in (0, 10, 50) and float(row["probe_cpu"]) >= 0, row
+            if v50:
+                assert iters > 50 or hit == 50, row
+            if hit:
+                node = nodes[row["fixes"]]
+                assert iters == hit and (hit == 50 or not v50), row
+                assert node[7] == "C" and float(node[5]) > float(node[6]), node
+                assert int(row[f"ready{hit}"]) and not int(row["updated"]), row
+                active.add(f"proof{hit}")
+            elif v10 == v50 == probe and iters > 50:
+                active.add("probe_miss")
+                if int(row["ready"]) and int(row["parent_nodes"]):
+                    active.add("probe_exit")
+            if hit or not (parent or child):
+                assert not any(int(row[k]) for k in ("ready", "parent_nodes", "child_nodes")), row
+        else:
+            assert parent or child, row
         if not int(row["ready"]):
             continue
         node = nodes[row["fixes"]]
@@ -155,6 +199,38 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS):
         if int(row["depth"]) > 0:
             active.add("reduced")
     return active
+
+
+def early_probes(solver, folder, costs):
+    # Leave an improving permutation in the tree, even with exit RC disabled.
+    ub = min(costs.values()) + 2
+
+    def decisions():
+        # Every bound, cutoff and branching decision, excluding CPU time.
+        return [r.rsplit(" ", 1)[0] for r in (folder / "nodes").read_text().splitlines()]
+
+    for side in (0, 1):
+        assert not solve(solver, folder, costs, side, 0, 0, ub, PROBE_PARAMS)
+        control = decisions()
+        missed = solve(solver, folder, costs, side, 0, 0, ub, PROBE_PARAMS, probe=1)
+        assert missed == {"probe_miss"}, missed
+        assert decisions() == control
+        # A hit must stop CP, while a miss can still reach exit screening.
+        seen = solve(solver, folder, costs, side, 1, 1, ub, PROBE_PARAMS, probe=20)
+        assert {"proof10", "proof50", "probe_exit"} <= seen, (side, seen)
+
+    alone = solve(solver, folder, costs, 1, 0, 0, ub, PROBE_PARAMS, probe=20)
+    assert {"proof10", "proof50"} <= alone, alone
+    gates = (
+        PROBE_PARAMS.replace("cut.cp_iters = 60", "cut.cp_iters = 10"),
+        PROBE_PARAMS.replace("cut.warmy = 1", "cut.warmy = 0"),
+        PROBE_PARAMS.replace("pool.on = 1", "pool.on = 0"),
+        PROBE_PARAMS.replace("pool.on = 1", "pool.on = 1\ncut.rc_probe_max = 3"),
+    )
+    for gated in gates:
+        solve(solver, folder, costs, 1, 0, 0, ub, gated, probe=20)
+        assert not (folder / "rc").read_text()
+    return 7 + len(gates)
 
 
 def guided_resume(solver, folder, costs):
@@ -219,6 +295,8 @@ def main(solver, folder):
             )
             assert solve(solver, folder, costs, 1, 5000000, 20000, opt + 2, lazy)
             runs += 2
+        if family == "asymB" and seed == 2:
+            runs += early_probes(solver, folder, costs)
     # Every objective has a fractional part. The integer postprocessor
     # must be bypassed even though the recipe explicitly requests it.
     a, b, c = make_instance("linear", 7, random.Random(5))
@@ -227,7 +305,9 @@ def main(solver, folder):
     costs = enumerate_all(a, b, c)
     solve(solver, folder, costs, 0, 5000000, 20000, min(costs.values()) + 2)
     assert not (folder / "rc").read_text()
-    runs += 1
+    solve(solver, folder, costs, 1, 0, 0, min(costs.values()) + 2, PROBE_PARAMS, probe=20)
+    assert not (folder / "rc").read_text()
+    runs += 2
     for side in (0, 1):
         for event in ("improved", "pruned", "r", "c", "reduced", "limited", "witness"):
             assert (side, event) in activity, (side, event, activity)

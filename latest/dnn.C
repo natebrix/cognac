@@ -1300,13 +1300,13 @@ double certify(Work &w, const double *Zm, double scale, double sumabsL, int poly
   return val - margin;
 }
 
-// One fresh check at the CP handover. In particular, do not reuse the
+// One fresh check during CP or at handover. In particular, do not reuse the
 // margin of a running best, lazy check or pre-extrapolation iterate.
 // Any multiplier is valid with its own SDP penalty and any nonnegative
 // cut weights. Rebuild the objective and use them together in certify().
 static void cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc,
                            double scale, double beta, double shift, double sumabsL,
-                           RCCertificate &out)
+                           RCCertificate &out, double *gl = nullptr)
 {
   const size_t count = (size_t)w.n1 * w.n1;
   std::fill(w.Lcp_add.begin(), w.Lcp_add.end(), 0.0);
@@ -1341,6 +1341,7 @@ static void cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc,
   out.offset = (long long)b;
   out.poly = ci.poly;
   out.matrix.swap(a);
+  if (gl) *gl = nextafter(nextafter(lb - hsum, -HUGE_VAL) + shift, -HUGE_VAL);
 }
 
 // whether some permutation avoids every eliminated assignment (elim is m x m,
@@ -2179,6 +2180,36 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       }
       if (mx - mn < par.stall_lb && fabs(obj - lbhist.back()) < par.stall_gap) {
         status = DNN_STALLED;
+        break;
+      }
+    }
+    // The scalar best can still be below the incoming frozen bound when
+    // the current pair costs already rule out every improving permutation.
+    // Try only after ordinary exits, on the current (not rolled back) state.
+    if (par.rc_probe_nodes > 0 && (it == 10 || it == 50) && it < par.max_iter &&
+        yc && !ex_revert && !w.want_red && !par.elim && !par.L_add && !par.prototype_cert &&
+        m <= RCBound::max_free && std::isfinite(cutoff) && par.time_limit <= 0) {
+      RCProbe &probe = res.probes[it == 10 ? 0 : 1];
+      probe.iteration = it;
+      probe.best = best;
+      const double t = thread_cpu(), delta = w.delta_rel;
+      try {
+        RCCertificate cert;
+        cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, cert, &probe.gl);
+        RCBound rc;
+        probe.ready = rc.init(cert, A, B, C, shift, cutoff);
+        probe.proved = probe.ready && rc.fathom(par.rc_probe_nodes);
+        probe.visits = rc.nodes;
+      } catch (const std::bad_alloc &) {
+        // A missing matrix is just a missed opportunity.
+      }
+      // certify uses scratch and adapts its next Cholesky shift. Restore
+      // that history even on allocation failure. No lazy snapshot is changed.
+      w.delta_rel = delta;
+      probe.cpu = thread_cpu() - t;
+      if (probe.proved) {
+        best = floor(cutoff) + 1;  // rc.init verified an integral objective
+        status = DNN_FATHOMED;
         break;
       }
     }
