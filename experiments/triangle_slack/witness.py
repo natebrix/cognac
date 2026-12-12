@@ -16,6 +16,46 @@ with (HERE / "cases.csv").open() as f:
         p = [v - 1 for v in p]
         if name == "tai30b_off":
             p[26], p[29] = p[29], p[26]
+        if name == "tai35b_f3":
+            # First zero-cost tuple from the minimum-only run at cap 10000.
+            # Assign objects in descending order within indistinguishable cells.
+            p = [
+                4,
+                13,
+                2,
+                11,
+                10,
+                0,
+                21,
+                7,
+                8,
+                17,
+                1,
+                9,
+                19,
+                16,
+                29,
+                32,
+                18,
+                31,
+                12,
+                26,
+                28,
+                5,
+                3,
+                33,
+                20,
+                23,
+                27,
+                30,
+                22,
+                24,
+                25,
+                34,
+                6,
+                14,
+                15,
+            ]
         assert sorted(p) == list(range(n))
         if c["fixes"] != "-":
             for pair in c["fixes"].split(","):
