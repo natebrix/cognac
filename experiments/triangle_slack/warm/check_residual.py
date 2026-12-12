@@ -10,6 +10,7 @@ import sys
 from itertools import permutations
 from pathlib import Path
 from random import Random
+from tempfile import TemporaryDirectory
 
 
 def enumerate_costs(flow, distance, triangles, matrix):
@@ -154,5 +155,51 @@ def verify(binary):
     )
 
 
+def verify_max_size(binary):
+    # The only affordable unary assignments form a 50-cycle and the same
+    # cycle with its last two images swapped. Each inner LAP still costs zero.
+    m = 50
+    size = m * m + 1
+
+    def label(obj, cell):
+        return 1 + cell * m + obj
+
+    rows = [["0"] * m for _ in range(2 * m)]
+    rows[48][49] = "1"  # flow
+    rows[m + 49][0] = "1"  # distance, so the swap wins if admitted
+    header = "50 0 2 0\n" + "".join(" ".join(r) + "\n" for r in rows)
+    unary = ["0"] + ["257"] * (size - 1)
+    for i in range(m):
+        unary[label(i, (i + 1) % m)] = "0"
+    unary[label(48, 0)] = unary[label(49, 49)] = "0"
+    matrix = ["0 " * size] * size
+    matrix[0] = " ".join(unary) + "\n"
+    # The cycle lands exactly on the 256-tick boundary. Both directions
+    # must be charged to exclude the swap, which misses by a single tick.
+    for a, b, reverse in [(49, 0, 128), (0, 49, 129)]:
+        r, s = label(48, a), label(49, b)
+        for u, v, w in [(r, s, 128), (s, r, reverse)]:
+            row = ["0"] * size
+            row[v] = str(w)
+            matrix[u] = " ".join(row) + "\n"
+
+    def check(payload, args, expected):
+        out = subprocess.check_output(
+            [binary, *args], input=header + payload, text=True, timeout=30
+        )
+        result = json.loads(out)
+        if (result["gl"], result["bound"], result["leaves"]) != expected:
+            raise AssertionError(f"m=50 {args}: {result}, expected {expected}")
+
+    with TemporaryDirectory() as tmp:
+        saved = Path(tmp) / "costs"
+        check("".join(matrix), ["--save", saved], (0, 1, 1))
+        check(saved.read_text(), ["--cached"], (0, 1, 1))
+        check(saved.read_text(), ["--cached", "--outer"], (0, 0, 2))
+    print("Passed m=50 boundary, cache replay and outer-only control.")
+
+
 if __name__ == "__main__":
-    verify(Path(sys.argv[1]).resolve())
+    executable = Path(sys.argv[1]).resolve()
+    verify(executable)
+    verify_max_size(executable)

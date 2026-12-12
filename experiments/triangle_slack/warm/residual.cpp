@@ -5,13 +5,15 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <vector>
 
 using namespace std;
 using I = long long;
 using Bits = uint64_t;
-constexpr int N = 40;
+constexpr int N = 50;
+static_assert(N < 64, "bit(m) must fit the assignment mask");
 constexpr I INF = 1LL << 60;
 int first(Bits x) { return __builtin_ctzll(x); }
 Bits bit(int i) { return Bits(1) << i; }
@@ -92,6 +94,8 @@ struct Search {
   vector<I> pair_cost;
   using Matrix = I[N][N];
   Matrix initial;
+  // One cost matrix per active level. At m=50 these take 1 MB together.
+  unique_ptr<Matrix[]> levels;
 
   I reduce(const vector<I> &a) {
     int s = m * m + 1;
@@ -168,7 +172,7 @@ struct Search {
     if (covered != cells)
       return;
     const Bits rest = objects ^ bit(i);
-    Matrix next;
+    Matrix &next = levels[__builtin_popcountll(rest)];
     for (Bits h = options; h; h &= h - 1) {
       int j = first(h);
       chosen[i] = j;
@@ -248,6 +252,7 @@ struct Search {
     int cuts = read_int(100000);
     if (m < 2 || cuts < 0)
       abort();
+    levels.reset(new Matrix[m]);
     for (auto mat : {flow, distance})
       for (int i = 0; i < m; ++i)
         for (int j = 0; j < m; ++j)
