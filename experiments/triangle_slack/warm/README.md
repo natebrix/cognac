@@ -61,7 +61,7 @@ All individual and pair terms are nonnegative. The two directions both matter, e
 - `both+triangles` also charges the down-rounded triangle slack once a second member fixes its penalty as a function of the last member. All three arms use the CP-modified objective. Dropping the explicit slack does not remove the cuts from that objective.
 - [replay.py](replay.py) runs the original region-mask search with within-class centering, one GL check per split and an integer slack target sufficient to clear the cutoff, measured from the matching current certificate.
 
-The integer search depends on the validity of Cognac's existing floating point certificate, including its margin and matrix orientation. There is no independent SDP recertification. A production implementation would need to bind the matrix and margin to the same fully certified iterate, account for rounding of any reused LAP potentials and fail closed on interruption. The scratch code supports up to 40 free assignments and trusted inputs. It leaves production pruning untouched.
+The integer search depends on the validity of Cognac's existing floating point certificate, including its margin and matrix orientation. There is no independent SDP recertification. A production implementation would need to bind the matrix and margin to the same fully certified iterate, account for rounding of any reused LAP potentials and fail closed on interruption. The original scratch code supported up to 40 free assignments. The [held-out test](../heldout/README.md) extends that to 50, still for trusted inputs. It leaves production pruning untouched.
 
 ## Reproduction
 

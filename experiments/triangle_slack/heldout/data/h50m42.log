@@ -1,0 +1,116 @@
+settings 85 hash 368472907ce7e76d
+setting dnn.maxgap 1 default policy
+setting dnn.giveup 0 flag policy
+setting dnn.warm 0 default policy
+setting dnn.giveup_warm 0 default policy
+setting dnn.ext 20 default policy
+setting dnn.gamma1 1 flag policy
+setting dnn.gamma 1 flag policy
+setting dnn.cheb 3 flag policy
+setting dnn.tight_lam 2 flag policy
+setting dnn.gap_ratio 0 default policy
+setting dnn.gu_zone 0 default policy
+setting dnn.beta 0.21 flag policy
+setting dnn.refresh 120 flag policy
+setting dnn.warm_y 2 default policy
+setting dnn.beta_sched w=0.36 default policy
+setting dnn.cross 2 default policy
+setting dnn.cross_first 0 default policy
+setting dnn.lazycert 1 default policy
+setting dnn.amx 0 default policy
+setting ship.bits 32 default policy
+setting cut.zone 0 default policy
+setting cut.side 0 default policy
+setting cut.grid "" default policy
+setting cut.regions "" default policy
+setting cut.regions.hash "" default policy
+setting cut.rounds 12 default policy
+setting cut.iters 300 default policy
+setting cut.k 1000 default policy
+setting cut.stall 3 default policy
+setting cut.freeze 600 default policy
+setting cut.warmy 0 default policy
+setting cut.cp 100:1000 default policy
+setting cut.giveup "" default policy
+setting cut.cp_iters 0 default policy
+setting cut.handover "" default policy
+setting cut.cp_sweeps 1:1 default policy
+setting cut.cp_extrap "" default policy
+setting cut.cp_wc_gap 0 default policy
+setting cut.cp_wc_deficit 0 default policy
+setting cut.cp_lazycert 0 default policy
+setting cut.xbar 0 default policy
+setting pool.on 0 default policy
+setting dnn.retry 0 default policy
+setting branch.weighted 1 default policy
+setting branch.weight 0.5 default policy
+setting branch.xbar_lines 1 default policy
+setting branch.la_exp 0 default policy
+setting sb.k 4 default policy
+setting sb.shortlist xbar default policy
+setting sb.all 0 default policy
+setting sb.iters 150 default policy
+setting sb.screen "" default policy
+setting sb.power 1 default policy
+setting sb.exp "" default policy
+setting sb.early 0 default policy
+setting sb.reuse 0 default policy
+setting sb.gap 0 default policy
+setting est.xbar 0 default policy
+setting est.xbar_mix 0.1 default policy
+setting par.hash "" default policy
+setting QAP_EST_SEED "" default run
+setting QAP_EST_SURV "" default run
+setting QAP_EST_SAMPLE 1 default run
+setting QAP_EST_ALLOC auto default run
+setting QAP_EST_SAMPLE_W unif default run
+setting QAP_EST_BUDGET 0 default run
+setting QAP_EST_MIN_DIVES 1 default run
+setting QAP_EST_SAMPLE_DEPTHS "" default run
+setting QAP_EST_WARM_KEEP 8 default run
+setting QAP_EST_SPILL_MB 1000 default run
+setting QAP_EST_DIVES "" default run
+setting QAP_EST_DNN_TRACE 0 default run
+setting QAP_SB_PROGRESS "" default run
+setting QAP_DNN_WARM_DIR "" default run
+setting QAP_GUIDE_FILE "" default run
+setting QAP_ALLOW_UNKNOWN 0 default run
+setting par.file "" default run
+setting QAP_DNN_TRACE "" default diagnostic
+setting QAP_DNN_TRACE_HIST 0 default diagnostic
+setting QAP_NODE_TRACE "" default diagnostic
+setting QAP_SB_TRACE "" default diagnostic
+setting QAP_DNN_POOL_CHECK 0 default diagnostic
+setting QAP_EST_HIST dive_history_nug25_2.txt default diagnostic
+setting QAP_EST_CHILD_QPB 0 default diagnostic
+setting QAP_XBAR_DEBUG 0 default diagnostic
+objective values are integers: fathoming tolerance 0.95
+symmetrized B (objective values are unchanged)
+instance /workspace/cognac/qaplib/tai50b.dat n=50 lapack=OpenBLAS (prefix 'scipy_')
+PARENT first 437578568.28694624 best 458253515.0866648 iterations 2400 pool 3641 cpu 702.144672 cutoff 458821517.05000001
+RESULT node=0 m=43 lb=437578568.28694624 primal=394423403.46491301 status=iter_limit iters=300 cpu=84.430 ms_per_iter=281.43 certs=30 cert_fail=0 refine=0 margin=0.107 fathomed=0
+WARM-ROUNDED to fp32
+CHILD-SPEC 19:48
+CHILDNODE 19:48
+CHILD-PASS 1 start=b
+FROZEN 19:48 bound 458518502.92075968 kept 3314 dropped 327 cpu 71.855257
+RESIDUAL poly 553441266.92667389 shift -94810468.067571431 margin 0.43579100985077068
+CHECK 2400 current 458630798.42331135 best 458630798.42331135 hsum 108864545.06757143 cpu 552.389427227
+CHECK 2410 current 458474556.5309667 best 458630798.42331135 hsum 108876258.90701394 cpu 554.948725762
+CHECK 2420 current 458586266.96750569 best 458630798.42331135 hsum 108910882.61553261 cpu 557.066906354
+CHECK 2430 current 458614219.90968978 best 458630798.42331135 hsum 108935799.55129471 cpu 559.194838164
+SNAPSHOT cuts 3785 regions 42
+PHASE 19:48 best 458630798.42331135 iterations 2430 cpu 559.286756
+RESULT node=1 m=42 lb=458518502.92075968 primal=459931119.99192566 status=iter_limit iters=300 cpu=71.855 warm=b
+CHILD-SPEC 25:48
+CHILDNODE 25:48
+CHILD-PASS 2 start=b
+FROZEN 25:48 bound 458302984.48110855 kept 3314 dropped 327 cpu 71.484883
+RESIDUAL poly 554105859.95741141 shift -95656873.985972375 margin 0.43479508584014398
+CHECK 2400 current 458448985.53664374 best 458448985.53664374 hsum 109674522.98597237 cpu 543.565844028
+CHECK 2410 current 458291499.52370167 best 458448985.53664374 hsum 109690385.26641262 cpu 546.148781680
+CHECK 2420 current 458401834.56931704 best 458448985.53664374 hsum 109724832.14073713 cpu 548.379382990
+CHECK 2430 current 458427019.03701437 best 458448985.53664374 hsum 109751826.32659377 cpu 550.494615348
+SNAPSHOT cuts 3681 regions 41
+PHASE 25:48 best 458448985.53664374 iterations 2430 cpu 550.609065
+RESULT node=2 m=42 lb=458302984.48110855 primal=459823937.47220391 status=iter_limit iters=300 cpu=71.485 warm=b

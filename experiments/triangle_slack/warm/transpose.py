@@ -11,36 +11,53 @@ import numpy as np
 from residual import prepare
 
 
-def check(binary, data, row):
+def reorder(buf, k, swap_sides=True):
     # Flip the bipartite graph in the dense, pre-GL data. This changes the
     # search order and may change both sets of Hungarian dual potentials.
-    buf, _, m, _, _, _, _, _ = prepare(data, row["case"], row["fix"], False, False)
     head, flow, dist, entries, const, linear = buf.splitlines()
-    _, offset, _, _ = map(int, head.split())
-    k = int(row["completed"].split()[-1])
-    idx = np.r_[0, 1 + np.arange(m * m).reshape(m, m).T.ravel()]
+    m, offset, _, _ = map(int, head.split())
+    if swap_sides:
+        flow, dist = dist, flow
+        idx = np.r_[0, 1 + np.arange(m * m).reshape(m, m).T.ravel()]
+    else:
+        # Reverse both local index sets while preserving which side branches.
+        flow = b" ".join(flow.split()[::-1])
+        dist = b" ".join(dist.split()[::-1])
+        idx = np.r_[0, np.arange(m * m, 0, -1)]
     matrix = np.fromstring(entries, sep=" ", dtype=np.int64).reshape(len(idx), len(idx))
     cost = np.fromstring(linear, sep=" ", dtype=np.int64).reshape(m, m)
 
     def line(a):
         return " ".join(map(str, a.ravel())).encode()
 
-    transposed = (
+    return (
         b"\n".join(
             [
                 f"{m} {offset} {k} 0".encode(),
-                dist,
                 flow,
+                dist,
                 line(matrix[np.ix_(idx, idx)]),
                 const,
-                line(cost.T),
+                line(cost.T if swap_sides else cost[::-1, ::-1]),
             ]
         )
         + b"\n"
     )
-    out = json.loads(subprocess.check_output([binary], input=transposed, timeout=60))
+
+
+def check(binary, data, row, case=None):
+    buf, *_ = prepare(data, row["case"], row["fix"], False, False, case)
+    k = int(row["completed"].split()[-1])
+    try:
+        raw = subprocess.check_output([binary], input=reorder(buf, k), timeout=60)
+    except subprocess.TimeoutExpired:
+        print(row["case"], row["fix"], "transpose timed out, reversing both index sets")
+        raw = subprocess.check_output(
+            [binary], input=reorder(buf, k, False), timeout=60
+        )
+    out = json.loads(raw)
     assert out["bound"] == int(row["bound"]) and out["leaves"] == int(row["leaves"])
-    print(row["case"], row["fix"], out)
+    print(row["case"], row["fix"], out, flush=True)
 
 
 if __name__ == "__main__":

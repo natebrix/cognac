@@ -124,7 +124,12 @@ struct Search {
     return a[0] + reduce_lap(m, initial);
   }
 
+  struct VisitLimit {};
+  I visit_limit = INF;
+
   void visit(Bits objects, Bits cells, I remaining, const Matrix &cost) {
+    if (nodes == visit_limit)
+      throw VisitLimit{};
     ++nodes;
     if (remaining < 0)
       return;
@@ -245,7 +250,55 @@ struct Search {
     }
   }
 
-  void run(bool cached, bool outer, const char *save, I start) {
+  // The archive numbers rows (cells) and columns (objects) in QAPLIB
+  // order. "line" is a local, zero-based index after the fixed pairs.
+  void lookahead(bool row, int line, I gl, I remaining) {
+    if (line < 0 || line >= m)
+      abort();
+    const Bits all = bit(m) - 1;
+    for (int other = 0; other < m; ++other) {
+      int i = row ? other : line, j = row ? line : other;
+      I budget = remaining - initial[i][j];
+      nodes = leaves = 0;
+      const char *decision = "outer";
+      if (budget >= 0) {
+        // Force (i,j). Every completion pays at least the constrained
+        // outer LAP. Add just the pair charges incident to (i,j) to
+        // strengthen it. Keep the original prices for the search.
+        Matrix plain, paired;
+        Matrix &next = levels[m - 1];
+        const I *extra = &pair_cost[(i * m + j) * m * m];
+        for (int r = 0; r < m; ++r)
+          if (r != i)
+            for (int c = 0; c < m; ++c)
+              if (c != j) {
+                const int a = r - (r > i), b = c - (c > j);
+                next[r][c] = initial[r][c] + extra[r * m + c];
+                plain[a][b] = min(budget + 1, initial[r][c]);
+                paired[a][b] = min(budget + 1, next[r][c]);
+              }
+        if (reduce_lap(m - 1, plain) > budget)
+          decision = "outer_lap";
+        else if (reduce_lap(m - 1, paired) > budget)
+          decision = "pair_lap";
+        else {
+          chosen[i] = j;
+          best = goal;
+          try {
+            visit(all ^ bit(i), all ^ bit(j), budget, next);
+            decision = best == goal ? "search" : "open";
+          } catch (const VisitLimit &) {
+            decision = "limit";
+          }
+        }
+      }
+      cout << "{\"gl\":" << gl << ",\"cell\":" << j << ",\"object\":" << i
+           << ",\"decision\":\"" << decision << "\",\"nodes\":" << nodes
+           << ",\"leaves\":" << leaves << "}" << endl;
+    }
+  }
+
+  void run(bool cached, bool outer, const char *save, I start, const string &line) {
     m = read_int(N);
     I shift = read_int(1000000000000LL);
     best = goal = read_int(1000000000000LL);
@@ -300,6 +353,16 @@ struct Search {
       fill(pair_cost.begin(), pair_cost.end(), 0);
     if (cin >> ws && cin.peek() != EOF)
       abort();
+    if (!line.empty()) {
+      if (cuts || outer || start != INF || line.size() < 2 || (line[0] != 'r' && line[0] != 'c') ||
+          line.find_first_not_of("0123456789", 1) != string::npos)
+        abort();
+      // Reversed verification can visit more nodes to check the same proof.
+      // Never count it as a measured search.
+      if (visit_limit == INF)
+        visit_limit = 20000;
+      return lookahead(line[0] == 'r', stoi(line.substr(1)), gl, remaining);
+    }
     // Each line is a finished proof at the indicated target. A later
     // timeout may discard the current stage but never invalidates a line.
     for (I stage = min(goal, start);; stage = min(goal, stage + 50000)) {
@@ -320,11 +383,16 @@ int main(int argc, char **argv) {
   bool cached = false, outer = false;
   const char *save = nullptr;
   I start = INF;
+  string line;
   for (int i = 1; i < argc; ++i) {
     string arg = argv[i];
     if (arg == "--cached")
       cached = true;
-    else if (arg == "--outer")
+    else if ((arg == "--line" || arg == "--verify-line") && i + 1 < argc) {
+      line = argv[++i];
+      if (arg == "--verify-line")
+        s.visit_limit = 500000;
+    } else if (arg == "--outer")
       outer = true;
     else if (arg == "--first" && i + 1 < argc) {
       start = stoll(argv[++i]);
@@ -335,5 +403,5 @@ int main(int argc, char **argv) {
     else
       return 2;
   }
-  s.run(cached, outer, save, start);
+  s.run(cached, outer, save, start, line);
 }

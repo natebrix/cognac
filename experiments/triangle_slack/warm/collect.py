@@ -12,8 +12,8 @@ ROOT = HERE.parents[2]
 HISTORY = {"tai50b": "tai50b-261211-cp", "tai60b": "tai60b-261205"}
 
 
-def cases():
-    with (HERE / "cases.csv").open() as file:
+def cases(manifest=HERE / "cases.csv"):
+    with manifest.open() as file:
         return {c["tag"]: c for c in csv.DictReader(file)}
 
 
@@ -25,8 +25,9 @@ def rows(name):
         }
 
 
-def collect(probe, data, tag):
-    case = cases()[tag]
+def collect(probe, data, tag, case=None):
+    if case is None:
+        case = cases()[tag]
     name, parent, children = (case[k] for k in ("instance", "parent", "children"))
     hist = rows(name)
     kids = [hist[parent + "," + x] for x in children.split(",")]

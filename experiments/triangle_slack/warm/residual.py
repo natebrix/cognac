@@ -17,8 +17,9 @@ from collect import HERE, ROOT, cases
 from replay import cpu, fields, validate
 
 
-def prepare(data, tag, child, use_cuts, cached):
-    case = cases()[tag]
+def prepare(data, tag, child, use_cuts, cached, case=None):
+    if case is None:
+        case = cases()[tag]
     name = case["instance"]
     log = (data / (tag + ".log")).read_text()
     head = fields(log.split("PARENT ")[1].splitlines()[0])
@@ -122,10 +123,11 @@ def prepare(data, tag, child, use_cuts, cached):
     )
 
 
-def run(args, tag, child, mode, save=None):
+def run(args, tag, child, mode, save=None, case=None):
+    staged = mode in ("staged", "outer_staged")
     start = time.monotonic()
     tcpu = time.process_time() + cpu()
-    data = prepare(args.data, tag, child, mode == "both+triangles", not args.raw)
+    data = prepare(args.data, tag, child, mode == "both+triangles", not args.raw, case)
     row = {"case": tag, "fix": child, "mode": mode}
     if data is None:
         return dict(row, outcome="already_pruned", cpu=0, wall=0)
@@ -133,9 +135,9 @@ def run(args, tag, child, mode, save=None):
     cmd = [args.binary]
     if not args.raw:
         cmd.append("--cached")
-    if mode == "outer":
+    if mode in ("outer", "outer_staged"):
         cmd.append("--outer")
-    if mode == "staged":
+    if staged:
         cmd.extend(["--first", str(math.ceil(base + 100000))])
     if save:
         cmd.extend(["--save", save])
@@ -154,8 +156,8 @@ def run(args, tag, child, mode, save=None):
         records = back.stdout
     except subprocess.TimeoutExpired as exc:
         # Only newline-terminated records were completed before the timeout.
-        records = (exc.stdout or b"") if mode == "staged" else b""
-        if args.staged:
+        records = (exc.stdout or b"") if staged else b""
+        if staged:
             row["interrupted"] = 1
     records = [json.loads(line) for line in records.split(b"\n")[:-1]]
     if records:
@@ -170,7 +172,7 @@ def run(args, tag, child, mode, save=None):
             leaves=out["leaves"],
             poly_loss=round(gap, 4),
         )
-        if mode == "staged":
+        if staged:
             row["completed"] = " ".join(str(r["target"]) for r in records)
     wall = time.monotonic() - start
     spent = time.process_time() + cpu() - tcpu
@@ -200,10 +202,10 @@ def run(args, tag, child, mode, save=None):
     )
 
 
-def cache(args, tag, child):
+def cache(args, tag, child, case=None):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "cache"
-        row = run(args, tag, child, "both", path)
+        row = run(args, tag, child, "both", path, case)
         if row["outcome"] == "already_pruned":
             return
         data = path.read_bytes()
