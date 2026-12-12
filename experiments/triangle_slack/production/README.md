@@ -60,7 +60,10 @@ reduced QAP objective at surviving leaves.
   An unfinished child search keeps the child. This never selects the line.
 
 Both options default to zero. Unsupported data, failed checks and
-nodes with more than 50 free assignments fall back to ordinary CP.
+nodes with more than 60 free assignments fall back to ordinary CP.
+The original implementation stopped at 50. See the
+[tai60b replay](../tai60b/README.md) for the extension and the separate
+early handoff experiment.
 The solver writes no residual matrices into checkpoints. Start both
 arms afresh because the new policy keys change DNN settings hashes.
 

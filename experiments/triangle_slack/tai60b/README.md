@@ -1,0 +1,164 @@
+# Testing two-level reduced costs near the top of tai60b
+
+The production solver now accepts up to **60 free assignments**.
+It still checks reduced costs (RC) only at the end of an open CP phase.
+Both visit budgets default to zero. The early checks described here
+are confined to a separate experiment binary.
+
+## How an early handoff works
+
+At any fully certified iterate the ordinary bound is a scalar.
+The certificate also limits how much a competitive permutation can
+spend on individual assignments and pairs of assignments. For
+the [integer decomposition](../production/README.md#what-the-solver-proves),
+an integer solution cheaper than target `K` needs
+
+    sum of selected outer and pair costs <= 256 (K - 1 - b) - G.
+
+Even with a visible gap, there can be few permutations in that budget.
+A short exact search may finish the proof while the continuous relaxation
+is still improving. We can measure the trade by asking how much CP work
+remains after the first successful search and charging for every probe
+through that success. A miss is an expense even when the final RC check
+subsequently proves the node.
+
+The [observation patch](observe.patch) samples regular CP checks at
+multiples of 250 iterations **after** the ordinary stopping tests.
+It obtains a fresh certificate for the current multiplier, cut weights,
+semidefinite penalty and rounding margin. The certified running best
+can choose the first target. We never combine its scalar value with
+reduced costs from a different iterate. The probe has a shared 50,000
+visit allowance across the regular stages. CP keeps its own bound,
+stopping history, extrapolation state and Cholesky shift history.
+
+* In the observational run, let CP finish even when a probe succeeds.
+  This measures the rest of that solve and tests whether probes affect
+  its exit. The logged `cp` field is the running certified best in CP.
+  With lazy checks it can lag the current iterate.
+* In the early pilot, hand over on a proof above the cutoff or an exact
+  local minimum with a witness. The probe itself has no authority to
+  prune. Repeat the ordinary exit certification and production search,
+  including full-instance verification of an improving permutation.
+  This deliberately pays twice on a hit. On a miss, continue CP.
+* Only screen children once the solver has selected the actual line.
+  Probes never choose that line. The extra archived-line test below is
+  for measurement only.
+
+## Early handoff pilot
+
+These are the same three [laptop cases](../production/README.md#laptop-check).
+The control is the production binary with final RC enabled. Each entry
+is a single run in CPU seconds, one OpenBLAS thread on Linux, with other
+jobs active. Iteration counts are more portable than these timings.
+
+| Case | Control | Observe only | Early handoff | CP iterations | Probe CPU to first hit¹ |
+|---|---:|---:|---:|---:|---:|
+| tai25b, full root | 35.43 | 36.03 | 21.55 | 2,000 → 1,250 | 0.219 |
+| tai50b, 20 free | 41.25 | 37.95 | 4.10 | 2,400 → 250 | 0.009 |
+| tai60b, 21 free | 18.13 | 18.14 | 4.05 | 1,000 → 250 | 0.014 |
+
+¹ Measured inside the observation run, from recertification through
+the search, including earlier misses. The early run also pays for
+the second certification, search and any witness verification.
+
+At the tai25b root four probes exhausted their budgets. At 1,250
+iterations the ordinary CP exit bound was 343,445,755.01. The search
+already found and proved 344,355,646. For tai50b the early handoff
+gave 458,729,339.40 and the search verified 458,821,517. For tai60b
+it proved no improvement at the initial cutoff. All three controls
+and observation runs agreed on the final pre-RC bound, RC bound,
+search visits and leaf count. These cases were selected because
+they had successful final proofs. They give no estimate of the
+success rate in a full tree.
+
+[Pilot table](pilot.csv) · [All observational checks](pilot_probes.csv)
+
+## Warm depth-three protocol
+
+The [December 5 trace](../../../infra/phase1/runs/tai60b-261205/nodes.txt.gz)
+has exactly twelve branched depth-three nodes. Take them all. They share
+two parents, A with fixes `44:58,43:45` and B with `44:45,43:58`.
+The column after the letter denotes the third fix, on row 1, using
+zero-based indices. A33 and B33 have the heaviest descendant trees.
+
+The archive has bounds and decisions but no warm matrices. Rebuild
+each depth-two parent cold with `-F` and the production CP settings.
+Keep RC off at that parent so both replays have access to the same
+children even if RC could rule out a path earlier. Transfer its
+Frank–Wolfe point, fp32 DNN state and cut pool via ordinary worker
+checkpoints. If a regenerated parent chooses a different line, attach
+the requested fix to the common parent state and discard the unrelated
+child prediction. Each child starts independently at 608,215,055,
+without a guide, and stops at depth three. The comparison uses its
+own incoming bound. Rebuilding from the immediate parent can change
+the bound and line from the historical full-ancestry run.
+
+Measure the production node search with 5,000,000 visits and the actual
+branching line with 20,000 visits per child. Also test each historical
+row at the initial cutoff independently, even if the parent closes.
+Each archived child carries its own CPU plus that of all descendants.
+Count that weight once when the separate screen rules it out. Historical
+CPU is a description of the excluded paths, never a prediction of the
+speedup. The parent and forced-line figures overlap. The node clock
+includes the shadow probes and independent line test, which are also
+reported separately. A full solve would omit these diagnostics.
+
+## Reproduction
+
+From the repository root, use the normal accelerated build as described
+in [RUNNING.md](../../../RUNNING.md). The second build copies sources
+into a fresh temporary directory and applies only the diagnostic patch.
+Use fresh output paths. Assertions must be enabled.
+
+```sh
+make
+d=experiments/triangle_slack/tai60b
+out=$(mktemp -d)
+"$d/build.sh" "$out/work" -j2
+solver=$out/work/latest/bnbdrv
+
+python3 -B experiments/triangle_slack/production/smoke.py "$out/control" --arm rc
+python3 -B "$d/replay.py" "$solver" "$out" pilot
+python3 -B "$d/replay.py" "$solver" "$out" early
+python3 -B "$d/report.py" "$out" "$out/report" pilot
+
+python3 -B "$d/replay.py" "$solver" "$out" parents --jobs 2
+python3 -B "$d/replay.py" "$solver" "$out" nodes --jobs 4
+python3 -B "$d/report.py" "$out" "$out/report" all
+```
+
+To run just the two heaviest paths use `heavy` in place of `nodes`
+and `heavy` in place of `all` in the last two commands. Run `others`
+afterwards for the remaining ten, then regenerate the report with
+`all`. The node phase runs one process per job. Allow several GiB
+per process and keep the two parent warm directories beside the states.
+
+## Rebuilding from the root
+
+The second replay pays for the production root and both paths down to
+depth two. Use the unpatched solver for these five nodes. After each
+level, read just the requested children from the normal checkpoints.
+Only the twelve depth-three tests use the observation binary. The
+ancestry report checks that each ancestor on the QAPLIB path preserves
+the correct next assignment. `on_path` in the tables marks whether the
+solver retained this prefix all the way from the root. A replay with
+`on_path=0` is a measurement of an alternative path. A changed branch
+line or an earlier exclusion can cause this. The independent historical
+row tests are never fed back into the solver.
+
+```sh
+python3 -B "$d/replay.py" latest/bnbdrv "$out/path" root
+python3 -B "$d/replay.py" latest/bnbdrv "$out/path" ancestors --jobs 2
+python3 -B "$d/replay.py" "$solver" "$out/path" nodes --jobs 4
+python3 -B "$d/report.py" "$out/path" "$out/path/report" all
+```
+
+## Preparing a full run
+
+The [full solve spec](../../../infra/phase1/specs/tai60b-rc.spec)
+is for the **unpatched production binary**. It requests one traced,
+guide-free solve with the December 5 incumbent and unit budgets. Four
+64-slot Spot workers use m7a or r7a instances for memory headroom.
+The on-demand coordinator runs four slots. The time limit is 24 hours.
+The Phase 1 launcher starts billable resources and defaults to public
+status. The local commands above never launch cloud instances.

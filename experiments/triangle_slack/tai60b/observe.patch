@@ -1,0 +1,57 @@
+--- a/latest/bnb.C
++++ b/latest/bnb.C
+@@ -268,2 +268,21 @@
+     cpu = elapsed + cert.cpu;   // the fresh check was already timed by dnn_cut_cp
++    // Independently score the archived row at the starting cutoff,
++    // including when the parent proof already closed the node. Don't
++    // change the production line choice, node counters or reported RC CPU.
++    const char *row = getenv("REPLAY_ROW");
++    if (ready && row) {
++      const clock_t t0 = clock();
++      int r = atoi(row), i = 0, j = 0;
++      if (r < 0 || r >= node.n || node.p[r] != NONE) abort();
++      for (int k = 0; k < r; ++k) i += node.p[k] == NONE;
++      for (int c = 0; c < node.n; ++c) if (node.pinv[c] == NONE) {
++        long long n = search.nodes, l = search.leaves;
++        bool out = search.exclude(i, j++, 20000);
++        fprintf(stderr, "forced fix %d:%d excluded %d visits %lld leaves %lld\n",
++                r, c, (int)out, search.nodes - n, search.leaves - l);
++      }
++      search.nodes = parent_nodes;
++      search.leaves = parent_leaves;
++      fprintf(stderr, "line cpu %.6f\n", double(clock() - t0) / CLOCKS_PER_SEC);
++    }
+   }
+@@ -1731 +1750 @@
+-	    if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= RCBound::max_free)
++	    if (!getenv("REPLAY_NO_RC") && (rc_visits || rc_child_visits) && DELTA > 0 && m <= RCBound::max_free)
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -2180,2 +2180,27 @@
+     }
++    // Diagnostic only. By default continue even on success. The current
++    // multiplier needs its own margin. Restore the shift history for CP.
++    if (par.rc_out && yc && !ex_revert && it % 250 == 0 && it < par.max_iter &&
++        !par.elim && !par.L_add && !par.prototype_cert && !w.want_red) {
++      const double start = thread_cpu(), old_rel = w.delta_rel;
++      RCCertificate cert;
++      cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, cert);
++      w.delta_rel = old_rel;
++      RCBound trial;
++      bool ready = trial.init(cert, A, B, C, shift, cutoff);
++      std::vector<int> local;
++      double improved = trial.improve(best, 50000, &local);
++      fprintf(stderr, "probe it %d elapsed %.6f cpu %.6f ready %d cp %.17g bound %.17g visits %lld leaves %lld local -",
++              it, start - t0, thread_cpu() - start, (int)ready, best, improved, trial.nodes, trial.leaves);
++      for (int j : local) fprintf(stderr, ",%d", j);
++      fprintf(stderr, "\n");
++      // Optional pilot: hand over on a hit. Deliberately repeat the full
++      // check and search at the normal exit. This hint cannot itself
++      // fathom or change the incumbent, even on a bad local permutation.
++      if (getenv("REPLAY_STOP") && ready && (improved > cutoff || !local.empty())) {
++        status = DNN_STALLED;
++        lz_exit = lazy_this;
++        break;
++      }
++    }
+     cross_predict();
