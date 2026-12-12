@@ -1,6 +1,9 @@
 # How early can the two-level search prove a node?
 
-**The two pilot proofs were already available before CP started.**
+**All 15 deep tai60b proofs were available by step 50 of the frozen
+solve, before CP started.** The three published-solution controls stayed
+open. For the two original pilots the live frozen checks used 150 and
+453 visits respectively.
 At the end of the frozen-pool solve they took 11 and 16 search visits.
 Once CP began, the first took 16,338 visits at iteration 10. The second
 exhausted 100,000 visits at 10 and closed in 22,724 at 50.
@@ -125,12 +128,27 @@ visits. Ten CP steps later the search ran out of visits. The inference
 from a flat bound should be modest. The current certificate can support
 a proof. The CP steps need not have created it.
 
-I'd next test a 20,000-visit probe at **iteration 50 of the frozen
-solve**. This covers every observed proof at 50. It is a budget selected
-on these cases, so it needs fresh data, especially at larger sizes.
-The independently capped solves do not measure how an in-loop miss
-affects the remaining frozen iterations. The existing CP option probes
-after the frozen solve and cannot reproduce this earlier schedule.
+### Live frozen check
+
+We repeated all 18 full 300-step solves with a [diagnostic](shadow.patch)
+at **frozen iteration 50**. We chose a 20,000-visit budget based on
+the capped runs above. We continued even after a proof. All 18 checks
+matched the earlier step-50 exact and rounded GL values, visits, leaves
+and decisions. All 18 exit snapshots matched the original hashes,
+including after a successful proof. The [live checks](shadow.csv) cost
+0.278 CPU seconds in all, of which 0.056 was spent on the three misses.
+This experiment checks the effect on the iteration. It does not time a
+search that actually stops here.
+
+There is a second reason to inspect the certificate directly. With
+lazy certification the fully certified running best can lag behind
+the current iterate. On 39:1 the live best at step 50 was 606,957,000.
+Fresh certification gave 608,090,193. That still left a gap of about
+125,000 to the cutoff, which the pair search closed in 150 visits.
+
+The 20,000 limit needs validation on fresh cases, especially at larger
+sizes. The solver's existing CP option probes after the frozen solve
+and cannot reproduce this earlier schedule.
 
 ## Where this could pay
 
@@ -176,6 +194,7 @@ python3 -I "$d/pairs.py" "$out/pairs"
 python3 -I "$d/tree.py" "$out/tree"
 python3 -I "$d/ablation.py" "$out/pairs" > "$out/ablation.csv"
 python3 -I "$d/frozen.py" --out "$out/frozen" --adaptive "$out/pairs" --siblings "$out/pairs/new"
+python3 -I "$d/frozen.py" --out "$out/live" --shadow "$out/frozen/frozen.csv"
 python3 -I "$d/exposure.py" infra/phase1/runs/tai60b-261205
 ```
 

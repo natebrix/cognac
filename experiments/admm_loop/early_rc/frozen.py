@@ -18,6 +18,10 @@ The direct test seeds improve with floor(cutoff) to target the next integer.
 Only a result above cutoff is a proof. The seed is never reported as a bound.
 cpu_s covers recertification (cert_s) and all subsequent RC work (rc_s).
 The regenerated parent and child solves are excluded from cpu_s.
+
+With --shadow FROZEN_CSV, run a live 20,000-visit check at iteration 50
+of each full 300-iteration solve, then continue even on a proof. Compare
+every exit snapshot and certificate summary to the no-probe CSV.
 """
 import argparse
 import csv
@@ -37,7 +41,7 @@ FIELDS = ("case child m cap published cutoff first final_gl fixed_gl limit visit
           "closed cert_s rc_s cpu_s sha256_300").split()
 
 
-def build(work):
+def build(work, shadow=False):
     archive = subprocess.check_output(["git", "archive", REVISION, "latest",
                                        "experiments/admm_loop/adaptive"], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-"], cwd=work, input=archive, check=True)
@@ -45,6 +49,8 @@ def build(work):
     for name in ("save.C", "nodes.h"):
         shutil.copyfile(work / "experiments/admm_loop/adaptive" / name, latest / name)
     subprocess.run(["git", "apply", "--no-index", HERE / "frozen.patch"], cwd=work, check=True)
+    if shadow:
+        subprocess.run(["git", "apply", "--no-index", HERE / "shadow.patch"], cwd=work, check=True)
     with (latest / "makefile").open("a") as f:
         f.write("\nsave: $(OBJS) $(DNN_CORE) save.o\n\t$(CPP) $(CFLAGS) $^ -o $@ $(LDLIBS) $(DNN_LAPACK)\n")
     subprocess.run(["make", "-s", "-j1", "save", "PYTHON=" + sys.executable],
@@ -101,32 +107,66 @@ def report(out, references, manifest):
                 writer.writerow(dict(p, case=name, limit=100000, published=int(published), sha256_300=sha))
 
 
+def shadow_report(out, reference):
+    with reference.open() as f:
+        baseline = {(r["case"], r["child"], r["cap"]): r for r in csv.DictReader(f)}
+    fields = "case child published best gl fixed_gl visits leaves closed before_s probe_s matches50".split()
+    with (out / "shadow.csv").open("x", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        for name, _, children in groups():
+            lines = (out / f"{name}.log").read_text().splitlines()
+            records = [dict(x.split("=", 1) for x in line.split()[1:])
+                       for line in lines if line.startswith(("probe ", "shadow "))]
+            if len(records) != 2*len(children):
+                sys.exit(f"Incomplete shadow checks in {name}.log")
+            for child, live, end in zip(children, records[::2], records[1::2]):
+                ref = baseline[name, child, "300"]
+                check = ("child", "cap", "first", "final_gl", "fixed_gl", "visits", "leaves", "closed")
+                if any(ref[k] != end[k] for k in check) or (
+                        digest(out / f"{name}.{child}.bin") != ref["sha256_300"]):
+                    sys.exit(f"Frozen solve changed after the shadow check at {name}.{child}")
+                if int(live["visits"]) > 20000 or (int(ref["published"]) and int(live["closed"])):
+                    sys.exit(f"Invalid live probe for {name}.{child}")
+                short = baseline[name, child, "50"]
+                match = (live["fixed_gl"] == short["fixed_gl"] and live["gl"] == short["final_gl"]
+                         and all(live[k] == short[k] for k in ("visits", "leaves", "closed")))
+                writer.writerow(dict(live, case=name, child=child, published=ref["published"], matches50=int(match)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", type=Path, required=True, help="new output directory")
     parser.add_argument("--adaptive", type=Path)
     parser.add_argument("--siblings", type=Path)
+    parser.add_argument("--shadow", type=Path, help="compare an in-loop check to this frozen.csv")
     args = parser.parse_args()
     if bool(args.adaptive) != bool(args.siblings):
         parser.error("provide both reference directories or neither")
     references, manifest = None, {}
+    if args.shadow and args.adaptive:
+        parser.error("The shadow check takes references from the supplied CSV")
     if args.adaptive:
         references = (args.adaptive.resolve(), args.siblings.resolve())
-    else:
+    elif not args.shadow:
         with (HERE / "frozen.csv").open() as f:
             manifest = {(r["case"], r["child"]): r["sha256_300"] for r in csv.DictReader(f)}
     os.environ.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
     out = args.out.resolve()
     out.mkdir(parents=True)
     with tempfile.TemporaryDirectory(prefix="frozen-rc-") as tmp:
-        save = build(Path(tmp).resolve())
+        save = build(Path(tmp).resolve(), bool(args.shadow))
         for name, path, children in groups():
             cmd = [save, "tai60b", path, ",".join(children), out / name]
             with (out / f"{name}.log").open("x") as log:
                 subprocess.run(cmd, cwd=ROOT, stdout=log, check=True)
             print(f"{name} regenerated {len(children)} children", flush=True)
-    report(out, references, manifest)
-    print(out / "frozen.csv")
+    if args.shadow:
+        shadow_report(out, args.shadow)
+        print(out / "shadow.csv")
+    else:
+        report(out, references, manifest)
+        print(out / "frozen.csv")
 
 
 if __name__ == "__main__":
