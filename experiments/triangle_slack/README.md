@@ -1,5 +1,7 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**Follow-up** · The [five-second warm-child study](warm/README.md) found a stronger use of the same certificate. Retaining the inner and outer LAP reduced costs pruned five of nine selected open children. See that study for the later comparison against triangle slack alone.
+
 The most promising use in this sample is **a short search over cluster assignments on Taillard b nodes**. In a fresh tai25b root run it closed a 527,061.73 gap in 9.31 additional CPU seconds. At the tai30b root even a 10,000-unit attempt exceeded the ten-second wall limit. On the sko49 depth-three probe it moved the even lower bound from 23,372 to 23,374. The 23,384.05 cutoff was still out of reach.
 
 All results here are offline checks on matching pools and certificates from Cognac at 5c7231c3. They include a combinatorial search after the DNN+ check. There are no production code or parameter changes and no full-tree speedup measurement. The nodes were selected to probe specific cases.
