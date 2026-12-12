@@ -1,0 +1,56 @@
+--- a/latest/dnntest.C
++++ b/latest/dnntest.C
+@@ -71,8 +71,11 @@
+ #include "assign.h"
+ #include "util.h"
+ #include "dnn.h"
++#include "dnncut.h"
+ #include "settings.h"
+ #include <iostream>
++#include <fstream>
++#include <sstream>
+
+ static void usage()
+ {
+@@ -190,6 +193,41 @@
+   if (parent_iters > 0 && !child.empty()) { ppar.max_iter = parent_iters; ppar.hopeless_after = 0; }
+   DNNResult r = dnn_bound(qr.A, qr.B, qr.C, qr.shift - ext_const, cutoff, ppar, NULL,
+                           (child.empty() && !print_xbar && dumpy.empty()) ? NULL : &warm);
++
++  if (getenv("GRID")) {
++    DNNCutParams cp;
++    sscanf(getenv("GRID"),"%d:%d:%d:%d:%d",&cp.grid_rows,&cp.grid_cols,&cp.side,&cp.cp_iters,&cp.cp_sweeps);
++    if(const char* file=getenv("REGIONS")){
++      std::ifstream input(file);
++      if (!input) abort();
++      std::string line;
++      while (std::getline(input,line)){
++        std::istringstream is(line);
++        std::vector<int> region;
++        for (int x; is>>x;) region.push_back(x);
++        if (!region.empty()) cp.regions.push_back(region);
++      }
++      if (cp.regions.empty()) abort();
++    }
++    cp.warm_primal = 1;
++    std::vector<int> fr;
++    for(int t=0;t<n;t++) if((cp.side?node.pinv[t]:node.p[t])==NONE) fr.push_back(t);
++    ppar.beta_sched=getenv("SCHED");
++    ppar.verbose=1;
++    ppar.lazycert=0;
++    DNNPool out;
++    std::vector<int> other;
++    for(int t=0;t<n;t++) if((cp.side?node.p[t]:node.pinv[t])==NONE) other.push_back(t);
++    cp.pool_out=&out;
++    cp.other_orig=&other;
++    auto res=dnn_cut_cp(qr.A,qr.B,qr.C,qr.shift-ext_const,cutoff,ppar,fr,n,cp,&warm,r.lb,r.primal);
++    FILE *pf=fopen((dumpy+".pool").c_str(),"w");
++    if (!pf) abort();
++    fprintf(pf,"%s\n",dnn_pool_encode(out).c_str());
++    fclose(pf);
++    for (auto h:res.hist) if(h.first%500==0) printf("hist %d %.8f\n",h.first,h.second);
++    printf("cutlb=%.8f iters=%d active=%d cpu=%.2f\n",res.best_lb,res.iterations,res.active,res.cpu);
++  }
+   if (!dumpy.empty() && !warm.Y.empty()) {
+     std::string path = dumpy + ".Y.bin";
+     FILE *f = fopen(path.c_str(), "wb");
