@@ -51,8 +51,10 @@ def build(work, revision, variants):
                        cwd=target / "latest", check=True)
 
 
-def probe(binary, case):
+def probe(binary, case, degree):
     cmd = [binary, f"qaplib/{case}.dat", *map(str, CASES[case])]
+    if degree:
+        cmd.append(str(degree))
     run = subprocess.run(cmd, stdout=subprocess.PIPE, text=True)
     if run.returncode:
         sys.exit(f"{case} did not finish the fixed budgets and certificate\n{run.stdout}")
@@ -73,6 +75,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("instances", nargs="+", choices=CASES)
     parser.add_argument("--variants", nargs="+", choices=VARIANTS, default=["prod", "project"])
+    parser.add_argument("--cut-degree", type=int, choices=[2, 3],
+                        help="override the Chebyshev degree for CP only, for all variants")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if "prod" not in args.variants:
@@ -84,18 +88,23 @@ def main():
     with out.open("x", newline="") as f, tempfile.TemporaryDirectory(prefix="admm-") as tmp:
         work = Path(tmp).resolve()
         build(work, rev, args.variants)
-        writer = csv.DictWriter(f, lineterminator="\n", fieldnames=["revision", "instance", "run", "variant", "phase", *STATE, *TIMES])
+        writer = csv.DictWriter(f, lineterminator="\n", fieldnames=[
+            "revision", "instance", "run", "variant", "phase", "degree", *STATE, *TIMES])
         writer.writeheader()
         for case in args.instances:
             reference = {}
             for i, name in enumerate(args.variants, 1):
-                rows = probe(work / name / "latest/loopprobe", case)
+                rows = probe(work / name / "latest/loopprobe", case, args.cut_degree)
                 for phase, row in rows.items():
                     expected = reference.setdefault(phase, row)
                     diff = [key for key in STATE if expected.get(key) != row.get(key)]
                     if diff:
                         sys.exit(f"{case} {name} {phase} differs in {diff}")
-                    writer.writerow(dict(revision=rev, instance=case, run=i, variant=name, phase=phase, **row))
+                    degree = 2 if case == "nug30" else 3
+                    if phase == "cut" and args.cut_degree:
+                        degree = args.cut_degree
+                    writer.writerow(dict(revision=rev, instance=case, run=i, variant=name,
+                                         phase=phase, degree=degree, **row))
                 f.flush()
                 p, c = rows["plain"], rows["cut"]
                 print(f"{case} {name}   plain {p['cpu']}   cut {c['cpu']}   projection {c['project']}   "

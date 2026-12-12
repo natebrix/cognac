@@ -26,8 +26,8 @@ template<class T> static unsigned long long digest(const T &v) {
 }
 
 int main(int argc, char **argv) {
-  if (argc != 9) {
-    fprintf(stderr, "usage: probe instance first cp cutoff grid-or-region-file side sweeps separation-period\n");
+  if (argc != 9 && argc != 10) {
+    fprintf(stderr, "usage: probe instance first cp cutoff grid-or-region-file side sweeps separation-period [cut-degree]\n");
     return 2;
   }
   dnn_set_blas_threads(1);
@@ -77,6 +77,7 @@ int main(int argc, char **argv) {
   fflush(stdout);
   if (a.iterations != p.max_iter || a.status != DNN_ITER_LIMIT) return 1;
   p.rc_out = &cert;
+  if (argc == 10) p.cheb_degree = atoi(argv[9]);
   auto b = dnn_cut_cp(r.A, r.B, r.C, r.shift, cutoff, p, ids, m, cp, &w, a.lb, a.primal);
   printf("cut it=%d lb=%.17g Y=%016llx Z=%016llx rounds=%d active=%d pool=%016llx "
          "offset=%lld rc=%016llx rc_cpu=%.6f cpu=%.6f\n", b.iterations, b.best_lb, digest(w.Y),

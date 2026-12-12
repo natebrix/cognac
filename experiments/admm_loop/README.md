@@ -1,5 +1,8 @@
 # ADMM inner loop
 
+[Results and interpretation](RESULTS.md) cover the four root profiles, a
+pair of nug30 proofs and an exploratory change to the CP filter degree.
+
 The production change in `a454765f` computes the two residual norms at each
 regular convergence check (including the final iteration) and at verbose
 extra checks. All iterates, certificates and stopping rules remain in place.
