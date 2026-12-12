@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Exercise production CP handover and both reduced-cost budgets against enumeration.
+
+Run python3 tests/rcbound_integration.py [--solver path/to/bnbdrv].
+The solver must reach the exact optimum. Check every traced cut bound and every
+missing child on each actual branching line, even after finding the optimum.
+"""
+
+import argparse
+import os
+import random
+import re
+import subprocess
+import sys
+import tempfile
+from itertools import permutations
+from pathlib import Path
+
+from brute_force import DEFAULT_SOLVER, make_instance, write_dat
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
+from parallel import State
+
+# Stop DNN early enough that its CP phase gets work even on tiny instances.
+PARAMS = """[settings]
+dnn.giveup = 10
+dnn.gap_ratio = 0.00001
+dnn.gu_zone = 0
+dnn.warm = 1
+cut.zone = 1
+cut.side = {side}
+cut.cp_iters = 10
+cut.cp = 10:100
+cut.warmy = 1
+cut.cp_lazycert = {side}
+pool.on = 1
+cut.rc_nodes = {parent}
+cut.rc_child_nodes = {child}
+
+[qpb q]
+qpb.kind = qp-param
+qpb.fw = 10
+qpb.fw_giveup = 5
+qpb.param_step = 5
+
+[branch b]
+rule = 2
+
+[block every]
+branch = b
+bounds = q, dnn
+"""
+
+
+def enumerate_all(a, b, c):
+    # Score the original input independently of symmetrization, reduction,
+    # the CP relaxation, and the C++ integer assignment search.
+    def score(p):
+        q = sum(a[i][j] * b[x][y] for i, x in enumerate(p) for j, y in enumerate(p))
+        return q + (sum(c[i][x] for i, x in enumerate(p)) if c else 0)
+
+    return {p: score(p) for p in permutations(range(len(a)))}
+
+
+def pairs(key):
+    if key == "-":
+        return ()
+    return tuple(tuple(map(int, x.split(":"))) for x in key.split(","))
+
+
+def check_tree(trace, costs):
+    nodes = {r[2]: r for r in map(str.split, trace.splitlines())}
+    paths = {pairs(key) for key in nodes}
+    for key, row in nodes.items():
+        if row[5] == "-" and row[7] != "B":
+            continue
+        fixed = pairs(key)
+        possible = [
+            (p, q) for p, q in costs.items() if all(p[i] == x for i, x in fixed)
+        ]
+        if row[5] != "-":
+            assert float(row[5]) <= min(q for p, q in possible) + 0.0001, row
+        if row[7] != "B":
+            continue
+        # A completion under this parent's cutoff must still have a child.
+        # Even children popped after a later incumbent change have trace rows.
+        k = int(row[9][1:])
+        for p, q in possible:
+            if q <= float(row[6]):
+                fix = (k, p[k]) if row[9][0] == "r" else (p.index(k), k)
+                assert (*fixed, fix) in paths, (row, fix, q)
+    return nodes
+
+
+def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS):
+    par = folder / "run.par"
+    par.write_text(params.format(side=side, parent=parent, child=child))
+    trace, rc = folder / "nodes", folder / "rc"
+    trace.write_text("")
+    rc.write_text("")
+    env = dict(
+        os.environ,
+        OPENBLAS_NUM_THREADS="1",
+        OMP_NUM_THREADS="1",
+        VECLIB_MAXIMUM_THREADS="1",
+        QAP_NODE_TRACE=str(trace),
+        QAP_RC_TRACE=str(rc),
+    )
+    result = subprocess.run(
+        [solver, "-p", par, "-u", str(ub), "-s", folder / "none.sym", folder / "x.dat"],
+        cwd=solver.parent,
+        check=False,
+        env=env,
+        timeout=30,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0 and "---- RESULTS ----" in result.stdout, (
+        result.stderr + result.stdout[-1500:]
+    )
+    found = re.findall(r"New objective value:\s*([-0-9.eE+]+)", result.stdout)
+    assert (float(found[-1]) if found else ub) == min(costs.values()), (ub, found)
+    nodes = check_tree(trace.read_text(), costs)
+    active = set()
+    for line in rc.read_text().splitlines():
+        tokens = line.split()
+        row = dict(zip(tokens[::2], tokens[1::2]))
+        assert parent or child, row
+        if not int(row["ready"]):
+            continue
+        node = nodes[row["fixes"]]
+        if int(row["updated"]):
+            fixed = pairs(row["fixes"])
+            feasible = [q for p, q in costs.items() if all(p[i] == j for i, j in fixed)]
+            assert node[7] == "C" and float(row["bound"]) == min(feasible), row
+            assert int(row["parent_leaves"]) > 0
+            active.add("witness")
+        pn = int(row["parent_nodes"])
+        assert 0 <= pn <= parent, row
+        assert 0 <= int(row["child_nodes"]) <= int(row["children"]) * child, row
+        if parent == 1 and pn == 1 and node[2] == "-" and ub > min(costs.values()):
+            # At the root at least one completion lies below the cutoff.
+            # One visit cannot reach a leaf, so this stage cannot raise the bound.
+            assert row["base"] == row["bound"], row
+            active.add("limited")
+        if pn and float(row["bound"]) > float(row["base"]):
+            active.add("improved")
+            if node[7] == "C":
+                active.add("pruned")
+        if int(row["excluded"]):
+            assert child and int(node[10]) == int(row["children"]) - int(
+                row["excluded"]
+            )
+            active.add(node[9][0])
+        if int(row["depth"]) > 0:
+            active.add("reduced")
+    return active
+
+
+def guided_resume(solver, folder, costs):
+    # Give the root no CP phase, so the first guided child can find the
+    # optimum by reduced costs while its siblings are still on the stack.
+    par, guide, rc = (folder / name for name in ("run.par", "guide", "rc"))
+    saved, done = folder / "saved", folder / "done"
+    params = PARAMS.replace(
+        "[block every]",
+        "[block root]\nwhen = depth 0\nbranch = b\nbounds = q\n\n[block every]",
+    )
+    par.write_text(params.format(side=1, parent=5000000, child=20000))
+    opt = min(costs.values())
+    guide.write_text(f"{opt}\n" + " ".join(map(str, min(costs, key=costs.get))) + "\n")
+    rc.write_text("")
+    env = dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1",
+               QAP_GUIDE_FILE=str(guide), QAP_RC_TRACE=str(rc))
+    cmd = [solver, "-p", par, "-s", folder / "none.sym"]
+    for args, path, code in [
+        (["-u", str(opt + 2)], saved, 3),
+        (["-r", saved], done, 0),
+    ]:
+        run = subprocess.run(
+            cmd + args + ["-o", path, folder / "x.dat"], cwd=solver.parent,
+            env=env, capture_output=True, text=True, timeout=30,
+        )
+        assert run.returncode == code, run.stderr + run.stdout[-1000:]
+        state = State(str(path))
+        assert state.found and state.obj == costs[tuple(map(int, state.perm))] == opt
+        assert bool(state.nodes) == (code == 3)
+        assert " updated 1 " in rc.read_text()
+
+
+def main(solver, folder):
+    activity = set()
+    runs = 0
+    for family, seed in [("asymB", 1), ("asymB", 2), ("grid", 3), ("linear", 5)]:
+        a, b, c = make_instance(family, 7, random.Random(seed))
+        # Preserve the integer lattice but widen the gap to the tight cutoff.
+        a = [[101 * x for x in row] for row in a]
+        write_dat(folder / "x.dat", a, b, c)
+        costs = enumerate_all(a, b, c)
+        opt = min(costs.values())
+        for side in (0, 1):
+            for parent, child, ub in [
+                (0, 0, opt + 2),
+                (1, 1, opt + 2),
+                (5000000, 0, opt),
+                (0, 20000, opt + 2),
+                (5000000, 20000, opt + 2),
+            ]:
+                seen = solve(solver, folder, costs, side, parent, child, ub)
+                activity.update((side, event) for event in seen)
+                runs += 1
+        if family == "asymB" and seed == 1:
+            guided_resume(solver, folder, costs)
+            # Exercise intermediate lazy checks, extrapolation and a
+            # possible early handover, not just the mandatory first check.
+            lazy = PARAMS.replace(
+                "cut.cp_iters = 10",
+                "cut.cp_iters = 80\ncut.giveup = 30:0\ncut.cp_extrap = 20:1:10:2",
+            )
+            assert solve(solver, folder, costs, 1, 5000000, 20000, opt + 2, lazy)
+            runs += 2
+    # Every objective has a fractional part. The integer postprocessor
+    # must be bypassed even though the recipe explicitly requests it.
+    a, b, c = make_instance("linear", 7, random.Random(5))
+    c[0] = [x + 0.25 for x in c[0]]
+    write_dat(folder / "x.dat", a, b, c)
+    costs = enumerate_all(a, b, c)
+    solve(solver, folder, costs, 0, 5000000, 20000, min(costs.values()) + 2)
+    assert not (folder / "rc").read_text()
+    runs += 1
+    for side in (0, 1):
+        for event in ("improved", "pruned", "r", "c", "reduced", "limited", "witness"):
+            assert (side, event) in activity, (side, event, activity)
+    print(f"Passed {runs} reduced-cost solves with exhaustive bound and branch checks.")
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run without -O to keep the checks enabled.")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--solver", type=Path, default=Path(DEFAULT_SOLVER))
+    with tempfile.TemporaryDirectory() as tmp:
+        main(parser.parse_args().solver.resolve(), Path(tmp))

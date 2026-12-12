@@ -122,7 +122,11 @@ struct DNNYCuts {
   virtual void extrap(int op, double gamma) { (void)op; (void)gamma; }
 };
 
+struct RCCertificate;
+
 struct DNNParams {
+  // Optional output on an open CP solve only. Never part of a warm start.
+  RCCertificate *rc_out = nullptr;
   int max_iter;        // ADMM iteration limit (default 4000)
   double time_limit;   // CPU seconds, <= 0 for none (default 0)
   int check_every;     // certify (and test convergence) every this many iterations (10)

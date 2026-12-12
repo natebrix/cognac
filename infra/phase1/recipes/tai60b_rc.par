@@ -1,0 +1,105 @@
+# Same settings and blocks as tai60b.par, with the two-level bound enabled.
+[settings]
+cut.rc_nodes = 5000000
+cut.rc_child_nodes = 20000
+dnn.gamma1 = 1.0
+dnn.gamma = 1.0
+dnn.cheb = 3
+dnn.tight_lam = 2
+dnn.beta = 0.21
+dnn.refresh = 120
+dnn.warm_y = 2
+dnn.ext = 20
+dnn.gu_zone = 0
+ship.bits = 32
+dnn.cross = 2
+dnn.lazycert = 1
+dnn.beta_sched = w=0.36,wc=2.88
+dnn.maxgap = 1
+dnn.giveup = 100
+dnn.giveup_warm = 100
+dnn.warm = 1
+est.xbar = 1
+est.xbar_mix = 0.3
+pool.on = 1
+cut.regions = ../infra/phase1/recipes/tai60b.regions
+cut.side = 0
+cut.zone = 1
+cut.warmy = 1
+cut.rounds = 12
+cut.iters = 200
+cut.freeze = 0
+cut.cp = 100:1000
+cut.cp_iters = 3000
+cut.stall = 0
+cut.giveup = 1000:0
+dnn.retry = 1
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 50
+qpb.param_step = 30
+
+[branch r9-la25-c30]
+rule = 9
+lookahead_fw = 25
+candidates = 30
+
+[branch r9-la12-c3]
+rule = 9
+lookahead_fw = 12
+candidates = 3
+
+[branch r9-la25-c5]
+rule = 9
+lookahead_fw = 25
+candidates = 5
+
+[dnn dnn-nogiveup]
+cut.giveup =
+
+[block d0]
+when = depth 0
+branch = r9-la25-c30
+bounds = qpb150, dnn-nogiveup
+
+[block d1-2-gt0.20]
+when = depth 1:2, gap > 0.20
+branch = r9-la25-c30
+bounds = qpb150, dnn
+
+[block d1-2-gt0.12]
+when = depth 1:2, gap > 0.12
+branch = r9-la12-c3
+bounds = qpb150, dnn
+
+[block d1-2]
+when = depth 1:2
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+[block d3-4-gt0.12]
+when = depth 3:4, gap > 0.12
+branch = r9-la12-c3
+bounds = qpb150, dnn
+
+[block d3-4]
+when = depth 3:4
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+[block d5-58]
+when = depth 5:58
+branch = r9-la25-c5
+bounds = qpb100, dnn
+
+[block rest]
+branch = r9-la25-c5
+bounds = qpb100

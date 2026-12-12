@@ -1,0 +1,247 @@
+// Independent enumeration checks for the two-level residual certificate.
+#include "rcbound.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <numeric>
+#include <random>
+#include <stdexcept>
+#include <vector>
+
+namespace {
+using I = long long;
+constexpr I inf = 1LL << 60;
+using Perm = std::vector<int>;
+
+void check(bool ok, const char *why)
+{
+  if (!ok) throw std::runtime_error(why);
+}
+
+struct Matrix {
+  MAT a{};
+  std::vector<double> values;
+  std::vector<double *> rows;
+  explicit Matrix(int m) : values(m*m), rows(m)
+  {
+    a.m = a.n = m;
+    for (int i = 0; i < m; ++i) rows[i] = values.data() + i*m;
+    a.me = rows.data();
+  }
+  double *operator[](int i) { return rows[i]; }
+};
+
+RCCertificate zero(int m)
+{
+  RCCertificate c;
+  c.m = m;
+  c.matrix.resize((m*m+1)*(m*m+1));
+  return c;
+}
+
+// For the test sizes, enumeration can solve the two levels of GL
+// independently of the kernel's Hungarian solver and variable order.
+I lap(const std::vector<I> &a, int n)
+{
+  Perm p(n);
+  std::iota(p.begin(), p.end(), 0);
+  I best = inf;
+  do {
+    I v = 0;
+    for (int i = 0; i < n; ++i) v += a[i*n+p[i]];
+    best = std::min(best, v);
+  } while (std::next_permutation(p.begin(), p.end()));
+  return best;
+}
+
+I gl(const RCCertificate &c)
+{
+  int m = c.m, n = m*m + 1;
+  const auto &a = c.matrix;
+  std::vector<I> outer;
+  for (int i = 0; i < m; ++i)
+    for (int j = 0; j < m; ++j) {
+      int r = 1 + i*m + j;
+      std::vector<I> inner;
+      for (int k = 0; k < m; ++k) if (k != i)
+        for (int l = 0; l < m; ++l) if (l != j)
+          inner.push_back(a[r*n + 1 + k*m + l]);
+      outer.push_back(a[r] + a[r*n] + a[r*n+r] + lap(inner, m-1));
+    }
+  return a[0] + lap(outer, m);
+}
+
+void exhaustive()
+{
+  std::mt19937 rng(290417);
+  RCBound bound;
+  int count = 0;
+  for (int m = 2; m <= 7; ++m)
+    for (int trial = 0; trial < 12; ++trial) {
+      int n = m*m + 1;
+      auto c = zero(m);
+      for (I &x : c.matrix) x = int(rng() % 4097) - 2048;
+      Matrix A(m), B(m), C(m);
+      for (int i = 0; i < m; ++i)
+        for (int j = 0; j < m; ++j) {
+          A[i][j] = int(rng() % 11) - 5;
+          B[i][j] = int(rng() % 15) - 7;
+          C[i][j] = int(rng() % 19) - 9;
+          if (trial % 3 && j < i) {
+            A[j][i] = A[i][j] += trial % 3 == 1 ? .5 : 0;
+            B[j][i] = B[i][j] += trial % 3 == 2 ? .5 : 0;
+          }
+        }
+      int shift = trial * 14 - 105;
+      Perm p(m);
+      std::iota(p.begin(), p.end(), 0);
+      I opt = inf;
+      std::vector<I> forced(m*m, inf), residuals;
+      c.offset = inf;
+      do {
+        double q = shift;
+        std::vector<int> used = {0};
+        for (int i = 0; i < m; ++i) {
+          q += C[i][p[i]];
+          for (int j = 0; j < m; ++j) q += A[i][j] * B[p[i]][p[j]];
+          used.push_back(1 + i*m + p[i]);
+        }
+        I value = static_cast<I>(q);
+        opt = std::min(opt, value);
+        for (int i = 0; i < m; ++i) {
+          I &f = forced[i*m+p[i]];
+          f = std::min(f, value);
+        }
+        I ticks = 0;
+        for (int r : used) for (int t : used) ticks += c.matrix[r*n+t];
+        residuals.push_back(ticks);
+        // Choose an offset making this a valid pointwise lower bound.
+        c.offset = std::min(c.offset, value - static_cast<I>(std::ceil(ticks / 256.0)));
+      } while (std::next_permutation(p.begin(), p.end()));
+      c.poly = gl(c) / 256.0;
+      for (double cutoff : {opt - .95, double(opt), opt + .05, opt + 60.05}) {
+        check(bound.init(c, &A.a, &B.a, &C.a, shift, cutoff), "initialization");
+        check(bound.nodes == 0 && bound.leaves == 0, "stale counters");
+        Perm completion;
+        double result = bound.improve(opt - 1000, 100000, &completion);
+        if (opt <= cutoff) {
+          check(completion.size() == static_cast<size_t>(m), "missing minimizing permutation");
+          Perm sorted = completion;
+          std::sort(sorted.begin(), sorted.end());
+          check(sorted == p, "invalid permutation");
+          double obj = shift;
+          for (int i = 0; i < m; ++i) {
+            obj += C[i][completion[i]];
+            for (int j = 0; j < m; ++j)
+              obj += A[i][j] * B[completion[i]][completion[j]];
+          }
+          check(obj == opt, "incorrect minimizing permutation");
+        } else {
+          check(completion.empty(), "no permutation expected when cutoff clears");
+        }
+        check(result == std::min(double(opt), std::floor(cutoff)+1), "parent bound");
+        I leaves = 0;
+        for (I t : residuals)
+          if (c.offset + t / 256.0 <= std::floor(cutoff)) ++leaves;
+        check(bound.leaves == leaves, "affordable leaves");
+        for (int i = 0; i < m; ++i)
+          for (int j = 0; j < m; ++j) {
+            bool expected = forced[i*m+j] > cutoff;
+            check(!bound.exclude(i, j, 0) || expected, "forced LAP excluded optimum");
+            check(bound.exclude(i, j, 100000) == expected, "child bound");
+          }
+        ++count;
+      }
+    }
+  std::printf("%d exhaustive parent bounds, leaf counts and all child decisions passed\n", count);
+}
+
+void limits()
+{
+  RCBound bound;
+  Matrix A(3);
+  auto c = zero(3);
+  c.matrix[0] = 120000 * 256;
+  c.poly = 120000;
+  check(bound.init(c, &A.a, &A.a, &A.a, 180000, 149999.05), "cap setup");
+  check(bound.improve(0, 0) == 0, "no visits");
+  check(bound.improve(0, 2) == 100000 && bound.nodes == 2, "partial second stage");
+  check(!bound.exclude(0, 0, 3) && bound.nodes == 5, "interrupted child");
+  check(bound.exclude(0, 0, 5) && bound.nodes == 10, "exact child visit cap");
+  check(bound.improve(0, 17) == 150000, "shared stage cap");
+  check(!bound.exclude(-1, 0, 10) && !bound.exclude(1, 3, 10), "indices");
+
+  Perm witness;
+  check(bound.init(zero(3), &A.a, &A.a, &A.a, 1, 3.05), "witness setup");
+  check(bound.improve(0, 16, &witness) == 1 && witness.size() == 3, "completed witness");
+  check(bound.improve(0, 15, &witness) == 0 && witness.empty(), "partial stage leaked witness");
+
+  auto rejects = [&](const RCCertificate &bad, double shift = 0, double cutoff = 0) {
+    check(!bound.init(bad, &A.a, &A.a, &A.a, shift, cutoff), "failed to reject invalid data");
+    check(!bound.exclude(0, 0, 100) && bound.improve(-12, 100) == -12, "stale proof");
+  };
+  rejects(c, .1); rejects(c, 0, HUGE_VAL);
+  A[1][1] = .5; rejects(c);
+  A[1][1] = NAN; rejects(c);
+  A[1][1] = 1000001; rejects(c);
+  A[1][1] = 0;
+  auto bad = c;
+  bad.m = 51; rejects(bad);
+  bad = c; bad.poly = NAN; rejects(bad);
+  bad = c; bad.poly += 1; rejects(bad);
+  bad = c; bad.matrix[1] = 1000000000001LL; rejects(bad);
+  bad = c; bad.matrix.pop_back(); rejects(bad);
+}
+
+void boundary()
+{
+  // Only a 50-cycle and its last-two swap are cheap at the outer
+  // level. The cycle pays exactly 256 ticks and the swap pays 257.
+  constexpr int m = 50, n = m*m + 1;
+  Matrix z(m), C(m);
+  auto c = zero(m);
+  auto label = [](int i, int j) { return 1 + j*m + i; };
+  for (int i = 0; i < m; ++i)
+    for (int j = 0; j < m; ++j) {
+      C[j][i] = 1000;
+      c.matrix[label(i, j)] = 257;
+    }
+  for (int i = 0; i < m; ++i) {
+    int j = (i+1)%m;
+    C[j][i] = 0;
+    c.matrix[label(i, j)] = 0;
+  }
+  C[49][48] = 1;
+  C[0][48] = C[49][49] = 1;
+  c.matrix[label(48,0)] = c.matrix[label(49,49)] = 0;
+  for (int swap = 0; swap < 2; ++swap) {
+    int x = label(48, swap ? 0 : 49), y = label(49, swap ? 49 : 0);
+    c.matrix[x*n+y] = 128;
+    c.matrix[y*n+x] = 128 + swap;
+  }
+  RCBound bound;
+  check(bound.init(c, &z.a, &z.a, &C.a, 0, 1.05), "m=50 setup");
+  check(bound.improve(-5, 1000) == 1 && bound.leaves == 1, "m=50 tie");
+  check(bound.exclude(0, 48, 0), "directed inner costs");
+  check(!bound.exclude(49, 48, 1000), "cycle retained");
+
+  // Extremal signed data. Large products cancel even at full size.
+  for (int i = 0; i < m; ++i)
+    for (int j = 0; j < m; ++j) {
+      C[i][j] = i < m/2 ? 1000000000000LL : -1000000000000LL;
+      z[i][j] = 1000000;
+    }
+  std::fill(c.matrix.begin(), c.matrix.end(), -1000000000000LL);
+  c.poly = -(m+1LL)*(m+1)*1000000000000LL / 256.0;
+  check(bound.init(c, &z.a, &z.a, &C.a, -1e12, 1e12), "m=50 large");
+  check(bound.improve(0, 100) == 0 && bound.leaves > 0, "m=50 interrupted");
+}
+} // namespace
+
+int main()
+{
+  exhaustive();
+  limits();
+  boundary();
+  std::puts("visit limits, invalid inputs, m=50 and pair boundary checks passed");
+}

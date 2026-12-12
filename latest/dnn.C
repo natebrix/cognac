@@ -99,6 +99,7 @@
 
 #include "amx_gemm.h"   // fused split-bf16 W*Y on Intel AMX (DNN_AMX=1)
 #include "dnn.h"
+#include "rcbound.h"
 #include "assign.h"   // LowerSum
 #include <cmath>
 #include <cstdio>
@@ -1299,6 +1300,49 @@ double certify(Work &w, const double *Zm, double scale, double sumabsL, int poly
   return val - margin;
 }
 
+// One fresh check at the CP handover. In particular, do not reuse the
+// margin of a running best, lazy check or pre-extrapolation iterate.
+// Any multiplier is valid with its own SDP penalty and any nonnegative
+// cut weights. Rebuild the objective and use them together in certify().
+static void cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc,
+                           double scale, double beta, double shift, double sumabsL,
+                           RCCertificate &out)
+{
+  const size_t count = (size_t)w.n1 * w.n1;
+  std::fill(w.Lcp_add.begin(), w.Lcp_add.end(), 0.0);
+  double abs_add = 0, hsum = 0;
+  if (!cuts.cert_term(scale, beta, w.Lcp_add.data(), abs_add, hsum) ||
+      !std::isfinite(hsum) || !std::isfinite(abs_add)) return;
+  for (size_t k = 0; k < count; ++k) w.Lcp[k] = w.L[k] + w.Lcp_add[k];
+  sumabsL += abs_add + maxabs_of(w.Lcp_add.data(), count);
+  CertInfo ci;
+  std::swap(w.L, w.Lcp);
+  const double lb = certify(w, Zc, scale, sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
+  std::swap(w.L, w.Lcp);
+  if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return;
+
+  // Every selected entry has coefficient +1. Include the full rounding
+  // and spectral margin, subtract one further objective unit and round
+  // down. Publish only a complete, range-checked residual.
+  LowerSum base;
+  base.add(shift);
+  base.add(-hsum);
+  base.add(-ci.margin);
+  base.add(-1);
+  const double b = floor(base.lower());
+  if (!std::isfinite(b) || fabs(b) > 1e12) return;
+  std::vector<long long> a(count);
+  for (size_t k = 0; k < count; ++k) {
+    const double x = floor(256.0 * (w.Lcp[k] + scale * Zc[k]));
+    if (!std::isfinite(x) || fabs(x) > 1e12) return;
+    a[k] = (long long)x;
+  }
+  out.m = w.m;
+  out.offset = (long long)b;
+  out.poly = ci.poly;
+  out.matrix.swap(a);
+}
+
 // whether some permutation avoids every eliminated assignment (elim is m x m,
 // 1 = forbidden): augmenting paths (Kuhn), O(m^3)
 static bool augment(const unsigned char *elim, int m, int i, std::vector<int> &match,
@@ -1573,6 +1617,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                     DNNWarm *save)
 {
   DNNResult res;
+  if (par.rc_out) *par.rc_out = RCCertificate();
   res.lb = -HUGE_VAL; res.primal = HUGE_VAL; res.status = DNN_ERROR;
   res.iterations = 0; res.cpu = 0; res.certificates = 0; res.cert_failures = 0;
   res.refinements = 0;
@@ -2188,6 +2233,16 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                pass == 0 ? "last check" : "stored best", lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL,
                ci.margin, ci.chol_ok ? "" : ", chol FAILED", best, lz_skipped);
     }
+  }
+  if (par.rc_out && yc && m <= 50 && !par.elim && !par.L_add && !par.prototype_cert &&
+      status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
+    const double t = thread_cpu();
+    try {
+      cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, *par.rc_out);
+    } catch (const std::bad_alloc &) {
+      // The optional postprocessor cannot prove anything without its matrix.
+    }
+    par.rc_out->cpu = thread_cpu() - t;
   }
   if (par.verbose && cross_max > 0)
     printf("admm cross: %d extra certificates\n", cross_extra);

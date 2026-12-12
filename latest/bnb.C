@@ -140,6 +140,7 @@ static bool guide_matches(const QAPAssignment &a, const Guide &g, int n)
 #ifdef HAVE_DNN
 #include "dnn.h"
 #include "dnncut.h"
+#include "rcbound.h"
 #include <unistd.h>
 static void free_dnn_warm(void *p) { delete (DNNWarm *)p; }
 #endif
@@ -175,9 +176,7 @@ static void free_dnn_warm(void *p) { delete (DNNWarm *)p; }
  cpu      CPU seconds from the pop to the line
  The node counter counts every line but P's: lines = node + sum(pop_f_level).
 */
-static void node_trace(const char *file, const QAPAssignment &a, char outcome,
-		       double qpb, double dnn, double cut, double cutoff, double t0,
-		       int rule = 0, bool row = true, int line = 0, int kids = 0)
+static std::string trace_fixes(const QAPAssignment &a)
 {
   std::string fixes;
   char b[64];
@@ -185,6 +184,13 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
     snprintf(b, sizeof b, "%s%d:%d", k ? "," : "", (int)a.history[k], (int)a.p[a.history[k]]);
     fixes += b;
   }
+  return fixes.empty() ? "-" : fixes;
+}
+
+static void node_trace(const char *file, const QAPAssignment &a, char outcome,
+		       double qpb, double dnn, double cut, double cutoff, double t0,
+		       int rule = 0, bool row = true, int line = 0, int kids = 0)
+{
   char vq[32] = "-", vd[32] = "-", vc[32] = "-", vu[32] = "-", vr[16] = "-", vl[16] = "-", vk[16] = "-";
   if (!std::isnan(qpb)) snprintf(vq, sizeof vq, "%.4f", qpb);
   if (!std::isnan(dnn)) snprintf(vd, sizeof vd, "%.4f", dnn);
@@ -199,11 +205,114 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
   if (cpu < 0) cpu += CLOCK_ROLLOVER;   // as stopIteration
   // one fprintf per line, appended: processes may share the file
   if (FILE *f = fopen(file, "a")) {
-    fprintf(f, "node %d %s %s %s %s %s %c %s %s %s %.6f\n", a.depth, fixes.empty() ? "-" : fixes.c_str(),
+    fprintf(f, "node %d %s %s %s %s %s %c %s %s %s %.6f\n", a.depth, trace_fixes(a).c_str(),
 	    vq, vd, vc, vu, outcome, vr, vl, vk, cpu);
     fclose(f);
   }
 }
+
+#ifdef HAVE_DNN
+// A CP certificate belongs to this node alone. Reduce it once for both
+// the parent bound and the chosen line, then release it before the next pop.
+struct NodeRC {
+  RCBound search;
+  bool attempted = false, ready = false, updated = false;
+  double base = 0, bound = 0, cpu = 0;
+  long long parent_nodes = 0, parent_leaves = 0;
+  int children = 0, excluded = 0;
+
+  // A completed search can prove the minimum *and* find a minimizer.
+  // Restore the fixed pairs and check the full permutation independently
+  // before handing it to the same incumbent path as leaf enumeration.
+  bool accept(const QAPAssignment &node, const std::vector<int> &local,
+              QAP *q, QAPSolution *solution) {
+    std::vector<int> cols, perm(node.p, node.p + node.n);
+    for (int i = 0; i < node.n; ++i)
+      if (node.pinv[i] == NONE) cols.push_back(i);
+    if (cols.size() != local.size()) return false;
+    size_t k = 0;
+    for (int &x : perm) if (x == NONE) {
+      if (k == local.size()) return false;
+      int j = local[k++];
+      if (j < 0 || j >= (int)cols.size() || cols[j] == NONE) return false;
+      x = cols[j];
+      cols[j] = NONE;
+    }
+    if (k != local.size() || QAPobjective(q, perm.data(), node.n) != bound) return false;
+    updated = bound < solution->getObjective();
+    solution->update(bound, perm.data());
+    return true;
+  }
+
+  void apply(const RCCertificate &cert, const QAP &qr, const QAPAssignment &node, QAP *q,
+             QAPSolution *solution, int visits, DNNCutResult &phase) {
+    attempted = true;
+    const clock_t t = clock();
+    const double cutoff = solution->getObjective() - DELTA;
+    base = bound = std::max(node.bound, phase.best_lb);
+    ready = search.init(cert, qr.A, qr.B, qr.C, qr.shift, cutoff);
+    if (ready && visits > 0) {
+      std::vector<int> local;
+      bound = search.improve(base, visits, &local);
+      if (!local.empty() && !accept(node, local, q, solution)) {
+        ready = false;  // inconsistent reconstruction: discard the entire attempt
+        bound = base;
+      }
+      if (bound > base || updated) phase.best_lb = bound;
+      if (bound > solution->getObjective() - DELTA) phase.status = DNN_FATHOMED;
+      parent_nodes = search.nodes;
+      parent_leaves = search.leaves;
+    }
+    const double elapsed = double(clock() - t) / CLOCKS_PER_SEC;
+    phase.cpu += elapsed;
+    cpu = elapsed + cert.cpu;   // the fresh check was already timed by dnn_cut_cp
+  }
+
+  // Work in reduceQAP order, independently of the region side. Only
+  // process children left after ordinary branching and any sb.reuse.
+  void screen(const QAPAssignment &parent, QAPAssignment *kid, int &kids, int &kept, int visits) {
+    if (!ready || visits <= 0 || !kids) return;
+    const clock_t t = clock();
+    children = kids;
+    bool row;
+    int line;
+    branch_last_line(row, line);
+    if (line < 0 || line >= parent.n) return;
+    int w = 0;
+    for (int i = 0; i < kids; ++i) {
+      const int r = row ? line : kid[i].pinv[line];
+      const int c = row ? kid[i].p[line] : line;
+      if (r >= 0 && r < parent.n && c >= 0 && c < parent.n &&
+          parent.p[r] == NONE && parent.pinv[c] == NONE) {
+        int local_r = 0, local_c = 0;
+        for (int j = 0; j < r; ++j) local_r += parent.p[j] == NONE;
+        for (int j = 0; j < c; ++j) local_c += parent.pinv[j] == NONE;
+        if (search.exclude(local_r, local_c, visits)) continue;
+      }
+      if (w != i) kid[w] = kid[i];
+      ++w;
+    }
+    excluded = kids - w;
+    kept -= excluded;
+    kids = w;
+    cpu += double(clock() - t) / CLOCKS_PER_SEC;
+  }
+
+  void trace(const QAPAssignment &node, int m) const {
+    if (!attempted) return;
+    static const char *file = setting_s("QAP_RC_TRACE");
+    if (*file) {
+      if (FILE *f = fopen(file, "a")) {
+        fprintf(f, "pid %d depth %d m %d ready %d base %.17g bound %.17g parent_nodes %lld parent_leaves %lld"
+                   " children %d excluded %d child_nodes %lld child_leaves %lld cpu %.6f updated %d fixes %s\n",
+                (int)getpid(), node.depth, m, (int)ready, base, bound, parent_nodes, parent_leaves, children,
+                excluded, search.nodes - parent_nodes, search.leaves - parent_leaves, cpu, (int)updated, trace_fixes(node).c_str());
+        fclose(f);
+      }
+    }
+  }
+};
+#endif
 
 // DNN strong branching (sb.*; experiments/branching_lab/root): at the nodes whose block has
 // strong = an [sb] section, with its values (params.h).
@@ -1433,6 +1542,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       static const int dnn_ext = (int)setting_i("dnn.ext");
       const int dnn_ext_in = node.warm ? node.warm->dnn_ext : 0;
 #ifdef HAVE_DNN
+      NodeRC rc;
+      int rc_child_visits = 0;
       // the node's DNN values: its block's, or [settings]' under dnn.ext
       const DNNBlock *db = param->dnn ? param->dnn : dnn_ext_in > 0 ? params_ext_dnn() : NULL;
       // node.bound, not the raw QPB value: a node the inherited or predicted
@@ -1613,8 +1724,18 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	      cp.pool_out = &pool_out;
 	      cp.other_orig = &other_orig; cp.pool_check = pool_check;
 	    }
+	    // Only exact integral objectives admit the integer target test.
+	    const int rc_visits = (int)db->v.i("cut.rc_nodes");
+	    rc_child_visits = (int)db->v.i("cut.rc_child_nodes");
+	    RCCertificate cert;
+	    if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= 50)
+	      dp.rc_out = &cert;
 	    DNNWarm *wc = new DNNWarm(*save);
 	    DNNCutResult cr = dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, cp, wc, r.lb, r.primal);
+	    if (dp.rc_out && cr.status != DNN_ERROR && cr.iterations > 0 && cr.best_lb <= inc - DELTA)
+	      rc.apply(cert, *qr, node, q, s, rc_visits, cr);
+	    if (rc.updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
+	      guide_return = true;
 	    cut_ran = true; cr_trace = cr; cut_lb = cr.best_lb;
 	    if (dnn_pool && cr.status != DNN_FATHOMED && !pool_out.cuts.empty() && wc->m == m) {
 	      dnn_pool_out = dnn_pool_encode(pool_out);
@@ -1662,7 +1783,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	      if (cut_ran) fprintf(tf, " best %.4f rounds %d iters %d cpu %.2f status %s cp 1 active %d stalled %d gaveup %d",
 	                           cr_trace.best_lb, cr_trace.rounds, cr_trace.iterations, cr_trace.cpu,
 	                           dnn_status_name(cr_trace.status), cr_trace.active, cr_trace.stalled, cr_trace.gaveup);
-	      fprintf(tf, " | cutoff %.4f fathomed %d pool_out %zu", inc - DELTA, dnn_fathomed ? 1 : 0, dnn_pool_out.size());
+	      fprintf(tf, " | cutoff %.4f fathomed %d pool_out %zu", s->getObjective() - DELTA, dnn_fathomed ? 1 : 0, dnn_pool_out.size());
 	      if (dnn_trace_hist && cut_ran && !cr_trace.hist.empty()) {
 	        // the phase's running best at each check, for replaying stop rules offline
 	        fprintf(tf, " | hist");
@@ -1682,6 +1803,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       // ************** fathom / branch **************
 
       kids = 0;
+      importance = 1.0;  // no sampling weight if the node closes or screening removes every child
       char fate;   // for the node trace
 
       /*
@@ -1759,6 +1881,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    kids = w;
 	  }
 	}
+	rc.screen(node, kid, kids, loc_kept, rc_child_visits);
 #endif
 	for (i = 0; i < kids; i++)
 	  kid[i].set_warm(warm);
@@ -1887,6 +2010,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 		   stats->ier_start_time, strat, row, line, kids);
       }
 #ifdef HAVE_DNN
+      rc.trace(node, m);
       if (dnn_keep) free_dnn_warm(dnn_keep);   // not handed to children
 #endif
       

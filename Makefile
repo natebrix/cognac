@@ -10,6 +10,7 @@
 #   make sb            DNN strong branching (sb.*): statistics, trace, progress file, parallel totals (~80 s)
 #   make dnntest       latest/dnntest, the DNN bound's driver (needs LAPACK, see latest/makefile)
 #   make dnncheck      validate the DNN bound (tests/dnn_test.py, ~2 min)
+#   make rcboundcheck   two-level reduced costs and end-to-end CP pruning vs enumeration
 #   make continuationcheck  same-node DNN continuation and exact-bound checks
 #   make nodetrace     the node trace (QAP_NODE_TRACE) against the statistics, parallel.py and the coordinator (~1 min)
 #   make paramsv1run   a coordinator run made under git tag params-v1, converted by qapctl params-v2 and finished
@@ -19,14 +20,14 @@
 
 PYTHON ?= python3
 
-.PHONY: all solver test bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace paramsv1run
+.PHONY: all solver test bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck rcboundcheck shipcheck nodetrace paramsv1run
 
 all: solver
 
 solver:
 	$(MAKE) -C latest
 
-test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10
+test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 rcboundcheck
 
 bruteforce: solver
 	$(PYTHON) tests/brute_force.py
@@ -103,3 +104,8 @@ clean:
 continuationcheck:
 	$(MAKE) -C latest dnncontinuation
 	./latest/dnncontinuation
+
+rcboundcheck: solver
+	$(MAKE) -C latest rcbound_test
+	./latest/rcbound_test
+	$(PYTHON) tests/rcbound_integration.py

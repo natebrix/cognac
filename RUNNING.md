@@ -111,7 +111,7 @@ sees the same value. Where a setting lives follows from its class:
   `QAP_ALLOW_UNKNOWN`, `QAP_SB_PROGRESS`.
 - **diagnostic** (output only): `QAP_DNN_TRACE`, `QAP_NODE_TRACE` (a line
   per node: format in `latest/bnb.C`), `QAP_DNN_POOL_CHECK`, `QAP_XBAR_DEBUG`,
-  `QAP_EST_HIST`, `QAP_SB_TRACE`.
+  `QAP_EST_HIST`, `QAP_RC_TRACE`, `QAP_SB_TRACE`.
 
 Each run prints the resolved table after it has read the params file, as the
 dump `bnbdrv --print-settings [-p file.par]` gives on its own:
@@ -136,7 +136,7 @@ default changes it, and the blocks as `--print-blocks` prints them.
 
 - **An unknown name is an error.** A `[settings]` key not in the table, a
   variable in the environment whose name starts with `QAP_DNN_`, `QAP_EST_`,
-  `QAP_XBAR_`, `QAP_NODE_`, `QAP_SB_` or `DNN_` and is not in the table, and a value that does not
+  `QAP_XBAR_`, `QAP_NODE_`, `QAP_RC_`, `QAP_SB_`, `QAP_GUIDE_` or `DNN_` and is not in the table, and a value that does not
   parse or is out of range all stop the run with exit code 2 and a message
   naming it. The environment name a policy setting had before Nov 9
   (`QAP_DNN_BETA`, `DNN_BETA_SCHED`, ...) is such an error, and the message
@@ -206,6 +206,8 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.cp_wc_gap` | `[settings]` or `[dnn]` | number | `0` | 0..inf | policy | a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off) |
 | `cut.cp_wc_deficit` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
 | `cut.cp_lazycert` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
+| `cut.rc_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound) |
+| `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
 | `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
 | `pool.on` | `[settings]` | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
 | `dnn.retry` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: a warm-started first solve that ends unfathomed more than 1% of the incumbent below the bound the node inherited is solved again, without its inherited pool and then cold (bound_lab/tai_solves; in the DNN trace as retry S rlb X) |
@@ -241,11 +243,12 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `QAP_SB_PROGRESS` | environment | text | unset | text | run | DNN strong branching: append every child solve to this file and reuse the ones already in it (a node whose process stopped mid-way repeats only what is missing) |
 | `QAP_DNN_WARM_DIR` | environment | text | unset | text | run | parent-state store: write each parent's DNN state to this directory and reference it from state files (unset: inline) |
 | `QAP_GUIDE_FILE` | environment | text | unset | text | run | guided search order: file holding a target objective and 0-based permutation images; while the incumbent is above the target, a child compatible with an image is pushed last (popped next), and a unit with -o returns once it reaches the target |
-| `QAP_ALLOW_UNKNOWN` | environment | integer | `0` | 0..1 | run | 1: an unknown or pre-Phase-2 QAP_DNN_/QAP_EST_/QAP_XBAR_/QAP_NODE_/DNN_ variable is a warning, not an error |
+| `QAP_ALLOW_UNKNOWN` | environment | integer | `0` | 0..1 | run | 1: warn about unknown or retired solver environment variables and continue |
 | `par.file` | `-p` | text | unset | text | run | -p: the params file |
 | `QAP_DNN_TRACE` | environment | text | unset | text | diagnostic | append a line per DNN node to this file |
 | `QAP_DNN_TRACE_HIST` | environment | integer | `0` | 0..1 | diagnostic | 1: the trace line carries the CP cut phase's running best at each check (| hist it:best ...) |
 | `QAP_NODE_TRACE` | environment | text | unset | text | diagnostic | append a line per node taken off the stack (fixes, bounds, how it ended, the branching line; bnb.C) to this file |
+| `QAP_RC_TRACE` | environment | text | unset | text | diagnostic | append one line of reduced-cost bound and child screening results per attempted node to this file |
 | `QAP_SB_TRACE` | environment | text | unset | text | diagnostic | append a line per strong-branching node (the line chosen, every candidate's score, solves, iterations, CPU; bnb.C) to this file |
 | `QAP_DNN_POOL_CHECK` | environment | integer | `0` | 0..1000000 | diagnostic | check each assembled pool term on this many random permutations |
 | `QAP_EST_HIST` | environment | text | `dive_history_nug25_2.txt` | text | diagnostic | estimator: the per-dive history file |
@@ -792,6 +795,37 @@ earlier form, rounds of solves with a Polyak step on the cut multipliers
 recipe ran the CP form. On nug30 the cut phase (in the rounds form) cost
 more than it saved (+34% CPU on the laptop, +42% on the cloud), so the
 record setting leaves it off.
+
+**Two-level reduced costs.** At the end of a CP-ADMM phase that leaves the
+node open, the solver can use both the outer and inner Gilmore–Lawler
+reduced costs from a single certified iterate. Set either budget in
+`[settings]` or override it in a named `[dnn]` section. Both default to
+zero. They count search visits, independent of processor speed.
+
+- `cut.rc_nodes` sets the total budget for improving this node's lower
+  bound. Only completed stages can raise it. A stage that proves an
+  exact minimum also supplies a permutation. The solver checks its
+  cost on the full instance before updating the incumbent.
+- `cut.rc_child_nodes` sets a separate budget for each child on the
+  chosen branching line. Forcing one assignment turns its pair costs
+  into linear costs for a smaller assignment problem. A child stays
+  open if its search runs out of visits without a proof.
+
+Set `QAP_RC_TRACE` to a file path to append one record per attempt.
+`ready 0` means the reduced costs were unavailable. Compare `base`
+with `bound` for the node, and `excluded` with `children` for its
+chosen line. `parent_nodes` and `child_nodes` count visits, including
+unfinished searches. `updated 1` marks a new incumbent. `cpu` includes
+recertification, the node search and any child screening. The trace
+has no effect on the settings hash.
+
+These settings require a cut phase (`cut.zone` positive). They leave
+the ordinary search in place when there are more than 50 free assignments,
+no finite cutoff or no usable certificate for the integer objective.
+Keep the same build and settings across workers and resumes. The new
+keys change the settings hash for DNN blocks even at their defaults.
+See the [Taillard comparison](experiments/triangle_slack/production/README.md)
+for the derivation, recipes and measured costs.
 
 Later switches, all used in the nug30 record setting except the last two
 items (defaults in parentheses; experiment reports in
