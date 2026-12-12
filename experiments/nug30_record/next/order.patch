@@ -1,0 +1,22 @@
+--- a/latest/bnb.C
++++ b/latest/bnb.C
+@@ -1988,6 +1988,17 @@
+            }
+          }
+-	  for (i = 0; i < kids; i++) {
+-	    if (i != guide_idx) push(stack, kid[i], stats);
++	  if (node.depth == 1 && kids > 1) {
++	    // Schedule the depth-two subtrees by the prediction already made
++	    // in branching. Push the smallest bound last on the LIFO stack.
++	    std::vector<int> order(kids);
++	    for (i = 0; i < kids; i++) order[i] = i;
++	    std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
++	      return kid[a].predicted_bound > kid[b].predicted_bound;
++	    });
++	    for (int k : order)
++	      if (k != guide_idx) push(stack, kid[k], stats);
++	  } else {
++	    for (i = 0; i < kids; i++)
++	      if (i != guide_idx) push(stack, kid[i], stats);
+          }
+          if (guide_idx >= 0) push(stack, kid[guide_idx], stats);

@@ -1,12 +1,53 @@
-# nug30 record attempt on the laptop (Nov 19 2026): one change at a time against g5e
+# nug30 laptop record attempts
 
-The record is the Nov 16 run of `g5e` (`../bound_lab/nug30_phase`, `../bound_lab/laptop/README.md`):
-1,302 nodes, 722 CPU s, **103 s wall**, 8 jobs on the M2 Pro, from incumbent 6124. The record is
-counted in **wall time** and from the **optimum given** (`--ub 6124`), as every nug30 record so far.
+We time a complete proof on the M2 Pro with eight workers, tracing enabled and the optimum
+supplied (`--ub 6124`). The record is the fastest wall time. Use `run.sh ARM[@JOBS] ...` for
+recipes under `par/`. Repeating a label adds a suffix. Each `runs/*/env.txt` records the
+revision and host load.
 
-`run.sh ARM[@JOBS] ...` runs the whole search with traces on, as the record was run. Each arm is
-`par/g5e.par` with one setting changed (checked by diff). The solver is `70eac8d7` with no tracked
-change under `latest/`. Each `runs/*/env.txt` has the commit and the load at the run's start.
+## Dec 12, 2026 · 52.13 seconds with reduced-cost screening
+
+[The four runs](runs/) were made at `23815a11` with no local solver edits and archived in
+`6bab354b`. To repeat them in the same order, run from the repository root
+
+```sh
+caffeinate -i experiments/nug30_record/run.sh r4_cheb2 r4_rc20k r4_rc20k r4_cheb2
+```
+
+| Run | Nodes | DNN CPU s | Cut CPU s | Total CPU s | Wall s |
+|---|---:|---:|---:|---:|---:|
+| [r4_cheb2-5](runs/r4_cheb2-5/log.txt) | 954 | 313.08 | 92.29 | 412.86 | 57.00 |
+| [r4_rc20k-3](runs/r4_rc20k-3/log.txt) | 579 | 263.04 | 93.76 | 368.33 | **52.13** |
+| [r4_rc20k-4](runs/r4_rc20k-4/log.txt) | 579 | 263.19 | 93.60 | 368.31 | 52.31 |
+| [r4_cheb2-6](runs/r4_cheb2-6/log.txt) | 954 | 311.85 | 91.72 | 410.95 | 57.43 |
+
+Relative to the two same-session controls, mean wall time fell **8.7%** (57.215 to
+52.220 seconds) and mean CPU time fell **10.6%** (411.905 to 368.320 seconds). The best
+time beat the previous 58.97-second record by 6.84 seconds. The controls also beat that
+record, so the paired comparison is the useful estimate of the effect of screening.
+
+[The new recipe](par/r4_rc20k.par) changes only `cut.rc_child_nodes` from
+[the control](par/r4_cheb2.par). The limit is 20,000 visits per child on the selected line
+after CP, overridden to zero in `dnn-d1`. Depth zero uses QPB only. The separate parent
+search stays off. Each run finished at 6124 with zero open nodes and passed
+[`tree_check.py`](../../tools/tree_check.py). Matching the histories in `nodes.txt` gives
+the same 36 branching nodes and lines and the same 13 cut fathoms in all four runs.
+
+| Child depth | Control nodes | RC nodes | Leaves skipped | Mean CPU s on those leaves in the controls |
+|---|---:|---:|---:|---:|
+| 3 | 532 | 297 | 235 | 33.50 |
+| 4 | 135 | 41 | 94 | 11.39 |
+| 5 | 52 | 6 | 46 | 5.05 |
+| Total | 719 | 344 | 375 | 49.94 |
+
+Every skipped node was a DNN leaf and 370 took at most 20 iterations. The net saving
+was 43.585 CPU seconds. The difference from 49.94 includes screening and all timing and
+numerical changes on the shared nodes. The first DNN solves went from 25,800 iterations
+to 21,824, while the 48 CP phases went from 5,776 to 5,775 iterations. These are Mac
+counts. A four-worker Linux replay had 573 nodes with screening.
+
+See [the next experiments](next/) for a depth-two scheduling test and a way to skip
+unused norm calculations in the DNN iterations. Both build in a temporary directory.
 
 ## Dec 9–10 on the laptop: four-round sweep breaks 60 s — new record, 58.97 s [m]
 
@@ -133,7 +174,12 @@ second round counts:
 - The CPU ratio to `g5e` (0.82) is close to the container's (0.77 at 4 jobs). The stop rule (`gu83`) shrinks the
   tree 9% here for the same CPU, as on Nov 19.
 
-## Results [m]
+## Nov 19, 2026 · One change at a time against g5e [m]
+
+The Nov 16 baseline was `g5e` ([recipe](../bound_lab/nug30_phase), [laptop notes](../bound_lab/laptop/README.md)),
+1,302 nodes, 722 CPU seconds and 103 seconds wall on eight M2 Pro workers with incumbent 6124.
+Each Nov 19 arm changed one setting in `par/g5e.par`, checked by diff. The solver was
+`70eac8d7` with no tracked changes under `latest/`.
 
 All on one evening (18:32-19:03). Both `g5e` runs, at the start and the end, give the same tree.
 
@@ -178,7 +224,7 @@ During the round, Santa (the security agent) used about 60% of a core and `media
 | 4 | 297 | 294 | 78 | 9 |
 | 5 | 78 | 78 | 19 | 6 |
 
-## Conclusion
+## Nov 19 conclusions
 
 For the cheap settings tried here, g5e is at a local optimum: no single change gains more than the
 noise. A new record needs a structural change that cuts CPU, since wall time is already close to
