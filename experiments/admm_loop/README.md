@@ -2,6 +2,8 @@
 
 [Results and interpretation](RESULTS.md) cover the four root profiles, a
 pair of nug30 proofs and an exploratory change to the CP filter degree.
+The [warm-node follow-up](adaptive/) compares two switching schedules,
+time to certified targets and child screening on tai50b and tai60b.
 
 The production change in `a454765f` computes the two residual norms at each
 regular convergence check (including the final iteration) and at verbose
