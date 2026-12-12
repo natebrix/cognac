@@ -158,24 +158,26 @@ def completion_case(m, side, folder):
 
     # Check a complete optimization (large target) and early GL pruning.
     for target in (10**12, rng.randrange(-100, 101)):
-        out = check_output(
-            [
-                sys.argv[1],
-                str(pool),
-                str(m),
-                str(k),
-                str(cap),
-                str(inst),
-                spec,
-                str(target),
-                "1",
-                "1",
-            ],
-            text=True,
-        )
-        bound = float(out.splitlines()[-1].split()[3])
-        optimum = min(objs, default=math.inf)
-        assert min(optimum, target) <= bound <= optimum, (bound, optimum, target)
+        for flags in ([], ["--within"]):
+            out = check_output(
+                [
+                    sys.argv[1],
+                    str(pool),
+                    str(m),
+                    str(k),
+                    str(cap),
+                    str(inst),
+                    spec,
+                    str(target),
+                    "1",
+                    "1",
+                    *flags,
+                ],
+                text=True,
+            )
+            bound = float(out.splitlines()[-1].split()[3])
+            optimum = min(objs, default=math.inf)
+            assert min(optimum, target) <= bound <= optimum, (bound, optimum, target)
 
 
 with TemporaryDirectory() as folder:
@@ -183,4 +185,4 @@ with TemporaryDirectory() as folder:
         for side in range(2):
             for _ in range(5):
                 completion_case(m, side, Path(folder))
-print("All 50 completion tests and 100 GL comparisons passed.")
+print("All 50 completion tests and 200 GL comparisons passed.")

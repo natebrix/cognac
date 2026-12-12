@@ -1,6 +1,6 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
-The most promising use in this sample is **a short search over cluster assignments on Taillard b nodes**. In a fresh tai25b root run it closed a 527,061.73 gap in 9.31 additional CPU seconds. At the tai30b root even a 10,000-unit attempt timed out. On the sko49 depth-three probe it moved the even lower bound from 23,372 to 23,374. The 23,384.05 cutoff was still out of reach.
+The most promising use in this sample is **a short search over cluster assignments on Taillard b nodes**. In a fresh tai25b root run it closed a 527,061.73 gap in 9.31 additional CPU seconds. At the tai30b root even a 10,000-unit attempt exceeded the ten-second wall limit. On the sko49 depth-three probe it moved the even lower bound from 23,372 to 23,374. The 23,384.05 cutoff was still out of reach.
 
 All results here are offline checks on matching pools and certificates from Cognac at 5c7231c3. They include a combinatorial search after the DNN+ check. There are no production code or parameter changes and no full-tree speedup measurement. The nodes were selected to probe specific cases.
 
@@ -49,6 +49,12 @@ For each partial join, its membership classes restrict a permutation to bijectio
 
 A useful tightening for highly clustered distances is to subtract a per-column center from each off-diagonal distance block. For origin class H and destination b use the mean distance from the cells of H to b, truncated to an integer. The removed cost is exactly linear. Assigning j to b adds back the center times the sum of flows from H to j. This removes much of the between-cluster variation before rearrangement. For symmetric distances use A + Aᵀ and round the doubled lower bound up after division by two. That transformation preserves the original ordered, possibly asymmetric objective. The unselected assignments inside terminal classes are fully enumerated unless a GL check has already pruned the class.
 
+The optional `--within` flag also centers columns inside the same class. Subtract the mean over all *other* cells and use the incoming flow from all *other* objects in the class for the linear term. Keep the diagonal cost unchanged. A singleton needs no shift.
+
+The [paired follow-up](within.txt) lifted the ten-second limit. At depth three this reduced the number of GL checks for +10,000 on tai35b from 699,136 to 503,512 (13.40 to 8.67 CPU seconds), and for +100,000 on tai30b from 332,806 to 210,654 (4.11 to 2.56 s). At the tai25b root the number of checks rose from 936,233 to 1,186,468 for the full gap (8.94 to 11.33 s). These figures use the same pools and targets as the main table. The default remains centering between classes only.
+
+On a separate follow-up with `--within`, the tai30b root gained 10,000 in 26.53 CPU seconds. The tai35b depth-three attempt at +100,000 still exceeded 65 wall seconds in the exploratory build. The smaller gains do not change the scaling concern.
+
 The GL target is ceil(ℓ) + T. A pruned class contributes its GL lower bound to Q. A lower Q than this target is safe. The implementation retains the minimum across both pruned classes and visited leaves. It sorts regions by descending total weight in GL mode. GL starts after the first split on clustered instances and the fourth split on grids in results.csv.
 
 ### Numerical and scope limits
@@ -80,6 +86,7 @@ python3 "$d/screen.py"
 python3 "$d/run.py" /tmp/tri-slack tai25b_f3 s42c
 python3 "$d/run.py" /tmp/tri-slack sko49-d3 --timeout 20
 (cd "$d" && bash controls.sh /tmp/tri-slack)
+(cd "$d" && bash within.sh /tmp/tri-slack)
 ```
 
 Omit case names to replay the entire manifest. Each attempt in results.csv has a 10-second wall limit per standalone call, except sko49 with 20 seconds. CPU is user + system from the subprocess, excluding the separate diagnostic minimum-slack run. The columns checked, gl_calls and pruned count direct objective evaluations, restricted GL calls and GL-pruned partial joins. A timeout gives no bound. Values in bound are truncated downward to three decimal places. CPU load can affect timeouts, particularly the tai25b root. A separate direct attempt at the tai30b root with T=498660 also exceeded 85 wall seconds. The minimum-only diagnostic can time out even with a zero-cost witness, as a larger cap makes initial mask generation more expensive.
@@ -104,4 +111,4 @@ Use a fresh data directory. To recreate the longer CP controls, run the same dri
 
 The arguments are pool, free count, number of leading regions retained, T, optional QAPLIB file and fixes, then optional GL target, first split depth for GL and frequency. Without an instance the output is the minimum weighted slack capped at T. With an instance the output is Q and must still be combined with ℓ + T.
 
-The standalone suite checks 53 capped slack minima, 50 completion counts and minima, and 100 comparisons with GL enabled against enumeration. It covers arbitrary overlaps, signed entries, symmetric and asymmetric matrices, both orientations and partial assignments.
+The standalone suite checks 53 capped slack minima, 50 completion counts and minima, and 200 comparisons with GL enabled against enumeration (100 per centering option). It covers arbitrary overlaps, signed entries, symmetric and asymmetric matrices, both orientations and partial assignments.

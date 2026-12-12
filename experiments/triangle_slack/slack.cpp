@@ -114,6 +114,7 @@ struct Join {
   long long checked = 0, calls = 0, pruned = 0;
   Cost target = INFTY;
   int glStart = 0, glStep = 1;
+  bool within = false;
   using Classes = vector<Group>;
 
   // Optional exact evaluation of every permutation below the slack cap.
@@ -236,18 +237,23 @@ struct Join {
       }
     // Shift each block column by its mean over origins. Its coefficient
     // is a known unary cost because the origin class membership is fixed.
-    // Preserve integer arithmetic. Leave diagonal blocks unchanged.
+    // Within the destination's own class, exclude the destination itself
+    // from both sums. The self cost is accounted for separately below.
     Cost center[64][64] = {}, inflow[64][64] = {};
     for (int h = 0; h < ng; h++) {
       int s = start[h], t = start[h + 1];
-      for (int j = 0; j < n; j++)
-        if (j < s || j >= t) {
-          for (int i = s; i < t; i++) {
-            center[h][j] += b[col[i]][col[j]];
-            inflow[h][j] += a[row[i]][row[j]];
-          }
-          center[h][j] /= t - s;
+      for (int j = 0; j < n; j++) {
+        bool same = j >= s && j < t;
+        if (same && (!within || t - s == 1))
+          continue;
+        for (int i = s; i < t; i++) {
+          if (i == j)
+            continue;
+          center[h][j] += b[col[i]][col[j]];
+          inflow[h][j] += a[row[i]][row[j]];
         }
+        center[h][j] /= t - s - int(same);
+      }
     }
     Cost left[64][64], right[64][64], C[64][64], total = 0;
     int origin = 0;
@@ -405,9 +411,10 @@ struct Join {
   }
 };
 int main(int argc, char **argv) {
-  if (argc != 5 && argc != 7 && argc != 10) {
+  bool within = argc == 11 && string(argv[10]) == "--within";
+  if (argc != 5 && argc != 7 && argc != 10 && !within) {
     cerr << "usage: slack POOL FREE_COUNT REGION_COUNT CAP_INTEGER [QAPLIB FIXES [TARGET GL_START "
-            "GL_STEP]]\n";
+            "GL_STEP [--within]]]\n";
     return 2;
   }
   ifstream in(argv[1]);
@@ -472,7 +479,8 @@ int main(int argc, char **argv) {
     if (universe & ~j.freeIds)
       throw runtime_error("not free");
     universe = j.freeIds;
-    if (argc == 10) {
+    if (argc >= 10) {
+      j.within = within;
       j.target = stoll(argv[7]);
       j.glStart = stoi(argv[8]);
       j.glStep = stoi(argv[9]);
