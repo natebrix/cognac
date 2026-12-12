@@ -186,21 +186,21 @@ void limits()
   A[1][1] = 1000001; rejects(c);
   A[1][1] = 0;
   auto bad = c;
-  bad.m = 51; rejects(bad);
+  bad.m = RCBound::max_free + 1; rejects(bad);
   bad = c; bad.poly = NAN; rejects(bad);
   bad = c; bad.poly += 1; rejects(bad);
   bad = c; bad.matrix[1] = 1000000000001LL; rejects(bad);
   bad = c; bad.matrix.pop_back(); rejects(bad);
 }
 
-void boundary()
+void boundary(int m)
 {
-  // Only a 50-cycle and its last-two swap are cheap at the outer
+  // Only an m-cycle and its last-two swap are cheap at the outer
   // level. The cycle pays exactly 256 ticks and the swap pays 257.
-  constexpr int m = 50, n = m*m + 1;
+  const int n = m*m + 1, last = m - 1, prev = m - 2;
   Matrix z(m), C(m);
   auto c = zero(m);
-  auto label = [](int i, int j) { return 1 + j*m + i; };
+  auto label = [m](int i, int j) { return 1 + j*m + i; };
   for (int i = 0; i < m; ++i)
     for (int j = 0; j < m; ++j) {
       C[j][i] = 1000;
@@ -211,19 +211,23 @@ void boundary()
     C[j][i] = 0;
     c.matrix[label(i, j)] = 0;
   }
-  C[49][48] = 1;
-  C[0][48] = C[49][49] = 1;
-  c.matrix[label(48,0)] = c.matrix[label(49,49)] = 0;
+  C[last][prev] = 1;
+  C[0][prev] = C[last][last] = 1;
+  c.matrix[label(prev,0)] = c.matrix[label(last,last)] = 0;
   for (int swap = 0; swap < 2; ++swap) {
-    int x = label(48, swap ? 0 : 49), y = label(49, swap ? 49 : 0);
+    int x = label(prev, swap ? 0 : last), y = label(last, swap ? last : 0);
     c.matrix[x*n+y] = 128;
     c.matrix[y*n+x] = 128 + swap;
   }
   RCBound bound;
-  check(bound.init(c, &z.a, &z.a, &C.a, 0, 1.05), "m=50 setup");
-  check(bound.improve(-5, 1000) == 1 && bound.leaves == 1, "m=50 tie");
-  check(bound.exclude(0, 48, 0), "directed inner costs");
-  check(!bound.exclude(49, 48, 1000), "cycle retained");
+  check(bound.init(c, &z.a, &z.a, &C.a, 0, 1.05), "cycle setup");
+  Perm witness;
+  check(bound.improve(-5, 1000, &witness) == 1 && bound.leaves == 1, "cycle tie");
+  check(witness.size() == static_cast<size_t>(m), "cycle witness missing");
+  for (int i = 0; i < m; ++i) check(witness[(i+1)%m] == i, "cycle witness");
+  check(bound.exclude(0, prev, 0), "directed inner costs");
+  check(!bound.exclude(last, prev, 1000), "cycle retained");
+  check(!bound.exclude(0, last, 1000), "highest column retained");
 
   // Extremal signed data. Large products cancel even at full size.
   for (int i = 0; i < m; ++i)
@@ -233,8 +237,9 @@ void boundary()
     }
   std::fill(c.matrix.begin(), c.matrix.end(), -1000000000000LL);
   c.poly = -(m+1LL)*(m+1)*1000000000000LL / 256.0;
-  check(bound.init(c, &z.a, &z.a, &C.a, -1e12, 1e12), "m=50 large");
-  check(bound.improve(0, 100) == 0 && bound.leaves > 0, "m=50 interrupted");
+  check(bound.init(c, &z.a, &z.a, &C.a, -1e12, 1e12), "large products");
+  check(bound.improve(0, 100) == 0 && bound.leaves > 0, "interrupted enumeration");
+  std::printf("m=%d cycle, witness, pair costs and large products passed\n", m);
 }
 } // namespace
 
@@ -242,6 +247,6 @@ int main()
 {
   exhaustive();
   limits();
-  boundary();
-  std::puts("visit limits, invalid inputs, m=50 and pair boundary checks passed");
+  for (int m : {50, 57, 60}) boundary(m);
+  std::puts("visit limits and invalid inputs passed");
 }

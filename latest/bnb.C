@@ -1728,7 +1728,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    const int rc_visits = (int)db->v.i("cut.rc_nodes");
 	    rc_child_visits = (int)db->v.i("cut.rc_child_nodes");
 	    RCCertificate cert;
-	    if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= 50)
+	    if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= RCBound::max_free)
 	      dp.rc_out = &cert;
 	    DNNWarm *wc = new DNNWarm(*save);
 	    DNNCutResult cr = dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, cp, wc, r.lb, r.primal);

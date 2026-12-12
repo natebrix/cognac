@@ -8,7 +8,7 @@
 namespace {
 using I = long long;
 using Bits = std::uint64_t;
-constexpr int N = 50;
+constexpr int N = RCBound::max_free;
 static_assert(N < 64, "m and its bit mask must fit");
 using Matrix = I[N][N];
 constexpr I scale = 256;
@@ -21,7 +21,9 @@ int first(Bits x) { return __builtin_ctzll(x); }
 // matching dual value and replace the input by nonnegative reduced costs.
 // With |c| <= H each u is in [-H,H] (a free column still has v=0),
 // matched v is in [-2H,0] and a reduced cost is at most 4H. The largest
-// input to any LAP below is (4*(N+2)+8)*limit. Even N times that fits.
+// input to any LAP below is (4*(N+2)+8)*limit. Even the sum of N
+// reduced costs in that LAP stays below the sentinel.
+static_assert(4 * N * (4 * (N + 2) + 8) * limit < inf, "LAP cost range");
 bool reduce_lap(int n, Matrix &cost, I &value)
 {
   I u[N + 1] = {}, v[N + 1] = {};
@@ -117,7 +119,9 @@ struct RCBound::Impl {
 
   I evaluate() const
   {
-    // Absolute partial sums are <= 4*(N*N+N+1)*limit < 1.021e16.
+    // At 60 free assignments the absolute partial sums are at most
+    // 1.4644e16. Accumulate in integers before the exact division by 4.
+    static_assert(4 * (N*N + N + 1) * limit < inf, "QAP cost range");
     I q = 4 * shift;
     for (int i = 0; i < m; ++i) {
       q += 4 * linear[i][chosen[i]];

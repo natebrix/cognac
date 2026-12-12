@@ -820,10 +820,12 @@ recertification, the node search and any child screening. The trace
 has no effect on the settings hash.
 
 These settings require a cut phase (`cut.zone` positive). They leave
-the ordinary search in place when there are more than 50 free assignments,
+the ordinary search in place when there are more than 60 free assignments,
 no finite cutoff or no usable certificate for the integer objective.
 Keep the same build and settings across workers and resumes. The new
 keys change the settings hash for DNN blocks even at their defaults.
+At 60 free assignments, allow about 200 MiB per active solver for the
+certificate, pair costs and search scratch space in addition to DNN memory.
 See the [Taillard comparison](experiments/triangle_slack/production/README.md)
 for the derivation, recipes and measured costs.
 

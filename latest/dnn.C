@@ -2234,7 +2234,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                ci.margin, ci.chol_ok ? "" : ", chol FAILED", best, lz_skipped);
     }
   }
-  if (par.rc_out && yc && m <= 50 && !par.elim && !par.L_add && !par.prototype_cert &&
+  if (par.rc_out && yc && m <= RCBound::max_free && !par.elim && !par.L_add && !par.prototype_cert &&
       status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
     const double t = thread_cpu();
     try {
