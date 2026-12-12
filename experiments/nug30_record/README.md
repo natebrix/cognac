@@ -5,13 +5,22 @@ supplied (`--ub 6124`). The record is the fastest wall time. Use `run.sh ARM[@JO
 recipes under `par/`. Repeating a label adds a suffix. Each `runs/*/env.txt` records the
 revision and host load.
 
+## Dec 12, 2026 · 48.29 seconds with the optimized cut projection
+
+The [fastest proof](runs/r5_project-2/log.txt) used depth-two ordering, selective
+residual norms and the optimized cut projection. In the [four-run Mac comparison](next/),
+mean cut-phase CPU time fell from 93.06 to 86.80 seconds (6.73%) and mean wall time
+from 49.19 to 48.43 seconds (1.55%). All four proofs visited the same 578 nodes.
+The production solver includes both ADMM optimizations. Depth-two ordering remains
+an experiment, available in the [R5 driver](next/run.py) as part of `project`.
+
 ## Dec 12, 2026 · 48.91 seconds with depth-two ordering and selective residual norms
 
 The [eight-run comparison](next/) at `349ed2ee` used [r4_rc20k.par](par/r4_rc20k.par)
 throughout. The [fastest proof](runs/r5_both-2/log.txt) took **48.91 seconds**, with
 49.25 seconds on the other combined run. Mean wall time fell from 52.87 seconds to
 49.08 seconds (7.2%). Computing residual norms only when needed cut CPU time by
-2.7–2.8% under either sibling order. Only the norms change is in the production solver.
+2.7–2.8% under either sibling order.
 Use the [R5 driver](next/run.py) to reproduce the ordering experiment.
 
 ## Dec 12, 2026 · 52.13 seconds with reduced-cost screening

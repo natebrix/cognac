@@ -1,6 +1,24 @@
-# nug30 R5 · Depth-two scheduling and selective DNN residual norms
+# nug30 R5 · Depth-two scheduling, selective residual norms and cut projection
 
-## Dec 12, 2026 · Mac results
+## Dec 12, 2026 · Cut projection on the Mac
+
+The four runs at `064c56da`, archived in `cbdb8735`, all finished at 6124 with empty
+frontiers. They visited the same 578 nodes and branched at the same 36 nodes.
+Matching histories gave identical outcomes and per-node iteration counts, with
+21,809 first DNN iterations and 5,776 CP iterations in each proof.
+
+| Run | Wall s | Total CPU s | First DNN CPU s | Cut CPU s |
+|---|---:|---:|---:|---:|
+| [r5_both-3](../runs/r5_both-3/log.txt) | 49.37 | 360.62 | 255.97 | 93.25 |
+| [r5_project](../runs/r5_project/log.txt) | 48.57 | 354.25 | 255.96 | 86.84 |
+| [r5_project-2](../runs/r5_project-2/log.txt) | **48.29** | 353.55 | 255.23 | 86.76 |
+| [r5_both-4](../runs/r5_both-4/log.txt) | 49.01 | 359.56 | 255.48 | 92.87 |
+
+Compared with the two same-session `both` controls, `project` reduced mean cut CPU
+time from 93.06 to 86.80 seconds (6.73%), total CPU from 360.09 to 353.90 seconds
+(1.72%) and wall time from 49.19 to 48.43 seconds (1.55%).
+
+## Dec 12, 2026 · Scheduling and residual norms on the Mac
 
 Eight runs on the M2 Pro at `349ed2ee`, archived in `7b4bb18e`, all finished at
 6124 with empty frontiers and 36 branching nodes. Each row pairs the two repeats
@@ -37,21 +55,28 @@ by default, and the supplied optimum 6124. Build time and trace checks are outsi
 coordinator's clock. For each completed proof the driver checks the final objective, empty
 frontier and trace count, then runs [tree_check.py](../../../tools/tree_check.py).
 
-The production solver now includes the norms optimization. To preserve the original
-labels, the driver reverses [norms.patch](norms.patch) in the temporary control build
-when needed. The `base` and `order` variants compute both norms every iteration.
-The `norms` and `both` variants compute them selectively. Of the original four variants, `order` and `both`
-change the sibling order. For the exact historical sources, run the command above
-from a checkout of `349ed2ee`.
+The production solver now includes both ADMM optimizations. To reproduce the original
+variants, the driver reverses [projection.patch](../../admm_loop/projection.patch)
+and [norms.patch](norms.patch) as needed in the temporary control build, then applies
+each variant's patches. For the exact historical sources, run the command above from
+a checkout of `349ed2ee`.
 
-Results are saved under `experiments/nug30_record/runs/r5_{base,order,norms,both}` with
+| Variant | Depth-two ordering | Selective norms | Optimized cut projection |
+|---|---|---|---|
+| base | No | No | No |
+| order | Yes | No | No |
+| norms | No | Yes | No |
+| both | Yes | Yes | No |
+| project | Yes | Yes | Yes |
+
+Results are saved under `experiments/nug30_record/runs/r5_{base,order,norms,both,project}` with
 suffixes for repeats. Compare CPU and wall times separately. Use `--jobs 4` for a smaller
 host or `--out DIR` for another output directory.
 
 ## Testing the cut projection on the Mac
 
-To measure the [experimental cut projection](../../admm_loop/projection.patch) against
-the record configuration, run from the repository root on the current branch.
+To isolate the cut projection change, run from the repository root on the current
+branch. Use a checkout of `064c56da` for the exact sources used in the four Mac runs.
 
 ```sh
 caffeinate -i python3 -I experiments/nug30_record/next/run.py \

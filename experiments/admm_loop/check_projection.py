@@ -13,13 +13,20 @@ def main():
         work = Path(tmp).resolve()
         source = work / "latest/dnncut.C"
         source.parent.mkdir()
-        old = (LATEST / "dnncut.C").read_text()
-        source.write_text(old)
-        subprocess.run(["git", "apply", "--no-index", "--ignore-space-change", HERE / "projection.patch"],
-                       cwd=work, check=True)
+        current = (LATEST / "dnncut.C").read_text()
+        source.write_text(current)
+        # Always compare the historical projector with the optimized one,
+        # whether or not the checkout already contains the optimization.
+        apply = ["git", "apply", "--no-index", "--ignore-space-change"]
+        patch = HERE / "projection.patch"
+        if subprocess.run([*apply, "--check", patch], cwd=work, stderr=subprocess.DEVNULL).returncode:
+            subprocess.run([*apply, "--reverse", patch], cwd=work, check=True)
+            old, new = source.read_text(), current
+        else:
+            subprocess.run([*apply, patch], cwd=work, check=True)
+            old, new = current, source.read_text()
         # Both classes live in the anonymous namespace with the same Region
         # and Cut definitions. Exclude the public entry points that need BLAS.
-        new = source.read_text()
         end = "\n}  // namespace"
         cls = new[new.index("class CutProjector"):new.index(end)]
         (work / "projectors.h").write_text(old[:old.index(end)] + cls.replace("CutProjector", "Candidate") + end + "\n")

@@ -382,6 +382,7 @@ public:
   mutable std::vector<std::vector<double>> dt_C, dt_D;
   mutable std::vector<double> ct_nu;
   double beta_last = 0;
+  bool diagnostics = false;       // verbose dnn_bound reads trace()
   // diagnostics of the last Y-step (trace)
   double last_viol = 0, last_dstep = 0, last_rnorm = 0;
   int last_nviol = 0, last_nact = 0;
@@ -470,9 +471,49 @@ public:
     }
   }
 
+  // Intermediate projections need only the moments used by the next H-pass.
+  // No output Y here. The signatures omit no contributing block. Visit each
+  // sigma's terms in the same (a,b) order as the ordinary side-specific paths.
+  template<bool rows1>
+  void pstep_groups(const double *X)
+  {
+    const size_t mm = (size_t)m * m, stride = rows1 ? (size_t)m : 1;
+    const int per = (n1 + 8 * m - 1) / (8 * m);
+    auto clip = [](double v) { return std::min(1.0, std::max(0.0, v)); };
+    if (rows1) rowx.resize(n1);
+    for (int u = 0; u < m; u++)
+      for (int v = 0; v < m; v++) {
+        const int a = rows1 ? v : u, i = rows1 ? u : v;
+        const size_t r = 1 + (size_t)u * m + v;
+        const double *xr = X + r * n1;
+        const double *xn = r + 1 < (size_t)n1 ? xr + n1 : xr;
+        if (rows1) std::copy(xr, xr + n1, rowx.begin());
+        const double *xx = (rows1 ? rowx.data() : xr) + 1;
+        for (int b = 0; b < m; b++) {
+          if (rows1) for (int k = 0; k < per; k++) {
+            const size_t o = ((size_t)b * per + k) * 8;
+            if (o < (size_t)n1) __builtin_prefetch(xn + o, 0, 3);
+          }
+          const int g = sig2[(size_t)a * m + b];
+          if (g < 0) continue;
+          const double *xb = xx + (rows1 ? (size_t)b : (size_t)b * m);
+          if (b == a) {
+            const size_t di = (size_t)g * m + i;
+            Gdsig[di] += clip(xb[i * stride] - Dsig[di]);
+          } else {
+            const size_t gi = g * mm + (size_t)i * m;
+            const double *cs = Csig.data() + gi;
+            double *gs = Gsig.data() + gi;
+            for (int j = 0; j < m; j++) gs[j] += clip(xb[j * stride] - cs[j]);
+            gs[i] = 0;   // gangster diagonal, zero for every such block
+          }
+        }
+      }
+  }
+
   // the P-step: Y = P(X - G'nu) (P as dnn.C's Y-step: clip to [0, 1], Y_00 = 1, the
   // gangster and eliminated zeros), and the regions' moments of Y
-  void pstep(const double *X, double *Y, const unsigned char *elim)
+  void pstep(const double *X, double *Y, const unsigned char *elim, bool moments = true)
   {
     const size_t mm = (size_t)m * m, ns = nsig();
     std::fill(Csig.begin(), Csig.end(), 0.0); std::fill(Dsig.begin(), Dsig.end(), 0.0);
@@ -487,12 +528,25 @@ public:
       }
       for (int i = 0; i < m; i++) for (int j = i + 1; j < m; j++) cs[(size_t)j * m + i] = cs[(size_t)i * m + j];
     }
-    std::fill(Gsig.begin(), Gsig.end(), 0.0); std::fill(Gdsig.begin(), Gdsig.end(), 0.0);
+    if (moments) {
+      std::fill(Gsig.begin(), Gsig.end(), 0.0);
+      std::fill(Gdsig.begin(), Gdsig.end(), 0.0);
+    }
     auto clip = [](double v) { return std::min(1.0, std::max(0.0, v)); };
+    if (!write_y && !elim) {
+      if (side == 1) pstep_groups<true>(X);
+      else pstep_groups<false>(X);
+      moments_from_groups();
+      return;
+    }
     Y[0] = 1.0;
     for (int c = 1; c < n1; c++) Y[c] = clip(X[c]);
     if (elim) for (int c = 1; c < n1; c++) if (elim[c - 1]) Y[c] = 0;
-    if (side == 1) { pstep_rows1(X, Y, elim); moments_from_groups(); return; }
+    if (side == 1) {
+      pstep_rows1(X, Y, elim, moments);
+      if (moments) moments_from_groups();
+      return;
+    }
     for (int a = 0; a < m; a++)
       for (int i = 0; i < m; i++) {
         const size_t r = 1 + (size_t)a * m + i;
@@ -515,6 +569,7 @@ public:
         yr[0] = clip(xr[0]);
         if (erow) for (int c = 0; c < n1; c++) yr[c] = 0;
         else if (elim) for (int c = 1; c < n1; c++) if (elim[c - 1]) yr[c] = 0;
+        if (!moments) continue;
         for (int b = 0; b < m; b++) {
           const int g = sig2[(size_t)a * m + b];
           if (g < 0) continue;
@@ -523,7 +578,7 @@ public:
           else { double *gs = &Gsig[g * mm + (size_t)i * m]; for (int j = 0; j < m; j++) gs[j] += yb[j]; }
         }
       }
-    moments_from_groups();
+    if (moments) moments_from_groups();
   }
 
   // the rows of the P-step on side 1: row r = 1 + i m + a (i the other side's element,
@@ -542,7 +597,7 @@ public:
   // stores of the n1 x n1 matrix (36 MB at m = 47) not made, for the same iterates bit for bit. Side 0's pstep
   // reads its sums back from Y and always writes.
   bool write_y = true;
-  void pstep_rows1(const double *X, double *Y, const unsigned char *elim)
+  void pstep_rows1(const double *X, double *Y, const unsigned char *elim, bool moments)
   {
     const size_t mm = (size_t)m * m, sm = (size_t)m;
     auto clip = [](double v) { return std::min(1.0, std::max(0.0, v)); };
@@ -579,7 +634,7 @@ public:
         rowy[0] = clip(rowx[0]);
         if (erow) std::fill(rowy.begin(), rowy.end(), 0.0);
         else if (elim) for (int c = 1; c < n1; c++) if (elim[c - 1]) rowy[c] = 0;
-        for (int b = 0; b < m; b++) {
+        if (moments) for (int b = 0; b < m; b++) {
           const int g = sig2[(size_t)a * m + b];
           if (g < 0) continue;
           const double *yc = yy + b;
@@ -629,7 +684,7 @@ public:
       const double nn = std::max(0.0, nu[t] + v / c.g2), d = nn - nu[t];
       if (d == 0) continue;
       nu[t] = nn;
-      dmax = std::max(dmax, fabs(d) * sqrt(c.g2));
+      if (diagnostics) dmax = std::max(dmax, fabs(d) * sqrt(c.g2));
       for (const auto &o : ovl[c.s]) {
         const double fk = o.second, fkk = 0.5 * o.second * (o.second - 1);
         double *p = &Pag[(size_t)o.first * m], *w = &Wag[o.first * mm];
@@ -661,12 +716,12 @@ public:
     last_rnorm = sqrt(last_rnorm);
   }
 
-  void run(const double *X, double *Y, const unsigned char *elim, int nsweeps)
+  void run(const double *X, double *Y, const unsigned char *elim, int nsweeps, bool final_moments = true)
   {
     double t0 = tcpu(), t1;
     rebuild_sums();
     write_y = nsweeps <= 0;   // only the iteration's last pstep stores Y (pstep_rows1)
-    pstep(X, Y, elim);
+    pstep(X, Y, elim, !write_y || final_moments);
     t1 = tcpu(); t_p += t1 - t0; t0 = t1; n_p++;
     for (int k = 0; k < nsweeps; k++) {
       double d = 0;
@@ -674,7 +729,7 @@ public:
       t1 = tcpu(); t_h += t1 - t0; t0 = t1; n_h += passes;
       last_dstep = d;
       write_y = k == nsweeps - 1;
-      pstep(X, Y, elim);
+      pstep(X, Y, elim, !write_y || final_moments);
       t1 = tcpu(); t_p += t1 - t0; t0 = t1; n_p++;
     }
     write_y = true;
@@ -690,9 +745,13 @@ public:
     // the multipliers mu = scale beta nu stay put when beta changes
     if (beta_last > 0 && beta != beta_last) for (double &v : nu) v *= beta_last / beta;
     beta_last = beta;
-    run(X, Y, elim, sweeps);
-    residuals();
-    if (sep_every > 0 && sep_k > 0 && it % sep_every == 0) separate(Pag, Wag);   // on the output Y's moments
+    // Every intermediate P-step supplies moments for hpass. The last always
+    // emits Y, but only separation and trace() consume its moments. Certificates
+    // and the exported pool use nu, and the next projection rebuilds the sums.
+    const bool separating = sep_every > 0 && sep_k > 0 && it % sep_every == 0;
+    run(X, Y, elim, sweeps, separating || diagnostics);
+    if (diagnostics) residuals();
+    if (separating) separate(Pag, Wag);
   }
 
   // separation on the moments (Pm, Wm) of a Y-step's output: the regional triangles
@@ -1084,6 +1143,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   pj.ho_p = cp.ho_p; pj.ho_kappa = cp.ho_kappa;
   pj.ho_kids = m; pj.ho_unit = 0.001 * std::max(1.0, fabs(cutoff));
   DNNParams par = base;
+  pj.diagnostics = par.verbose;
   par.ycuts = &pj;
   par.L_add = NULL; par.L_add_abs = 0;
   par.max_iter = cp.cp_iters > 0 ? cp.cp_iters : std::max(1, cp.rounds * cp.iters + std::max(0, cp.freeze_iters));

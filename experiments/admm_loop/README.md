@@ -7,8 +7,8 @@ The production change in `a454765f` computes the two residual norms at each
 regular convergence check (including the final iteration) and at verbose
 extra checks. All iterates, certificates and stopping rules remain in place.
 The [Mac comparison](../nug30_record/next/) measured a 2.7–2.8% reduction in
-CPU at fixed sibling order. Everything in this directory runs in temporary
-builds.
+CPU at fixed sibling order. The optimized CP projection is now also the
+solver default. The storage changes remain experimental.
 
 ## Reproduce the experiment
 
@@ -22,14 +22,24 @@ python3 -I experiments/admm_loop/run.py nug30 tai50b sko42 tai60b \
 
 For a short paired run, use `nug30 --variants prod project project prod`
 and choose a fresh output file. The runner builds `latest/` from HEAD, fixes
-BLAS to one thread, and writes two rows per invocation. The four builds are
+BLAS to one thread, and writes two rows per invocation. The labels retain
+their meaning from [the original profiles](RESULTS.md). The `prod` control
+uses the historical projection and `project` uses the new solver default.
 
-| Name | Changes relative to production |
+| Name | Build with [profiling counters](profile.patch) |
 |---|---|
-| prod | [Counters](profile.patch) only |
-| project | [CP projection](projection.patch) |
-| storage | [Workspace, basis and forward transform](storage.patch) |
-| both | Both experimental patches |
+| prod | Original CP projection |
+| project | [Optimized CP projection](projection.patch) |
+| storage | Original CP projection plus [workspace, basis and forward transform changes](storage.patch) |
+| both | Optimized CP projection plus the storage changes |
+
+All four builds include the residual norm optimization. On a revision with
+the optimized projection, the runner reverses `projection.patch` in a
+temporary archive to reconstruct the control. It then applies the patch
+only to `project` and `both`. The [direct check](check_projection.py)
+uses the working copy of `latest/dnncut.C` and builds the other version
+in a temporary directory. Both scripts stop if neither patch direction
+applies. Neither modifies the checkout.
 
 Each [probe](probe.C) starts at a QAPLIB root, runs plain ADMM, then passes
 both Y and Z into CP. The control and variants must hit both iteration limits,
@@ -60,8 +70,8 @@ pass over the cut multipliers. With three sweeps the sequence is
 projection. After the last P, ADMM needs the projected matrix Y. Only cut
 separation and verbose diagnostics consume the last regional sums.
 
-The prototype clips the contributing entries directly into the sums during
-the first three projections, in their original accumulation order. Blocks
+The optimized projector clips contributing entries directly into the sums
+during the first three projections in the original accumulation order. Blocks
 outside every region can be skipped. The existing B-side code already
 avoided storing the full intermediate Y. Here it also avoids the scratch row
 of projected entries. The A-side path saves the intermediate matrix writes

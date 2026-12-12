@@ -36,6 +36,12 @@ def build(work, revision, variants):
     base = work / "prod"
     base.mkdir()
     subprocess.run(["tar", "-xf", "-"], input=archive, cwd=base, check=True)
+    # Keep the historical prod/storage controls even after promotion. Only
+    # change the archive, and fail if neither patch direction applies.
+    apply = ["git", "apply", "--no-index", "--ignore-space-change"]
+    projection = HERE / "projection.patch"
+    if subprocess.run([*apply, "--check", projection], cwd=base, stderr=subprocess.DEVNULL).returncode:
+        subprocess.run([*apply, "--reverse", projection], cwd=base, check=True)
     shutil.copyfile(HERE / "probe.C", base / "latest/probe.C")
     with (base / "latest/makefile").open("a") as f:
         f.write(TARGET)
@@ -45,8 +51,7 @@ def build(work, revision, variants):
             shutil.copytree(base, target, ignore=shutil.ignore_patterns("loopprobe", "dnn.o", "dnncut.o"))
         # Copies of prod already contain the profiling statements.
         for patch in (("profile",) if variant == "prod" else VARIANTS[variant]):
-            subprocess.run(["git", "apply", "--no-index", "--ignore-space-change",
-                            HERE / (patch + ".patch")], cwd=target, check=True)
+            subprocess.run([*apply, HERE / (patch + ".patch")], cwd=target, check=True)
         subprocess.run(["make", "-s", "-j3", "loopprobe", "PYTHON=" + sys.executable],
                        cwd=target / "latest", check=True)
 

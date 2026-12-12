@@ -36,11 +36,12 @@ def build(work, names, revision):
     common = work / "base"
     common.mkdir()
     subprocess.run(["tar", "-xf", "-"], input=archive, cwd=common, check=True)
-    # Reconstruct the original control that computed norms every iteration.
-    # If neither direction applies, fail before collecting timings.
+    # Reconstruct the R5 control before either change entered production.
+    # Reject incompatible patch contexts before collecting timings.
     apply = ["git", "apply", "--no-index", "--ignore-space-change"]
-    if subprocess.run([*apply, "--check", NORMS], cwd=common, stderr=subprocess.DEVNULL).returncode:
-        subprocess.run([*apply, "--reverse", NORMS], cwd=common, check=True)
+    for patch in (PROJECTION, NORMS):
+        if subprocess.run([*apply, "--check", patch], cwd=common, stderr=subprocess.DEVNULL).returncode:
+            subprocess.run([*apply, "--reverse", patch], cwd=common, check=True)
     for name in dict.fromkeys(["base", *names]):
         target = work / name
         if name != "base":
