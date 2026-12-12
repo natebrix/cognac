@@ -45,6 +45,40 @@ static std::vector<double> valid_cut(int n,double mu) {
   // -z_0 <= 0, z_0 = membership of facility 0 in locations {0,1}.
   int N=n*n+1;std::vector<double>L(N*N,0);for(int a=0;a<2;a++){int i=1+a;L[i*N+i]=-mu;}return L;
 }
+// Checking every iteration exercises the original norm-producing Y/Z update.
+// Compare its final iterates with the fast path between checks, including a
+// warm crossing certificate at 2, a regular check at 5 and a final check at 7.
+static void norm_checks(Matrix &A, Matrix &B, Matrix &C, const DNNWarm &start,
+                        double shift, const DNNResult &first, DNNCutParams cp,
+                        const std::vector<int> &free) {
+  auto p = params(DNN_EIG_DOUBLE, 1);
+  p.max_iter = cp.cp_iters = 7;
+  p.tol = 1e-12;
+  p.warm_primal = 1;
+  p.cross = 1;
+  p.cross_first = 2;
+  p.lazycert = 0;
+  for (bool cuts : {false, true}) {
+    DNNWarm reference = start, sparse = start;
+    for (int interval : {1, 5}) {
+      p.check_every = interval;
+      DNNWarm &w = interval == 1 ? reference : sparse;
+      if (cuts) {
+        auto r = dnn_cut_cp(&A.a,&B.a,&C.a,shift,HUGE_VAL,p,free,A.a.m,cp,&w,first.lb,first.primal);
+        require(r.status == DNN_ITER_LIMIT, "cut convergence with skipped norms");
+      } else {
+        auto r = dnn_bound(&A.a,&B.a,&C.a,shift,HUGE_VAL,p,&start,&w);
+        require(r.status == DNN_ITER_LIMIT, "early convergence with skipped norms");
+        require(r.certificates == (interval == 1 ? 7 : 3), "missing crossing or final certificate");
+      }
+    }
+    require(distance(reference.Y,sparse.Y) <= 1e-12 && distance(reference.Z,sparse.Z) <= 1e-12,
+            "skipping norms changed the Y/Z updates");
+  }
+  p.tol = HUGE_VAL;
+  auto r = dnn_bound(&A.a,&B.a,&C.a,shift,HUGE_VAL,p,&start);
+  require(r.status == DNN_CONVERGED && r.iterations == 5, "convergence at wrong check");
+}
 static void checks() {
   std::mt19937 rng(20261102);int cases=0,certs=0,negative=0,rescales=0,cutcases=0;
   double maxstate=0,maxlb=0,maxlegacy=0;
@@ -88,6 +122,7 @@ static void checks() {
       DNNCutParams cp;cp.warm_primal=1;cp.prefix=true;cp.side=side;
       cp.iters=20;cp.rounds=3;cp.freeze_iters=30;cp.kcuts=10;cp.cp_every=10;cp.cp_k=10;
       std::vector<int> free(n);std::iota(free.begin(),free.end(),0);
+      if(n==6&&seed==0&&mode==DNN_EIG_DOUBLE&&side==0) norm_checks(A,B,C,w,shift,first,cp,free);
       auto cr=dnn_cut_cp(&A.a,&B.a,&C.a,shift,opt,p,free,n,cp,&w,first.lb,first.primal);
       require(cr.status!=DNN_ERROR&&cr.status!=DNN_FATHOMED,"cut continuation false fathom/error");
       require(std::isfinite(cr.best_lb)&&cr.best_lb<=opt+1e-7,"cut certificate above optimum");cutcases++;

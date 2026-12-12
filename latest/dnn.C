@@ -1855,6 +1855,33 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     long double pres2 = 0, dy2 = 0;
     long double pres2_0 = 0, dy2_0 = 0;   // the arrow's share (row and column 0), verbose only
     double *yn = w.tmp.data();
+    // Only regular checks use the residuals for convergence. Extra certificates
+    // test the cutoff alone. Keep the residuals on verbose checks for the log.
+    const bool need_norms = regular || (check && par.verbose);
+    auto update_row = [&](int r, const double *next, const double *vr, double *yr, double *zr) {
+      if (!need_norms) {
+        for (int c = 0; c < n1; c++) {
+          double y = next[c], res_ = y - vr[c];
+          zr[c] += gamma * beta * res_;
+          yr[c] = y;
+        }
+        return;
+      }
+      double *rs = w.tmp.data() + n1, *ds = rs + n1;
+      for (int c = 0; c < n1; c++) {
+        double y = next[c], res_ = y - vr[c];
+        zr[c] += gamma * beta * res_;
+        rs[c] = res_;
+        ds[c] = y - yr[c];
+        yr[c] = y;
+      }
+      pres2 += dot4(rs, rs, n1);
+      dy2 += dot4(ds, ds, n1);
+      if (par.verbose && !yc) {
+        if (r == 0) { pres2_0 += dot4(rs, rs, n1); dy2_0 += dot4(ds, ds, n1); }
+        else { pres2_0 += rs[0] * rs[0]; dy2_0 += ds[0] * ds[0]; }
+      }
+    };
     if (yc) {
       // CP-ADMM: Zc and the first dual step as below, X = VRV - (L/scale + Z)/beta
       // (in T), its projection onto P and the cuts by the hook, then the Z-step
@@ -1872,19 +1899,9 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       const double tc = thread_cpu();
       yc->project(X, Yn, beta, w.elim, it);
       cp_cpu += thread_cpu() - tc;
-      double *rs = w.tmp.data() + n1, *ds = rs + n1;
       for (int r = 0; r < n1; r++) {
-        const double *vr = VRV + (size_t)r * n1, *ynr = Yn + (size_t)r * n1;
-        double *yr = Y + (size_t)r * n1, *zr = Z + (size_t)r * n1;
-        for (int c = 0; c < n1; c++) {
-          double y = ynr[c], res_ = y - vr[c];
-          zr[c] += gamma * beta * res_;
-          rs[c] = res_;
-          ds[c] = y - yr[c];
-          yr[c] = y;
-        }
-        pres2 += dot4(rs, rs, n1);
-        dy2 += dot4(ds, ds, n1);
+        const size_t offset = (size_t)r * n1;
+        update_row(r, Yn + offset, VRV + offset, Y + offset, Z + offset);
       }
     } else   // the plain Y/Z step
     for (int r = 0; r < n1; r++) {
@@ -1914,20 +1931,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
           for (int a : w.elim_idx) yn[a] = 0;
         }
       }
-      double *rs = w.tmp.data() + n1, *ds = rs + n1;
-      for (int c = 0; c < n1; c++) {
-        double y = yn[c], res_ = y - vr[c];
-        zr[c] += gamma * beta * res_;
-        rs[c] = res_;
-        ds[c] = y - yr[c];
-        yr[c] = y;
-      }
-      pres2 += dot4(rs, rs, n1);
-      dy2 += dot4(ds, ds, n1);
-      if (par.verbose) {
-        if (r == 0) { pres2_0 += dot4(rs, rs, n1); dy2_0 += dot4(ds, ds, n1); }
-        else { pres2_0 += rs[0] * rs[0]; dy2_0 += ds[0] * ds[0]; }
-      }
+      update_row(r, yn, vr, yr, zr);
     }
     res.iterations = it;
     tq = thread_cpu(); w.prof[3] += tq - tp; tp = tq;
