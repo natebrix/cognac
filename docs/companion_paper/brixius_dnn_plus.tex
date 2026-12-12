@@ -116,7 +116,7 @@
 
 \begin{document}
 \maketitle
-\begingroup\renewcommand\thefootnote{}\footnote{Submitted December 6, 2026.}\addtocounter{footnote}{-1}\endgroup
+\begingroup\renewcommand\thefootnote{}\footnote{Submitted December 6, 2026; revised December 12, 2026.}\addtocounter{footnote}{-1}\endgroup
 
 \begin{abstract}
 We introduce $\DNNp$, an extended doubly nonnegative (DNN) lower bound for the
@@ -177,7 +177,7 @@ method (rPRSM) of Graham et al.\ \cite{graham}, and the bisection--projection
 (BBCPOP) and Newton-bracketing (NB) methods for the Lagrangian-DNN relaxation
 \cite{bbcpop,kkt}. Fujii et al.\ \cite{fujii} deployed the Lagrangian-DNN
 bound at every node of a parallel supercomputer search to solve \texttt{tai30a}, \texttt{tai35b},
-\texttt{tai40b}, and \texttt{sko42}. For the remaining large open QAPLIB instances, however, the
+\texttt{tai40b}, and \texttt{sko42}, and subsequently reported solving \texttt{tho40} \cite{fujii22,fujii24}. For the remaining large open QAPLIB instances, however, the
 best published single-node (root) lower bounds had plateaued at the value of
 this single relaxation, with tighter global bounds available only through
 branching.
@@ -1573,6 +1573,18 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
   837--842.
 \bibitem{fujii} K. Fujii, N. Ito, S. Kim, M. Kojima, Y. Shinano and K.-C. Toh,
   Solving challenging large scale QAPs, arXiv:2101.09629 (2021).
+\bibitem{fujii22} K. Fujii, N. Ito, S. Kim, M. Kojima, H. Mittelmann,
+  Y. Shinano and K.-C. Toh, Solving large scale QAPs by massively parallel
+  DNN-based branch-and-bound method, in: K. Fujisawa et al.\ (eds.),
+  \emph{IMI Workshop of the Joint Usage Research Projects: Construction of
+  Mathematical Basis for Realizing Data Rating Service}, MI Lecture Note
+  Vol.~91, Institute of Mathematics for Industry, Kyushu University (2022)
+  109--135.
+\bibitem{fujii24} K. Fujii, H.D. Mittelmann, M. Kojima, S. Kim and Y. Shinano,
+  Solving large-scale quadratic assignment problems by a parallelized
+  Lagrangian-DNN-based branch-and-bound, \emph{25th International Symposium on
+  Mathematical Programming (ISMP 2024)}, Montr\'eal (2024), Program Book
+  p.~330.
 \bibitem{gilmore} P.C. Gilmore, Optimal and suboptimal algorithms for the
   quadratic assignment problem, \emph{SIAM Journal on Applied Mathematics} 10
   (1962) 305--313.

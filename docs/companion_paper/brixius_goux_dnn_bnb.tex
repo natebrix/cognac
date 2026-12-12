@@ -117,7 +117,7 @@
 
 \begin{document}
 \maketitle
-\begingroup\renewcommand\thefootnote{}\footnote{Submitted December 6, 2026.}\addtocounter{footnote}{-1}\endgroup
+\begingroup\renewcommand\thefootnote{}\footnote{Submitted December 6, 2026; revised December 12, 2026.}\addtocounter{footnote}{-1}\endgroup
 
 \begin{abstract}
 The quadratic assignment problem (QAP) remains among the hardest combinatorial
@@ -132,10 +132,11 @@ policy pairing $\QPB$, $\DNN$, and cutting-plane $\DNNp$; a new family of
 branching rules; and a fault-tolerant parallel cloud architecture supporting
 parent-to-child warm starts. On a single laptop, \cognac solves the classic
 2000 landmark nug30 in 82.8 seconds; on cloud fleets under \candor, it reduces
-the search tree for sko42 by $105\times$ compared to the 2021 proof of Fujii et
-al.\ (57,451 nodes in 279 CPU-hours) and proves optimality for four previously
-unsolved QAPLIB problems: tho40 (240,516), wil50 (48,816), tai50b
-(458,821,517), and tai60b (608,215,054).
+the search tree by $105\times$ on sko42 (57,451 nodes in 279 CPU-hours) and by
+$51\times$ on tho40 (2,720,424 nodes in 6,795 CPU-hours, independently
+confirming the optimum 240,516 previously reported by Fujii et al.\ in 2022),
+and proves optimality for three previously unsolved QAPLIB problems: wil50
+(48,816), tai50b (458,821,517), and tai60b (608,215,054).
 \end{abstract}
 
 \section{Introduction}
@@ -174,8 +175,10 @@ level-2 reformulation--linearization (RLT2) bounds on GPU clusters solved
 tai35b and tai40b \cite{goncalves,datenagi}, and Fujii et al.\ \cite{fujii}
 deployed a Lagrangian doubly nonnegative (DNN) relaxation at every node of a
 parallel supercomputer search to solve tai30a, tai35b, tai40b, and sko42---the
-last requiring 6.02 million nodes and 737,280 core-hours on 5,184 cores. Larger
-benchmark instances such as tho40, wil50, tai50b, and tai60b remained open.
+last requiring 6.02 million nodes and 737,280 core-hours on 5,184 cores---and
+subsequently reported solving tho40 in 139.1 million nodes across up to 24,528
+cores \cite{fujii22,fujii24}. Larger benchmark instances such as wil50, tai50b,
+and tai60b remained open.
 
 In a companion paper \cite{dnnplus},\footnote{We are aware of the recent
 preprint of Hou, Nguyen, and Toh \cite{quads} (November~27, 2026), which also
@@ -231,9 +234,10 @@ branching rules, $\DNN$ strong branching, and complete search strategies.
 Section~\ref{sec:parallel} describes \candor, our parallel cloud execution
 layer for reclaimable instances, and summarizes parallel performance on the
 large runs. Section~\ref{sec:results} reports computational results on the 2000
-landmarks, on previously solved larger benchmarks, on four previously open
-QAPLIB instances (tho40, wil50, tai50b, and tai60b), and on the remaining
-frontier. Section~\ref{sec:concl} concludes.
+landmarks, on previously solved larger benchmarks, on our large-scale cloud
+solves---independently confirming tho40 and proving optimality for three
+previously open QAPLIB instances (wil50, tai50b, and tai60b)---and on the
+remaining frontier. Section~\ref{sec:concl} concludes.
 
 \paragraph{Notation.} We use $\tr A$ to denote the trace of a square matrix
 $A$, and $\inner{A}{B} = \tr(AB^T)$. For symmetric matrices $A$ and $B$ we use
@@ -1051,9 +1055,10 @@ remains outstanding.
 
 We organize our computational results in four parts: revisiting the landmark
 $n = 30$--32 problems first solved in \cite{abgl}, comparing against recent
-exact solvers on larger previously solved instances, reporting the first
-optimality proofs for four previously open QAPLIB problems (tho40, wil50,
-tai50b, and tai60b), and characterizing the remaining frontier.
+exact solvers on larger previously solved instances, reporting our large-scale
+cloud solves---proving optimality for three previously open QAPLIB problems
+(wil50, tai50b, and tai60b) and independently confirming tho40---and
+characterizing the remaining frontier.
 
 \subsection{Revisiting the 2000 landmarks}\label{sec:landmarks}
 
@@ -1277,59 +1282,70 @@ spanning depths~6--21.}\label{fig:alltrees}
 \subsection{Previously solved larger benchmarks}\label{sec:fujii}
 
 Table~\ref{tab:fujii} compares \cognac against the Lagrangian-DNN
-branch-and-bound code of Fujii et al.\ \cite{fujii} (which ran on 1,728 to
-5,184 Xeon Gold~6154 cores) on the three largest previously solved QAPLIB
-problems in their Table~4: tai35b and tai40b (first solved via RLT2 on GPUs
-\cite{goncalves}), and sko42 (first solved by \cite{fujii}), together with
-nug30. On tai35b, tai40b, and sko42, all runs started from $\mathrm{BKV}+1$
-or $\mathrm{BKV}+2$ and recovered the optimal solution. On tai35b and tai40b,
-cluster-region cuts collapse the tree to fewer than a thousand
-nodes---$2{,}840\times$ and $380\times$ fewer than \cite{fujii}---solving each
-problem in under 1.5~CPU-hours on a 4-core machine (against 119,520 and 50,400
-core-hours in \cite{fujii}). Each was verified a second time with an
-independent region family, yielding 890 and 726 nodes respectively. (On tai30b,
-the same method proved 637,117,113 in 363 nodes and 1,520~CPU~s on one core.)
-On the $6\times 7$ grid problem sko42, our best cloud run (combining strong
-branching at depths~0--1, Rule~10 at depth~2, and Rule~12 with $k = 2$ below)
-proved 15,812 in 57,451 nodes and 278.7~EPYC core-hours---105$\times$ fewer
-nodes than \cite{fujii} (whose wall time multiplied by 5,184 cores is 737,280
-core-hours). Because the processors and accountings differ (ours is summed
-solver CPU time; theirs is wall time times allocated cores), we report the
-node reduction ratio and list both core-hour figures without a hardware-adjusted
-speed ratio.
+branch-and-bound code of Fujii et al.\ \cite{fujii,fujii22} on the largest
+previously solved QAPLIB problems from \cite[Table~4]{fujii} (which ran on
+1,728 to 5,184 Xeon Gold~6154 cores)---tai35b and tai40b (first solved via RLT2
+on GPUs \cite{goncalves}), sko42 (first solved by \cite{fujii}), and
+nug30---together with tho40, whose solution Fujii et al.\ subsequently reported
+in \cite{fujii22,fujii24}. On tai35b, tai40b, sko42, and tho40, all runs
+started from $\mathrm{BKV}+1$ or $\mathrm{BKV}+2$ and recovered the optimal
+solution. On tai35b and tai40b, cluster-region cuts collapse the tree to fewer
+than a thousand nodes---$2{,}840\times$ and $380\times$ fewer than
+\cite{fujii}---solving each problem in under 1.5~CPU-hours on a 4-core machine
+(against 119,520 and 50,400 core-hours in \cite{fujii}). Each was verified a
+second time with an independent region family, yielding 890 and 726 nodes
+respectively. (On tai30b, the same method proved 637,117,113 in 363 nodes and
+1,520~CPU~s on one core.) On the $6\times 7$ grid problem sko42, our best cloud
+run (combining strong branching at depths~0--1, Rule~10 at depth~2, and Rule~12
+with $k = 2$ below) proved 15,812 in 57,451 nodes and 278.7~EPYC
+core-hours---$105\times$ fewer nodes than \cite{fujii} (whose wall time
+multiplied by 5,184 cores is 737,280 core-hours). On tho40 (detailed in
+Section~\ref{sec:open}), \cognac independently confirmed the optimal value
+240,516 in 2,720,424 nodes and 6,794.6~EPYC core-hours---$51\times$ fewer nodes
+than the 139,077,975-node solve reported in \cite{fujii22} ($1.66\times 10^6$~s
+$\approx 19.1$~days across up to 24,528 CPU cores). Because the processors and
+accountings differ (ours is summed solver CPU time; theirs is wall time times
+allocated cores), we report the node reduction ratio and list both core-hour
+figures without a hardware-adjusted speed ratio.
 
 \begin{table}[t]\centering
 \caption{Comparison with the DNN-based parallel solver of Fujii et al.\
-\cite[Table~4]{fujii} on previously solved large QAPLIB instances. All runs
-except nug30 (solved from the optimal value) recover the optimal solution from
-$\mathrm{BKV}+1$ or $\mathrm{BKV}+2$.}\label{tab:fujii}
+\cite[Table~4]{fujii} and \cite{fujii22} on previously solved large QAPLIB
+instances. All runs except nug30 (solved from the optimal value) recover the
+optimal solution from $\mathrm{BKV}+1$ or $\mathrm{BKV}+2$.}\label{tab:fujii}
 \small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lr@{\quad}rr@{\quad}rr@{\quad}r}
 \toprule
- & & \multicolumn{2}{c}{Fujii et al.\ \cite{fujii}} & \multicolumn{2}{c}{\cognac ($\DNNp$)} & Node\\
+ & & \multicolumn{2}{c}{Fujii et al.\ \cite{fujii,fujii22}} & \multicolumn{2}{c}{\cognac ($\DNNp$)} & Node\\
 Problem & OPT & Nodes & Core h & Nodes & CPU h & reduction\\
 \midrule
 nug30$^*$ & 6,124 & 26,181 & 1,507 & 856 & 0.16 & $31\times$\\
 tai35b & 283,315,445 & 2,620,547 & 119,520 & 922 & 1.47 & $2{,}840\times$\\
 tai40b & 637,250,948 & 278,465 & 50,400 & 733 & 1.35 & $380\times$\\
 sko42 & 15,812 & 6,019,419 & 737,280 & 57,451 & 278.7 & $105\times$\\
+tho40$^\dagger$ & 240,516 & 139,077,975 & --- & 2,720,424 & 6,794.6 & $51\times$\\
 \bottomrule
 \end{tabular}
 \\[2pt]
 {\footnotesize $^*$Our nug30 record used $\mathrm{UB} = 6{,}124$ on an M2~Pro;
-tai35b and tai40b ran on a 4-core Xeon (development build); sko42 ran on AMD
-EPYC~9R14. Fujii et al.\ core-hours are wall time $\times$ cores on Xeon
-Gold~6154.}
+tai35b and tai40b ran on a 4-core Xeon (development build); sko42 and tho40 ran
+on AMD EPYC~9R14. Fujii et al.\ core-hours for \cite{fujii} are wall time
+$\times$ cores on Xeon Gold~6154. $^\dagger$From \cite[p.~134]{fujii22}:
+139,077,975 nodes in $1.66\times 10^6$~s ($\approx 19.1$~days) across up to
+24,528 cores on HPE SGI~8600 and HLRN-IV (aggregate core-hours not reported).}
 \end{table}
 % SOURCE: experiments/bound_lab/literature/README.md; experiments/bound_lab/tai_solves/README.md;
-% infra/phase1/runs/sko42-261202-r12/results.txt.
+% infra/phase1/runs/sko42-261202-r12/results.txt; infra/phase1/runs/tho40-261122/results.txt;
+% Fujii et al. (2022) MI Lecture Note Vol. 91 p. 134.
 
-\subsection{Solution of previously open QAPLIB problems}\label{sec:open}
+\subsection{Newly solved QAPLIB problems and confirmation of tho40}\label{sec:open}
 
-Table~\ref{tab:solns} summarizes solutions for four QAPLIB instances for which,
-to the best of our knowledge, no optimality proof had previously been
-published: tai50b, tai60b, tho40, and wil50. Table~\ref{tab:large} summarizes
-solution statistics for these instances, together with sko42 for comparison.
+Table~\ref{tab:solns} summarizes optimal solutions for three QAPLIB instances
+for which, to the best of our knowledge, no optimality proof had previously
+been published---tai50b, tai60b, and wil50---together with tho40, for which our
+solve independently confirms the optimum 240,516 previously reported by Fujii
+et al.\ \cite{fujii22,fujii24}. Table~\ref{tab:large} summarizes solution
+statistics for these four instances, together with sko42 for comparison.
 Before committing full fleets to these runs, we used a revised
 branch-and-bound tree estimator (extending \cite{abgl,knuth} to handle
 $\DNNp$'s 95\%--99\% fathoming rates via frontier sampling and survivor-only
@@ -1337,14 +1353,16 @@ dives) to gauge run sizes, paired with side-by-side evaluations on identical
 sampled frontier subtrees to select parameter settings. Every run in
 Table~\ref{tab:large} started from $\mathrm{BKV}+1$ (tai50b, tai60b) or
 $\mathrm{BKV}+2$ (tho40, wil50, sko42), discovered an optimal permutation, and
-proved that no better solution exists. All four newly proved optimal values
-equal the long-standing QAPLIB best-known values.
+proved that no better solution exists. All four proved optimal values equal the
+long-standing QAPLIB best-known values.
 
 \begin{table}[t]\centering
-\caption{Previously open QAPLIB problems solved to proven optimality. Optimal
-solutions are given as 1-based facility-to-location permutations
-$\pi(1),\dots,\pi(n)$ (re-evaluated against the original QAPLIB data files).
-Dates and commit hashes refer to the first cloud run of record.}\label{tab:solns}
+\caption{Optimal solutions for newly proved QAPLIB problems (tai50b, tai60b,
+wil50) and independent confirmation of tho40 (previously reported solved in
+\cite{fujii22,fujii24}). Optimal solutions are given as 1-based
+facility-to-location permutations $\pi(1),\dots,\pi(n)$ (re-evaluated against
+the original QAPLIB data files). Dates and commit hashes refer to the first
+cloud run of record.}\label{tab:solns}
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lllr>{\raggedright\arraybackslash}p{3.25in}}
 \toprule
@@ -1364,27 +1382,29 @@ tai60b & 1995~\cite{taillard} &
   22, 10, 32, 19, 3, 49, 12, 47, 51, 21, 8, 11, 41, 17, 9, 23, 54, 15, 42, 2,
   38, 6, 28, 59, 46, 27, 39, 48, 7, 5, 57, 31, 4, 45, 52, 29, 43, 35, 53, 16\\
 \midrule
-tho40 & 1994~\cite{thonemann} &
-  \begin{tabular}[t]{@{}l@{}}Nov 23, 2026\\\texttt{30b82149}\end{tabular} &
-  240,516 &
-  40, 2, 19, 23, 24, 7, 34, 3, 39, 14, 20, 15, 1, 10, 11, 17, 18, 28, 33, 16,
-  30, 6, 12, 36, 9, 4, 22, 32, 21, 8, 29, 25, 38, 37, 5, 13, 26, 27, 35, 31\\
-\midrule
 wil50 & 1987~\cite{wilhelm} &
   \begin{tabular}[t]{@{}l@{}}Dec 1, 2026\\\texttt{28177ac8}$^\dagger$\end{tabular} &
   48,816 &
   1, 48, 40, 31, 15, 33, 47, 19, 9, 27, 14, 5, 32, 44, 3, 24, 38, 23, 12, 25,
   35, 29, 30, 16, 41, 45, 49, 43, 2, 20, 22, 10, 21, 6, 11, 37, 39, 8, 13, 26,
   46, 28, 42, 50, 17, 4, 34, 36, 18, 7\\
+\midrule
+tho40$^\ddagger$ & 1994~\cite{thonemann} &
+  \begin{tabular}[t]{@{}l@{}}Nov 23, 2026\\\texttt{30b82149}\end{tabular} &
+  240,516 &
+  40, 2, 19, 23, 24, 7, 34, 3, 39, 14, 20, 15, 1, 10, 11, 17, 18, 28, 33, 16,
+  30, 6, 12, 36, 9, 4, 22, 32, 21, 8, 29, 25, 38, 37, 5, 13, 26, 27, 35, 31\\
 \bottomrule
 \end{tabular}
 \\[2pt]
 {\footnotesize Commit hashes give the launch revision in \texttt{natebrix/qap}
 (now \texttt{natebrix/cognac}). $^*$Coordinator relaunched at \texttt{8df95737}
 after Spot reclamation. $^\dagger$Coordinator relaunched at \texttt{125ff0f7}
-and \texttt{2b81342a}. An M2~Pro rehearsal of tai50b also closed on Nov 16,
-2026 (\texttt{11094c69}); the reported runs in Table~\ref{tab:large} used
-\texttt{b2b4c85a} for tai50b and \texttt{73e2f382} for tai60b.}
+and \texttt{2b81342a}. $^\ddagger$Independently confirms the optimum previously
+reported by Fujii et al.\ \cite{fujii22,fujii24}. An M2~Pro rehearsal of tai50b
+also closed on Nov 16, 2026 (\texttt{11094c69}); the reported runs in
+Table~\ref{tab:large} used \texttt{b2b4c85a} for tai50b and \texttt{73e2f382}
+for tai60b.}
 \end{table}
 % SOURCE: QAPSOLN/{tai50b,tai60b,tho40,wil50}.sln, verified against qaplib/{tai50b,tai60b,tho40,wil50}.dat; infra/phase1/runs/{tai50b-261116,tai60b-261117,tho40-261122,wil50-261126}/{launches.tsv,status.json}.
 
@@ -1392,8 +1412,10 @@ and \texttt{2b81342a}. An M2~Pro rehearsal of tai50b also closed on Nov 16,
 \caption{Solution statistics for large QAPLIB problems solved by \cognac under
 \candor on AMD EPYC~9R14 fleets. Wall time is post-initialization coordinator
 wall time; serial root initialization time is shown in parentheses (its CPU is
-included in EPYC core-h). Efficiency $\eta$ is defined by \eqref{eq:eta}. Newly
-proved open instances are listed first.}\label{tab:large}
+included in EPYC core-h). Efficiency $\eta$ is defined by \eqref{eq:eta}. The
+three newly proved open instances are listed above the horizontal rule; tho40
+(confirming \cite{fujii22,fujii24}) and sko42 (confirming \cite{fujii}) are
+listed below.}\label{tab:large}
 \small\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lr@{\,}rrrrrrr}
 \toprule
@@ -1401,9 +1423,9 @@ Problem & $n$ & OPT proved & Nodes & Cut calls & EPYC h & Wall h (+init) & Slots
 \midrule
 tai50b$^*$ & 50 & 458,821,517 & 6,629 & 482 & 104.0 & 4.15 (+1.19) & 71 & 35.3\%\\
 tai60b$^\dagger$ & 60 & 608,215,054 & 99,947 & 5,329 & 1,088.3 & 7.62 (+1.49) & 260 & 54.9\%\\
-tho40 & 40 & 240,516 & 2,720,424 & 225,636 & 6,794.6 & 27.57 (+3.42) & 263 & 93.7\%\\
 wil50 & 50 & 48,816 & 3,269,588$^\ddagger$ & 269,576 & 30,117.7 & 125.23 (+0.00) & 263 & 91.4\%\\
 \midrule
+tho40 & 40 & 240,516 & 2,720,424 & 225,636 & 6,794.6 & 27.57 (+3.42) & 263 & 93.7\%\\
 sko42 & 42 & 15,812 & 57,451 & 4,008 & 278.7 & 5.58 (+2.05) & 71 & 70.4\%\\
 \bottomrule
 \end{tabular}
@@ -1449,18 +1471,22 @@ in depths~8--17.
 
 \paragraph{tho40.}
 Posed by Thonemann and B\"olte \cite{thonemann}, tho40 places 40 facilities on
-a $5\times 8$ Manhattan grid (12 root symmetry orbits; best published lower
-bound 226,522, 5.82\% gap; Fujii et al.\ projected $3.7\times 10^7$ nodes). An
-earlier attempt without regional cuts had accumulated 3.33~million nodes and
-3,232~EPYC core-hours in 51~hours with 61,541 open nodes remaining (projected
-at 25,000 to 31,000~EPYC core-hours) before we stopped it. Enabling the
-$5\times 8$ grid CP-ADMM cut phase, economic handover, and strong branching at
-depths~0--1 on 263 slots solved tho40 completely in 2,720,424 nodes,
-6,794.6~EPYC core-hours (0.78~core-years), and 27.57~hours wall time (+3.42~h
-serial root pass, $\eta = 93.7\%$, 7 worker replacements). Phase-1 $\DNN$ took
-55.0\% of CPU (fathoming 2,494,780 nodes), the cut phase 44.2\% (225,636 calls,
-146,190 fathoms), strong branching 0.29\% (13 nodes, 3,216 child solves), and
-$\QPB$ 6 fathoms at depths 21--28 ($m \in [12, 19]$).
+a $5\times 8$ Manhattan grid (12 root symmetry orbits; best published root
+lower bound 226,522, 5.82\% gap). Following their $3.7\times 10^7$-node
+projection in \cite{fujii}, Fujii et al.\ reported solving tho40 to the optimal
+value 240,516 in 139,077,975 nodes and $1.66\times 10^6$~s ($\approx 19.1$~days)
+across up to 24,528 CPU cores \cite{fujii22,fujii24}. An earlier attempt of ours
+without regional cuts had accumulated 3.33~million nodes and 3,232~EPYC
+core-hours in 51~hours with 61,541 open nodes remaining (projected at 25,000 to
+31,000~EPYC core-hours) before we stopped it. Enabling the $5\times 8$ grid
+CP-ADMM cut phase, economic handover, and strong branching at depths~0--1 on
+263 slots solved tho40 completely in 2,720,424 nodes---$51\times$ fewer nodes
+than \cite{fujii22}---6,794.6~EPYC core-hours (0.78~core-years), and
+27.57~hours wall time (+3.42~h serial root pass, $\eta = 93.7\%$, 7 worker
+replacements), independently confirming the optimum 240,516. Phase-1 $\DNN$
+took 55.0\% of CPU (fathoming 2,494,780 nodes), the cut phase 44.2\% (225,636
+calls, 146,190 fathoms), strong branching 0.29\% (13 nodes, 3,216 child
+solves), and $\QPB$ 6 fathoms at depths 21--28 ($m \in [12, 19]$).
 
 \paragraph{wil50.}
 Posed by Wilhelm and Ward \cite{wilhelm}, wil50 is a dense $5\times 10$ grid
@@ -1696,7 +1722,7 @@ Nov 16 & tai40b & \texttt{0f6b813a} & First proved (733 nodes, 1.35~CPU~h; Table
 Nov 16 & tai50b & \texttt{749b36b2} & First cloud proof (8,216 nodes; M2~Pro \texttt{11094c69}); Table~\ref{tab:large} run \texttt{b2b4c85a} (Dec~2)\\
 Nov 18 & tai60b & \texttt{316361fc} & First proved (331,149 nodes; Table~\ref{tab:solns}); Table~\ref{tab:large} Rule~9 run \texttt{73e2f382} (Dec~5)\\
 Nov 20 & sko42 & \texttt{4c0e166a} & First proved (539~EPYC~h); Tables~\ref{tab:fujii} and~\ref{tab:large} run \texttt{13a65628} (Dec~2)\\
-Nov 23 & tho40 & \texttt{30b82149} & First proved (2,720,424 nodes, 6,794.6~EPYC~h; Tables~\ref{tab:solns} and~\ref{tab:large})\\
+Nov 23 & tho40 & \texttt{30b82149} & Proved by \cognac (2,720,424 nodes, 6,794.6~EPYC~h; confirming \cite{fujii22}; Tables~\ref{tab:fujii}--\ref{tab:large})\\
 Dec 1 & wil50 & \texttt{28177ac8} & First proved (3,269,588 nodes, 30,117.7~EPYC~h; Tables~\ref{tab:solns} and~\ref{tab:large})\\
 \bottomrule
 \end{tabular}
@@ -1768,6 +1794,18 @@ this paper are given on \url{https://nathanbrixius.com/cognac}.
   \emph{Computers \& Operations Research} 151 (2023) 106088.
 \bibitem{fujii} K. Fujii, N. Ito, S. Kim, M. Kojima, Y. Shinano and K.-C. Toh,
   Solving challenging large scale QAPs, arXiv:2101.09629 (2021).
+\bibitem{fujii22} K. Fujii, N. Ito, S. Kim, M. Kojima, H. Mittelmann,
+  Y. Shinano and K.-C. Toh, Solving large scale QAPs by massively parallel
+  DNN-based branch-and-bound method, in: K. Fujisawa et al.\ (eds.),
+  \emph{IMI Workshop of the Joint Usage Research Projects: Construction of
+  Mathematical Basis for Realizing Data Rating Service}, MI Lecture Note
+  Vol.~91, Institute of Mathematics for Industry, Kyushu University (2022)
+  109--135.
+\bibitem{fujii24} K. Fujii, H.D. Mittelmann, M. Kojima, S. Kim and Y. Shinano,
+  Solving large-scale quadratic assignment problems by a parallelized
+  Lagrangian-DNN-based branch-and-bound, \emph{25th International Symposium on
+  Mathematical Programming (ISMP 2024)}, Montr\'eal (2024), Program Book
+  p.~330.
 \bibitem{goncalves} A.D. Gon\c{c}alves, A.A. Pessoa, C. Bentes, R. Farias and
   L.M. de A. Drummond, A graphics processing unit algorithm to solve the
   quadratic assignment problem using level-2 reformulation-linearization
