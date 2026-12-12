@@ -103,6 +103,28 @@ speedup. The parent and forced-line figures overlap. The node clock
 includes the shadow probes and independent line test, which are also
 reported separately. A full solve would omit these diagnostics.
 
+### Immediate-parent results
+
+The two regenerated parents branched on column 3. The archive used row
+1. Both fresh parent bounds were about 2.3 million below their historical
+values. At depth three the difference persisted, even with the inherited
+state and cut pool. Only three of the twelve natural lines matched the
+archive. All twelve searches exhausted their five million visits. They
+raised the node bounds by 350,000 to 400,001 and none closed its node.
+
+* On the natural lines RC left 356 children. On the archived lines
+  the separate screen excluded 197 of 684. Those 197 paths accounted
+  for only 1.96 of the 1,071.0 historical CPU hours under these nodes.
+* At A33 and B33 both line choices were row 6. Together the tests
+  excluded 37 of 114 children and 0.27 of 958.03 historical CPU hours.
+  The expensive assignments on that row survived.
+* All 36 early checks missed. Their total measured cost was 52.86 CPU
+  seconds across 16,362 node CPU seconds including diagnostics. The
+  final node and natural line searches took 202.37 CPU seconds.
+
+[Nodes](immediate/depth3.csv) · [Historical rows](immediate/children.csv) ·
+[Intermediate certificates](immediate/probes.csv)
+
 ## Reproduction
 
 From the repository root, use the normal accelerated build as described
