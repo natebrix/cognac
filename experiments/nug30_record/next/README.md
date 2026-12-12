@@ -1,4 +1,28 @@
-# Two experiments for the next nug30 attempt
+# nug30 R5 · Depth-two scheduling and selective DNN residual norms
+
+## Dec 12, 2026 · Mac results
+
+Eight runs on the M2 Pro at `349ed2ee`, archived in `7b4bb18e`, all finished at
+6124 with empty frontiers and 36 branching nodes. Each row pairs the two repeats
+in chronological order.
+
+| Variant | Wall s | CPU s | Nodes | First DNN iterations | CP iterations |
+|---|---:|---:|---:|---:|---:|
+| base | [53.44](../runs/r5_base/log.txt) / [52.30](../runs/r5_base-2/log.txt) | 369.00 / 367.37 | 579 | 21,824 | 5,775 |
+| order | [50.60](../runs/r5_order/log.txt) / [50.39](../runs/r5_order-2/log.txt) | 370.41 / 370.41 | 578 | 21,809 | 5,776 |
+| norms | [52.42](../runs/r5_norms/log.txt) / [51.12](../runs/r5_norms-2/log.txt) | 359.78 / 356.43 | 579 | 21,824 | 5,775 |
+| both | [49.25](../runs/r5_both/log.txt) / [**48.91**](../runs/r5_both-2/log.txt) | 359.53 / 360.68 | 578 | 21,809 | 5,776 |
+
+With sibling order held fixed, the norms optimization reduced mean CPU time by 2.74%
+in the original order and 2.78% in the new order. Matching the traces by assignments
+gave identical per-node iteration counts, outcomes and branching lines within each
+order. In the fastest run, 2,548 of 27,585 iterations needed the two norms.
+
+Ordering moved the completion of `23:6,14:24` from positions 429–434 to 12–14 in the
+node traces. The only node absent in the ordered runs was the leaf
+`23:6,14:24,4:5,0:20`. Its parent produced 15 children instead of 16.
+
+## Reproducing the comparison
 
 From the root of Cognac on `research/triangle-slack`, run a balanced comparison on the Mac.
 
@@ -13,13 +37,36 @@ by default, and the supplied optimum 6124. Build time and trace checks are outsi
 coordinator's clock. For each completed proof the driver checks the final objective, empty
 frontier and trace count, then runs [tree_check.py](../../../tools/tree_check.py).
 
+The production solver now includes the norms optimization. To preserve the original
+labels, the driver reverses [norms.patch](norms.patch) in the temporary control build
+when needed. The `base` and `order` variants compute both norms every iteration.
+The `norms` and `both` variants compute them selectively. Of the original four variants, `order` and `both`
+change the sibling order. For the exact historical sources, run the command above
+from a checkout of `349ed2ee`.
+
 Results are saved under `experiments/nug30_record/runs/r5_{base,order,norms,both}` with
 suffixes for repeats. Compare CPU and wall times separately. Use `--jobs 4` for a smaller
 host or `--out DIR` for another output directory.
 
+## Testing the cut projection on the Mac
+
+To measure the [experimental cut projection](../../admm_loop/projection.patch) against
+the record configuration, run from the repository root on the current branch.
+
+```sh
+caffeinate -i python3 -I experiments/nug30_record/next/run.py \
+  both project project both
+```
+
+Both variants use depth-two ordering and selective residual norms. The `project` build
+adds only the cut projection patch in `latest/dnncut.C`. Compare the two new `r5_both`
+runs with the two `r5_project` runs, including the cut-phase CPU time in `log.txt`.
+The driver assigns fresh suffixes to existing labels.
+
 ## Scheduling depth-two work
 
-In both Mac record attempts the most expensive depth-two subtree was `23:6,14:24`.
+In the earlier Mac runs `r4_rc20k-3` and `r4_rc20k-4`, the most expensive depth-two
+subtree was `23:6,14:24`.
 The node at its head completed at positions 427 and 432 of 579 in the traces. In both,
 the last branch (`23:6,14:24,4:5,0:12`) completed at position 576. At that point the
 coordinator reported three open nodes and zero workers running. That left just three
@@ -82,5 +129,4 @@ identical saved inputs gave identical printed bounds and outcomes across the two
 
 The norms run was fastest. The order runs scheduled the largest subtrees earlier
 and used more of the four workers on average, with little change in CPU versus base.
-The measured gains did not add together. With one run each, timing variability and
-the change in task distribution make a repeat on eight Mac workers worthwhile.
+The measured gains did not add together in this single four-worker trial.

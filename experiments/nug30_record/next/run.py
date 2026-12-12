@@ -1,6 +1,7 @@
 """Run isolated nug30 variants, all from the same revision and r4_rc20k recipe.
 
     python3 -I experiments/nug30_record/next/run.py base order norms both both norms order base
+    python3 -I experiments/nug30_record/next/run.py both project project both
 """
 import argparse
 import gzip
@@ -17,7 +18,16 @@ ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "bench"))
 from parallel import State
 
-VARIANTS = {"base": (), "order": ("order",), "norms": ("norms",), "both": ("order", "norms")}
+ORDER = HERE / "order.patch"
+NORMS = HERE / "norms.patch"
+PROJECTION = ROOT / "experiments/admm_loop/projection.patch"
+VARIANTS = {
+    "base": (),
+    "order": (ORDER,),
+    "norms": (NORMS,),
+    "both": (ORDER, NORMS),
+    "project": (ORDER, NORMS, PROJECTION),
+}
 
 
 def build(work, names, revision):
@@ -26,15 +36,21 @@ def build(work, names, revision):
     common = work / "base"
     common.mkdir()
     subprocess.run(["tar", "-xf", "-"], input=archive, cwd=common, check=True)
+    # Reconstruct the original control that computed norms every iteration.
+    # If neither direction applies, fail before collecting timings.
+    apply = ["git", "apply", "--no-index", "--ignore-space-change"]
+    if subprocess.run([*apply, "--check", NORMS], cwd=common, stderr=subprocess.DEVNULL).returncode:
+        subprocess.run([*apply, "--reverse", NORMS], cwd=common, check=True)
     for name in dict.fromkeys(["base", *names]):
         target = work / name
         if name != "base":
-            # Rebuild both touched objects even on filesystems with coarse mtimes.
-            shutil.copytree(common, target, ignore=shutil.ignore_patterns("bnbdrv", "bnb.o", "dnn.o"))
+            # Rebuild touched objects even on filesystems with coarse mtimes.
+            rebuild = ["bnbdrv", "bnb.o", "dnn.o"]
+            if PROJECTION in VARIANTS[name]:
+                rebuild.append("dnncut.o")
+            shutil.copytree(common, target, ignore=shutil.ignore_patterns(*rebuild))
         for patch in VARIANTS[name]:
-            subprocess.run(["git", "apply", "--no-index", "--ignore-space-change",
-                            HERE / (patch + ".patch")],
-                           cwd=target, check=True)
+            subprocess.run([*apply, patch], cwd=target, check=True)
         subprocess.run(["make", "-C", target / "latest", "-j4", "PYTHON=" + sys.executable],
                        stdout=subprocess.DEVNULL, check=True)
 
@@ -60,9 +76,11 @@ def run(work, name, out, jobs, revision):
            "--workdir", job, "--checkpoint", job / "final.state", "--checkpoint-every", "100000"]
     with (dest / "log.txt").open("w") as log, (dest / "err.txt").open("w") as err:
         subprocess.run(cmd, env=env, stdout=log, stderr=err, check=True)
-    summary = next(line for line in (dest / "log.txt").read_text().splitlines()
-                   if line.startswith("parallel:") and " workers," in line)
-    print(summary, flush=True)
+    lines = (dest / "log.txt").read_text().splitlines()
+    for line in lines:
+        if line.lstrip().startswith(("DNN bound:", "cut phase:")):
+            print(line, flush=True)
+    print(next(line for line in lines if line.startswith("parallel:") and " workers," in line), flush=True)
     state = State(str(job / "final.state"))
     if state.obj != 6124 or state.nodes:
         sys.exit(f"{dest.name} finished at {state.obj} with {len(state.nodes)} nodes open")
@@ -75,7 +93,7 @@ def run(work, name, out, jobs, revision):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("variants", nargs="+", choices=VARIANTS)
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--out", type=Path, default=HERE.parent / "runs")

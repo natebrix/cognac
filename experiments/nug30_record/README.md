@@ -5,6 +5,15 @@ supplied (`--ub 6124`). The record is the fastest wall time. Use `run.sh ARM[@JO
 recipes under `par/`. Repeating a label adds a suffix. Each `runs/*/env.txt` records the
 revision and host load.
 
+## Dec 12, 2026 · 48.91 seconds with depth-two ordering and selective residual norms
+
+The [eight-run comparison](next/) at `349ed2ee` used [r4_rc20k.par](par/r4_rc20k.par)
+throughout. The [fastest proof](runs/r5_both-2/log.txt) took **48.91 seconds**, with
+49.25 seconds on the other combined run. Mean wall time fell from 52.87 seconds to
+49.08 seconds (7.2%). Computing residual norms only when needed cut CPU time by
+2.7–2.8% under either sibling order. Only the norms change is in the production solver.
+Use the [R5 driver](next/run.py) to reproduce the ordering experiment.
+
 ## Dec 12, 2026 · 52.13 seconds with reduced-cost screening
 
 [The four runs](runs/) were made at `23815a11` with no local solver edits and archived in
@@ -45,9 +54,6 @@ was 43.585 CPU seconds. The difference from 49.94 includes screening and all tim
 numerical changes on the shared nodes. The first DNN solves went from 25,800 iterations
 to 21,824, while the 48 CP phases went from 5,776 to 5,775 iterations. These are Mac
 counts. A four-worker Linux replay had 573 nodes with screening.
-
-See [the next experiments](next/) for a depth-two scheduling test and a way to skip
-unused norm calculations in the DNN iterations. Both build in a temporary directory.
 
 ## Dec 9–10 on the laptop: four-round sweep breaks 60 s — new record, 58.97 s [m]
 
