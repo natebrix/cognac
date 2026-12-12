@@ -2,8 +2,8 @@
 
 **Start at degree three and test switching to two later.** This was the
 only cheaper schedule to retain exactly the control's survivors across
-all six replays. The default remains fixed degree three. The more promising finding on two
-smaller nodes was how early a reduced-cost (RC) proof became available.
+the original six replays. The default remains fixed degree three.
+On two smaller nodes a reduced-cost (RC) proof was available very early.
 
 ## A shallow node from a full root replay
 
@@ -56,6 +56,53 @@ costing 33.05 and 29.93 CPU seconds on that run. Fixed degree two kept
 just the first extra assignment. All four kept both expensive branches,
 `6:24` and `6:59`. None of these short profiles can tell us how the
 different inherited pools and warm starts will change descendant work.
+
+## Two more shallow nodes
+
+After A33, we selected B33 and B39 from the [historical subtree
+costs](../../triangle_slack/tai60b/from_root/depth3.csv). They accounted
+for 443.22 and 34.47 CPU hours below depth three in the archived CP tree.
+B39 had the heavier of the two remaining `1:39` subtrees. This selection
+deliberately favors expensive branches. Both nodes descend from the same
+`44:45,43:58` checkpoint and its 8,540 active cuts.
+
+The new captures fixed `1:33` and `1:39` respectively. The frozen solves
+each took 110 iterations, retaining 8,010 cuts on B33 (92.25 CPU s)
+and 8,112 on B39 (95.34 CPU s). We replayed each saved CP input twice,
+to 220 iterations with 100,000 RC visits at the node and 20,000 per
+assignment. B33 ran fixed degree three first. B39 ran the switch first.
+The two branches ran concurrently, each with one BLAS thread.
+
+| Node | Degree | CP CPU s | Exit RC CPU s | CP bound | Bound after RC | Survivors |
+|---|---|---:|---:|---:|---:|---:|
+| B33 | 3 | 224.31 | 3.09 | 607,175,077 | 607,475,078 | 23 |
+| B33 | 3 → 2 | 214.03 | 2.98 | 607,171,727 | 607,471,727 | 23 |
+| B39 | 3 | 233.82 | 4.38 | 607,291,660 | 607,741,661 | 33 |
+| B39 | 3 → 2 | 204.45 | 4.08 | 607,269,305 | 607,719,306 | 34 |
+
+The [traces](expansion-trace.csv) agree exactly on the reported
+certificates and estimates up to both switches. B33 switched at the
+halfway cap of 110 iterations. B39 closed 5% of its initial gap at
+iteration 90. Fixed degree three reproduced all 44 checks in the earlier
+from-root logs to their printed precision, taking the maximum with the
+incoming frozen bound. On B33 the switch just missed the 10% milestone,
+closing 9.96% by iteration 220 compared with 10.25% at fixed degree.
+
+CP used 4.6% less CPU on B33 and 12.6% less on B39. The common prefix
+ran 5.3% slower in B33's switched run and 6.6% faster in B39's. Dividing
+each CP time by its own time to the switch gives estimated reductions
+of 9.4% and 6.4%. This adjustment assumes the same relative machine
+speed throughout the run.
+
+**One extra child could cost more than the savings.** The [masks](expansion.csv)
+on B33's row 6 matched, including the published solution at `6:24`.
+On B39's row 22 the switch also kept `22:2`. This was the only difference
+across the 114 assignments. That one [historical leaf](../../triangle_slack/tai60b/from_root/children.csv)
+used 76.00 CPU seconds, exceeding the 40.06 seconds saved across both
+nodes including the exit screens. Its cost in a fresh tree could be
+different. Both policies kept every historical child with descendants.
+Before changing the default, test the 1,000-iteration handover and full
+RC budget and measure the actual cost of any extra children.
 
 ## Two proof opportunities
 
@@ -113,12 +160,25 @@ python3 -I "$study/run.py" a33 --a33 "$out/real.bin" --out /tmp/cp-a33
 python3 -I "$study/run.py" a33 --a33 "$out/real.bin" --early --out /tmp/cp-a33-early
 ```
 
-The driver builds temporary executables from HEAD. [cases.csv](cases.csv)
-identifies each archived path via a unique CP-fathomed anchor at its
-depth. [save.C](save.C) uses 300 plain iterations, then up to 2,400
-parent CP iterations on tai50b or 1,000 on tai60b, and up to 300 frozen
-child iterations. Local binary snapshots are native-format files. Their
-[hashes](snapshots.csv) can vary across BLAS builds.
+For the B33 and B39 expansion, start with the checkpoints from the
+same root replay. If a child state is missing, pass
+`"$out/path/b/parent.state"` in its place. Keep the warm files in place.
+
+```sh
+python3 -I "$study/capture.py" --case b33 "$out/path/b/33.state" "$out/b33.bin"
+python3 -I "$study/capture.py" --case b39 "$out/path/b/39.state" "$out/b39.bin"
+python3 -I "$study/run.py" b33 b39 --b33 "$out/b33.bin" --b39 "$out/b39.bin" --out /tmp/cp-expand
+python3 -I "$study/expansion.py" --run /tmp/cp-expand
+```
+
+Omit `--run` to check the committed expansion data. The replay driver
+builds temporary executables using the production source at `bb7a5592`.
+For deep cases, [cases.csv](cases.csv) identifies each archived path via
+a unique CP-fathomed anchor at its depth. [save.C](save.C) uses 300 plain
+iterations, then up to 2,400 parent CP iterations on tai50b or 1,000 on
+tai60b, and up to 300 frozen child iterations. Local binary snapshots
+use native formats. Their [hashes](snapshots.csv) can vary across BLAS
+builds. The three shallow-node hashes are in [capture.py](capture.py).
 An independent rerun of `39:1` regenerated the same snapshot byte for byte.
 
 The [study patch](study.patch) affects only the replay executable.

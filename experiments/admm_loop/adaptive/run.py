@@ -11,10 +11,13 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+REVISION = "bb7a5592"  # keep the solver fixed as production gains new options
 ARCHIVES = {"tai50b": "tai50b-261211-cp", "tai60b": "tai60b-261205"}
 SNAPSHOTS = ["t60m23", "t60m25", "t50m23", "t50m26"]
+CAPTURED = {"a33": "44:58,43:45", "b33": "44:45,43:58", "b39": "44:45,43:58"}
 FIELDS = ("case child limit m policy switch first cutoff it status cp seconds active post "
           "rc_limit visits rc_seconds line left mask it05 cpu05 it10 cpu10").split()
+TRACE = "case child limit policy iteration degree cp_best proxy cpu_s".split()
 TARGETS = """
 save: $(OBJS) $(DNN_CORE) save.o
 	$(CPP) $(CFLAGS) $^ -o $@ $(LDLIBS) $(DNN_LAPACK)
@@ -44,8 +47,8 @@ def build(work, revision):
 
 
 def parent(case):
-    if case["name"] == "a33":
-        return "44:58,43:45"
+    if case["name"] in CAPTURED:
+        return CAPTURED[case["name"]]
     problem = case["instance"]
     depth = int(problem[3:5]) - int(case["m"])
     path = ROOT / "infra/phase1/runs" / ARCHIVES[problem] / "nodes.txt.gz"
@@ -101,26 +104,35 @@ def check_solution(problem, fixes, result):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("cases", nargs="+", choices=SNAPSHOTS+["a33"])
+    ap.add_argument("cases", nargs="+", choices=SNAPSHOTS+list(CAPTURED))
     ap.add_argument("--out", type=Path, required=True, help="new directory for snapshots and logs")
-    ap.add_argument("--a33", type=Path, help="input real.bin made by capture.py")
+    for name in CAPTURED:
+        ap.add_argument("--"+name, type=Path, help=f"{name} input made by capture.py")
     ap.add_argument("--early", action="store_true", help="restart with shorter CP caps of 10 and 50")
     ap.add_argument("--rc-visits", type=int, default=100000, help="parent RC budget per replay")
     ap.add_argument("--arms", nargs="+", choices=["2", "3", "23", "32"])
     args = ap.parse_args()
     if not 0 < args.rc_visits <= 2147483647:
         ap.error("--rc-visits must be a positive 32-bit integer")
-    if "a33" in args.cases and (not args.a33 or not args.a33.is_file()):
-        ap.error("a33 needs --a33 pointing to a captured input")
-    a33 = args.a33.resolve() if args.a33 else None
+    captured = {}
+    for name in dict.fromkeys(args.cases):
+        if name not in CAPTURED:
+            continue
+        path = getattr(args, name)
+        if not path or not path.is_file():
+            ap.error(f"{name} needs --{name} pointing to a captured input")
+        captured[name] = path.resolve()
+    if len(set(captured.values())) != len(captured):
+        ap.error("each captured node needs its own snapshot")
     out = args.out.resolve()
     out.mkdir(parents=True)
     os.chdir(ROOT)
     os.environ.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1")
-    rev = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    rev = subprocess.check_output(["git", "rev-parse", REVISION], text=True).strip()
     (out / "revision").write_text(rev+"\n")
     with (HERE / "cases.csv").open() as f:
         cases = list(csv.DictReader(f))
+    checks = []
     with tempfile.TemporaryDirectory(prefix="adaptive-") as tmp, (out / "results.csv").open("x", newline="") as f:
         binaries = build(Path(tmp).resolve(), rev)
         writer = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
@@ -128,14 +140,14 @@ def main():
         for name in dict.fromkeys(args.cases):
             group = [c for c in cases if c["name"] == name]
             path = parent(group[0])
-            if name != "a33":
+            if name not in captured:
                 children = ",".join(c["child"] for c in group)
                 cmd = [binaries / "save", group[0]["instance"], path, children, out / name]
                 with (out / (name+".log")).open("x") as log:
                     subprocess.run(cmd, stdout=log, check=True)
             for c in group:
                 key = name+"."+c["child"]
-                snap = a33 if name == "a33" else out / (key+".bin")
+                snap = captured.get(name, out / (key+".bin"))
                 fixes = path+","+c["child"]
                 if not snap.is_file():
                     check_solution(c["instance"], fixes, None)
@@ -148,11 +160,18 @@ def main():
                         cmd = [binaries / "replay", c["instance"], fixes, snap, arm, str(limit), c["line"], str(args.rc_visits)]
                         with log.open("x") as output:
                             subprocess.run(cmd, stdout=output, check=True)
-                        row, _ = read_result(log, c, limit, args.rc_visits)
+                        row, points = read_result(log, c, limit, args.rc_visits)
                         check_solution(c["instance"], fixes, row)
+                        if name in captured:
+                            checks.extend([name, c["child"], limit, arm, *pt] for pt in points)
                         writer.writerow(row)
                         f.flush()
                         print(key, limit, arm, row["seconds"], row["post"], row["left"], flush=True)
+    if checks:
+        with (out / "trace.csv").open("x", newline="") as f:
+            writer = csv.writer(f, lineterminator="\n")
+            writer.writerow(TRACE)
+            writer.writerows(checks)
 
 
 if __name__ == "__main__":
