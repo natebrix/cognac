@@ -5,6 +5,44 @@ It still checks reduced costs (RC) only at the end of an open CP phase.
 Both visit budgets default to zero. The early checks described here
 are confined to a separate experiment binary.
 
+## Main result from the root
+
+Starting at the root reproduced all 12 archived depth-three branching
+lines. Every requested prefix was a real survivor in this replay.
+Pre-RC bounds at depth three were within 4,391 of the archived CP
+bounds. The checkpointed replay uses the current solver and machine,
+so it does not reproduce every floating-point iterate of December 5.
+
+| Branches at 57 free | Children excluded | Children kept | Historical CPU h below | Historical CPU h excluded |
+|---|---:|---:|---:|---:|
+| A33 and B33 | 75 | 39 | 958.03 | 0.65 |
+| Other ten | 447 | 123 | 112.96 | 7.43 |
+| All twelve | 522 | 162 | 1,071.00 | 8.08 |
+
+**All 522 exclusions were leaves in the archived tree.** The screen
+removed 76.3% of the children but only 0.75% of the historical CPU
+below those lines. Even leaves were expensive to bound. The 8.08
+historical hours averaged about 56 seconds per leaf. Across the twelve
+replays the final RC searches and setup cost 153 CPU seconds locally.
+Those figures come from different runs and hosts. Only a full run can
+measure the net change including later RC attempts.
+
+The node bounds rose by approximately 250,000 to 350,000. All twelve
+nodes stayed open after five million visits each. On both heavy branches
+the row-6 assignments to 24 and 59 survived. Their four subtrees accounted
+for 832.18 historical CPU hours. B33 with `6:24` contains the published
+optimum, which a correct screen must preserve at the starting cutoff.
+None of the 36 intermediate probes closed its node. Their total cost was
+51.84 CPU seconds (0.34% of the 15,460 seconds including diagnostics).
+
+For the full solve, use the production check at CP exit. Compare total
+CPU and nodes against [tai60b-261205](../../../infra/phase1/runs/tai60b-261205/readout.md),
+especially at depths 5–12. A periodic early handoff is a separate
+experiment. See the successful small cases and the missed probes below.
+
+[Ancestors](from_root/ancestors.csv) · [Depth-three nodes](from_root/depth3.csv) ·
+[All 684 children](from_root/children.csv) · [All 36 checks](from_root/probes.csv)
+
 ## How an early handoff works
 
 At any fully certified iterate the ordinary bound is a scalar.
@@ -175,6 +213,32 @@ python3 -B "$d/replay.py" "$solver" "$out/path" nodes --jobs 4
 python3 -B "$d/report.py" "$out/path" "$out/path/report" all
 ```
 
+### What to watch in a full tree
+
+At A33 the iteration-500 probe raised the bound to 607,477,327.
+That is already higher than the CP-only exit value of 607,455,549.18
+after 1,000 iterations. But the node was still open. The final node
+search gave 607,705,550 and the final screen kept 19 of 57 children.
+If we branched on the earlier certificate, the surviving children,
+their inherited CP state and their subsequent CPU could all change.
+An early **proof** avoids those uncertainties.
+
+Run `python3 -B experiments/triangle_slack/tai60b/gaps.py` on the
+December 5 trace. On each path it finds the first branched node whose
+CP bound was within a stated distance of the cutoff. It sums the CPU of
+the strict descendants once, leaving out the cost to reach the close
+bound itself.
+
+| Gap below | First such branches | Descendant CPU hours | Three largest contributions by depth of first branch |
+|---:|---:|---:|---|
+| 50,000 | 542 | 320.58 | 8, 9, 12 |
+| 100,000 | 549 | 562.57 | 7, 8, 10 |
+| 150,000 | 432 | 725.32 | 7, 11, 6 |
+
+These rows overlap. They locate expensive subtrees where closing a
+smaller gap could matter. They say nothing about which gaps RC will
+close or how much faster a full run will be.
+
 ## Preparing a full run
 
 The [full solve spec](../../../infra/phase1/specs/tai60b-rc.spec)
@@ -184,3 +248,22 @@ guide-free solve with the December 5 incumbent and unit budgets. Four
 The on-demand coordinator runs four slots. The time limit is 24 hours.
 The Phase 1 launcher starts billable resources and defaults to public
 status. The local commands above never launch cloud instances.
+
+After committing and pushing the branch, the Phase 1 preview and
+launch commands are
+
+```sh
+spec=infra/phase1/specs/tai60b-rc.spec
+infra/phase1/start.sh --spec "$spec" --dry-run --yes
+infra/phase1/start.sh --spec "$spec"
+```
+
+The preview needs AWS access. The second command prompts before launch.
+Once the run has finished, collect it and compare with the existing trace.
+
+```sh
+infra/phase1/collect.sh tai60b-rc
+cat infra/phase1/runs/tai60b-rc/compare.txt
+python3 -I experiments/sko42_ab/arms_by_depth.py \
+  infra/phase1/runs/tai60b-261205 infra/phase1/runs/tai60b-rc
+```
