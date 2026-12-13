@@ -211,6 +211,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.rc_probe_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits per early reduced-cost proof at regular CP checks 10 and 50, before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC |
 | `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..60 | policy | maximum number of free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
+| `cut.rc_child_witness` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use verified exact minima from completed child screens to update the incumbent and omit solved children (requires cut.rc_child_nodes) |
 | `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
 | `pool.on` | `[settings]` | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
 | `dnn.retry` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: a warm-started first solve that ends unfathomed more than 1% of the incumbent below the bound the node inherited is solved again, without its inherited pool and then cold (bound_lab/tai_solves; in the DNN trace as retry S rlb X) |
@@ -813,6 +814,21 @@ zero. They count search visits, independent of processor speed.
   chosen branching line. Forcing one assignment turns its pair costs
   into linear costs for a smaller assignment problem. A child stays
   open if its search runs out of visits without a proof.
+- `cut.rc_child_witness = 1` lets a completed child screen supply a new
+  incumbent. This requires a positive `cut.rc_child_nodes` budget and
+  works with or without parent search. The default is zero. The solver
+  restores the full permutation, checks the forced pair and recomputes
+  the objective on the original instance. Only a verified exact minimum
+  allows the solver to omit that child and use its permutation. Siblings
+  use the same incoming cutoff. After screening, the best checked
+  permutation can tighten the incumbent. The parent's lower bound stays
+  unchanged. A failed check keeps the child open.
+
+  A node whose last child disappears this way still records a branch
+  (`B`) with zero children. A guide hit follows the usual checkpoint
+  path. Adding this policy key changes the settings hash even at zero.
+  For checkpoints predating it, reproduce the original settings and
+  review the mismatch before resuming with `--allow-settings-change`.
 
 **One RC proof before CP.** Set `cut.rc_frozen_nodes = 100000` in
 `[settings]` or a named `[dnn]` section to test the final integer target
@@ -846,8 +862,20 @@ Set `QAP_RC_TRACE` to a file path to append one record per attempted node.
 `ready 1` means an exit certificate was available. Compare `base`
 with `bound` for the node, and `excluded` with `children` for its
 chosen line. `parent_nodes` and `child_nodes` count visits, including
-unfinished searches. `updated 1` marks a new incumbent. `cpu` includes
+unfinished searches. `updated 1` marks a new incumbent from parent
+search. `cpu` includes
 recertification at exit, the node search and any child screening.
+
+When children were screened, `child_solved` counts verified minima below
+the incoming target, `child_limited` counts unfinished searches and
+`child_invalid` counts unusable tests. If any minimum was verified,
+`child_best`, `child_fix` and `child_perm` give the best value, the
+forced pair and the full permutation in zero-based original indices.
+The trace records these even with adoption disabled. `child_updated 1`
+marks an incumbent improvement from the screen. `excluded` counts all
+children omitted, including solved ones only when adoption is enabled.
+The DNN trace precedes screening. The node trace shows the final cutoff.
+
 For an attempted frozen check, `frozen_it` is the exit iteration,
 `frozen_ready` indicates a usable reduction, `frozen_best` is the
 original frozen result and `frozen_gl` is the fresh scalar certificate.

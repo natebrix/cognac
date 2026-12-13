@@ -12,10 +12,17 @@ namespace {
 using I = long long;
 constexpr I inf = 1LL << 60;
 using Perm = std::vector<int>;
+using Status = RCBound::ChildStatus;
 
 void check(bool ok, const char *why)
 {
   if (!ok) throw std::runtime_error(why);
+}
+
+void no_witness(const RCBound::ChildResult &r, Status expected)
+{
+  check(r.status == expected, "wrong child status");
+  check(r.permutation.empty(), "unexpected child witness");
 }
 
 struct Matrix {
@@ -119,23 +126,26 @@ void exhaustive()
         c.offset = std::min(c.offset, value - static_cast<I>(std::ceil(ticks / 256.0)));
       } while (std::next_permutation(p.begin(), p.end()));
       c.poly = gl(c) / 256.0;
+      // Score witnesses in the original row -> column convention, independently
+      // of the inverse permutation and doubled matrices in the search.
+      auto verify = [&](const Perm &w, I expected) {
+        Perm sorted = w;
+        std::sort(sorted.begin(), sorted.end());
+        check(sorted == p, "invalid permutation");
+        double obj = shift;
+        for (int i = 0; i < m; ++i) {
+          obj += C[i][w[i]];
+          for (int j = 0; j < m; ++j) obj += A[i][j] * B[w[i]][w[j]];
+        }
+        check(obj == expected, "incorrect minimizing permutation");
+      };
       for (double cutoff : {opt - .95, double(opt), opt + .05, opt + 60.05}) {
         check(bound.init(c, &A.a, &B.a, &C.a, shift, cutoff), "initialization");
         check(bound.nodes == 0 && bound.leaves == 0, "stale counters");
         Perm completion;
         double result = bound.improve(opt - 1000, 100000, &completion);
         if (opt <= cutoff) {
-          check(completion.size() == static_cast<size_t>(m), "missing minimizing permutation");
-          Perm sorted = completion;
-          std::sort(sorted.begin(), sorted.end());
-          check(sorted == p, "invalid permutation");
-          double obj = shift;
-          for (int i = 0; i < m; ++i) {
-            obj += C[i][completion[i]];
-            for (int j = 0; j < m; ++j)
-              obj += A[i][j] * B[completion[i]][completion[j]];
-          }
-          check(obj == opt, "incorrect minimizing permutation");
+          verify(completion, opt);
         } else {
           check(completion.empty(), "no permutation expected when cutoff clears");
         }
@@ -150,6 +160,15 @@ void exhaustive()
             bool expected = forced[i*m+j] > cutoff;
             check(!bound.exclude(i, j, 0) || expected, "forced LAP excluded optimum");
             check(bound.exclude(i, j, 100000) == expected, "child bound");
+            auto child = bound.screen(i, j, 100000);
+            if (expected) {
+              no_witness(child, Status::Excluded);
+            } else {
+              check(child.status == Status::Solved, "missing child proof");
+              check(child.value == forced[i*m+j], "incorrect child optimum");
+              verify(child.permutation, child.value);
+              check(child.permutation[i] == j, "child witness violated forced assignment");
+            }
           }
         ++count;
       }
@@ -161,6 +180,7 @@ void limits()
 {
   RCBound bound;
   check(!bound.fathom(100), "uninitialized proof");
+  no_witness(bound.screen(0, 0, 5), Status::Invalid);
   Matrix A(3);
   auto c = zero(3);
   c.matrix[0] = 120000 * 256;
@@ -185,9 +205,30 @@ void limits()
   check(bound.improve(0, 16, &witness) == 1 && witness.size() == 3, "completed witness");
   check(bound.improve(0, 15, &witness) == 0 && witness.empty(), "partial stage leaked witness");
 
+  // Force row 1 to column 0. The first leaf (visit 3) costs 2. The
+  // second leaf (visit 5) improves it to 1 on the last permitted visit.
+  Matrix C(3);
+  C[0][1] = 1;
+  check(bound.init(zero(3), &A.a, &A.a, &C.a, 1, 3.05), "child witness setup");
+  no_witness(bound.screen(1, 0, 3), Status::Limited);
+  check(bound.nodes == 3 && bound.leaves == 1, "expected interruption after first child leaf");
+  auto child = bound.screen(1, 0, 5);
+  check(bound.nodes == 8 && bound.leaves == 3, "completed on exact child budget");
+  check(child.status == Status::Solved && child.value == 1 && child.permutation == Perm{2, 0, 1},
+        "child witness on final visit");
+  no_witness(bound.screen(1, 0, 4), Status::Limited);
+  no_witness(bound.screen(1, 0, 0), Status::Limited);
+  no_witness(bound.screen(1, 0, -1), Status::Invalid);
+  no_witness(bound.screen(-1, 0, 5), Status::Invalid);
+  no_witness(bound.screen(1, 3, 5), Status::Invalid);
+  check(bound.init(zero(3), &A.a, &A.a, &C.a, 1, .05), "child exclusion setup");
+  no_witness(bound.screen(1, 0, 5), Status::Excluded);
+  check(child.permutation == Perm{2, 0, 1}, "later search changed saved child witness");
+
   auto rejects = [&](const RCCertificate &bad, double shift = 0, double cutoff = 0) {
     check(!bound.init(bad, &A.a, &A.a, &A.a, shift, cutoff), "failed to reject invalid data");
     check(!bound.fathom(100) && !bound.exclude(0, 0, 100) && bound.improve(-12, 100) == -12, "stale proof");
+    no_witness(bound.screen(0, 0, 5), Status::Invalid);
   };
   rejects(c, .1); rejects(c, 0, HUGE_VAL);
   A[1][1] = .5; rejects(c);
@@ -237,6 +278,9 @@ void boundary(int m)
   check(bound.exclude(0, prev, 0), "directed inner costs");
   check(!bound.exclude(last, prev, 1000), "cycle retained");
   check(!bound.exclude(0, last, 1000), "highest column retained");
+  auto child = bound.screen(0, last, 1000);
+  check(child.status == Status::Solved && child.value == 1 && child.permutation == witness,
+        "highest column child witness");
 
   // Extremal signed data. Large products cancel even at full size.
   for (int i = 0; i < m; ++i)

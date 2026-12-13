@@ -224,13 +224,19 @@ struct NodeRC {
   double base = 0, bound = 0, cpu = 0;
   long long parent_nodes = 0, parent_leaves = 0;
   int children = 0, excluded = 0;
+  int child_solved = 0, child_limited = 0, child_invalid = 0;
+  int best_row = -1, best_col = -1;
+  long long child_best = 0;
+  std::vector<int> child_perm;
+  bool child_updated = false;
 
   // A completed search can prove the minimum *and* find a minimizer.
   // Restore the fixed pairs and check the full permutation independently
   // before handing it to the same incumbent path as leaf enumeration.
-  bool accept(const QAPAssignment &node, const std::vector<int> &local,
-              QAP *q, QAPSolution *solution) {
-    std::vector<int> cols, perm(node.p, node.p + node.n);
+  static bool restore(const QAPAssignment &node, const std::vector<int> &local,
+                      QAP *q, double value, std::vector<int> &perm) {
+    std::vector<int> cols;
+    perm.assign(node.p, node.p + node.n);
     for (int i = 0; i < node.n; ++i)
       if (node.pinv[i] == NONE) cols.push_back(i);
     if (cols.size() != local.size()) return false;
@@ -242,10 +248,7 @@ struct NodeRC {
       x = cols[j];
       cols[j] = NONE;
     }
-    if (k != local.size() || QAPobjective(q, perm.data(), node.n) != bound) return false;
-    updated = bound < solution->getObjective();
-    solution->update(bound, perm.data());
-    return true;
+    return k == local.size() && QAPobjective(q, perm.data(), node.n) == value;
   }
 
   void apply(const RCCertificate &cert, const QAP &qr, const QAPAssignment &node, QAP *q,
@@ -256,11 +259,16 @@ struct NodeRC {
     base = bound = std::max(node.bound, phase.best_lb);
     ready = search.init(cert, qr.A, qr.B, qr.C, qr.shift, cutoff);
     if (ready && visits > 0) {
-      std::vector<int> local;
+      std::vector<int> local, perm;
       bound = search.improve(base, visits, &local);
-      if (!local.empty() && !accept(node, local, q, solution)) {
-        ready = false;  // inconsistent reconstruction: discard the entire attempt
-        bound = base;
+      if (!local.empty()) {
+        if (restore(node, local, q, bound, perm)) {
+          updated = bound < solution->getObjective();
+          solution->update(bound, perm.data());
+        } else {
+          ready = false;  // inconsistent reconstruction: discard the entire attempt
+          bound = base;
+        }
       }
       if (bound > base || updated) phase.best_lb = bound;
       if (bound > solution->getObjective() - DELTA) phase.status = DNN_FATHOMED;
@@ -274,7 +282,8 @@ struct NodeRC {
 
   // Work in reduceQAP order, independently of the region side. Only
   // process children left after ordinary branching and any sb.reuse.
-  void screen(const QAPAssignment &parent, QAPAssignment *kid, int &kids, int &kept, int visits) {
+  void screen(const QAPAssignment &parent, QAPAssignment *kid, int &kids, int &kept,
+              int visits, bool use_witness, QAP *q, QAPSolution *solution) {
     if (!ready || visits <= 0 || !kids) return;
     const clock_t t = clock();
     children = kids;
@@ -282,7 +291,9 @@ struct NodeRC {
     int line;
     branch_last_line(row, line);
     if (line < 0 || line >= parent.n) return;
+    using Status = RCBound::ChildStatus;
     int w = 0;
+    std::vector<int> perm;
     for (int i = 0; i < kids; ++i) {
       const int r = row ? line : kid[i].pinv[line];
       const int c = row ? kid[i].p[line] : line;
@@ -291,10 +302,31 @@ struct NodeRC {
         int local_r = 0, local_c = 0;
         for (int j = 0; j < r; ++j) local_r += parent.p[j] == NONE;
         for (int j = 0; j < c; ++j) local_c += parent.pinv[j] == NONE;
-        if (search.exclude(local_r, local_c, visits)) continue;
-      }
+        auto result = search.screen(local_r, local_c, visits);
+        if (result.status == Status::Excluded) continue;
+        if (result.status == Status::Limited) ++child_limited;
+        else if (result.status == Status::Solved &&
+                 restore(parent, result.permutation, q, result.value, perm) && perm[r] == c) {
+          // The forced pair is part of the parent-local permutation.
+          // Its minimum is an upper bound for the parent, never a lower bound.
+          if (!child_solved || result.value < child_best) {
+            child_best = result.value;
+            best_row = r;
+            best_col = c;
+            child_perm.swap(perm);
+          }
+          ++child_solved;
+          if (use_witness) continue;
+        } else ++child_invalid;
+      } else ++child_invalid;
       if (w != i) kid[w] = kid[i];
       ++w;
+    }
+    // All siblings used the original cutoff. Publish the best checked
+    // witness once, before the remaining children go on the stack.
+    if (use_witness && child_solved && child_best < solution->getObjective()) {
+      solution->update(child_best, child_perm.data());
+      child_updated = true;
     }
     excluded = kids - w;
     kept -= excluded;
@@ -335,6 +367,21 @@ struct NodeRC {
           }
         }
         extra += frozen_fields();
+        if (children) {
+          extra += " child_solved " + std::to_string(child_solved)
+                 + " child_limited " + std::to_string(child_limited)
+                 + " child_invalid " + std::to_string(child_invalid)
+                 + " child_updated " + std::to_string(child_updated);
+          if (child_solved) {
+            extra += " child_best " + std::to_string(child_best)
+                   + " child_fix " + std::to_string(best_row) + ":" + std::to_string(best_col)
+                   + " child_perm ";
+            for (size_t i = 0; i < child_perm.size(); ++i) {
+              if (i) extra += ',';
+              extra += std::to_string(child_perm[i]);
+            }
+          }
+        }
         fprintf(f, "pid %d depth %d m %d ready %d base %.17g bound %.17g parent_nodes %lld parent_leaves %lld"
                    " children %d excluded %d child_nodes %lld child_leaves %lld cpu %.6f updated %d%s fixes %s\n",
                 (int)getpid(), node.depth, m, (int)ready, base, bound, parent_nodes, parent_leaves, children,
@@ -1577,6 +1624,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 #ifdef HAVE_DNN
       NodeRC rc;
       int rc_child_visits = 0;
+      bool rc_child_witness = false;
       // the node's DNN values: its block's, or [settings]' under dnn.ext
       const DNNBlock *db = param->dnn ? param->dnn : dnn_ext_in > 0 ? params_ext_dnn() : NULL;
       // node.bound, not the raw QPB value: a node the inherited or predicted
@@ -1769,6 +1817,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    // Only exact integral objectives admit the integer target test.
 	    const int rc_visits = (int)db->v.i("cut.rc_nodes");
 	    rc_child_visits = (int)db->v.i("cut.rc_child_nodes");
+	    rc_child_witness = db->v.i("cut.rc_child_witness") != 0;
 	    RCCertificate cert;
 	    if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= RCBound::max_free)
 	      dp.rc_out = &cert;
@@ -1862,7 +1911,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	// kids = the number of child nodes formed,
 	// kid[0]..kid[kids-1] hold the child nodes.
 	
-	qpbp->inc = s->getObjective();
+	const double branch_inc = s->getObjective();
+	qpbp->inc = branch_inc;
 	qpbp->cutoff_slack = 0;   // the children's bounds are scores here, not fathom tests
 	qpbp->maxier = param->maxier_br;
 	qpbp->maxier_nofathom = param->maxier_br;
@@ -1930,7 +1980,9 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    kids = w;
 	  }
 	}
-	rc.screen(node, kid, kids, loc_kept, rc_child_visits);
+	rc.screen(node, kid, kids, loc_kept, rc_child_visits, rc_child_witness, q, s);
+	if (rc.child_updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
+	  guide_return = true;
 #endif
 	for (i = 0; i < kids; i++)
 	  kid[i].set_warm(warm);
@@ -2005,7 +2057,9 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    }
 	    if (!by_xbar) {
 	      for(sum_of_scores=0.0,i=0;i<kids;i++) {
-		prob[i] = score(s->getObjective(),stats->root_bound,
+		// Score against the incumbent used to generate the predictions.
+		// A child witness may have since closed every predicted gap.
+		prob[i] = score(branch_inc,stats->root_bound,
 				kid[i].predicted_bound,
 				params->score_exponent);
 		sum_of_scores += prob[i];

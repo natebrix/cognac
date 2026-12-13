@@ -102,8 +102,11 @@ def check_tree(trace, costs):
     return nodes
 
 
-def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0, frozen=0):
+def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0, frozen=0,
+          use_child=False):
     par = folder / "run.par"
+    if use_child:
+        params = params.replace("[settings]", "[settings]\ncut.rc_child_witness = 1")
     par.write_text(params.format(side=side, parent=parent, child=child, probe=probe, frozen=frozen))
     trace, rc = folder / "nodes", folder / "rc"
     trace.write_text("")
@@ -181,7 +184,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             assert float(row["frozen_gl"]) <= exact + 0.0001, row
             cutoff = float(row["frozen_cutoff"])
             assert float(row["frozen_best"]) <= cutoff, row
-            if int(row["updated"]):
+            if int(row["updated"]) or int(row.get("child_updated", 0)):
                 assert cutoff > float(node[6]), row
                 active.add("frozen_then_update")
             else:
@@ -226,6 +229,33 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
         if not int(row["ready"]):
             continue
         node = nodes[row["fixes"]]
+        if int(row["children"]):
+            solved, limited, invalid, updated = (int(row["child_" + k]) for k in
+                                               ("solved", "limited", "invalid", "updated"))
+            assert node[7] == "B" and not invalid and int(node[10]) == limited + (0 if use_child else solved), row
+            assert updated == int(use_child and solved > 0), row
+            if use_child and limited and not solved and int(row["child_leaves"]):
+                active.add("limited_after_leaf")
+            if solved:
+                # A witness certifies its forced child, never the whole parent.
+                p = tuple(map(int, row["child_perm"].split(",")))
+                fixed = pairs(row["fixes"]) + pairs(row["child_fix"])
+                assert all(p[i] == j for i, j in fixed), row
+                value = min(q for x, q in costs.items() if all(x[i] == j for i, j in fixed))
+                assert value == costs[p] == int(row["child_best"]), row
+                present = any(pairs(key) == fixed for key in nodes)
+                assert present != use_child, row
+                if updated:
+                    assert not int(row["updated"]) and value > float(node[6]), row
+                    active.add("child_update")
+                    if solved > 1:
+                        active.add("multiple")
+                    if limited:
+                        active.add("mixed_line")
+                    if int(node[10]) == 0:
+                        active.add("closed_line")
+            else:
+                assert "child_perm" not in row and "child_best" not in row, row
         if int(row["updated"]):
             fixed = pairs(row["fixes"])
             feasible = [q for p, q in costs.items() if all(p[i] == j for i, j in fixed)]
@@ -331,7 +361,7 @@ def frozen_probes(solver, folder, costs):
     return 9 + len(gates)
 
 
-def guided_resume(solver, folder, costs):
+def guided_resume(solver, folder, costs, child_only=False):
     # Give the root no CP phase, so the first guided child can find the
     # optimum by reduced costs while its siblings are still on the stack.
     par, guide, rc = (folder / name for name in ("run.par", "guide", "rc"))
@@ -340,7 +370,9 @@ def guided_resume(solver, folder, costs):
         "[block every]",
         "[block root]\nwhen = depth 0\nbranch = b\nbounds = q\n\n[block every]",
     )
-    par.write_text(params.format(side=1, parent=5000000, child=20000))
+    if child_only:
+        params = params.replace("[settings]", "[settings]\ncut.rc_child_witness = 1")
+    par.write_text(params.format(side=1, parent=0 if child_only else 5000000, child=20000))
     opt = min(costs.values())
     guide.write_text(f"{opt}\n" + " ".join(map(str, min(costs, key=costs.get))) + "\n")
     rc.write_text("")
@@ -359,9 +391,12 @@ def guided_resume(solver, folder, costs):
         state = State(str(path))
         assert state.found and state.obj == costs[tuple(map(int, state.perm))] == opt
         assert bool(state.nodes) == (code == 3)
-        assert " updated 1 " in rc.read_text()
-    # A checkpoint must not silently pick up a different frozen budget.
-    par.write_text(par.read_text().replace("[settings]", "[settings]\ncut.rc_frozen_nodes = 100000"))
+        assert (" child_updated 1 " if child_only else " updated 1 ") in rc.read_text()
+    # A checkpoint must not silently pick up a different RC policy.
+    if child_only:
+        par.write_text(par.read_text().replace("cut.rc_child_witness = 1", "cut.rc_child_witness = 0"))
+    else:
+        par.write_text(par.read_text().replace("[settings]", "[settings]\ncut.rc_frozen_nodes = 100000"))
     changed = subprocess.run(cmd + ["-r", saved, folder / "x.dat"], cwd=solver.parent,
                              env=env, capture_output=True, text=True, timeout=30)
     assert changed.returncode != 0 and "--allow-settings-change" in changed.stderr, changed
@@ -388,8 +423,15 @@ def main(solver, folder):
                 seen = solve(solver, folder, costs, side, parent, child, ub)
                 activity.update((side, event) for event in seen)
                 runs += 1
+            loose = max(costs.values()) + 2
+            for limit, ub in [(1, opt + 2), (20, loose), (20000, opt + 2), (20000, loose)]:
+                seen = solve(solver, folder, costs, side, 1, limit, ub, use_child=True)
+                activity.update((side, event) for event in seen)
+                runs += 1
         if family == "asymB" and seed == 1:
             guided_resume(solver, folder, costs)
+            guided_resume(solver, folder, costs, child_only=True)
+            runs += 1
             # Exercise intermediate lazy checks, extrapolation and a
             # possible early handover, not just the mandatory first check.
             lazy = PARAMS.replace(
@@ -413,7 +455,8 @@ def main(solver, folder):
     assert not (folder / "rc").read_text()
     runs += 2
     for side in (0, 1):
-        for event in ("improved", "pruned", "r", "c", "reduced", "limited", "witness"):
+        for event in ("improved", "pruned", "r", "c", "reduced", "limited", "witness",
+                      "child_update", "multiple", "closed_line", "mixed_line", "limited_after_leaf"):
             assert (side, event) in activity, (side, event, activity)
     print(f"Passed {runs} reduced-cost solves with exhaustive bound and branch checks.")
 

@@ -298,14 +298,14 @@ bool RCBound::fathom(int max_nodes)
   return p.visit(all, all, p.budget(p.goal), p.outer, best, max_nodes, *this) && best == p.goal;
 }
 
-bool RCBound::exclude(int row, int col, int max_nodes)
+RCBound::ChildResult RCBound::screen(int row, int col, int max_nodes)
 {
-  if (!impl || max_nodes < 0) return false;
+  if (!impl || max_nodes < 0) return {};
   Impl &p = *impl;
   int m = p.m;
-  if (row < 0 || row >= m || col < 0 || col >= m) return false;
+  if (row < 0 || row >= m || col < 0 || col >= m) return {};
   I remaining = p.budget(p.goal) - p.outer[col][row];
-  if (remaining < 0) return true;
+  if (remaining < 0) return {ChildStatus::Excluded};
 
   // Forcing one pair makes its incident costs linear. The LAP on the
   // remaining entries drops only nonnegative pair terms among them.
@@ -316,8 +316,13 @@ bool RCBound::exclude(int row, int col, int max_nodes)
     for (int j = 0; j < m; ++j) if (j != row)
       sub[i - (i > col)][j - (j > row)] = next[i][j];
   I lap;
-  if (!reduce_lap(m - 1, sub, lap)) return false;
-  if (lap > remaining) return true;
+  if (!reduce_lap(m - 1, sub, lap)) return {};
+  if (lap > remaining) return {ChildStatus::Excluded};
   I best = p.goal;
-  return p.visit(objects, cells, remaining, next, best, max_nodes, *this) && best == p.goal;
+  // Completion on the last permitted visit is a proof. A partial
+  // traversal can also reach a leaf, but cannot certify its minimum.
+  if (!p.visit(objects, cells, remaining, next, best, max_nodes, *this))
+    return {ChildStatus::Limited};
+  if (best == p.goal) return {ChildStatus::Excluded};
+  return {ChildStatus::Solved, best, {p.minimizing, p.minimizing + m}};
 }

@@ -35,9 +35,20 @@ public:
   // Test the final target directly, without a starting bound. True proves
   // every completion exceeds cutoff. An interrupted search returns false.
   bool fathom(int max_nodes);
-  // True proves that every completion of this local A-row:B-column
-  // assignment exceeds cutoff. A visit limit leaves the child open.
-  bool exclude(int row, int col, int max_nodes);
+  // A finished forced search either clears the cutoff, or proves the
+  // minimum of this child. Only Solved exports a witness. Its indices
+  // refer to the parent's reduced QAP, including the forced pair.
+  enum class ChildStatus { Invalid, Excluded, Limited, Solved };
+  struct ChildResult {
+    ChildStatus status = ChildStatus::Invalid;
+    long long value = 0;
+    std::vector<int> permutation;
+  };
+  ChildResult screen(int row, int col, int max_nodes);
+  // Callers without an incumbent path can use cutoff proofs only.
+  bool exclude(int row, int col, int max_nodes) {
+    return screen(row, col, max_nodes).status == ChildStatus::Excluded;
+  }
 
   long long nodes = 0, leaves = 0;  // cumulative visits including interruptions
 private:
