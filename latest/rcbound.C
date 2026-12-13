@@ -291,11 +291,19 @@ double RCBound::improve(double base, int max_nodes, std::vector<int> *completion
 
 bool RCBound::fathom(int max_nodes)
 {
-  if (!impl || max_nodes <= 0) return false;
+  return direct(max_nodes).status == ChildStatus::Excluded;
+}
+
+RCBound::ChildResult RCBound::direct(int max_nodes)
+{
+  if (!impl || max_nodes < 0) return {};
   Impl &p = *impl;
   Bits all = bit(p.m) - 1;
   I best = p.goal;
-  return p.visit(all, all, p.budget(p.goal), p.outer, best, max_nodes, *this) && best == p.goal;
+  if (!p.visit(all, all, p.budget(p.goal), p.outer, best, max_nodes, *this))
+    return {ChildStatus::Limited};
+  if (best == p.goal) return {ChildStatus::Excluded};
+  return {ChildStatus::Solved, best, {p.minimizing, p.minimizing + p.m}};
 }
 
 RCBound::ChildResult RCBound::screen(int row, int col, int max_nodes)

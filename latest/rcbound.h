@@ -44,6 +44,9 @@ public:
     long long value = 0;
     std::vector<int> permutation;
   };
+  // The same outcomes without forcing a pair. Only a completed walk
+  // may supply the exact minimum and a permutation below the target.
+  ChildResult direct(int max_nodes);
   ChildResult screen(int row, int col, int max_nodes);
   // Callers without an incumbent path can use cutoff proofs only.
   bool exclude(int row, int col, int max_nodes) {

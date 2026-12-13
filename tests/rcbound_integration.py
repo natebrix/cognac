@@ -61,6 +61,15 @@ FROZEN_PARAMS = PROBE_PARAMS.replace(
     "cut.cp_iters = 60", "cut.cp_iters = 60\ncut.rc_frozen_nodes = {frozen}"
 )
 
+# Force a warm child to face a long CP phase with all exit searches enabled.
+LATE_PARAMS = FROZEN_PARAMS.replace(
+    "cut.cp_iters = 60", "cut.cp_iters = 280\ncut.rc_probe_late = 1",
+).replace(
+    "[block every]",
+    "[dnn cold]\ncut.rc_nodes = 0\ncut.rc_child_nodes = 0\ncut.cp_iters = 10\n\n"
+    "[block root]\nwhen = depth 0\nbranch = b\nbounds = q, cold\n\n[block every]",
+)
+
 
 def enumerate_all(a, b, c):
     # Score the original input independently of symmetrization, reduction,
@@ -138,7 +147,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
     found = re.findall(r"New objective value:\s*([-0-9.eE+]+)", result.stdout)
     assert (float(found[-1]) if found else ub) == min(costs.values()), (ub, found)
     nodes = check_tree(trace.read_text(), costs)
-    traced_frozen = {}
+    traced_frozen, traced_live = {}, {}
     if probe or frozen:
         phases = {}
         for line in dnn.read_text().splitlines():
@@ -146,6 +155,9 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             fields = first.split()[1:]
             iters = int(cut.split(" iters ")[1].split()[0]) if cut.startswith("cut 1 ") else 0
             fixes = frozenset(key.split()[5:])
+            if " probe_hit " in cut:
+                tokens = cut.split()
+                traced_live[fixes] = dict(zip(tokens[::2], tokens[1::2]))
             values = dict(zip(fields[::2], fields[1::2]))
             phases[fixes] = values, iters
             # Only the DNN trace goes into a Phase 1 --trace export.
@@ -184,7 +196,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             assert float(row["frozen_gl"]) <= exact + 0.0001, row
             cutoff = float(row["frozen_cutoff"])
             assert float(row["frozen_best"]) <= cutoff, row
-            if int(row["updated"]) or int(row.get("child_updated", 0)):
+            if any(int(row.get(k, 0)) for k in ("updated", "child_updated", "probe_updated")):
                 assert cutoff > float(node[6]), row
                 active.add("frozen_then_update")
             else:
@@ -206,19 +218,37 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
         if "probe_hit" in row:
             assert probe and int(row["depth"]) > 0, row
             first, iters = phases[frozenset(row["fixes"].split(","))]
-            v10, v50 = int(row["probe10"]), int(row["probe50"])
+            live = traced_live.pop(frozenset(row["fixes"].split(",")))
+            steps = (100, 250, 500, 750, 1000) if "cut.rc_probe_late = 1" in params else (10, 50)
+            tried = [it for it in steps if f"ready{it}" in row]
             hit = int(row["probe_hit"])
-            assert int(first["kept"]) > 0 and 0 <= v10 <= probe and 0 <= v50 <= probe, row
-            assert hit in (0, 10, 50) and float(row["probe_cpu"]) >= 0, row
-            if v50:
-                assert iters > 50 or hit == 50, row
+            assert int(first["kept"]) > 0 and tried and hit in (0, tried[-1]), row
+            assert all(it < iters or it == hit == iters for it in tried), row
+            assert all(0 <= int(row[f"probe{it}"]) <= probe for it in tried), row
+            assert float(row["probe_cpu"]) >= 0, row
+            for key, value in live.items():
+                if key.startswith(("probe", "ready", "gl", "leaves", "cpu", "best")) and key[-1].isdigit():
+                    assert row[key] == value, row
+            for key in ("probe_hit", "probe_cpu", "probe_updated"):
+                assert live.get(key) == row.get(key), row
+            if tried[0] >= 100:
+                assert int(row["probe10"]) == int(row["probe50"]) == 0, row
+                assert abs(sum(float(row[f"cpu{it}"]) for it in tried) - float(row["probe_cpu"])) < 0.00001
+                active.update(f"tried{it}" for it in tried)
             if hit:
                 node = nodes[row["fixes"]]
-                assert iters == hit and (hit == 50 or not v50), row
-                assert node[7] == "C" and float(node[5]) > float(node[6]), node
+                assert iters == hit and node[7] == "C" and float(node[5]) > float(node[6]), node
                 assert int(row[f"ready{hit}"]) and not int(row["updated"]), row
-                active.add(f"proof{hit}")
-            elif v10 == v50 == probe and iters > 50:
+                if int(row.get("probe_updated", 0)):
+                    fixed = pairs(row["fixes"])
+                    exact = min(q for p, q in costs.items() if all(p[i] == j for i, j in fixed))
+                    assert hit >= 100 and int(row[f"leaves{hit}"]) > 0, row
+                    assert float(row["bound"]) == float(node[5]) == exact, row
+                    active.add("probe_witness")
+                else:
+                    assert float(node[5]) == floor(float(node[6])) + 1, row
+                    active.add(f"proof{hit}")
+            elif (tried[0] >= 100 or tried == list(steps)) and all(int(row[f"probe{it}"]) == probe for it in tried):
                 active.add("probe_miss")
                 if int(row["ready"]) and int(row["parent_nodes"]):
                     active.add("probe_exit")
@@ -281,6 +311,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             active.add(node[9][0])
         if int(row["depth"]) > 0:
             active.add("reduced")
+    assert not traced_live, traced_live
     assert not traced_frozen, traced_frozen
     return active
 
@@ -361,7 +392,30 @@ def frozen_probes(solver, folder, costs):
     return 9 + len(gates)
 
 
-def guided_resume(solver, folder, costs, child_only=False):
+def late_probes(solver, folder, costs):
+    ub = min(costs.values()) + 2
+    def decisions():
+        return [r.rsplit(" ", 1)[0] for r in (folder / "nodes").read_text().splitlines()]
+
+    for side in (0, 1):
+        args = (solver, folder, costs, side, 5000000, 20000, ub)
+        solve(*args, LATE_PARAMS, frozen=1)
+        control = decisions()
+        miss = solve(*args, LATE_PARAMS, probe=1, frozen=1)
+        assert {"tried100", "tried250", "probe_exit"} <= miss, miss
+        assert decisions() == control
+        hits = solve(*args, LATE_PARAMS, probe=200000, frozen=1)
+        assert {"probe_witness", "frozen_then_update"} <= hits, hits
+        exclude = solve(*args[:-1], min(costs.values()), LATE_PARAMS.replace("0.08", "0.025"), probe=200000, frozen=1)
+        assert "proof100" in exclude and "probe_witness" not in exclude, exclude
+        for stop in ("cut.cp_iters = 100", "cut.cp_iters = 280\ncut.giveup = 100:0"):
+            gated = LATE_PARAMS.replace("cut.cp_iters = 280", stop)
+            solve(*args, gated, probe=200000, frozen=1)
+            assert "probe_hit" not in (folder / "rc").read_text()
+    return 12
+
+
+def guided_resume(solver, folder, costs, child_only=False, late=False):
     # Give the root no CP phase, so the first guided child can find the
     # optimum by reduced costs while its siblings are still on the stack.
     par, guide, rc = (folder / name for name in ("run.par", "guide", "rc"))
@@ -372,7 +426,10 @@ def guided_resume(solver, folder, costs, child_only=False):
     )
     if child_only:
         params = params.replace("[settings]", "[settings]\ncut.rc_child_witness = 1")
-    par.write_text(params.format(side=1, parent=0 if child_only else 5000000, child=20000))
+    if late:
+        params = LATE_PARAMS
+    par.write_text(params.format(side=1, parent=0 if child_only else 5000000, child=20000,
+                                 probe=200000, frozen=1))
     opt = min(costs.values())
     guide.write_text(f"{opt}\n" + " ".join(map(str, min(costs, key=costs.get))) + "\n")
     rc.write_text("")
@@ -391,9 +448,12 @@ def guided_resume(solver, folder, costs, child_only=False):
         state = State(str(path))
         assert state.found and state.obj == costs[tuple(map(int, state.perm))] == opt
         assert bool(state.nodes) == (code == 3)
-        assert (" child_updated 1 " if child_only else " updated 1 ") in rc.read_text()
+        field = "probe_updated" if late else "child_updated" if child_only else "updated"
+        assert f" {field} 1 " in rc.read_text()
     # A checkpoint must not silently pick up a different RC policy.
-    if child_only:
+    if late:
+        par.write_text(par.read_text().replace("cut.rc_probe_late = 1", "cut.rc_probe_late = 0"))
+    elif child_only:
         par.write_text(par.read_text().replace("cut.rc_child_witness = 1", "cut.rc_child_witness = 0"))
     else:
         par.write_text(par.read_text().replace("[settings]", "[settings]\ncut.rc_frozen_nodes = 100000"))
@@ -431,7 +491,8 @@ def main(solver, folder):
         if family == "asymB" and seed == 1:
             guided_resume(solver, folder, costs)
             guided_resume(solver, folder, costs, child_only=True)
-            runs += 1
+            guided_resume(solver, folder, costs, late=True)
+            runs += 2 + late_probes(solver, folder, costs)
             # Exercise intermediate lazy checks, extrapolation and a
             # possible early handover, not just the mandatory first check.
             lazy = PARAMS.replace(

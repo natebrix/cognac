@@ -7,7 +7,7 @@ marks=[50,100,200,300,500,750,1000,1500,2000,3000]
 def phases(f):
     out=[]
     for l in open(f):
-        m=re.match(r'pid \d+ depth (\d+) fixes (.*?) \| first lb (\S+) primal \S+ status (\S+) iters (\d+) cpu (\S+) warm \d pool (\d+) kept (\d+).*?(?:\| cut 1 best (\S+) rounds \d+ iters (\d+) cpu (\S+) status (\S+) cp \d active \d+ stalled (\d+) gaveup \d+ )?\| cutoff (\S+) fathomed (\d)',l)
+        m=re.match(r'pid \d+ depth (\d+) fixes (.*?) \| first lb (\S+) primal \S+ status (\S+) iters (\d+) cpu (\S+) warm \d pool (\d+) kept (\d+).*?(?:\| cut 1 best (\S+) rounds \d+ iters (\d+) cpu (\S+) status (\S+) cp \d active \d+ stalled (\d+) gaveup \d+ [^|]*)?\| cutoff (\S+) fathomed (\d)',l)
         if not m: continue
         d=dict(depth=int(m[1]),fixes=m[2],first=float(m[3]),fstat=m[4],fit=int(m[5]),fcpu=float(m[6]),pool=int(m[8]),cutoff=float(m[14]),fath=int(m[15]))
         if m[9]:

@@ -21,8 +21,8 @@ void check(bool ok, const char *why)
 
 void no_witness(const RCBound::ChildResult &r, Status expected)
 {
-  check(r.status == expected, "wrong child status");
-  check(r.permutation.empty(), "unexpected child witness");
+  check(r.status == expected, "wrong search status");
+  check(r.permutation.empty(), "unexpected search witness");
 }
 
 struct Matrix {
@@ -154,7 +154,20 @@ void exhaustive()
         for (I t : residuals)
           if (c.offset + t / 256.0 <= std::floor(cutoff)) ++leaves;
         check(bound.leaves == leaves, "affordable leaves");
+        I before = bound.nodes;
         check(bound.fathom(100000) == (opt > cutoff), "direct cutoff proof");
+        I visits = bound.nodes - before;
+        before = bound.nodes;
+        I previous_leaves = bound.leaves;
+        auto direct = bound.direct(100000);
+        check(bound.nodes - before == visits && bound.leaves - previous_leaves == leaves,
+              "direct search changed traversal");
+        if (opt > cutoff) {
+          no_witness(direct, Status::Excluded);
+        } else {
+          check(direct.status == Status::Solved && direct.value == opt, "direct optimum");
+          verify(direct.permutation, opt);
+        }
         for (int i = 0; i < m; ++i)
           for (int j = 0; j < m; ++j) {
             bool expected = forced[i*m+j] > cutoff;
@@ -180,6 +193,7 @@ void limits()
 {
   RCBound bound;
   check(!bound.fathom(100), "uninitialized proof");
+  no_witness(bound.direct(5), Status::Invalid);
   no_witness(bound.screen(0, 0, 5), Status::Invalid);
   Matrix A(3);
   auto c = zero(3);
@@ -199,6 +213,8 @@ void limits()
   check(!bound.fathom(0) && !bound.fathom(-1) && bound.nodes == 0, "empty proof budget");
   check(!bound.fathom(15) && bound.nodes == 15, "interrupted proof");
   check(bound.fathom(16) && bound.nodes == 31, "exact proof visit cap");
+  no_witness(bound.direct(15), Status::Limited);
+  no_witness(bound.direct(16), Status::Excluded);
 
   Perm witness;
   check(bound.init(zero(3), &A.a, &A.a, &A.a, 1, 3.05), "witness setup");
@@ -225,10 +241,29 @@ void limits()
   no_witness(bound.screen(1, 0, 5), Status::Excluded);
   check(child.permutation == Perm{2, 0, 1}, "later search changed saved child witness");
 
+  // At the final target all six leaves are affordable. Only the last
+  // permutation realizes the minimum, despite earlier improving leaves.
+  for (int i = 0; i < 3; ++i)
+    for (int j = 0; j < 3; ++j) C[i][j] = (i + j != 2);
+  check(bound.init(zero(3), &A.a, &A.a, &C.a, 1, 3.05), "direct witness setup");
+  no_witness(bound.direct(-1), Status::Invalid);
+  no_witness(bound.direct(0), Status::Limited);
+  check(!bound.nodes && !bound.leaves, "empty direct search counted visits");
+  no_witness(bound.direct(15), Status::Limited);
+  check(bound.nodes == 15 && bound.leaves == 5, "direct interruption after five leaves");
+  auto direct = bound.direct(16);
+  check(bound.nodes == 31 && bound.leaves == 11, "direct exact visit cap");
+  check(direct.status == Status::Solved && direct.value == 1 && direct.permutation == Perm{2, 1, 0},
+        "direct witness on final visit");
+  no_witness(bound.direct(4), Status::Limited);
+  no_witness(bound.direct(0), Status::Limited);
+  check(direct.permutation == Perm{2, 1, 0}, "later search changed saved direct witness");
+
   auto rejects = [&](const RCCertificate &bad, double shift = 0, double cutoff = 0) {
     check(!bound.init(bad, &A.a, &A.a, &A.a, shift, cutoff), "failed to reject invalid data");
     check(!bound.fathom(100) && !bound.exclude(0, 0, 100) && bound.improve(-12, 100) == -12, "stale proof");
     no_witness(bound.screen(0, 0, 5), Status::Invalid);
+    no_witness(bound.direct(5), Status::Invalid);
   };
   rejects(c, .1); rejects(c, 0, HUGE_VAL);
   A[1][1] = .5; rejects(c);

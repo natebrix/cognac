@@ -48,13 +48,14 @@
 #define DNN_H
 
 #include <array>
+#include <functional>
 #include <vector>
 #include <string>
 #include <cmath>
 #include "mat.h"
 
 enum DNNStatus {
-  DNN_FATHOMED = 0,   // certified lb > cutoff
+  DNN_FATHOMED = 0,   // certified lb > cutoff (after any rc_accept update)
   DNN_CONVERGED,      // ADMM residuals below tol
   DNN_STALLED,        // certified lb stopped improving and is near the primal value
   DNN_HOPELESS,       // certified lb extrapolates to below the cutoff (heuristic)
@@ -129,10 +130,12 @@ struct RCCertificate;
 struct RCProbe {
   int iteration = 0;
   bool ready = false, proved = false;
-  long long visits = 0;
+  bool solved = false;  // exact minimum accepted by the incumbent callback
+  long long visits = 0, leaves = 0;
   double cpu = 0, best = -HUGE_VAL, gl = -HUGE_VAL; // running certified best and fresh GL
 };
-using RCProbes = std::array<RCProbe, 2>;  // regular checks at iterations 10 and 50
+constexpr std::array<int, 7> rc_steps = {10, 50, 100, 250, 500, 750, 1000};
+using RCProbes = std::array<RCProbe, rc_steps.size()>;
 
 // Only dnn_pool_bound has both the unmodified QAP shift for exact leaves
 // and the constant of the remapped cuts already assembled into L_add.
@@ -145,6 +148,10 @@ struct DNNParams {
   // Optional output on an open CP solve only. Never part of a warm start.
   RCCertificate *rc_out = nullptr;
   int rc_probe_nodes = 0; // per-check visit cap for a proof during CP (0 disables)
+  bool rc_probe_late = false; // use rc_steps[2:] instead of 10 and 50
+  // Synchronous: true only after the original QAP verified this permutation and
+  // the caller installed the new incumbent. Only then does its cutoff apply.
+  std::function<bool(double, const std::vector<int>&)> rc_accept;
   const FrozenRC *frozen_rc = nullptr; // scoped to the pooled solve
   int max_iter;        // ADMM iteration limit (default 4000)
   double time_limit;   // CPU seconds, <= 0 for none (default 0)

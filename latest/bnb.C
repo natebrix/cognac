@@ -228,7 +228,7 @@ struct NodeRC {
   int best_row = -1, best_col = -1;
   long long child_best = 0;
   std::vector<int> child_perm;
-  bool child_updated = false;
+  bool child_updated = false, probe_updated = false;
 
   // A completed search can prove the minimum *and* find a minimizer.
   // Restore the fixed pairs and check the full permutation independently
@@ -347,25 +347,37 @@ struct NodeRC {
     return buf;
   }
 
+  // Keep CP probe accounting in both the standalone and Phase 1 traces.
+  std::string probe_fields() const {
+    int hit = 0;
+    double cpu = 0;
+    std::string checks;
+    char buf[256];
+    for (const auto &p : probes) if (p.iteration) {
+      cpu += p.cpu;
+      if (p.proved || p.solved) hit = p.iteration;
+      if (p.iteration > 50) {
+        snprintf(buf, sizeof buf, " probe%d %lld leaves%d %lld cpu%d %.6f", p.iteration,
+                 p.visits, p.iteration, p.leaves, p.iteration, p.cpu);
+        checks += buf;
+      }
+      snprintf(buf, sizeof buf, " ready%d %d gl%d %.17g best%d %.17g", p.iteration, (int)p.ready,
+               p.iteration, p.gl, p.iteration, p.best);
+      checks += buf;
+    }
+    if (checks.empty()) return {};
+    snprintf(buf, sizeof buf, " frozen %.17g probe10 %lld probe50 %lld probe_hit %d probe_cpu %.6f",
+             frozen, probes[0].visits, probes[1].visits, hit, cpu);
+    if (probe_updated) checks += " probe_updated 1";
+    return std::string(buf) + checks;
+  }
+
   void trace(const QAPAssignment &node, int m) const {
-    const bool probed = probes[0].iteration || probes[1].iteration;
-    if (!attempted && !probed && !frozen_probe.iteration) return;
     static const char *file = setting_s("QAP_RC_TRACE");
     if (*file) {
+      std::string extra = probe_fields();
+      if (!attempted && extra.empty() && !frozen_probe.iteration) return;
       if (FILE *f = fopen(file, "a")) {
-        std::string extra;
-        if (probed) {
-          char buf[256];
-          snprintf(buf, sizeof buf, " frozen %.17g probe10 %lld probe50 %lld probe_hit %d probe_cpu %.6f",
-                   frozen, probes[0].visits, probes[1].visits, probes[0].proved ? 10 : (probes[1].proved ? 50 : 0),
-                   probes[0].cpu + probes[1].cpu);
-          extra = buf;
-          for (const auto &p : probes) if (p.iteration) {
-            snprintf(buf, sizeof buf, " ready%d %d gl%d %.17g best%d %.17g", p.iteration, (int)p.ready,
-                     p.iteration, p.gl, p.iteration, p.best);
-            extra += buf;
-          }
-        }
         extra += frozen_fields();
         if (children) {
           extra += " child_solved " + std::to_string(child_solved)
@@ -1821,17 +1833,29 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    RCCertificate cert;
 	    if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= RCBound::max_free)
 	      dp.rc_out = &cert;
-	    if (DELTA > 0 && have_pool && m <= db->v.i("cut.rc_probe_max"))
+	    if (DELTA > 0 && have_pool && m <= db->v.i("cut.rc_probe_max")) {
 	      dp.rc_probe_nodes = (int)db->v.i("cut.rc_probe_nodes");
+	      dp.rc_probe_late = db->v.i("cut.rc_probe_late") != 0;
+	      if (dp.rc_probe_nodes && dp.rc_probe_late) {
+	        dp.rc_accept = [&](double value, const std::vector<int> &local) {
+	          std::vector<int> perm;
+	          if (value < std::max(node.bound, r.lb) || value >= s->getObjective() ||
+	              !NodeRC::restore(node, local, q, value, perm)) return false;
+	          s->update(value, perm.data());
+	          rc.probe_updated = true;
+	          return true;
+	        };
+	      }
+	    }
 	    DNNWarm *wc = new DNNWarm(*save);
 	    DNNCutResult cr = dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, cp, wc, r.lb, r.primal);
 	    rc.probes = cr.probes;
 	    rc.frozen = r.lb;
 	    rc.base = std::max(node.bound, r.lb);
 	    rc.bound = std::max(node.bound, cr.best_lb);
-	    if (dp.rc_out && cr.status != DNN_ERROR && cr.iterations > 0 && cr.best_lb <= inc - DELTA)
+	    if (dp.rc_out && cr.status != DNN_ERROR && cr.status != DNN_FATHOMED && cr.iterations > 0 && cr.best_lb <= inc - DELTA)
 	      rc.apply(cert, *qr, node, q, s, rc_visits, cr);
-	    if (rc.updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
+	    if ((rc.updated || rc.probe_updated) && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	      guide_return = true;
 	    cut_ran = true; cr_trace = cr; cut_lb = cr.best_lb;
 	    if (dnn_pool && cr.status != DNN_FATHOMED && !pool_out.cuts.empty() && wc->m == m) {
@@ -1881,6 +1905,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	      if (cut_ran) fprintf(tf, " best %.4f rounds %d iters %d cpu %.2f status %s cp 1 active %d stalled %d gaveup %d",
 	                           cr_trace.best_lb, cr_trace.rounds, cr_trace.iterations, cr_trace.cpu,
 	                           dnn_status_name(cr_trace.status), cr_trace.active, cr_trace.stalled, cr_trace.gaveup);
+	      if (cut_ran) fputs(rc.probe_fields().c_str(), tf);
 	      fprintf(tf, " | cutoff %.4f fathomed %d pool_out %zu", s->getObjective() - DELTA, dnn_fathomed ? 1 : 0, dnn_pool_out.size());
 	      if (dnn_trace_hist && cut_ran && !cr_trace.hist.empty()) {
 	        // the phase's running best at each check, for replaying stop rules offline
