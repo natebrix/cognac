@@ -711,6 +711,59 @@ used revision \textsf{d8aad228}. The
 \href{https://github.com/natebrix/cognac/blob/5d0eb82c95a209a10092d23a90f79a81cbd670d2/infra/phase1/runs/tai60b-frozen/frozen.txt}{gap report}
 uses the incoming cutoff and frozen bound recorded before the probe.}
 
+\newsection{Testing the live certificate during CP}
+
+After an unsuccessful frozen test, can a later iterate prove the node
+before CP would ordinarily stop? We tested the current certificate after
+the ordinary stopping checks at CP steps 100, 250, 500, 750 and 1,000.
+Each attempt spent at most 200,000 visits on the final integer target.
+The staged search at exit retained its five million visits.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\tabhead{Node}&\tabhead{CP steps}&\tabhead{Control CPU s}&\tabhead{Live CPU s}&\tabhead{Probe CPU s}\\
+\midrule
+\qap{tai60b} A55&$342\to100$&574.08&264.06&1.92\\
+\qap{tai60b} B55&$406\to406$&657.15&674.57&5.37\\
+\qap{tai60b} B33, capped&$270\to270$&438.44&476.80&4.84\\
+\qap{tai40b} T40&$2{,}400\to1{,}000$&538.99&243.70&1.79\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{One Linux replay per arm from identical warm inputs, without
+a guide. Total node CPU includes the first solve and all searches.
+The last column is included in the live total. In the first three rows,
+A fixes $(44,43)$ to $(58,45)$ and B to $(45,58)$. The suffix gives
+the location of facility 1. All indices are zero-based.}
+
+\lead{A proof below the cutoff.}
+A55 and B55 were the two depth-three frozen misses among six historical
+CP closures in an earlier sample. At step 100 on A55 the GL bound was
+607,799,575, still 415,479 short of the cutoff. The two-level search
+proved the node in 32,027 visits without reaching a leaf. On B55
+both attempts exhausted their budgets. CP stopped at the same bound
+and iteration. The first solve alone took 16.60 seconds longer in the
+live arm, before either attempt. Combined CPU fell 23.8\% on the pair.
+
+\lead{A miss on the solution path.}
+We capped B33 at 270 CP steps to check the effect of two misses
+before branching. The CP bound history, all 25 surviving children and their warm states matched the control.
+
+\lead{Finding the optimum.}
+At the decisive $23\mapsto31$ node from Section~8, neither arm used
+a frozen test. Four misses cost 1.50 CPU seconds. At step 1,000 the
+search took 87,911 visits and 0.29 seconds to return the same
+permutation of cost 637,250,948 as the control at exit. The solver
+restored all fixed assignments and verified the full cost before
+accepting the solution and closing the node.
+
+\smalltext{These \href{https://github.com/natebrix/cognac/tree/9d20ab9e27007dfa80b8c9086a21563b8253ae3d/experiments/admm_loop/early_rc/late}{selected replays}
+establish the mechanism. A complete comparison must charge all failed
+attempts against the CPU saved by early exits. Section~9's solve spent
+64.68 CPU hours in 444 non-root CP calls.}
+
 \begingroup
 \renewcommand{\refname}{References}
 \small
