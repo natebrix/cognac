@@ -1,4 +1,5 @@
 """Enumerate a restricted neighborhood of each published permutation, without the solver."""
+from collections import Counter
 from math import factorial
 from pathlib import Path
 
@@ -31,6 +32,7 @@ def explore(name, row, radius=200):
     chosen = []
     counts = [0, 0, 0]
     thresholds = [value + value//k for k in (2000, 1000, 500)]
+    allocations = [Counter() for _ in thresholds]
     leaves = 0
 
     def visit(remaining, cost):
@@ -49,6 +51,7 @@ def explore(name, row, radius=200):
                 for t, limit in enumerate(thresholds):
                     if total <= limit:
                         counts[t] += 1
+                        allocations[t].update(zip(near, chosen))
                 if chosen[0] not in best or total < best[chosen[0]][0]:
                     best[chosen[0]] = total, tuple(chosen)
             chosen.pop()
@@ -75,6 +78,18 @@ def explore(name, row, radius=200):
         j = p.index(1)
         q[row], q[j] = q[j], q[row]
         print(f"First off-path child {row}:1, swap delta {score(q)-value:,}")
+        print("Children occupied at 0.05%, 0.10%, 0.20% and split at 0.05% (child=count)")
+        for side, indices in (("r", near), ("c", places)):
+            for i in indices:
+                splits = []
+                for cells, count in zip(allocations, counts):
+                    pairs = cells.items() if side == "r" else (((b, a), c) for (a, b), c in cells.items())
+                    split = {b: c for (a, b), c in pairs if a == i}
+                    if sum(split.values()) != count:
+                        raise ValueError("Incomplete partition")
+                    splits.append(split)
+                detail = " ".join(f"{j}={c}" for j, c in sorted(splits[0].items()))
+                print(f"{side}{i:<3}", *(f"{len(s):2}" for s in splits), " ", detail)
 
 
 if __name__ == "__main__":

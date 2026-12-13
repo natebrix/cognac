@@ -49,6 +49,11 @@ They do not reconstruct the numerical certificates.
 
 ## Which siblings to test next
 
+The [root branching comparison](branching.md) projects the same
+permutations onto other rows and columns and checks the candidates
+with a second search across all 80 rows. Column 20 is the first
+alternative to test against row 6.
+
 The [tai60b-live audit](../../admm_loop/early_rc/dec13/frozen-check.txt)
 shows why the distinction between siblings matters. Only four of the
 52 children branched. Of two branches with 38 children, `44:29` used
