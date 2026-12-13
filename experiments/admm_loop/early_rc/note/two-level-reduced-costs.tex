@@ -186,7 +186,9 @@ The child is impossible below $K_*$ whenever
 \end{equation}
 This drops only the still-unfixed pairs. If the LAP is inconclusive,
 a limited search from $F=\{a\}$ can try again. The screen preserves the
-branching rule's choice of line.
+branching rule's choice of line. A completed search that proves a
+minimum below $K_*$ can close that child and supply a verified feasible
+upper bound for its parent.
 
 \smalltext{With cubic LAP solves the reduction takes $O(m^5)$ work and
 $O(m^4)$ storage. Search can be exponential. Cognac retains the ordinary
@@ -637,12 +639,13 @@ found and proved the optimum with 39 assignments free. The RC work
 there took 0.103 CPU seconds, after CP. On \qap{tai35b}, the analogous
 search at depth five took 31,343 visits and 749 leaves with 30 free.
 
-\lead{A question for the screen.}
-At the same \qap{tai40b} node, screening alone removed 38 of 39 children
-in 10,328 total visits, below the 20,000 limit for a single child. The
-screen returns only an exclusion decision. Recording the surviving child's
-termination reason and best permutation would establish whether a
-completed search had already found the optimum.
+\lead{Recovering a solution from the screen.}
+In a \href{https://github.com/natebrix/cognac/tree/d9d2db43f747281a9f05d8bd31490ef99629214f/experiments/triangle_slack/child_witness}{Linux replay}
+at $23\mapsto31$, screening alone proved 637,250,948 at $27\mapsto2$
+in 10,367 visits. Adopting the verified permutation closed the last child.
+At 1,000 CP steps instead of 2,400, the screen needed 87,878 visits,
+above the usual 20,000 cap. Total node CPU fell from 528 to 236 seconds.
+Parent search also closed this selected node at 1,000 steps in 234 seconds.
 
 \smalltext{Cognac \href{https://github.com/natebrix/cognac/tree/f9bdf6e52fe770302609cee082adf325919e87db}{\textsf{f9bdf6e5}}.
 The \textsf{tai50b\_cp} policy used each instance's combined regions and a
