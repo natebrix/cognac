@@ -270,9 +270,12 @@ void limits()
   A[1][1] = NAN; rejects(c);
   A[1][1] = 1000001; rejects(c);
   A[1][1] = 0;
+  // Use conforming matrices so only the dimension can cause rejection.
+  const int over = RCBound::max_free + 1;
+  Matrix z(over);
+  check(!bound.init(zero(over), &z.a, &z.a, &z.a, 0, 0), "oversize certificate accepted");
   auto bad = c;
-  bad.m = RCBound::max_free + 1; rejects(bad);
-  bad = c; bad.poly = NAN; rejects(bad);
+  bad.poly = NAN; rejects(bad);
   bad = c; bad.poly += 1; rejects(bad);
   bad = c; bad.matrix[1] = 1000000000001LL; rejects(bad);
   bad = c; bad.matrix.pop_back(); rejects(bad);
@@ -329,6 +332,72 @@ void boundary(int m)
   check(bound.improve(0, 100) == 0 && bound.leaves > 0, "interrupted enumeration");
   std::printf("m=%d cycle, witness, pair costs and large products passed\n", m);
 }
+
+void mixed_domains(int m)
+{
+  // Only {0, mid, last} can move. At 65 and above the six affordable
+  // permutations branch across both mask words, including bits 63 and 64
+  // at m=65. The unique optimum is a non-self-inverse three-cycle.
+  const int n = m*m + 1, mid = std::min(63, m-2), last = m-1;
+  auto moves = [=](int i) { return i == 0 || i == mid || i == last; };
+  auto label = [=](int i, int j) { return 1 + i*m + j; };
+  Perm opt(m);
+  std::iota(opt.begin(), opt.end(), 0);
+  opt[0] = mid; opt[mid] = last; opt[last] = 0;
+  Matrix A(m), B(m), C(m);
+  auto c = zero(m);
+  for (int i = 0; i < m; ++i)
+    for (int j = 0; j < m; ++j) {
+      // The quadratic sum cancels for every permutation. At 80 the
+      // absolute partial sum before division by four exceeds 2^53.
+      A[i][j] = 1000000;
+      B[i][j] = (i < m/2 ? 1000000 : i >= m-m/2 ? -1000000 : 0);
+      const bool allowed = i == j || (moves(i) && moves(j));
+      C[i][j] = allowed ? (j != opt[i]) : 1000;
+      const int r = label(i, j);
+      c.matrix[r] = allowed ? 0 : 257;
+      // Every inner LAP has a zero matching (identity with i,j swapped).
+      // Positive off-diagonals avoid cubic work on all-zero inner LAPs.
+      I *row = &c.matrix[r*n];
+      std::fill(row + 1, row + n, 1);
+      row[r] = row[label(j, i)] = 0;
+      for (int k = 0; k < m; ++k) row[label(k, k)] = 0;
+      for (int k : {0, mid, last})
+        for (int l : {0, mid, last}) row[label(k, l)] = 0;
+    }
+  // The winning pair pays exactly one unit. Its two inner LAPs can
+  // avoid that pair by interchanging the other two moving indices.
+  int x = label(last, 0), y = label(mid, last);
+  c.matrix[x*n+y] = 129;
+  c.matrix[y*n+x] = 127;
+  RCBound bound;
+  check(bound.init(c, &A.a, &B.a, &C.a, 1, 1.05), "mixed setup");
+  // m-3 singleton choices, followed by 1+3+6+6 visits on the block.
+  const int visits = m-3 + 16;
+  no_witness(bound.direct(visits-1), Status::Limited);
+  check(bound.nodes == visits-1 && bound.leaves == 5, "mixed interruption");
+  auto direct = bound.direct(visits);
+  check(direct.status == Status::Solved && direct.value == 1 && direct.permutation == opt &&
+        bound.nodes == 2*visits-1 && bound.leaves == 11, "mixed direct witness");
+  check(!bound.fathom(visits), "wrong mixed cutoff proof");
+  Perm witness;
+  check(bound.improve(0, visits, &witness) == 1 && witness == opt, "mixed parent witness");
+  check(bound.improve(0, visits-1, &witness) == 0 && witness.empty(), "mixed partial parent");
+  const int forced = m-3 + 5;
+  for (int i : {0, mid, last}) {
+    no_witness(bound.screen(i, opt[i], forced-1), Status::Limited);
+    auto child = bound.screen(i, opt[i], forced);
+    check(child.status == Status::Solved && child.value == 1 && child.permutation == opt,
+          "mixed forced witness");
+    no_witness(bound.screen(i, i, forced), Status::Excluded);
+  }
+  if (m == RCBound::max_free) {
+    check(bound.init(c, &A.a, &B.a, &C.a, 2, 1.05), "mixed exclusion setup");
+    check(!bound.fathom(visits-1) && bound.fathom(visits), "mixed exact proof cap");
+    no_witness(bound.direct(visits), Status::Excluded);
+  }
+  std::printf("m=%d six permutations, exact budgets and forced witnesses passed\n", m);
+}
 } // namespace
 
 int main()
@@ -336,5 +405,6 @@ int main()
   exhaustive();
   limits();
   for (int m : {50, 57, 60}) boundary(m);
+  for (int m : {60, 61, 63, 64, 65, 79, 80}) mixed_domains(m);
   std::puts("visit limits and invalid inputs passed");
 }

@@ -206,11 +206,12 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.cp_wc_gap` | `[settings]` or `[dnn]` | number | `0` | 0..inf | policy | a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off) |
 | `cut.cp_wc_deficit` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
 | `cut.cp_lazycert` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
+| `cut.rc_max_free` | `[settings]` or `[dnn]` | integer | `60` | 0..80 | policy | maximum free assignments for any two-level reduced-cost search (0 disables all). Visit budgets still apply |
 | `cut.rc_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound) |
 | `cut.rc_frozen_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit |
 | `cut.rc_probe_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits per reduced-cost proof at regular CP checks (default steps 10 and 50), before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC |
 | `cut.rc_probe_late` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs |
-| `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..60 | policy | maximum number of free assignments for cut.rc_probe_nodes |
+| `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..80 | policy | additional limit on free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
 | `cut.rc_child_witness` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use verified exact minima from completed child screens to update the incumbent and omit solved children (requires cut.rc_child_nodes) |
 | `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
@@ -807,6 +808,17 @@ reduced costs from a single certified iterate. Set either budget in
 `[settings]` or override it in a named `[dnn]` section. Both default to
 zero. They count search visits, independent of processor speed.
 
+- `cut.rc_max_free` applies to the parent, child, frozen and live RC
+  searches. Its default of 60 preserves the previous size limit. Set it
+  to 0 to disable all four, or up to 80 to allow larger reduced problems.
+  With a cap of 70 on tai80b, for example, the first eligible nodes have
+  ten fixed assignments. The limit is inclusive and a named `[dnn]`
+  section can override it. Raising a cap does not enable any visit budget.
+- `cut.rc_probe_max` sets an additional ceiling for live CP checks only.
+  The effective live limit is the smaller of the two settings. To allow
+  RC everywhere in a tai80b recipe with positive budgets, set both to 80.
+  A cold root can use only the parent and child searches. Frozen and
+  live checks also need a warm start with inherited cuts.
 - `cut.rc_nodes` sets the total budget for improving this node's lower
   bound. Only completed stages can raise it. A stage that proves an
   exact minimum also supplies a permutation. The solver checks its
@@ -924,13 +936,17 @@ RC trace bracket the cut phase if it ran, otherwise the frozen check.
 The trace has no effect on the settings hash.
 
 The during-CP and post-CP checks require a cut phase (`cut.zone` positive).
-All RC checks leave
-the ordinary search in place when there are more than 60 free assignments,
-no finite cutoff or no usable certificate for the integer objective.
-Keep the same build and settings across workers and resumes. The new
-keys change the settings hash for DNN blocks even at their defaults.
-At 60 free assignments, allow about 200 MiB per active solver for the
-certificate, pair costs and search scratch space in addition to DNN memory.
+All RC checks leave the ordinary search in place above the relevant size
+limit, without a finite cutoff or without a usable integer certificate.
+Keep the same build and settings across workers and resumes. Adding
+`cut.rc_max_free` changes the settings hash even at its default.
+
+The search uses one 64-bit mask per set through 64 free assignments
+and a 128-bit mask above that. The compiled ceiling is 80. At size
+`m`, the dense certificate and pair costs together require
+`8 * ((m*m+1)^2 + m^4)` bytes per active solver, about 198 MiB at 60
+and 625 MiB at 80. Allow additional memory for the search scratch
+space, DNN and warm starts. See the [tai80b pilot](experiments/triangle_slack/tai80b/).
 See the [Taillard comparison](experiments/triangle_slack/production/README.md)
 for the derivation, recipes and measured costs.
 

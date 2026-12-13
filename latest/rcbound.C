@@ -7,15 +7,25 @@
 
 namespace {
 using I = long long;
-using Bits = std::uint64_t;
+using Word = std::uint64_t;
+using Wide = unsigned __int128;
 constexpr int N = RCBound::max_free;
-static_assert(N < 64, "m and its bit mask must fit");
+static_assert(N <= 128, "m and its bit mask must fit");
 using Matrix = I[N][N];
 constexpr I scale = 256;
 constexpr I limit = 1000000000000LL;
 constexpr I inf = 1LL << 60;
-Bits bit(int i) { return Bits(1) << i; }
-int first(Bits x) { return __builtin_ctzll(x); }
+// Called only on nonempty masks. A truncating ctz/popcount here could
+// silently skip a feasible permutation or reuse an active scratch level.
+int first(Word x) { return __builtin_ctzll(x); }
+int first(Wide x) {
+  const Word lo = static_cast<Word>(x);
+  return lo ? first(lo) : 64 + first(static_cast<Word>(x >> 64));
+}
+int size_of_mask(Word x) { return __builtin_popcountll(x); }
+int size_of_mask(Wide x) {
+  return size_of_mask(static_cast<Word>(x)) + size_of_mask(static_cast<Word>(x >> 64));
+}
 
 // The Hungarian method as in dnn.C, but on signed integers. Return a
 // matching dual value and replace the input by nonnegative reduced costs.
@@ -119,9 +129,11 @@ struct RCBound::Impl {
 
   I evaluate() const
   {
-    // At 60 free assignments the absolute partial sums are at most
-    // 1.4644e16. Accumulate in integers before the exact division by 4.
+    // Accumulate in integers before the exact division by 4. The maximum
+    // absolute partial sum at m=80 is 2.5924e16. The final integer value
+    // must also round-trip through the solver's double-valued incumbent.
     static_assert(4 * (N*N + N + 1) * limit < inf, "QAP cost range");
+    static_assert((N*N + N + 1) * limit < (1LL << 53), "exact double objective");
     I q = 4 * shift;
     for (int i = 0; i < m; ++i) {
       q += 4 * linear[i][chosen[i]];
@@ -176,6 +188,7 @@ struct RCBound::Impl {
   // A completion strictly below integral target K must cost <= K-1.
   I budget(I target) const { return scale * (target - 1 - offset) - gl; }
 
+  template<class Bits>
   void fix(int i, int j, Bits rest, Bits cells, const Matrix &cost, Matrix &next)
   {
     chosen[i] = j;
@@ -190,6 +203,7 @@ struct RCBound::Impl {
   }
 
   // False propagates budget exhaustion. No partial subtree proves a bound.
+  template<class Bits>
   bool visit(Bits objects, Bits cells, I remaining, const Matrix &cost,
              I &best, int &left, RCBound &stats)
   {
@@ -227,19 +241,68 @@ struct RCBound::Impl {
         if (cost[r][first(g)] <= remaining - sum + mn[r]) ok |= g & -g;
       if (!ok) return true;
       covered |= ok;
-      int n = __builtin_popcountll(ok);
+      int n = size_of_mask(ok);
       if (n < count) { count = n; i = r; options = ok; }
     }
     if (covered != cells) return true;
-    Bits rest = objects ^ bit(i);
-    Matrix &next = levels[__builtin_popcountll(rest)];
+    Bits rest = objects ^ (Bits(1) << i);
+    Matrix &next = levels[size_of_mask(rest)];
     for (Bits h = options; h; h &= h - 1) {
       int j = first(h);
-      Bits free = cells ^ bit(j);
+      Bits free = cells ^ (Bits(1) << j);
       fix(i, j, rest, free, cost, next);
       if (!visit(rest, free, remaining - cost[i][j], next, best, left, stats)) return false;
     }
     return true;
+  }
+
+  // Dispatch once per search. Keep the single-word loop for smaller
+  // instances and for descendants of a wide node after enough fixings.
+  template<class Bits>
+  ChildStatus walk(I &best, int &left, RCBound &stats, int row, int col)
+  {
+    // A right shift also covers m == 64, without shifting by a word.
+    const Bits all = ~Bits(0) >> (8 * sizeof(Bits) - m);
+    I remaining = budget(best);
+    const I target = best;
+    Bits objects = all, cells = all;
+    const Matrix *cost = &outer;
+    if (row >= 0) {
+      remaining -= outer[col][row];
+      if (remaining < 0) return ChildStatus::Excluded;
+
+      // Forcing one pair makes its incident costs linear. The LAP drops
+      // only nonnegative pair terms among the remaining assignments.
+      objects ^= Bits(1) << col;
+      cells ^= Bits(1) << row;
+      Matrix &next = levels[m - 1], &sub = levels[0];
+      fix(col, row, objects, cells, outer, next);
+      for (int i = 0; i < m; ++i) if (i != col)
+        for (int j = 0; j < m; ++j) if (j != row)
+          sub[i - (i > col)][j - (j > row)] = next[i][j];
+      I lap;
+      if (!reduce_lap(m - 1, sub, lap)) return ChildStatus::Invalid;
+      if (lap > remaining) return ChildStatus::Excluded;
+      cost = &next;
+    }
+    // Reaching a leaf is insufficient. Only a complete walk can prove
+    // its minimum or rule out every improvement on the target.
+    if (!visit(objects, cells, remaining, *cost, best, left, stats)) return ChildStatus::Limited;
+    return best == target ? ChildStatus::Excluded : ChildStatus::Solved;
+  }
+
+  ChildStatus search(I &best, int &left, RCBound &stats, int row = -1, int col = -1)
+  {
+    return m <= 64 ? walk<Word>(best, left, stats, row, col)
+                   : walk<Wide>(best, left, stats, row, col);
+  }
+
+  ChildResult result(int left, RCBound &stats, int row = -1, int col = -1)
+  {
+    I best = goal;
+    ChildStatus status = search(best, left, stats, row, col);
+    if (status != ChildStatus::Solved) return {status};
+    return {status, best, {minimizing, minimizing + m}};
   }
 };
 
@@ -276,10 +339,10 @@ double RCBound::improve(double base, int max_nodes, std::vector<int> *completion
   // One shared visit budget. Retain each finished stage before increasing
   // the target. Only integral improvements are returned (exact in double).
   I stage = std::min(impl->goal, static_cast<I>(std::ceil(base)) + 100000);
-  Bits all = bit(impl->m) - 1;
   while (max_nodes > 0) {
     I best = stage;
-    if (!impl->visit(all, all, impl->budget(stage), impl->outer, best, max_nodes, *this)) break;
+    const ChildStatus status = impl->search(best, max_nodes, *this);
+    if (status == ChildStatus::Limited || status == ChildStatus::Invalid) break;
     base = std::max(base, static_cast<double>(best));
     if (best < stage && completion)
       completion->assign(impl->minimizing, impl->minimizing + impl->m);
@@ -297,40 +360,12 @@ bool RCBound::fathom(int max_nodes)
 RCBound::ChildResult RCBound::direct(int max_nodes)
 {
   if (!impl || max_nodes < 0) return {};
-  Impl &p = *impl;
-  Bits all = bit(p.m) - 1;
-  I best = p.goal;
-  if (!p.visit(all, all, p.budget(p.goal), p.outer, best, max_nodes, *this))
-    return {ChildStatus::Limited};
-  if (best == p.goal) return {ChildStatus::Excluded};
-  return {ChildStatus::Solved, best, {p.minimizing, p.minimizing + p.m}};
+  return impl->result(max_nodes, *this);
 }
 
 RCBound::ChildResult RCBound::screen(int row, int col, int max_nodes)
 {
-  if (!impl || max_nodes < 0) return {};
-  Impl &p = *impl;
-  int m = p.m;
-  if (row < 0 || row >= m || col < 0 || col >= m) return {};
-  I remaining = p.budget(p.goal) - p.outer[col][row];
-  if (remaining < 0) return {ChildStatus::Excluded};
-
-  // Forcing one pair makes its incident costs linear. The LAP on the
-  // remaining entries drops only nonnegative pair terms among them.
-  Bits all = bit(m) - 1, objects = all ^ bit(col), cells = all ^ bit(row);
-  Matrix &next = p.levels[m - 1], &sub = p.levels[0];
-  p.fix(col, row, objects, cells, p.outer, next);
-  for (int i = 0; i < m; ++i) if (i != col)
-    for (int j = 0; j < m; ++j) if (j != row)
-      sub[i - (i > col)][j - (j > row)] = next[i][j];
-  I lap;
-  if (!reduce_lap(m - 1, sub, lap)) return {};
-  if (lap > remaining) return {ChildStatus::Excluded};
-  I best = p.goal;
-  // Completion on the last permitted visit is a proof. A partial
-  // traversal can also reach a leaf, but cannot certify its minimum.
-  if (!p.visit(objects, cells, remaining, next, best, max_nodes, *this))
-    return {ChildStatus::Limited};
-  if (best == p.goal) return {ChildStatus::Excluded};
-  return {ChildStatus::Solved, best, {p.minimizing, p.minimizing + m}};
+  if (!impl || max_nodes < 0 || row < 0 || row >= impl->m || col < 0 || col >= impl->m)
+    return {};
+  return impl->result(max_nodes, *this, row, col);
 }

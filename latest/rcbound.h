@@ -21,7 +21,7 @@ struct RCCertificate {
 // the DNN solve. Pass exactly the reduced problem used for the certificate.
 class RCBound {
 public:
-  static constexpr int max_free = 60;  // dimension of the reduced problem
+  static constexpr int max_free = 80;  // storage and arithmetic ceiling for cut.rc_max_free
   RCBound();
   ~RCBound();
 

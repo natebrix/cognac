@@ -415,6 +415,56 @@ def late_probes(solver, folder, costs):
     return 12
 
 
+def free_assignment_caps(solver, folder, costs):
+    # At seven free assignments only the exit searches can run. At six
+    # all four searches have work. One visit keeps the warm children open.
+    def run(cap, live, local=False):
+        params = FROZEN_PARAMS.replace(
+            "[settings]", f"[settings]\ncut.rc_max_free = {cap}\ncut.rc_probe_max = {live}",
+        )
+        if local:
+            params = params.replace(
+                "[block every]\nbranch = b\nbounds = q, dnn",
+                "[dnn pooled]\ncut.rc_max_free = 6\n\n"
+                "[block root]\nwhen = depth 0\nbranch = b\nbounds = q, dnn\n\n"
+                "[block every]\nbranch = b\nbounds = q, pooled",
+            )
+        solve(solver, folder, costs, 1, 1, 1, min(costs.values()) + 2, params, probe=1, frozen=1)
+        rows = []
+        for line in (folder / "rc").read_text().splitlines():
+            t = line.split()
+            row = dict(zip(t[::2], t[1::2]))
+            m = int(row["m"])
+            assert m <= (6 if local and int(row["depth"]) else cap), row
+            assert m <= live or "probe_hit" not in row, row
+            rows.append(row)
+        return rows
+
+    assert not run(0, 80)
+    assert any(r["m"] == "7" and int(r["child_nodes"]) for r in run(80, 80))
+    assert any(r["m"] == "5" for r in run(5, 80))
+    for rows, live in ((run(6, 6), True), (run(6, 5), False), (run(0, 80, local=True), True)):
+        assert any(r["m"] == "6" and "frozen_hit" in r and ("probe_hit" in r) == live
+                   and int(r["parent_nodes"]) and int(r["child_nodes"]) for r in rows), rows
+
+    par = folder / "run.par"
+    base = PARAMS.format(side=1, parent=1, child=1)
+
+    def settings(text):
+        par.write_text(text)
+        return subprocess.run([solver, "--print-settings", "-p", par], cwd=solver.parent,
+                              capture_output=True, text=True, timeout=30)
+
+    defaults = settings(base)
+    assert defaults.returncode == 0, defaults.stderr
+    for key, value in (("cut.rc_max_free", 60), ("cut.rc_probe_max", 30)):
+        assert f"setting {key} {value} default policy" in defaults.stdout
+        for invalid in (-1, 81):
+            result = settings(base.replace("[settings]", f"[settings]\n{key} = {invalid}"))
+            assert result.returncode == 2 and key in result.stderr and "0..80" in result.stderr, result
+    return 6
+
+
 def guided_resume(solver, folder, costs, child_only=False, late=False):
     # Give the root no CP phase, so the first guided child can find the
     # optimum by reduced costs while its siblings are still on the stack.
@@ -504,6 +554,7 @@ def main(solver, folder):
         if family == "asymB" and seed == 2:
             runs += early_probes(solver, folder, costs)
             runs += frozen_probes(solver, folder, costs)
+            runs += free_assignment_caps(solver, folder, costs)
     # Every objective has a fractional part. The integer postprocessor
     # must be bypassed even though the recipe explicitly requests it.
     a, b, c = make_instance("linear", 7, random.Random(5))

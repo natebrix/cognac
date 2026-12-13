@@ -1,5 +1,6 @@
 // The settings registry: see settings.h.
 #include "settings.h"
+#include "rcbound.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -70,11 +71,12 @@ static Setting TABLE[] = {
   POLICY("cut.cp_wc_gap", NULL, 'd', "0", 0, INF, "a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off)"),
   POLICY("cut.cp_wc_deficit", NULL, 'd', "0", 0, 1, "a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off)"),
   POLICY("cut.cp_lazycert", "DNN_CP_LAZYCERT", 'i', "0", 0, 1, "1: the lazy certificate in the cut phase's solve too"),
+  POLICY("cut.rc_max_free", NULL, 'i', "60", 0, RCBound::max_free, "maximum free assignments for any two-level reduced-cost search (0 disables all). Visit budgets still apply"),
   POLICY("cut.rc_nodes", NULL, 'i', "0", 0, 100000000, "maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound)"),
   POLICY("cut.rc_frozen_nodes", NULL, 'i', "0", 0, 100000000, "maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit"),
   POLICY("cut.rc_probe_nodes", NULL, 'i', "0", 0, 100000000, "maximum visits per reduced-cost proof at regular CP checks (default steps 10 and 50), before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC"),
   POLICY("cut.rc_probe_late", NULL, 'i', "0", 0, 1, "1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs"),
-  POLICY("cut.rc_probe_max", NULL, 'i', "30", 0, 60, "maximum number of free assignments for cut.rc_probe_nodes"),
+  POLICY("cut.rc_probe_max", NULL, 'i', "30", 0, RCBound::max_free, "additional limit on free assignments for cut.rc_probe_nodes"),
   POLICY("cut.rc_child_nodes", NULL, 'i', "0", 0, 100000000, "maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening)"),
   POLICY("cut.rc_child_witness", NULL, 'i', "0", 0, 1, "1: use verified exact minima from completed child screens to update the incumbent and omit solved children (requires cut.rc_child_nodes)"),
   POLICY("cut.xbar", "QAP_DNN_CUT_XBAR", 'i', "0", 0, 1, "1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's)"),

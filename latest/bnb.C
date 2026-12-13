@@ -1722,12 +1722,14 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  bool have_pool = dnn_pool && node.warm && !node.warm->dnn_pool.empty() &&
 	    dnn_pool_decode(node.warm->dnn_pool, pool_in) && pool_in.side == cut_side && !pool_in.cuts.empty();
 	  int pool_kept = 0, pool_dropped = 0;
+	  // Apply the node's policy before any RC certificate allocation.
+	  const bool rc_enabled = DELTA > 0 && m <= db->v.i("cut.rc_max_free");
 	  DNNResult r;
 	  if (have_pool) {
 	    DNNCutParams pc;
 	    pc.side = cut_side; pc.pool_in = &pool_in; pc.pool_out = &pool_mid;
 	    pc.other_orig = &other_orig; pc.pool_check = pool_check;
-	    if (DELTA > 0 && m <= RCBound::max_free)
+	    if (rc_enabled)
 	      pc.rc_frozen_nodes = (int)db->v.i("cut.rc_frozen_nodes");
 	    r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
 	                       &pool_kept, &pool_dropped);
@@ -1827,13 +1829,13 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	      cp.other_orig = &other_orig; cp.pool_check = pool_check;
 	    }
 	    // Only exact integral objectives admit the integer target test.
-	    const int rc_visits = (int)db->v.i("cut.rc_nodes");
-	    rc_child_visits = (int)db->v.i("cut.rc_child_nodes");
+	    const int rc_visits = rc_enabled ? (int)db->v.i("cut.rc_nodes") : 0;
+	    rc_child_visits = rc_enabled ? (int)db->v.i("cut.rc_child_nodes") : 0;
 	    rc_child_witness = db->v.i("cut.rc_child_witness") != 0;
 	    RCCertificate cert;
-	    if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= RCBound::max_free)
+	    if (rc_visits || rc_child_visits)
 	      dp.rc_out = &cert;
-	    if (DELTA > 0 && have_pool && m <= db->v.i("cut.rc_probe_max")) {
+	    if (rc_enabled && have_pool && m <= db->v.i("cut.rc_probe_max")) {
 	      dp.rc_probe_nodes = (int)db->v.i("cut.rc_probe_nodes");
 	      dp.rc_probe_late = db->v.i("cut.rc_probe_late") != 0;
 	      if (dp.rc_probe_nodes && dp.rc_probe_late) {
