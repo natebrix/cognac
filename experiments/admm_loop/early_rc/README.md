@@ -146,9 +146,12 @@ the current iterate. On 39:1 the live best at step 50 was 606,957,000.
 Fresh certification gave 608,090,193. That still left a gap of about
 125,000 to the cutoff, which the pair search closed in 150 visits.
 
-The 20,000 limit needs validation on fresh cases, especially at larger
-sizes. The solver's existing CP option probes after the frozen solve
-and cannot reproduce this earlier schedule.
+The solver's existing CP option probes after the frozen solve and
+cannot reproduce this earlier schedule. In the [large-node follow-up](large/)
+we tested all 76 survivors of five production tai60b parent screens
+with 46–55 free assignments in the children. None of 39 eligible
+nodes closed at iteration 50. One closed at frozen exit in 47,503
+visits, saving 460 CP iterations on a direct replay.
 
 ## Where this could pay
 

@@ -1,0 +1,51 @@
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -1836,6 +1836,15 @@
+            when, it, running, begin-t0, nextafter(value+shift, -HUGE_VAL), rc.fixed_gl, rc.excluded, rc.smallest,
+            visits, leaves, (int)proof, checked-begin, reduced-checked, end-reduced, end-begin,
+            rc.nodes-visits, rc.leaves-leaves, (int)again, extended ? thread_cpu()-end : 0);
++    // Separate treatment after the two primary trials. The destructive
++    // outer-only test is last, on this diagnostic copy of the reduction.
++    const long long from = rc.nodes, exact = rc.leaves;
++    const bool full = rc.fathom(1000000);
++    const long long split = rc.nodes, leaves_full = rc.leaves;
++    rc.drop_pairs();
++    const bool outer = rc.fathom(100000);
++    printf("detail it=%d full=%d visits=%lld leaves=%lld outer=%d outer_visits=%lld outer_leaves=%lld\n",
++           it, int(full), split-from, leaves_full-exact, int(outer), rc.nodes-split, rc.leaves-leaves_full);
+     fflush(stdout);
+   };
+   for (int it = 1; it <= par.max_iter; it++) {
+@@ -2227,7 +2236,7 @@
+         break;
+       }
+     }
+-    if (par.observe_pool && it == 50 && it < par.max_iter) observe("live", it, best);
++    if (par.observe_pool && it >= 50 && it % 10 == 0 && it < par.max_iter) observe("live", it, best);
+     // The scalar best can still be below the incoming frozen bound when
+     // the current pair costs already rule out every improving permutation.
+     // Try only after ordinary exits, on the current (not rolled back) state.
+--- a/latest/rcbound.C
++++ b/latest/rcbound.C
+@@ -299,6 +299,11 @@
+   return base;
+ }
+
++void RCBound::drop_pairs()
++{
++  std::fill(impl->pair_cost.begin(), impl->pair_cost.end(), 0);
++}
++
+ bool RCBound::fathom(int max_nodes)
+ {
+   if (!impl || max_nodes <= 0) return false;
+--- a/latest/rcbound.h
++++ b/latest/rcbound.h
+@@ -35,6 +35,7 @@
+   // Test the final target directly, without a starting bound. True proves
+   // every completion exceeds cutoff. An interrupted search returns false.
+   bool fathom(int max_nodes);
++  void drop_pairs();
+   // True proves that every completion of this local A-row:B-column
+   // assignment exceeds cutoff. A visit limit leaves the child open.
+   bool exclude(int row, int col, int max_nodes);
