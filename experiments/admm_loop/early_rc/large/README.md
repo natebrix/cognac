@@ -6,6 +6,7 @@ sample. The live check proved none of the 39 eligible children even
 with a larger retry. At frozen exit the retry proved one child.
 Acting on that proof reduced this node's CPU from 281.94 to 51.33
 seconds. The solver defaults and production recipes are unchanged.
+The [follow-up](../validation/) tests that policy in the solver.
 
 ## Exposure and cost
 

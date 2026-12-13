@@ -1,0 +1,26 @@
+input m=57 cutoff=608215054.04999995 inherited=607381769 history=44:58,43:45,1:35 order=1
+probe when=live it=50 best=581173276.90385246 ready=1 before_s=44.919939 gl=606399044.5269655 fixed=606399036.5234375 excluded=8 smallest=49 visits=20000 leaves=0 proof=0 cert_s=0.649919 init_s=0.354870 search_s=0.089519 cpu=1.094308 retry_visits=100000 retry_leaves=0 retry_proof=0 retry_s=0.478320
+detail it=50 full=0 visits=1000000 leaves=0 outer=0 outer_visits=100000 outer_leaves=0
+probe when=live it=60 best=581173276.90385246 ready=1 before_s=60.473952 gl=607032299.35573351 fixed=607032291.51953125 excluded=8 smallest=49 visits=20000 leaves=0 proof=0 cert_s=0.722688 init_s=0.422081 search_s=0.095615 cpu=1.240384 retry_visits=100000 retry_leaves=0 retry_proof=0 retry_s=0.460164
+detail it=60 full=0 visits=1000000 leaves=0 outer=0 outer_visits=100000 outer_leaves=0
+probe when=live it=70 best=581173276.90385246 ready=1 before_s=76.407115 gl=607461081.41094005 fixed=607461073.59765625 excluded=29 smallest=45 visits=20000 leaves=0 proof=0 cert_s=0.668524 init_s=0.462303 search_s=0.104862 cpu=1.235689 retry_visits=100000 retry_leaves=0 retry_proof=0 retry_s=0.519550
+detail it=70 full=0 visits=1000000 leaves=0 outer=0 outer_visits=100000 outer_leaves=3799
+probe when=live it=80 best=581173276.90385246 ready=1 before_s=92.596955 gl=607707016.3991003 fixed=607707008.5390625 excluded=54 smallest=41 visits=20000 leaves=0 proof=0 cert_s=0.724141 init_s=0.425143 search_s=0.111357 cpu=1.260641 retry_visits=100000 retry_leaves=0 retry_proof=0 retry_s=0.538710
+detail it=80 full=0 visits=1000000 leaves=0 outer=0 outer_visits=100000 outer_leaves=2766
+probe when=live it=90 best=581173276.90385246 ready=1 before_s=109.382423 gl=607872712.14121878 fixed=607872704.09765625 excluded=69 smallest=31 visits=13948 leaves=0 proof=1 cert_s=0.632592 init_s=0.325972 search_s=0.073783 cpu=1.032348 retry_visits=0 retry_leaves=0 retry_proof=0 retry_s=0.000000
+detail it=90 full=1 visits=13948 leaves=0 outer=0 outer_visits=100000 outer_leaves=24141
+probe when=live it=100 best=581173276.90385246 ready=1 before_s=119.771770 gl=607964673.52905118 fixed=607964665.546875 excluded=84 smallest=30 visits=656 leaves=0 proof=1 cert_s=0.667455 init_s=0.349879 search_s=0.003513 cpu=1.020847 retry_visits=0 retry_leaves=0 retry_proof=0 retry_s=0.000000
+detail it=100 full=1 visits=656 leaves=0 outer=0 outer_visits=100000 outer_leaves=4989
+probe when=live it=110 best=581173276.90385246 ready=1 before_s=130.897386 gl=608019034.11796618 fixed=608019026.16796875 excluded=110 smallest=10 visits=116 leaves=0 proof=1 cert_s=0.621794 init_s=0.335399 search_s=0.000616 cpu=0.957809 retry_visits=0 retry_leaves=0 retry_proof=0 retry_s=0.000000
+detail it=110 full=1 visits=116 leaves=0 outer=0 outer_visits=100000 outer_leaves=22553
+probe when=live it=120 best=581173276.90385246 ready=1 before_s=141.385945 gl=608065981.33312213 fixed=608065973.41796875 excluded=122 smallest=2 visits=36 leaves=0 proof=1 cert_s=0.613923 init_s=0.315054 search_s=0.000242 cpu=0.929219 retry_visits=0 retry_leaves=0 retry_proof=0 retry_s=0.000000
+detail it=120 full=1 visits=36 leaves=0 outer=0 outer_visits=100000 outer_leaves=25208
+probe when=live it=130 best=581173276.90385246 ready=1 before_s=154.874236 gl=607054404.64002621 fixed=607054396.734375 excluded=8 smallest=49 visits=20000 leaves=0 proof=0 cert_s=0.730041 init_s=0.389352 search_s=0.103463 cpu=1.222856 retry_visits=100000 retry_leaves=0 retry_proof=0 retry_s=0.481861
+detail it=130 full=0 visits=1000000 leaves=0 outer=0 outer_visits=100000 outer_leaves=145
+probe when=live it=140 best=581173276.90385246 ready=1 before_s=171.293562 gl=607900672.84499383 fixed=607900664.8671875 excluded=78 smallest=33 visits=5038 leaves=0 proof=1 cert_s=0.700739 init_s=0.479081 search_s=0.038469 cpu=1.218290 retry_visits=0 retry_leaves=0 retry_proof=0 retry_s=0.000000
+detail it=140 full=1 visits=5038 leaves=0 outer=0 outer_visits=100000 outer_leaves=18670
+probe when=exit it=150 best=608065981.33312213 ready=1 before_s=183.831506 gl=608059737.91869843 fixed=608059729.90234375 excluded=151 smallest=2 visits=56 leaves=0 proof=1 cert_s=0.847323 init_s=0.504290 search_s=0.000450 cpu=1.352063 retry_visits=0 retry_leaves=0 retry_proof=0 retry_s=0.000000
+detail it=150 full=1 visits=56 leaves=0 outer=0 outer_visits=100000 outer_leaves=20437
+arm id=1 it=150 status=hopeless first=608065981.33312213 primal=611503311.34742022 cpu=185.346302 kept=8205 dropped=378
+arm id=0 it=150 status=hopeless first=608065981.33312213 primal=611503311.34742022 cpu=147.009191 kept=8205 dropped=378
+paired identical

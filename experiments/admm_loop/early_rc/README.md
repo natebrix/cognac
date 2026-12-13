@@ -8,8 +8,9 @@ At the end of the frozen-pool solve they took 11 and 16 search visits.
 Once CP began, the first took 16,338 visits at iteration 10. The second
 exhausted 100,000 visits at 10 and closed in 22,724 at 50.
 
-The [solver](../../../RUNNING.md) now has an **opt-in** probe during CP.
-The earlier, frozen checks described below are a separate experiment.
+The [solver](../../../RUNNING.md) has independent **opt-in** checks at
+[frozen exit](validation/) and during CP. The earlier check at step 50
+of the frozen solve remains experimental.
 All solver recipes keep their existing behavior. Keep builds and policy
 settings together when resuming since the new keys enter the settings hash.
 
@@ -146,8 +147,8 @@ the current iterate. On 39:1 the live best at step 50 was 606,957,000.
 Fresh certification gave 608,090,193. That still left a gap of about
 125,000 to the cutoff, which the pair search closed in 150 visits.
 
-The solver's existing CP option probes after the frozen solve and
-cannot reproduce this earlier schedule. In the [large-node follow-up](large/)
+The new frozen option checks once at normal exit. In the
+[large-node follow-up](large/)
 we tested all 76 survivors of five production tai60b parent screens
 with 46–55 free assignments in the children. None of 39 eligible
 nodes closed at iteration 50. One closed at frozen exit in 47,503

@@ -8,6 +8,8 @@ The [early RC study](early_rc/) compares live proof attempts at CP
 iterations 10 and 50 with exit RC and with the frozen input certificate.
 The [large-node follow-up](early_rc/large/) checks the frozen search
 on warm tai60b children retained by the production RC screen.
+The [production validation](early_rc/validation/) tests a single search
+at frozen exit on further tai60b frontiers and four full tai25b solves.
 
 The production change in `a454765f` computes the two residual norms at each
 regular convergence check (including the final iteration) and at verbose
