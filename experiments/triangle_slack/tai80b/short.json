@@ -1,0 +1,40 @@
+{
+  "control": {
+    "settings": "4e4de0809e5e6bf4",
+    "solver_cpu_s": 358.872326,
+    "objective": null,
+    "children": 80,
+    "node": "node 0 - 610181274.1633 454784539.8119 539704392.8488 818415043.0500 B 0 c49 80 358.871948",
+    "dnn": "pid 109093 depth 0 fixes | first lb 454784539.8119 primal 207794318.1052 status hopeless iters 60 cpu 247.35 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 539704392.8488 rounds 1 iters 12 cpu 106.16 status iter_limit cp 1 active 235 stalled 0 gaveup 0 | cutoff 818415043.0500 fathomed 0 pool_out 8711",
+    "metrics": "rc 0 wall_s 384.0441 process_s 360.4578 peak_rss_KiB 8102920",
+    "frontier_sha256": "df1fab77c8d3c9d742aa625d3e4d5ac56bb28d8d4f2c181a8c444888b8c397e0",
+    "warm_sha256": "765cab6cdb64ad8f4cc7040332eb7e21749cb8e6ba29c5d438e2d58f6ba6003b",
+    "warm_bytes": 218555764
+  },
+  "wide": {
+    "settings": "53418aa0b83e5356",
+    "solver_cpu_s": 373.958613,
+    "objective": null,
+    "children": 80,
+    "node": "node 0 - 610181274.1633 454784539.8119 539704392.8488 818415043.0500 B 0 c49 80 373.956755",
+    "dnn": "pid 109509 depth 0 fixes | first lb 454784539.8119 primal 207794318.1052 status hopeless iters 60 cpu 257.03 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 539704392.8488 rounds 1 iters 12 cpu 110.18 status iter_limit cp 1 active 235 stalled 0 gaveup 0 | cutoff 818415043.0500 fathomed 0 pool_out 8711",
+    "rc": "pid 109509 depth 0 m 80 ready 1 base 610181274.16326618 bound 610181274.16326618 parent_nodes 25000 parent_leaves 0 children 80 excluded 0 child_nodes 80000 child_leaves 0 cpu 8.346845 updated 0 child_solved 0 child_limited 80 child_invalid 0 child_updated 0 fixes -",
+    "metrics": "rc 0 wall_s 399.7070 process_s 375.8850 peak_rss_KiB 8422920",
+    "frontier_sha256": "df1fab77c8d3c9d742aa625d3e4d5ac56bb28d8d4f2c181a8c444888b8c397e0",
+    "warm_sha256": "765cab6cdb64ad8f4cc7040332eb7e21749cb8e6ba29c5d438e2d58f6ba6003b",
+    "warm_bytes": 218555764
+  },
+  "path": {
+    "settings": "53418aa0b83e5356",
+    "solver_cpu_s": 612.092797,
+    "objective": null,
+    "children": 79,
+    "node": "node 1 75:49 623428991.3092 616965152.6841 653346933.0000 818415043.0500 B 1 c25 79 612.092204",
+    "dnn": "pid 133917 depth 1 fixes 75:49 | first lb 616965152.6841 primal 373129928.2777 status hopeless iters 60 cpu 472.22 warm 1 pool 1 kept 235 dropped 0 frozen_it 60 frozen_ready 1 frozen_best 616965152.68406165 frozen_gl 617063237.48140585 frozen_visits 5000 frozen_hit 0 frozen_cpu 5.750850 frozen_cutoff 818415043.04999995 | cut 1 best 653346933.0000 rounds 1 iters 12 cpu 132.07 status iter_limit cp 1 active 457 stalled 0 gaveup 0 frozen 616965152.68406165 probe10 5000 probe50 0 probe_hit 0 probe_cpu 5.721852 ready10 1 gl10 644724939.1757437 best10 640327869.92169404 | cutoff 818415043.0500 fathomed 0 pool_out 16433 | hist 10:640327869.9217 12:649396932.4696",
+    "rc": "pid 133917 depth 1 m 79 ready 1 base 649396932.46962559 bound 653346933 parent_nodes 25000 parent_leaves 0 children 79 excluded 0 child_nodes 79000 child_leaves 0 cpu 6.511213 updated 0 frozen 616965152.68406165 probe10 5000 probe50 0 probe_hit 0 probe_cpu 5.721852 ready10 1 gl10 644724939.1757437 best10 640327869.92169404 frozen_it 60 frozen_ready 1 frozen_best 616965152.68406165 frozen_gl 617063237.48140585 frozen_visits 5000 frozen_hit 0 frozen_cpu 5.750850 frozen_cutoff 818415043.04999995 child_solved 0 child_limited 79 child_invalid 0 child_updated 0 fixes 75:49",
+    "metrics": "rc 0 wall_s 694.1910 process_s 616.1072 peak_rss_KiB 9263164",
+    "frontier_sha256": "98b67b039c8cd56712beaae0afd0251a1390f7e362f7f0ab840e8f51c4318c10",
+    "warm_sha256": "4939cf970f9f5b23eae8e7260012f65224de7e75b948dc06fa26373d03d51a18",
+    "warm_bytes": 207833652
+  }
+}
