@@ -4,8 +4,9 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai50b-rc-rc](runs/tai50b-rc-rc/readout.md) | running | **RUNNING**: 468 of 478 units merged | - | 2026-12-12 08:18 | - |
-| [tai50b-rc-cp](runs/tai50b-rc-cp/readout.md) | running | **RUNNING**: 618 of 630 units merged | - | 2026-12-12 08:16 | - |
+| [tai60b-rc](runs/tai60b-rc/readout.md) | running | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-12 22:22 | - |
+| [tai50b-rc-rc](runs/tai50b-rc-rc/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-12 08:18 | 2026-12-12 10:06 |
+| [tai50b-rc-cp](runs/tai50b-rc-cp/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-12 08:16 | 2026-12-12 13:06 |
 | [tai50b-261211-cp](runs/tai50b-261211-cp/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-11 17:33 | 2026-12-11 22:43 |
 | [tai50b-261211-base](runs/tai50b-261211-base/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-11 17:31 | 2026-12-11 21:52 |
 | [tai50b-261210-hocp](runs/tai50b-261210-hocp/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-11 03:13 | 2026-12-11 08:28 |

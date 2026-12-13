@@ -1,6 +1,6 @@
 # tai50b-rc-rc
 
-**RUNNING**: 468 of 478 units merged
+**COMPLETE**: solved, best objective 458821517
 
 ## The run
 
@@ -11,14 +11,23 @@
 | incumbent | 458821518.0 |
 | slots | 55; units of 600.0 CPU s, traced |
 | created | 2026-12-12 08:18 UTC |
-| status | running |
+| finished | 2026-12-12 10:06 UTC |
 
 ## The work
 
 | | |
 |---|---|
-| wall | 0 h 53 min |
-| nodes | 468 (468 DNN, 376 DNN-fathomed) |
-| CPU | 22.4 h |
-| units | leased 10, merged 468 |
-| status written | 2026-12-12 09:11 UTC |
+| wall | 1 h 48 min |
+| nodes | 924 (924 DNN, 718 DNN-fathomed) |
+| CPU | 47.5 h |
+| units | merged 923 |
+| status written | 2026-12-12 10:06 UTC |
+
+## Results
+
+```
+Nodes: 924 / 897 / 0
+DNN bound: 924 nodes, 718 fathomed, 52804.70 s
+coordinator: 55 slots, 923 units, wall 6492.10 s, CPU 171007.72 s (x26.34), slots busy 46.8%, best objective 458821517
+Total Time: 171007.724698 seconds
+```
