@@ -1,5 +1,11 @@
 # How early can the two-level search prove a node?
 
+The research note *Fathoming quadratic assignment nodes with two levels
+of reduced costs* covers the certificate, search and experiments.
+Read the [PDF](note/two-level-reduced-costs.pdf) or compile the
+[standalone LaTeX source](note/two-level-reduced-costs.tex) twice
+with `pdflatex`.
+
 **All 15 deep tai60b proofs were available by step 50 of the frozen
 solve, before CP started.** The three published-solution controls stayed
 open. For the two original pilots the live frozen checks used 150 and
