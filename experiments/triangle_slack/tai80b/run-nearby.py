@@ -1,4 +1,4 @@
-"""Replay four selected tai80b children from the archived Mac pilot, one at a time."""
+"""Replay selected tai80b children from the archived Mac pilot, one at a time."""
 import argparse
 from hashlib import sha256
 import json
@@ -55,7 +55,7 @@ def survivors(state, location):
     return result
 
 
-def main(source, check):
+def main(source, check, peak=False):
     with ZipFile(HERE / "full.zip") as z:
         expected = json.loads(z.read("wide/root.json"))
         manifest = z.read("inputs.sha256")
@@ -79,13 +79,14 @@ def main(source, check):
                 raise SystemExit(f"{path} is missing or changed since the pilot. Stopping before replay.")
 
     state = State(wide / "root.state")
-    selected = select(state, 6, TARGETS)
+    selected = select(state, 6, (49,) if peak else TARGETS)
     verify_inputs()
     print("Matched the original solver, policy, root and warm state.", flush=True)
     if check:
         return
-    out = Path(mkdtemp(prefix="tai80b-nearby-", dir=wide.parent.parent))
-    archive = out / "nearby.zip"
+    label = "peak" if peak else "nearby"
+    out = Path(mkdtemp(prefix=f"tai80b-{label}-", dir=wide.parent.parent))
+    archive = out / f"{label}.zip"
     print(f"Results: {archive}", flush=True)
     with ZipFile(archive, "x", compression=ZIP_DEFLATED) as z:
         z.writestr("inputs.sha256", manifest)
@@ -116,5 +117,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, nargs="?", help="original tai80b-full-XXXXXX directory")
     parser.add_argument("--check", action="store_true", help="verify inputs without running the solver")
+    parser.add_argument("--peak", action="store_true", help="replay only 6:49, the largest CP entry in row 6")
     args = parser.parse_args()
-    main(args.source, args.check)
+    main(args.source, args.check, args.peak)

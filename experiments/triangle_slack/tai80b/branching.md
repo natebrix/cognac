@@ -1,6 +1,6 @@
 # Root branching on tai80b
 
-**Test column 20 against the current row 6.** Row 10 is a second candidate.
+**Column 20 is a candidate to test against row 6.** Row 10 is a second candidate.
 The distinction is how near-optimal permutations distribute among children.
 A child can contain many feasible permutations just above the cutoff and
 still be cheap to prove. Only a matched solver comparison can measure CPU.
@@ -89,7 +89,9 @@ compares them with 25-step child QPB and grandchild information.
 [The marginals](../../../latest/bnb.C#L1894-L1912) came from the first
 DNN solve. The shared warm state contains the later CP iterate.
 
-A cheap next check is to rank the lines from that later iterate.
+The [follow-up replay](cp_lines.md) ranks column 20 at 71 and row 6
+at 1 on the CP-final iterate. The QPB comparison still favors row 6
+even when column 20 is explicitly added to that shortlist.
 The following command reads the original Mac pilot's saved root,
 checks its SHA-256 against the wide record and prints the top five
 rows and columns plus the three candidate ranks. Pass the original

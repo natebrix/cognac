@@ -49,6 +49,11 @@ They do not reconstruct the numerical certificates.
 
 ## Which siblings to test next
 
+The [CP marginal and lookahead replay](cp_lines.md) still favors
+row 6 among the five leading rows and columns. The strongest marginal,
+`6:49`, links two distant groups. The optional `--peak` replay below
+isolates this child.
+
 The [root branching comparison](branching.md) projects the same
 permutations onto other rows and columns and checks the candidates
 with a second search across all 80 rows. Column 20 is the first
@@ -104,6 +109,8 @@ If needed, pass the original `tai80b-full-XXXXXX` directory as an argument.
 ```sh
 caffeinate -i python3 -I experiments/triangle_slack/tai80b/run-nearby.py
 ```
+
+Use `--peak` to run just `6:49` and write `peak.zip` in a fresh directory.
 
 Allow a few hours. The runner prints a new output directory and updates
 `nearby.zip` after each completed child. No cloud calls or uploads.
