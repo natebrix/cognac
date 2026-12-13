@@ -4,7 +4,8 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai60b-rc](runs/tai60b-rc/readout.md) | running | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-12 22:22 | - |
+| [tai60b-frozen](runs/tai60b-frozen/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-13 04:06 | 2026-12-13 07:27 |
+| [tai60b-rc](runs/tai60b-rc/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-12 22:22 | 2026-12-13 01:48 |
 | [tai50b-rc-rc](runs/tai50b-rc-rc/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-12 08:18 | 2026-12-12 10:06 |
 | [tai50b-rc-cp](runs/tai50b-rc-cp/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-12 08:16 | 2026-12-12 13:06 |
 | [tai50b-261211-cp](runs/tai50b-261211-cp/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-11 17:33 | 2026-12-11 22:43 |
