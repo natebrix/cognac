@@ -309,7 +309,7 @@ infra/phase1/launch.sh nug17-a --recipe nug17               # the smoke test
 infra/phase1/collect.sh nug17-a                             # any time: instances, status, steps, results
 infra/phase1/launch.sh nug30-a --recipe nug30               # the acceptance run
 infra/phase1/launch.sh nug30-b --recipe nug30 --no-ub       # and without the incumbent
-git add infra/phase1/runs && git commit -m 'phase 1: ...' && git push
+infra/phase1/finish.py nug30-a --push                     # once solved, check and push just this run
 ```
 
 - **Options:** `--recipe-file F` (a recipe outside `recipes/`, as `start.sh` writes; it
@@ -470,6 +470,43 @@ started before the distribution existed has its bundle already: the
 distribution only serves it).
 
 ## Output
+
+### Collecting and pushing a completed solve
+
+From the repository root on the branch holding the launch, use the run
+name from `start.sh`. For example, to collect, check and compare two
+tai60b solves, then commit the new run and push the current branch to
+`origin`, run
+
+```sh
+infra/phase1/finish.py tai60b-rc --against tai60b-261205 --push
+```
+
+Omit `--against BASE` for a standalone run. The comparison uses the
+local node traces and DNN tables for depths 3–6. Omit `--push` to
+inspect results first. If `collect.sh` already finished or a Git push
+needs a retry, use the local files without another AWS download.
+
+```sh
+infra/phase1/finish.py tai60b-rc --collected --push
+```
+
+`finish.py` requires a complete solve, a successful collection and a
+passing `compare.txt`. It checks the node tree when archived and rejects
+a local export with missing nodes or DNN lines. Keep the same
+`QAP_EXPORT_DIR` on retries. With only the archived node trace, the
+offline check reports that it cannot verify DNN coverage. For runs
+with frozen-probe diagnostics it also prints a gap analysis and includes
+`frozen.txt` with the pushed records.
+
+Only the selected solve's result files and host outputs are committed.
+The bucket file, user data and full trace export stay local. A staged
+change elsewhere stays staged. If the remote has advanced, update the
+branch first. If other local commits would be published, the helper
+stops before pushing. Use `collect.sh` directly for progress, estimates,
+samples or partial runs.
+
+### Files written by the collector
 
 `collect.sh RUN` prints the instances, the coordinator's `status.json` (units by
 status, nodes, CPU, incumbent), each host's last steps, and at the end

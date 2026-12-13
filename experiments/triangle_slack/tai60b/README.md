@@ -259,11 +259,13 @@ infra/phase1/start.sh --spec "$spec"
 ```
 
 The preview needs AWS access. The second command prompts before launch.
-Once the run has finished, collect it and compare with the existing trace.
+Once the run has finished, collect it, compare with the existing trace
+and push the checked records on the current branch. Add `--collected`
+if the results are already local.
 
 ```sh
-infra/phase1/collect.sh tai60b-rc
-cat infra/phase1/runs/tai60b-rc/compare.txt
-python3 -I experiments/sko42_ab/arms_by_depth.py \
-  infra/phase1/runs/tai60b-261205 infra/phase1/runs/tai60b-rc
+infra/phase1/finish.py tai60b-rc --against tai60b-261205 --push
 ```
+
+The [next comparison](../../admm_loop/early_rc/validation/#full-tai60b-comparison)
+retains post-CP search and adds one proof attempt at frozen exit.

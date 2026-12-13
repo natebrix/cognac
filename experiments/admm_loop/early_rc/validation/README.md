@@ -181,6 +181,40 @@ took 29.82 CPU seconds together, versus 1.82 for the single node with
 the probe. Both longer runs discarded another 27 nodes on pop, which
 the solver omits from its node counts.
 
+## Full tai60b comparison
+
+The [new spec](../../../../infra/phase1/specs/tai60b-frozen.spec) matches
+`tai60b-rc` on the guide-free incumbent, unit budgets, tracing and
+260 slots. In the [recipe](../../../../infra/phase1/recipes/tai60b_frozen.par)
+the only policy change is `cut.rc_frozen_nodes = 100000`. The solver
+tests every eligible exit. No gap filter is active. The launch command
+prompts before starting billable infrastructure.
+
+```sh
+infra/phase1/start.sh --spec infra/phase1/specs/tai60b-frozen.spec
+```
+
+After the solve, the following command collects the records, compares
+with the local RC baseline and pushes the checked results.
+
+```sh
+infra/phase1/finish.py tai60b-frozen --against tai60b-rc --push
+```
+
+The helper saves a compact `frozen.txt` report with the run. To read it
+directly from an export, run
+
+```sh
+python3 -I experiments/admm_loop/early_rc/validation/gap_report.py \
+  infra/phase1/exports/tai60b-frozen/dnn.txt.gz
+```
+
+The [report](gap_report.py) asks how many observed proofs a rule would
+lose by skipping probes when the ordinary frozen gap exceeds 0.05% of
+the absolute incoming cutoff. It counts probe CPU that would be skipped.
+It cannot measure the extra CP work and possible descendants of a lost
+proof. The original `tai60b-rc` run predates this instrumentation.
+
 ## Reproduce
 
 Use a DNN build of `latest/bnbdrv` and run from the repository root.
