@@ -27,23 +27,26 @@ certificate at a single iterate, including the semidefinite penalty,
 cut contribution and rounding margin. This is important with lazy
 checks and extrapolation. The running best can come from another iterate.
 Let `y` contain a leading one and the permutation indicators. Rounding
-the residual matrix down in units of 1/256 gives an integer matrix `M`.
+the residual matrix down in units of `1/S` gives an integer matrix `M`.
+All historical comparisons on this page use the default `S = 256`.
+The [scale experiment](../sko49/) adds an opt-in per-certificate
+choice with `cut.rc_auto_scale = 1`.
 Subtracting one further objective unit before rounding the offset down
 gives an integer `b` with
 
-    f(p) >= b + y' M y / 256.
+    f(p) >= b + y' M y / S.
 
 [rcbound.C](../../../latest/rcbound.C) solves the inner and outer
 assignment problems in integers. For every permutation the selected
 entries of each assignment problem use every row and column potential
-once. Thus, with `S` the set of selected assignments,
+once. Thus, with `T` the set of selected assignments,
 
-    y' M y = G + sum_{a in S} r[a] + sum_{a<c in S} r[a,c].
+    y' M y = G + sum_{a in T} r[a] + sum_{a<c in T} r[a,c].
 
 Here `G` is the GL value in ticks. The outer reduced costs `r[a]`
 and the sums `r[a,c]` of the two directed inner reduced costs are
 nonnegative. A permutation of integer cost below target `K` must pay
-at most `256 * (K - 1 - b) - G` in reduced costs. The search assigns
+at most `S * (K - 1 - b) - G` in reduced costs. The search assigns
 the most constrained remaining location first and evaluates the true
 reduced QAP objective at surviving leaves.
 
