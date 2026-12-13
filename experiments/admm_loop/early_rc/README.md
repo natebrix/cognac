@@ -6,6 +6,9 @@ Read the [PDF](note/two-level-reduced-costs.pdf) or compile the
 [standalone LaTeX source](note/two-level-reduced-costs.tex) twice
 with `pdflatex`.
 
+See the [December 13 full solves and audits](dec13/) for the laptop
+experiments and the complete tai60b comparisons in Sections 7–9.
+
 **All 15 deep tai60b proofs were available by step 50 of the frozen
 solve, before CP started.** The three published-solution controls stayed
 open. For the two original pilots the live frozen checks used 150 and

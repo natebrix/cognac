@@ -1,0 +1,19 @@
+tai60b-rc 608,215,054; 1035 nodes; 92.410 CPU h
+  Post-root CPU seconds on longest chain 11729.32, solution path 11596.43
+tai60b-frozen 608,215,054; 1035 nodes; 80.856 CPU h
+  Post-root CPU seconds on longest chain 11429.36, solution path 11298.28
+B -> B  173 nodes, historical difference 2,448.52 CPU s
+C -> C  272 nodes, historical difference 3,605.74 CPU s
+C -> D  125 nodes, historical difference 35,462.20 CPU s
+D -> D  465 nodes, historical difference 77.19 CPU s
+Share on switched nodes 85.26%
+Range per switched node 41.20 to 846.28 CPU s
+probes 569.0
+proofs 125.0
+probe seconds 466.688908
+would skip 334.0
+lost 5.0
+skipped probe seconds 332.637166
+Any matching set of lost hits accounts for at least 1,440.12 CPU s of observed difference.
+Old first-bound proxy matches all depth counts. Its proposed hits account for 3,224.72 CPU s.
+Historical timing differences include solver and machine effects. No numerical certificates replayed.

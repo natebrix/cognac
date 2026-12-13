@@ -60,10 +60,10 @@ can choose mutually incompatible partners. A permutation must resolve
 those conflicts. Retaining both levels of reduced costs lets us search
 only for permutations that fit a common budget.\par}
 
-In paired solves of \qap{tai50b}, adding this search after cutting planes
-reduced the node count from 5,085 to 924. On one \qap{tai60b} child, a single
-search \emph{before} cutting planes proved the node while the scalar bound
-still fell short by 277,399. Both tests use the same identity.
+Adding this search after cutting planes reduced the node count from
+5,085 to 924 on \qap{tai50b} and from 99,947 to 1,035 on \qap{tai60b}.
+In a further solve of the latter, an earlier test saved 125 cutting-plane
+phases while preserving the entire 1,035-node tree.
 
 \section{What the scalar certificate discards}
 
@@ -486,6 +486,227 @@ for the closest miss. A gap threshold merits testing on new trees.
 
 \smalltext{\href{https://github.com/natebrix/cognac/tree/7c412db83512b518c99f77a01a5bb2a7b544f27c/experiments/admm_loop/early_rc/validation}{Paired results and reproduction scripts}
 for the optional \textsf{cut.rc\_frozen\_nodes} setting.}
+
+\newsection{A full solve of \qap{tai60b} with post-CP search}
+
+Both runs started at 608,215,055 without a guide and proved 608,215,054.
+The second used the post-CP budgets of Section~3, with no early probes.
+The tree shrank from \textbf{99,947 nodes to 1,035} and its maximum
+depth fell from 57 to 21. CPU time fell from 1,088.3 to 92.4 hours.
+
+\lead{An exact comparison of the trees.}
+Key each node by its ordered sequence of fixed assignments.
+Every node of the second tree occurs in the first. All 465 first-solve
+fathoms and 147 cut-phase fathoms in the common part of the original
+tree stayed closed. Of the 423 remaining common nodes, 250 changed
+from a branch to a cut-phase fathom. All 250 ended at the integer target.
+At each of the 173 nodes still branching, both runs chose the same
+row or column. Together those branches produced 8,600 children
+originally and 1,034 with RC, a reduction of 88.0\%.
+
+For each node missing from the second tree, walk up the original
+tree to its nearest surviving ancestor. Either the ancestor itself
+closed, or it branched and omitted the child on the path to that node.
+This partitions the old work without counting any subtree twice.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\tabhead{Original tree}&\tabhead{Nodes}&\tabhead{Original CPU h}&\tabhead{RC CPU h}\\
+\midrule
+Below a newly closed parent &78,638&749.84&\textemdash\\
+Omitted children and their descendants &20,274&214.09&\textemdash\\
+Present in both runs &1,035&124.25&92.40\\
+\midrule
+Total from node traces &99,947&1,088.18&92.40\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{Missing subtrees account for 96.8\% of the difference in
+traced CPU time. These are historical costs. Turning either RC feature
+off might change later decisions. Coordinator totals include additional
+overhead. Solver revisions and host mixes differed. The iteration-time
+adjustment of Section~3 gives 136.9 CPU hours for the RC run.}
+
+\lead{Cost by depth.}
+From depth five on, the node count fell from 98,675 to 577.
+Depths five through nine alone account for 448.4 CPU hours of the difference.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\tabhead{Depth}&\tabhead{0--4}&\tabhead{5--9}&\tabhead{10--14}&\tabhead{15--19}&\tabhead{20 and deeper}\\
+\midrule
+Original nodes&1,272&22,506&31,440&26,115&18,614\\
+RC nodes&458&263&93&185&36\\
+Original CPU h&48.2&489.9&358.7&143.1&48.3\\
+RC CPU h&33.1&41.5&10.6&5.9&1.3\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\lead{Finding the permutation.}
+The original solve reached the published optimum by enumeration at
+depth 57. With RC the path to that permutation ended at depth 20, with
+40 assignments still free. The RC search returned the optimum there.
+The coordinator verified it 137 seconds before finishing. No ordinary
+enumeration was needed.
+
+\lead{What limits elapsed time?}
+With 260 slots, coordinator wall time fell from 7 h 37 min to 3 h 26 min.
+Including the root, the two solves took 9 h 07 min and 4 h 55 min.
+In the second, the longest post-root chain cost 11,729 CPU seconds,
+close to the 12,338 seconds of coordinator wall time. The solution path
+cost 11,596 CPU seconds after the root. The paths coincide through
+depth 19, sharing 11,454 CPU seconds.
+
+\smalltext{Collected records for
+\href{https://github.com/natebrix/cognac/tree/d8aad228efec14f577dcdd323714294be961579c/infra/phase1/runs/tai60b-261205}{December 5, \textsf{73e2f382}}
+and \href{https://github.com/natebrix/cognac/tree/d8aad228efec14f577dcdd323714294be961579c/infra/phase1/runs/tai60b-rc}{December 12, \textsf{3b5567e4}}.
+All node counts refer to the outer branch-and-bound tree.}
+
+\newsection{Separating parent search from child screening}
+
+We ran a $2\times2$ experiment on one Mac with eight workers. The factors
+were staged search at the parent and screening on the selected branching
+line, with the limits of Section~3. A fifth run added the frozen probe to
+both. Each solve began one unit above the published optimum, without a
+guide. All ten returned the published permutation and passed tree checks.
+The objectives were 283,315,445 and 637,250,948.
+
+\begin{center}
+\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{\tabhead{tai35b}}&\multicolumn{4}{c}{\tabhead{tai40b}}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\tabhead{CP plus}&\tabhead{Nodes}&\tabhead{Depth}&\tabhead{CPU s}&\tabhead{Wall s}
+&\tabhead{Nodes}&\tabhead{Depth}&\tabhead{CPU s}&\tabhead{Wall s}\\
+\midrule
+Neither&996&32&2,776&832&686&37&2,951&1,963\\
+Parent&422&5&2,061&524&41&1&746&467\\
+Screen&179&32&2,221&782&50&37&2,006&1,863\\
+\textbf{Both}&\textbf{148}&\textbf{5}&\textbf{1,869}&\textbf{510}&\textbf{14}&\textbf{1}&\textbf{586}&\textbf{447}\\
+Both + frozen&148&5&1,901&511&14&1&577&442\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{Depth is the deepest node of the outer tree. Times include the root.
+We timed each configuration once. We reversed the order of the four primary
+configurations on the second instance.}
+
+\lead{Where the two methods overlap.}
+On both instances, the set of ordered fixing histories with both features
+was exactly the intersection of the two sets obtained with one feature.
+Adding screening to parent search removed 274 and 27 nodes, respectively.
+All would have closed in the first DNN solve. Adding parent search to
+screening removed just 31 and 36 nodes, but those nodes had cost
+353 and 1,415 CPU seconds.
+
+\lead{A 50-node tree that still takes half an hour.}
+On \qap{tai40b} the screen alone excluded 636 of 685 candidates.
+The root kept 13. Every one of the 36 subsequent branches kept
+exactly one child. Most of the remaining computation was serial.
+
+\begin{center}
+\begin{tikzpicture}[x=.00395cm,y=.49cm,font=\sffamily\small]
+\node[anchor=west,text=muted,font=\sffamily\bfseries\small] at (-418,4.5) {tai40b};
+\fill[accent] (0,4.3) rectangle (62,4.68);
+\node[anchor=west] at (75,4.5) {Solution path};
+\fill[rulecolor] (1075,4.3) rectangle (1137,4.68);
+\node[anchor=west] at (1150,4.5) {Other nodes};
+\node[anchor=east,text=muted] at (3350,4.5) {CPU s};
+\foreach \labeltext/\y/\onpath/\total/\amount in {CP/3.4/1870.78/2950.6/{2,951},Screen/2.4/1849.65/2005.3/{2,005},Parent/1.4/439.4/745.9/{746},Both/0.4/438.65/586.2/{586}}{
+\node[anchor=west] at (-418,\y) {\labeltext};
+\fill[rulecolor] (0,\y-.30) rectangle (\total,\y+.30);
+\fill[accent] (0,\y-.30) rectangle (\onpath,\y+.30);
+\node[anchor=west] at (\total,\y) {\amount};
+}
+\end{tikzpicture}
+\end{center}
+\smalltext{Sum of node times on prefixes of the published permutation and on all
+other nodes. The traces omit a small amount of driver overhead.}
+
+\lead{The decisive search.}
+With both features, \qap{tai40b} closed at every child of the root.
+At $23\mapsto31$ (zero-based), the incoming post-CP bound was
+636,966,093.87. In 19,364 visits and 547 leaf evaluations the search
+found and proved the optimum with 39 assignments free. The RC work
+there took 0.103 CPU seconds, after CP. On \qap{tai35b}, the analogous
+search at depth five took 31,343 visits and 749 leaves with 30 free.
+
+\lead{A question for the screen.}
+At the same \qap{tai40b} node, screening alone removed 38 of 39 children
+in 10,328 total visits, below the 20,000 limit for a single child. The
+screen returns only an exclusion decision. Recording the surviving child's
+termination reason and best permutation would establish whether a
+completed search had already found the optimum.
+
+\smalltext{Cognac \href{https://github.com/natebrix/cognac/tree/f9bdf6e52fe770302609cee082adf325919e87db}{\textsf{f9bdf6e5}}.
+The \textsf{tai50b\_cp} policy used each instance's combined regions and a
+last DNN depth of $n-2$. Only the three RC limits varied within an instance.
+The accompanying audit checks each permutation against the integer data.}
+
+\newsection{Frozen proofs in a complete \qap{tai60b} solve}
+
+We repeated the post-CP solve of Section~7 with the 100,000-visit test
+at every eligible frozen exit. The same 1,035 ordered fixing histories
+appeared, with identical branching lines and child counts. All 173
+branching nodes still branched. The solver again found 608,215,054 at
+depth 20. The probe \textbf{proved 125 nodes earlier}.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\tabhead{Node outcome}&\tabhead{Nodes}&\tabhead{Post-CP only, CPU s}&\tabhead{With probe, CPU s}\\
+\midrule
+First solve in both&465&20,973&20,896\\
+CP in both&272&162,847&159,241\\
+CP moved to frozen exit&125&42,232&6,770\\
+Branched in both&173&106,594&104,146\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{The 125 transitions are the only changes in the printed node
+records after removing timings. Each of those nodes cost less with the probe.
+Node times include the probe where used.}
+
+The 569 attempts cost 466.69 CPU seconds in total. The 125 successful
+nodes account for 9.85 of the 11.55 CPU hours saved, or 85.3\% of the
+difference in the traces. Coordinator CPU fell from 92.41 to 80.86 hours.
+The new build also streamlined residual norms and cut projection.
+Host assignments differed. The matched costs describe two runs and
+cannot isolate the probe's timing effect.
+
+\lead{Would a gap threshold help?}
+The earlier replay suggested skipping probes if the frozen gap exceeded
+0.05\% of the absolute cutoff. On \qap{tai35b} and \qap{tai40b} none
+of 28 probes succeeded. They cost 4.04 seconds and the smallest gap
+was 0.104\%. The rule would skip all of them.
+
+On \qap{tai60b} the same rule would skip 334 probes costing 332.64 seconds,
+including five successful proofs. The archived gap report gives the
+number of losses by depth. To avoid guessing their identities, take
+the \emph{smallest} observed time differences among the successes at
+each affected depth. The three smallest at depth six sum to 1,096.03
+seconds. One each at depths eight and ten adds at least 251.62 and
+92.47 seconds. Even this conservative selection totals 1,440.12 seconds.
+This is a lower bound on the historical differences for those five nodes.
+It favors testing every eligible exit on this instance.
+
+\lead{Elapsed time.}
+The longest post-root chain fell from 11,729 to 11,429 node CPU seconds.
+Coordinator wall time fell from 12,338 to 12,034 seconds. Including the
+root, elapsed time fell from 4 h 55 min to 4 h 49 min. Most of the CPU
+saving was on branches that could run concurrently.
+
+\smalltext{The \href{https://github.com/natebrix/cognac/tree/5d0eb82c95a209a10092d23a90f79a81cbd670d2/infra/phase1/runs/tai60b-frozen}{December 13 solve}
+used revision \textsf{d8aad228}. The
+\href{https://github.com/natebrix/cognac/blob/5d0eb82c95a209a10092d23a90f79a81cbd670d2/infra/phase1/runs/tai60b-frozen/frozen.txt}{gap report}
+uses the incoming cutoff and frozen bound recorded before the probe.}
 
 \begingroup
 \renewcommand{\refname}{References}

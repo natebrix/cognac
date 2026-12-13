@@ -1,0 +1,12 @@
+Exact QAP objective 608,215,054, identical to published permutation
+tai60b-261205: 99,947 nodes, max depth 57, 1,088.25 coordinator-reported CPU h
+tai60b-rc: 1,035 nodes, max depth 21, 92.41 coordinator-reported CPU h
+Outcomes on common paths (old, RC) {('B', 'B'): 173, ('D', 'D'): 465, ('C', 'C'): 147, ('B', 'C'): 250}
+Same 173 lines: 8,600 -> 1,034 children (88.0% omitted)
+Descendants of closed parents: 78,638 nodes, 749.84 old CPU h
+Omitted children and descendants: 20,274 nodes, 214.09 old CPU h
+Shared nodes: 1,035 nodes, 124.25 old CPU h
+Trace CPU h: 1,088.18 -> 92.40, removed subtrees explain 96.8% of difference
+Solution path ends at depth 57 (E)
+Solution path ends at depth 20 (C)
+Post-root CPU seconds on RC paths: solution 11,596.43, longest 11,729.32, shared through depth 19 11,453.90

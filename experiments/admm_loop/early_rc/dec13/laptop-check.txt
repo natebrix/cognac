@@ -1,0 +1,32 @@
+SHA256 d0b8e0e994111667b22cd8d123471de9f1df501e0dfec93ef9955ba87013f782
+commit f9bdf6e52fe770302609cee082adf325919e87db
+solver changes False
+jobs 8
+UB best+1, guide none
+tai35b-cp       996 nodes, solution path depth 32 (E), path CPU  802.02 s, objective 283,315,445
+tai35b-parent   422 nodes, solution path depth  5 (C), path CPU  485.21 s, objective 283,315,445
+tai35b-child    179 nodes, solution path depth 32 (E), path CPU  766.45 s, objective 283,315,445
+  One-child branches on path at depths 5 to 31, total visits below per-child cap at depths 6 to 31
+  First such screen: 28/29 excluded, 638 total visits, 22 leaves
+tai35b-both     148 nodes, solution path depth  5 (C), path CPU  489.28 s, objective 283,315,445
+  Winner: 30 free, base 283214441.92321658, 31343 visits, 749 leaves, 0.043706 RC seconds
+tai35b-frozen   148 nodes, solution path depth  5 (C), path CPU  482.06 s, objective 283,315,445
+  Frozen: 25 probes, 0 hits, min gap 0.104185%, 0.05% rule skips 25
+  Intersection verified. Adding screening to parent removes 274 first-solve leaves.
+  Adding parent search to screening removes 31 nodes costing 353.23 child-only CPU seconds.
+  cpu_s: CP / both 1.485x, saving 32.68%
+  wall_s: CP / both 1.632x, saving 38.74%
+tai40b-cp       686 nodes, solution path depth 37 (E), path CPU 1870.78 s, objective 637,250,948
+tai40b-parent    41 nodes, solution path depth  1 (C), path CPU  439.40 s, objective 637,250,948
+tai40b-child     50 nodes, solution path depth 37 (E), path CPU 1849.65 s, objective 637,250,948
+  One-child branches on path at depths 1 to 36, total visits below per-child cap at depths 1 to 36
+  First such screen: 38/39 excluded, 10328 total visits, 351 leaves
+tai40b-both      14 nodes, solution path depth  1 (C), path CPU  438.65 s, objective 637,250,948
+  Winner: 39 free, base 636966093.86742997, 19364 visits, 547 leaves, 0.103138 RC seconds
+tai40b-frozen    14 nodes, solution path depth  1 (C), path CPU  434.67 s, objective 637,250,948
+  Frozen: 3 probes, 0 hits, min gap 0.113080%, 0.05% rule skips 3
+  Intersection verified. Adding screening to parent removes 27 first-solve leaves.
+  Adding parent search to screening removes 36 nodes costing 1414.61 child-only CPU seconds.
+  cpu_s: CP / both 5.034x, saving 80.14%
+  wall_s: CP / both 4.396x, saving 77.25%
+Checked ten permutations, trees and policy contrasts. Numerical bound certificates were not replayed.
