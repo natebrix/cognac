@@ -21,7 +21,7 @@ All ten Mac solves used eight workers and one BLAS thread per worker. Each run b
 
 On tai40b, adding parent search to screening removed 36 nodes accounting for 1,414.61 CPU seconds in the screening run. Adding screening to parent search removed 27 first-solve leaves. With both active, the solver returned the optimum at depth one with 39 free assignments.
 
-The screen-only run at the same node used 10,328 total visits, below the budget for a single child. It kept one child. These historical traces do not record the reason each child survived or any permutation discovered by screening.
+The screen-only run at the same node used 10,328 total visits, below the budget for a single child. It kept one child. These historical traces do not record the reason each child survived or any permutation discovered by screening. A [matched Linux replay](../../../triangle_slack/child_witness/) subsequently verified that both switch settings found the minimizing permutation on that input. Adopting it closed the last child. The same study tested a CP exit at 1,000 iterations.
 
 ## Frozen exit on tai60b
 

@@ -1,5 +1,7 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**Child solutions** · [Reusing a completed child search](child_witness/) checks the permutation and can close a child that previously returned to the stack. We compare total solver CPU first and elapsed time second. For nug30 record attempts, elapsed time takes priority.
+
 **Solver implementation** · [Two-level reduced costs after CP-ADMM](production/README.md) includes a full tai25b laptop comparison, selected tai50b and tai60b tests and a matched tai50b cloud spec. Both budgets default to zero.
 
 **Held-out Taillard comparison** · [Two-level bounds and lookahead](heldout/README.md) pruned six of eight selected warm nodes with 40–50 free assignments. The separate lookahead test ruled out 341 of 354 children.

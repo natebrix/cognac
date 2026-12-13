@@ -58,6 +58,9 @@ reduced QAP objective at surviving leaves.
   turns its incident pair costs into linear costs. An assignment bound
   and, if needed, a limited search test that child against the cutoff.
   An unfinished child search keeps the child. This never selects the line.
+  The optional [child witness experiment](../child_witness/) reuses
+  verified minima from completed screens. All historical comparisons
+  on this page used the original behavior, now `cut.rc_child_witness = 0`.
 
 Both options default to zero. Unsupported data, failed checks and
 nodes with more than 60 free assignments fall back to ordinary CP.
