@@ -88,7 +88,25 @@ the same node. We have no paired CPU control for this child. The
 remaining gap of 165,068,110 and the short CP budget leave open the
 question of how well RC will work near convergence.
 
-## Reproducing the pilot
+## Run the full pilot on a Mac
+
+From the repository root on `research/triangle-slack`, with the laptop
+plugged in and the lid open, run
+
+```sh
+caffeinate -i bash experiments/triangle_slack/tai80b/run-full.sh
+```
+
+The launcher builds Cognac and uses the normal `latest/bnbdrv` in the
+checkout. It runs the two roots, then the eligible warm children in
+sequence. Allow hours per node. It checks the solver and input hashes
+before each node, so avoid rebuilding the solver during the pilot.
+Every run gets a fresh folder under `~/Downloads` for output data only.
+The script prints its location and updates `results.zip` after each
+completed node. Keep the large warm states locally for later replays.
+There is no cloud launch or automatic upload.
+
+## Reproducing the short pilot
 
 Run each command from the repository root. Each invocation processes one
 node and exits. Use a fresh output folder for each policy and the same
