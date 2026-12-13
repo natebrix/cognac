@@ -72,6 +72,7 @@ static Setting TABLE[] = {
   POLICY("cut.cp_wc_deficit", NULL, 'd', "0", 0, 1, "a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off)"),
   POLICY("cut.cp_lazycert", "DNN_CP_LAZYCERT", 'i', "0", 0, 1, "1: the lazy certificate in the cut phase's solve too"),
   POLICY("cut.rc_max_free", NULL, 'i', "60", 0, RCBound::max_free, "maximum free assignments for any two-level reduced-cost search (0 disables all). Visit budgets still apply"),
+  POLICY("cut.rc_auto_scale", NULL, 'i', "0", 0, 1, "1: choose the largest safe binary scale for each reduced-cost certificate (0: fixed 256). Applies to all RC searches"),
   POLICY("cut.rc_nodes", NULL, 'i', "0", 0, 100000000, "maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound)"),
   POLICY("cut.rc_frozen_nodes", NULL, 'i', "0", 0, 100000000, "maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit"),
   POLICY("cut.rc_probe_nodes", NULL, 'i', "0", 0, 100000000, "maximum visits per reduced-cost proof at regular CP checks (default steps 10 and 50), before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC"),

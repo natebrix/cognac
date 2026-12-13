@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <new>
+#include <limits>
 
 namespace {
 using I = long long;
@@ -12,8 +13,13 @@ using Wide = unsigned __int128;
 constexpr int N = RCBound::max_free;
 static_assert(N <= 128, "m and its bit mask must fit");
 using Matrix = I[N][N];
-constexpr I scale = 256;
-constexpr I limit = 1000000000000LL;
+constexpr I limit = RCCertificate::limit;
+// |target-1|, |offset| <= limit. GL selects (m+1)^2 entries. A forced
+// assignment can subtract one further outer reduced cost before testing
+// the budget. Every recursive subtraction after that is affordable.
+// 2^22 is the largest dyadic scale allowed by this signed budget bound.
+static_assert(2 * RCCertificate::max_scale + (N+1)*(N+1) + 4*(N+2)
+              <= std::numeric_limits<I>::max() / limit, "RC budget range");
 constexpr I inf = 1LL << 60;
 // Called only on nonempty masks. A truncating ctz/popcount here could
 // silently skip a feasible permutation or reuse an active scratch level.
@@ -94,12 +100,44 @@ bool whole(double x, I max_abs)
 }
 } // namespace
 
+bool RCCertificate::pack(const std::vector<double> &objective, const double *Zc,
+                         double dnn_scale, bool auto_scale)
+{
+  matrix.clear();
+  if (!Zc || objective.empty()) return false;
+  const size_t count = objective.size();
+  I ticks = legacy_scale;
+  if (auto_scale) {
+    // floor(ticks*x) fits iff -limit <= ticks*x < limit+1. Check both
+    // extrema of the actual residual, including the constant and linear
+    // terms. Powers of two preserve binary scaling exactly in range.
+    double lo = 0, hi = 0;
+    for (size_t k = 0; k < count; ++k) {
+      const double x = objective[k] + dnn_scale * Zc[k];
+      lo = std::min(lo, x);
+      hi = std::max(hi, x);
+    }
+    ticks = max_scale;
+    while (ticks > legacy_scale && (lo * ticks < -limit || hi * ticks >= limit + 1))
+      ticks /= 2;
+  }
+  std::vector<I> a(count);
+  for (size_t k = 0; k < count; ++k) {
+    const double x = std::floor(ticks * (objective[k] + dnn_scale * Zc[k]));
+    if (!std::isfinite(x) || std::fabs(x) > limit) return false;
+    a[k] = static_cast<I>(x);
+  }
+  scale = ticks;
+  matrix.swap(a);
+  return true;
+}
+
 struct RCBound::Impl {
   // Use the inverse permutation: choose a row of A for each column of X
   // (index of B). Transpose the LAPs too, to keep this search order.
   int m, chosen[N], minimizing[N];
   Matrix a2, b2, linear, outer;
-  I shift, goal, gl, offset;
+  I shift, goal, gl, offset, scale;
   std::vector<I> pair_cost;
   std::unique_ptr<Matrix[]> levels;  // one scratch matrix per recursion depth
 
@@ -314,7 +352,10 @@ bool RCBound::init(const RCCertificate &cert, const MAT *A, const MAT *B, const 
 {
   impl.reset();
   nodes = leaves = 0;
+  gl_loss = 0;
   if (cert.m < 2 || cert.m > N || !std::isfinite(cert.poly) ||
+      cert.scale < RCCertificate::legacy_scale || cert.scale > RCCertificate::max_scale ||
+      (cert.scale & (cert.scale - 1)) != 0 ||
       cert.offset < -limit || cert.offset > limit ||
       !std::isfinite(cutoff) || std::fabs(cutoff) > limit)
     return false;
@@ -323,7 +364,9 @@ bool RCBound::init(const RCCertificate &cert, const MAT *A, const MAT *B, const 
     p->m = cert.m;
     p->goal = static_cast<I>(std::floor(cutoff)) + 1;
     p->offset = cert.offset;
+    p->scale = cert.scale;
     if (!p->objective(A, B, C, shift) || !p->reduce(cert)) return false;
+    gl_loss = cert.poly - static_cast<double>(p->gl) / p->scale;
     impl = std::move(p);
     return true;
   } catch (const std::bad_alloc &) {

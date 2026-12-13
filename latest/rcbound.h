@@ -6,11 +6,20 @@
 #include <vector>
 
 // At one fully certified iterate, for every admissible permutation with
-// lifted indicator y=(1, vec(X)), f >= offset + y' matrix y / 256.
-// matrix = floor(256 M), dense row-major, assignment i:j at 1 + i*m + j.
+// lifted indicator y=(1, vec(X)), f >= offset + y' matrix y / scale.
+// matrix = floor(scale M), dense row-major, assignment i:j at 1 + i*m + j.
 // poly is the unscaled exact-LAP GL value of M from that same iterate.
 struct RCCertificate {
+  static constexpr long long limit = 1000000000000LL;
+  static constexpr long long legacy_scale = 256;
+  static constexpr long long max_scale = 1LL << 22;  // see budget bound in rcbound.C
+
+  // Scale belongs to this iterate. dnn_scale converts Zc to objective units.
+  bool pack(const std::vector<double> &objective, const double *Zc,
+            double dnn_scale, bool auto_scale);
+
   int m = 0;
+  long long scale = legacy_scale;
   std::vector<long long> matrix;
   long long offset = 0;
   double poly = 0;
@@ -53,6 +62,8 @@ public:
     return screen(row, col, max_nodes).status == ChildStatus::Excluded;
   }
 
+  // Diagnostics only, meaningful after successful init.
+  double gl_loss = 0;
   long long nodes = 0, leaves = 0;  // cumulative visits including interruptions
 private:
   struct Impl;

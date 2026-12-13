@@ -207,6 +207,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.cp_wc_deficit` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
 | `cut.cp_lazycert` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
 | `cut.rc_max_free` | `[settings]` or `[dnn]` | integer | `60` | 0..80 | policy | maximum free assignments for any two-level reduced-cost search (0 disables all). Visit budgets still apply |
+| `cut.rc_auto_scale` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: choose the largest safe binary scale for each reduced-cost certificate (0: fixed 256). Applies to all RC searches |
 | `cut.rc_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound) |
 | `cut.rc_frozen_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit |
 | `cut.rc_probe_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits per reduced-cost proof at regular CP checks (default steps 10 and 50), before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC |
@@ -814,6 +815,14 @@ zero. They count search visits, independent of processor speed.
   With a cap of 70 on tai80b, for example, the first eligible nodes have
   ten fixed assignments. The limit is inclusive and a named `[dnn]`
   section can override it. Raising a cap does not enable any visit budget.
+- `cut.rc_auto_scale = 1` chooses fixed-point precision separately for
+  each frozen, live or exit certificate. A parent and its child screens
+  share the exit certificate. For the current residual matrix `M` it picks
+  the largest power of two `S` from 256 through 2^22 such that every
+  `floor(S M[i,j])` fits within ±10^12. If none fits, that check provides
+  no proof. The upper limit protects signed 64-bit search budgets.
+  The default of zero keeps the historical scale of 256. This switch
+  enables no searches on its own.
 - `cut.rc_probe_max` sets an additional ceiling for live CP checks only.
   The effective live limit is the smaller of the two settings. To allow
   RC everywhere in a tai80b recipe with positive budgets, set both to 80.
@@ -899,6 +908,13 @@ unfinished searches. `updated 1` marks a new incumbent from parent
 search. `cpu` includes
 recertification at exit, the node search and any child screening.
 
+On a usable exit certificate, `scale` gives the integer ticks per objective
+unit. `gl_loss` is the difference between the floating GL value and the
+packed GL value divided by that scale. It excludes the separate reserve
+in the constant term. The frozen check reports `frozen_scale` and
+`frozen_gl_loss`. Live checks append their iteration, e.g. `scale100`
+and `gl_loss100`. These diagnostics never increase the bound.
+
 When children were screened, `child_solved` counts verified minima below
 the incoming target, `child_limited` counts unfinished searches and
 `child_invalid` counts unusable tests. If any minimum was verified,
@@ -939,7 +955,9 @@ The during-CP and post-CP checks require a cut phase (`cut.zone` positive).
 All RC checks leave the ordinary search in place above the relevant size
 limit, without a finite cutoff or without a usable integer certificate.
 Keep the same build and settings across workers and resumes. Adding
-`cut.rc_max_free` changes the settings hash even at its default.
+`cut.rc_auto_scale` changes the settings hash for DNN recipes even at
+its default, as did `cut.rc_max_free`. Finish earlier runs with their
+original solver.
 
 The search uses one 64-bit mask per set through 64 free assignments
 and a 128-bit mask above that. The compiled ceiling is 80. At size

@@ -78,7 +78,46 @@ I gl(const RCCertificate &c)
   return a[0] + lap(outer, m);
 }
 
-void exhaustive()
+void packing()
+{
+  constexpr I limit = RCCertificate::limit, cap = RCCertificate::max_scale;
+  auto c = zero(2);
+  std::vector<double> obj(c.matrix.size()), z(obj.size());
+  // The residual can be small even when the objective is large. Scale
+  // after combining the terms, and round negative fractions down too.
+  obj[0] = 1e10;
+  z[0] = -5e9;
+  obj[1] = -.5 / cap;
+  z[2] = .75 / cap;
+  for (I s = 256; s <= cap; s *= 2) {
+    for (int sign : {-1, 1}) {
+      z.back() = sign * limit / (2.0 * s);
+      check(c.pack(obj, z.data(), 2, true), "failed to pack representable residual");
+      check(c.scale == s && c.matrix.back() == sign * limit, "wrong automatic scale");
+      check(c.matrix[0] == 0 && c.matrix[1] == -1 && c.matrix[2] == (s == cap),
+            "residual rounding");
+    }
+  }
+  check(c.pack(obj, z.data(), 2, false) && c.scale == 256 && c.matrix[2] == 0,
+        "fixed scale after automatic packing");
+
+  // The positive endpoint has nearly one tick of extra headroom. A
+  // negative value of the same magnitude must halve the selected scale.
+  z.back() = 0;
+  obj[3] = (limit + .5) / cap;
+  check(c.pack(obj, z.data(), 2, true) && c.scale == cap && c.matrix[3] == limit,
+        "positive fractional endpoint");
+  obj[3] = -obj[3];
+  check(c.pack(obj, z.data(), 2, true) && c.scale == cap / 2 && c.matrix[3] == -limit / 2 - 1,
+        "negative fractional endpoint");
+  for (double value : {double(NAN), HUGE_VAL, -HUGE_VAL, (limit + 1.0) / 256, -(limit + 1.0) / 256}) {
+    obj[3] = value;
+    for (bool automatic : {false, true})
+      check(!c.pack(obj, z.data(), 2, automatic) && c.matrix.empty(), "unsafe or stale residual");
+  }
+}
+
+void exhaustive(I scale)
 {
   std::mt19937 rng(290417);
   RCBound bound;
@@ -87,7 +126,8 @@ void exhaustive()
     for (int trial = 0; trial < 12; ++trial) {
       int n = m*m + 1;
       auto c = zero(m);
-      for (I &x : c.matrix) x = int(rng() % 4097) - 2048;
+      c.scale = scale;
+      for (I &x : c.matrix) x = I(rng() % (16*scale + 1)) - 8*scale;
       Matrix A(m), B(m), C(m);
       for (int i = 0; i < m; ++i)
         for (int j = 0; j < m; ++j) {
@@ -123,9 +163,9 @@ void exhaustive()
         for (int r : used) for (int t : used) ticks += c.matrix[r*n+t];
         residuals.push_back(ticks);
         // Choose an offset making this a valid pointwise lower bound.
-        c.offset = std::min(c.offset, value - static_cast<I>(std::ceil(ticks / 256.0)));
+        c.offset = std::min(c.offset, value - static_cast<I>(std::ceil(ticks / double(scale))));
       } while (std::next_permutation(p.begin(), p.end()));
-      c.poly = gl(c) / 256.0;
+      c.poly = gl(c) / double(scale);
       // Score witnesses in the original row -> column convention, independently
       // of the inverse permutation and doubled matrices in the search.
       auto verify = [&](const Perm &w, I expected) {
@@ -152,7 +192,7 @@ void exhaustive()
         check(result == std::min(double(opt), std::floor(cutoff)+1), "parent bound");
         I leaves = 0;
         for (I t : residuals)
-          if (c.offset + t / 256.0 <= std::floor(cutoff)) ++leaves;
+          if (c.offset + t / double(scale) <= std::floor(cutoff)) ++leaves;
         check(bound.leaves == leaves, "affordable leaves");
         I before = bound.nodes;
         check(bound.fathom(100000) == (opt > cutoff), "direct cutoff proof");
@@ -186,7 +226,8 @@ void exhaustive()
         ++count;
       }
     }
-  std::printf("%d exhaustive parent bounds, cutoff proofs, leaf counts and all child decisions passed\n", count);
+  std::printf("scale=%lld: %d exhaustive parent bounds, cutoff proofs, leaf counts and all child decisions passed\n",
+              scale, count);
 }
 
 void limits()
@@ -279,20 +320,45 @@ void limits()
   bad = c; bad.poly += 1; rejects(bad);
   bad = c; bad.matrix[1] = 1000000000001LL; rejects(bad);
   bad = c; bad.matrix.pop_back(); rejects(bad);
+  bad = zero(3);
+  for (I s : {-256LL, 0LL, 128LL, 768LL, 2 * RCCertificate::max_scale}) {
+    bad.scale = s;
+    rejects(bad);
+  }
+  bad.scale = RCCertificate::max_scale;
+  bad.poly = .001; // within the old tolerance, too far above GL at this scale
+  rejects(bad);
+
+  // Exercise both signs of the largest possible (cutoff - offset)
+  // and an opposing GL term, including a forced-child subtraction.
+  constexpr I limit = RCCertificate::limit;
+  for (I sign : {-1LL, 1LL}) {
+    c = zero(3);
+    c.scale = RCCertificate::max_scale;
+    c.offset = sign * limit;
+    std::fill(c.matrix.begin(), c.matrix.end(), sign * limit);
+    c.poly = gl(c) / double(c.scale);
+    std::fill(C.values.begin(), C.values.end(), limit);
+    check(bound.init(c, &A.a, &A.a, &C.a, 0, -c.offset), "extreme cutoff setup");
+    no_witness(bound.direct(16), Status::Excluded);
+    no_witness(bound.screen(0, 0, 5), Status::Excluded);
+    check(bound.leaves == (sign > 0 ? 0 : 8), "extreme budget");
+  }
 }
 
-void boundary(int m)
+void boundary(int m, I scale = 256)
 {
   // Only an m-cycle and its last-two swap are cheap at the outer
-  // level. The cycle pays exactly 256 ticks and the swap pays 257.
+  // level. The cycle pays exactly one unit and the swap one tick more.
   const int n = m*m + 1, last = m - 1, prev = m - 2;
   Matrix z(m), C(m);
   auto c = zero(m);
+  c.scale = scale;
   auto label = [m](int i, int j) { return 1 + j*m + i; };
   for (int i = 0; i < m; ++i)
     for (int j = 0; j < m; ++j) {
       C[j][i] = 1000;
-      c.matrix[label(i, j)] = 257;
+      c.matrix[label(i, j)] = scale + 1;
     }
   for (int i = 0; i < m; ++i) {
     int j = (i+1)%m;
@@ -304,8 +370,8 @@ void boundary(int m)
   c.matrix[label(prev,0)] = c.matrix[label(last,last)] = 0;
   for (int swap = 0; swap < 2; ++swap) {
     int x = label(prev, swap ? 0 : last), y = label(last, swap ? last : 0);
-    c.matrix[x*n+y] = 128;
-    c.matrix[y*n+x] = 128 + swap;
+    c.matrix[x*n+y] = scale / 2;
+    c.matrix[y*n+x] = scale / 2 + swap;
   }
   RCBound bound;
   check(bound.init(c, &z.a, &z.a, &C.a, 0, 1.05), "cycle setup");
@@ -327,7 +393,7 @@ void boundary(int m)
       z[i][j] = 1000000;
     }
   std::fill(c.matrix.begin(), c.matrix.end(), -1000000000000LL);
-  c.poly = -(m+1LL)*(m+1)*1000000000000LL / 256.0;
+  c.poly = -(m+1LL)*(m+1)*1000000000000LL / double(scale);
   check(bound.init(c, &z.a, &z.a, &C.a, -1e12, 1e12), "large products");
   check(bound.improve(0, 100) == 0 && bound.leaves > 0, "interrupted enumeration");
   std::printf("m=%d cycle, witness, pair costs and large products passed\n", m);
@@ -402,9 +468,11 @@ void mixed_domains(int m)
 
 int main()
 {
-  exhaustive();
+  packing();
+  for (I scale : {256LL, 1024LL, RCCertificate::max_scale}) exhaustive(scale);
   limits();
-  for (int m : {50, 57, 60}) boundary(m);
+  for (int m : {50, 57}) boundary(m);
+  boundary(60, RCCertificate::max_scale);
   for (int m : {60, 61, 63, 64, 65, 79, 80}) mixed_domains(m);
   std::puts("visit limits and invalid inputs passed");
 }

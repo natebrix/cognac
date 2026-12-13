@@ -232,7 +232,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             assert all(0 <= int(row[f"probe{it}"]) <= probe for it in tried), row
             assert float(row["probe_cpu"]) >= 0, row
             for key, value in live.items():
-                if key.startswith(("probe", "ready", "gl", "leaves", "cpu", "best")) and key[-1].isdigit():
+                if key.startswith(("probe", "ready", "gl", "scale", "leaves", "cpu", "best")) and key[-1].isdigit():
                     assert row[key] == value, row
             for key in ("probe_hit", "probe_cpu", "probe_updated"):
                 assert live.get(key) == row.get(key), row
@@ -420,6 +420,34 @@ def late_probes(solver, folder, costs):
     return 12
 
 
+def auto_scale(solver, folder, costs):
+    # With tiny visits the same run reaches frozen, live and post-CP
+    # checks. These small instances have room for the largest legal scale.
+    for auto in (0, 1):
+        params = FROZEN_PARAMS.replace(
+            "[settings]", f"[settings]\ncut.rc_auto_scale = {auto}",
+        )
+        solve(solver, folder, costs, 1, 1, 1, min(costs.values()) + 2, params,
+              probe=1, frozen=1)
+        seen = set()
+        for line in (folder / "rc").read_text().splitlines():
+            fields = line.split()
+            r = dict(zip(fields[::2], fields[1::2]))
+            for prefix, suffix in [("frozen_", ""), ("", "10"), ("", "50"), ("", "")]:
+                if r.get(prefix + "ready" + suffix) != "1":
+                    continue
+                scale = int(r[prefix + "scale" + suffix])
+                loss = float(r[prefix + "gl_loss" + suffix])
+                assert scale == (1 << 22 if auto else 256), r
+                assert -1e-4 <= loss <= (int(r["m"])+1)**2 / scale + 1e-4, r
+                seen.add(prefix + suffix)
+        assert {"frozen_", "10", ""} <= seen, seen
+    # Fully funded searches exercise exact solutions and cutoff proofs.
+    solve(solver, folder, costs, 1, 5000000, 20000, min(costs.values()) + 2, params,
+          probe=200000, frozen=100000)
+    return 3
+
+
 def free_assignment_caps(solver, folder, costs):
     # At seven free assignments only the exit searches can run. At six
     # all four searches have work. One visit keeps the warm children open.
@@ -462,11 +490,12 @@ def free_assignment_caps(solver, folder, costs):
 
     defaults = settings(base)
     assert defaults.returncode == 0, defaults.stderr
-    for key, value in (("cut.rc_max_free", 60), ("cut.rc_probe_max", 30)):
+    for key, value, ceiling in (("cut.rc_max_free", 60, 80), ("cut.rc_probe_max", 30, 80),
+                                ("cut.rc_auto_scale", 0, 1)):
         assert f"setting {key} {value} default policy" in defaults.stdout
-        for invalid in (-1, 81):
+        for invalid in (-1, ceiling + 1):
             result = settings(base.replace("[settings]", f"[settings]\n{key} = {invalid}"))
-            assert result.returncode == 2 and key in result.stderr and "0..80" in result.stderr, result
+            assert result.returncode == 2 and key in result.stderr and f"0..{ceiling}" in result.stderr, result
     return 6
 
 
@@ -560,6 +589,7 @@ def main(solver, folder):
             runs += early_probes(solver, folder, costs)
             runs += frozen_probes(solver, folder, costs)
             runs += free_assignment_caps(solver, folder, costs)
+            runs += auto_scale(solver, folder, costs)
     # Every objective has a fractional part. The integer postprocessor
     # must be bypassed even though the recipe explicitly requests it.
     a, b, c = make_instance("linear", 7, random.Random(5))

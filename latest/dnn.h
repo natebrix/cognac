@@ -132,6 +132,8 @@ struct RCProbe {
   bool ready = false, proved = false;
   bool solved = false;  // exact minimum accepted by the incumbent callback
   long long visits = 0, leaves = 0;
+  long long scale = 0;
+  double gl_loss = 0;
   double cpu = 0, best = -HUGE_VAL, gl = -HUGE_VAL; // running certified best and fresh GL
 };
 constexpr std::array<int, 7> rc_steps = {10, 50, 100, 250, 500, 750, 1000};
@@ -147,6 +149,7 @@ struct FrozenRC {
 struct DNNParams {
   // Optional output on an open CP solve only. Never part of a warm start.
   RCCertificate *rc_out = nullptr;
+  bool rc_auto_scale = false; // choose fixed-point precision separately at each RC check
   int rc_probe_nodes = 0; // per-check visit cap for a proof during CP (0 disables)
   bool rc_probe_late = false; // use rc_steps[2:] instead of 10 and 50
   // Synchronous: true only after the original QAP verified this permutation and

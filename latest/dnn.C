@@ -1304,9 +1304,8 @@ double certify(Work &w, const double *Zm, double scale, double sumabsL, int poly
 // Keep shift and the cut constant separate until the directed sum.
 static void pack_rc(const std::vector<double> &objective, const double *Zc,
                     double scale, double shift, double hsum, double assembly_error,
-                    int m, const CertInfo &ci, RCCertificate &out)
+                    int m, const CertInfo &ci, bool auto_scale, RCCertificate &out)
 {
-  const size_t count = objective.size();
   // Every selected entry has coefficient +1. Include the full rounding
   // and spectral margin, subtract one further objective unit and round
   // down. Publish only a complete, range-checked residual.
@@ -1317,17 +1316,11 @@ static void pack_rc(const std::vector<double> &objective, const double *Zc,
   if (assembly_error) base.add(-assembly_error);
   base.add(-1);
   const double b = floor(base.lower());
-  if (!std::isfinite(b) || fabs(b) > 1e12) return;
-  std::vector<long long> a(count);
-  for (size_t k = 0; k < count; ++k) {
-    const double x = floor(256.0 * (objective[k] + scale * Zc[k]));
-    if (!std::isfinite(x) || fabs(x) > 1e12) return;
-    a[k] = (long long)x;
-  }
+  if (!std::isfinite(b) || fabs(b) > RCCertificate::limit) return;
+  if (!out.pack(objective, Zc, scale, auto_scale)) return;
   out.m = m;
   out.offset = (long long)b;
   out.poly = ci.poly;
-  out.matrix.swap(a);
 }
 
 // One fresh check during CP or at handover. In particular, do not reuse the
@@ -1336,7 +1329,7 @@ static void pack_rc(const std::vector<double> &objective, const double *Zc,
 // cut weights. Rebuild the objective and use them together in certify().
 static void cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc,
                            double scale, double beta, double shift, double sumabsL,
-                           RCCertificate &out, double *gl = nullptr)
+                           bool auto_scale, RCCertificate &out, double *gl = nullptr)
 {
   const size_t count = (size_t)w.n1 * w.n1;
   std::fill(w.Lcp_add.begin(), w.Lcp_add.end(), 0.0);
@@ -1351,7 +1344,7 @@ static void cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc,
   std::swap(w.L, w.Lcp);
   if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return;
 
-  pack_rc(w.Lcp, Zc, scale, shift, hsum, 0, w.m, ci, out);
+  pack_rc(w.Lcp, Zc, scale, shift, hsum, 0, w.m, ci, auto_scale, out);
   if (gl) *gl = nextafter(nextafter(lb - hsum, -HUGE_VAL) + shift, -HUGE_VAL);
 }
 
@@ -2208,10 +2201,12 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         const double t = thread_cpu(), delta = w.delta_rel;
         try {
           RCCertificate cert;
-          cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, cert, &probe.gl);
+          cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, par.rc_auto_scale, cert, &probe.gl);
           RCBound rc;
           probe.ready = rc.init(cert, A, B, C, shift, cutoff);
           if (probe.ready) {
+            probe.scale = cert.scale;
+            probe.gl_loss = rc.gl_loss;
             auto result = rc.direct(par.rc_probe_nodes);
             probe.proved = result.status == RCBound::ChildStatus::Excluded;
             if (par.rc_probe_late && result.status == RCBound::ChildStatus::Solved && par.rc_accept &&
@@ -2314,9 +2309,13 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         gl.add(-f.assembly_error);
         probe.gl = gl.lower();
         RCCertificate cert;
-        pack_rc(w.L, Zc, scale, f.shift, f.hsum, f.assembly_error, m, ci, cert);
+        pack_rc(w.L, Zc, scale, f.shift, f.hsum, f.assembly_error, m, ci, par.rc_auto_scale, cert);
         RCBound rc;
         probe.ready = rc.init(cert, A, B, C, f.shift, cutoff);
+        if (probe.ready) {
+          probe.scale = cert.scale;
+          probe.gl_loss = rc.gl_loss;
+        }
         probe.proved = probe.ready && rc.fathom(f.visits);
         probe.visits = rc.nodes;
       }
@@ -2333,7 +2332,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
     const double t = thread_cpu();
     try {
-      cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, *par.rc_out);
+      cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, par.rc_auto_scale, *par.rc_out);
     } catch (const std::bad_alloc &) {
       // The optional postprocessor cannot prove anything without its matrix.
     }

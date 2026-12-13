@@ -223,6 +223,7 @@ struct NodeRC {
   bool attempted = false, ready = false, updated = false;
   double base = 0, bound = 0, cpu = 0;
   long long parent_nodes = 0, parent_leaves = 0;
+  long long scale = 0;
   int children = 0, excluded = 0;
   int child_solved = 0, child_limited = 0, child_invalid = 0;
   int best_row = -1, best_col = -1;
@@ -258,6 +259,7 @@ struct NodeRC {
     const double cutoff = solution->getObjective() - DELTA;
     base = bound = std::max(node.bound, phase.best_lb);
     ready = search.init(cert, qr.A, qr.B, qr.C, qr.shift, cutoff);
+    if (ready) scale = cert.scale;
     if (ready && visits > 0) {
       std::vector<int> local, perm;
       bound = search.improve(base, visits, &local);
@@ -344,7 +346,10 @@ struct NodeRC {
     snprintf(buf, sizeof buf, " frozen_it %d frozen_ready %d frozen_best %.17g frozen_gl %.17g"
              " frozen_visits %lld frozen_hit %d frozen_cpu %.6f frozen_cutoff %.17g",
              p.iteration, (int)p.ready, p.best, p.gl, p.visits, (int)p.proved, p.cpu, frozen_cutoff);
-    return buf;
+    if (!p.ready) return buf;
+    char stats[96];
+    snprintf(stats, sizeof stats, " frozen_scale %lld frozen_gl_loss %.17g", p.scale, p.gl_loss);
+    return std::string(buf) + stats;
   }
 
   // Keep CP probe accounting in both the standalone and Phase 1 traces.
@@ -364,6 +369,11 @@ struct NodeRC {
       snprintf(buf, sizeof buf, " ready%d %d gl%d %.17g best%d %.17g", p.iteration, (int)p.ready,
                p.iteration, p.gl, p.iteration, p.best);
       checks += buf;
+      if (p.ready) {
+        snprintf(buf, sizeof buf, " scale%d %lld gl_loss%d %.17g", p.iteration, p.scale,
+                 p.iteration, p.gl_loss);
+        checks += buf;
+      }
     }
     if (checks.empty()) return {};
     snprintf(buf, sizeof buf, " frozen %.17g probe10 %lld probe50 %lld probe_hit %d probe_cpu %.6f",
@@ -379,6 +389,11 @@ struct NodeRC {
       if (!attempted && extra.empty() && !frozen_probe.iteration) return;
       if (FILE *f = fopen(file, "a")) {
         extra += frozen_fields();
+        if (ready) {
+          char buf[96];
+          snprintf(buf, sizeof buf, " scale %lld gl_loss %.17g", scale, search.gl_loss);
+          extra += buf;
+        }
         if (children) {
           extra += " child_solved " + std::to_string(child_solved)
                  + " child_limited " + std::to_string(child_limited)
@@ -1724,6 +1739,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  int pool_kept = 0, pool_dropped = 0;
 	  // Apply the node's policy before any RC certificate allocation.
 	  const bool rc_enabled = DELTA > 0 && m <= db->v.i("cut.rc_max_free");
+	  dp.rc_auto_scale = rc_enabled && db->v.i("cut.rc_auto_scale") != 0;
 	  DNNResult r;
 	  if (have_pool) {
 	    DNNCutParams pc;
