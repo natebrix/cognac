@@ -27,6 +27,7 @@ class FinishTest(unittest.TestCase):
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.org")
         for name in (".gitignore", "infra/phase1/finish.py", "tools/tree_check.py",
+                     "experiments/admm_loop/early_rc/late/live_report.py",
                      "experiments/admm_loop/early_rc/validation/gap_report.py"):
             dest = self.repo / name
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -68,6 +69,7 @@ class FinishTest(unittest.TestCase):
                                 env=dict(os.environ, QAP_EXPORT_DIR=str(self.export.parent)),
                                 capture_output=True)
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+        return result
 
     def test_collect_check_push_and_repeat(self):
         (self.repo / "unrelated").write_text("staged")
@@ -82,6 +84,7 @@ class FinishTest(unittest.TestCase):
         files = self.git("diff", "--name-only", self.base, head).splitlines()
         self.assertTrue(all(f.startswith(str(RECORD) + "/") for f in files))
         self.assertIn(str(RECORD / "frozen.txt"), files)
+        self.assertNotIn(str(RECORD / "live.txt"), files)
         self.assertIn(str(RECORD / "nodes.txt.gz"), files)
         self.assertFalse(any(k in f for f in files for k in ("bucket", "userdata", "private")))
         self.assertEqual(self.git("show", f"HEAD:{RECORD}/hosts/i-example/out/node.log"), "account <account>")
@@ -89,6 +92,45 @@ class FinishTest(unittest.TestCase):
         self.finish(RUN, "--collected", "--push")
         self.assertEqual(self.git("rev-parse", "HEAD"), head)
         self.assertEqual((self.repo / "collected").read_text().splitlines(), [RUN])
+
+    def test_live_probes(self):
+        prefix = ("pid 1 depth 2 fixes 0:2 1:0 | first lb 9950 | cut 1 best 10001 "
+                  "gaveup 0 frozen 9950 probe10 0 probe50 0 ")
+        with gzip.open(self.export / "dnn.txt.gz", "at") as out:
+            out.write(prefix + "probe_hit 250 probe_cpu 1.25 "
+                      "probe100 0 leaves100 0 cpu100 0.25 ready100 0 gl100 -inf best100 9998 "
+                      "probe250 32 leaves250 1 cpu250 1 ready250 1 gl250 9999 best250 9999 "
+                      "probe_updated 1 | cutoff 9999\n")
+            out.write(prefix + "probe_hit 100 probe_cpu 2 probe100 78 leaves100 0 cpu100 2 ready100 1\n")
+            out.write(prefix + "probe_hit 0 probe_cpu 3 probe1000 100000 leaves1000 0 cpu1000 3 ready1000 1\n")
+        result = self.finish(RUN, "--collected")
+        self.assertIn("Live RC probes", result.stdout)
+        self.assertFalse((self.run / "live.txt").exists())
+        self.finish(RUN, "--collected", "--push")
+        report = self.git("show", f"HEAD:{RECORD}/live.txt")
+        rows = [line.split() for line in report.splitlines()[-6:]]
+        self.assertEqual([r[0] for r in rows], ["100", "250", "500", "750", "1000", "total"])
+        self.assertEqual(rows[0], ["100", "2", "1", "0", "1", "78", "2.250000", "0.250000"])
+        self.assertEqual(rows[1], ["250", "1", "0", "1", "0", "32", "1.000000", "0.000000"])
+        self.assertEqual(rows[-1], ["total", "4", "1", "1", "2", "100110", "6.250000", "3.250000"])
+        files = self.git("diff", "--name-only", self.base, "HEAD").splitlines()
+        self.assertIn(str(RECORD / "frozen.txt"), files)
+        self.assertTrue(all(f.startswith(str(RECORD) + "/") for f in files))
+        self.assertNotIn("fixes", report)
+
+    def test_legacy_trace_and_invalid_live_fields(self):
+        trace = self.export / "dnn.txt.gz"
+        with gzip.open(trace, "wt") as out:
+            out.write("pid 1 depth 1 fixes 0:2 | first lb 9 | cut 1 probe10 12 probe50 0 "
+                      "probe_hit 10 probe_cpu 0.2 ready10 1 | cutoff 10\n")
+        self.assertNotIn("Live RC probes", self.finish(RUN, "--collected").stdout)
+        for bad in ("probe_hit 100 ready100 0 cpu100 0.1", "probe_hit 0 ready100 1 cpu100 nan",
+                    "probe_hit 0 ready100 1", "probe_hit 0 ready100 1 cpu100 1 probe_updated 1"):
+            with gzip.open(trace, "wt") as out:
+                out.write(f"pid 1 depth 1 fixes 0:2 | first lb 9 | cut 1 probe100 4 {bad} | cutoff 10\n")
+            result = self.finish(RUN, "--collected", "--push", success=False)
+            self.assertIn("DNN line 1", result.stderr)
+            self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
 
     def test_incomplete_or_failed(self):
         self.finish("../oops", "--push", success=False)

@@ -505,7 +505,10 @@ a local export with missing nodes or DNN lines. Keep the same
 `QAP_EXPORT_DIR` on retries. With only the archived node trace, the
 offline check reports that it cannot verify DNN coverage. For runs
 with frozen-probe diagnostics it also prints a gap analysis and includes
-`frozen.txt` with the pushed records.
+`frozen.txt` with the pushed records. For a run using the later CP checks,
+`live.txt` summarizes the attempts, proof types and CPU cost at each
+step. Use the [tai60b live comparison](specs/tai60b-live.spec) with
+`tai60b-frozen` as the baseline.
 
 Only the selected solve's result files and host outputs are committed.
 The bucket file, user data and full trace export stay local. A staged

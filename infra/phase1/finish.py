@@ -39,18 +39,21 @@ def check(folder, collected):
 
     export = EXPORTS / run
     manifest = export / "manifest.json"
-    summary = ""
+    summaries = {}
     # collect.sh can report a complete collect even when export returned 2.
     if manifest.exists():
         info = json.loads(manifest.read_text())
         if (info.get("run") != run or info.get("status") != "finished" or
                 info.get("units_without_nodes") != 0 or info.get("dnn_missing") != 0):
             sys.exit(f"Wrong run, unfinished export or missing traces. See {manifest}.")
-        report = ROOT / "experiments/admm_loop/early_rc/validation/gap_report.py"
-        summary = subprocess.check_output(
-            [sys.executable, "-I", report, export / "dnn.txt.gz", "--if-present"], text=True)
-        if summary:
-            print(summary, end="", flush=True)
+        reports = ROOT / "experiments/admm_loop/early_rc"
+        for name, report in (("frozen.txt", reports / "validation/gap_report.py"),
+                             ("live.txt", reports / "late/live_report.py")):
+            summary = subprocess.check_output(
+                [sys.executable, "-I", report, export / "dnn.txt.gz", "--if-present"], text=True)
+            if summary:
+                summaries[folder / name] = summary
+                print(summary, end="", flush=True)
     elif ", traced |" in readout:
         if not collected or not (folder / "nodes.txt.gz").exists():
             sys.exit(f"Missing {manifest}. Check QAP_EXPORT_DIR or collect again.")
@@ -63,14 +66,14 @@ def check(folder, collected):
         if not (export / "nodes.txt.gz").is_file():
             sys.exit(f"No node trace in {export}. Collect again.")
         print(f"Node trace retained separately in {export}.")
-    return comparison, summary
+    return comparison, summaries
 
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def publish(folder, summary):
+def publish(folder, summaries):
     branch = git("symbolic-ref", "--short", "HEAD")
     path = folder.relative_to(ROOT)
     ref = f"refs/heads/{branch}"
@@ -88,15 +91,14 @@ def publish(folder, summary):
              "readout.md", "region.txt", "results.txt", "status.json")
     records = [folder / name for name in names if (folder / name).is_file()]
     records.extend(f for f in folder.glob("hosts/*/out/*") if f.is_file())
-    if summary:
-        records.append(folder / "frozen.txt")
+    records.extend(summaries)
     bucket = folder / "bucket.txt"
     account = re.search(rb"qap-coord-(\d{12})-", bucket.read_bytes()) if bucket.exists() else None
     for f in records:
         if f.is_symlink() or folder not in f.resolve().parents:
             sys.exit(f"Unexpected path in run records: {f}")
-        if f == folder / "frozen.txt":
-            f.write_text(summary)
+        if f in summaries:
+            f.write_text(summaries[f])
             continue
         if f.suffix == ".gz":
             continue
@@ -131,14 +133,14 @@ def main():
     if not args.collected:
         subprocess.run([HERE / "collect.sh", args.run], cwd=ROOT, check=True,
                        env=dict(os.environ, QAP_EXPORT_DIR=str(EXPORTS)))
-    comparison, summary = check(folder, args.collected)
+    comparison, summaries = check(folder, args.collected)
     if args.collected:
         print(comparison, flush=True)
     if args.against:
         subprocess.run([sys.executable, "-I", ROOT / "experiments/sko42_ab/arms_by_depth.py",
                         RUNS / args.against, folder], check=True)
     if args.push:
-        publish(folder, summary)
+        publish(folder, summaries)
     else:
         print("Checks passed. Add --collected --push to publish without another download.")
 
