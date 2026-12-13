@@ -207,6 +207,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.cp_wc_deficit` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
 | `cut.cp_lazycert` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
 | `cut.rc_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound) |
+| `cut.rc_frozen_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit |
 | `cut.rc_probe_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits per early reduced-cost proof at regular CP checks 10 and 50, before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC |
 | `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..60 | policy | maximum number of free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
@@ -813,6 +814,22 @@ zero. They count search visits, independent of processor speed.
   into linear costs for a smaller assignment problem. A child stays
   open if its search runs out of visits without a proof.
 
+**One RC proof before CP.** Set `cut.rc_frozen_nodes = 100000` in
+`[settings]` or a named `[dnn]` section to test the final integer target
+once at the end of a warm child's first frozen-pool solve. The default
+is zero. The check runs only when ordinary certification leaves the node
+open, after lazy exit checks and before any DNN retry or cut phase. It
+requires inherited Y and Z (`dnn.warm = 1` and `dnn.warm_y` positive),
+retained cuts (`pool.on = 1`), no DNN time limit and an integral objective.
+It is independent of `cut.zone`, `cut.warmy` and the CP probe size limit.
+
+The check certifies the current R-step multiplier with the inherited cut
+weights and exact assignment solves. Only a complete proof that every
+completion exceeds the cutoff can change the result. This records a DNN
+fathom (`D`) and skips CP. A budget miss or unusable certificate leaves
+the normal bound and warm state intact. See the
+[validation experiments](experiments/admm_loop/early_rc/validation/).
+
 **Early RC proofs during CP.** Set `cut.rc_probe_nodes = 100000` for a
 trial with at most 100,000 search visits at each of iterations 10 and
 50. The default is zero. This independent option requires surviving
@@ -831,16 +848,25 @@ with `bound` for the node, and `excluded` with `children` for its
 chosen line. `parent_nodes` and `child_nodes` count visits, including
 unfinished searches. `updated 1` marks a new incumbent. `cpu` includes
 recertification at exit, the node search and any child screening.
-When a probe runs, `frozen` gives the incoming bound, `probe10` and
+For an attempted frozen check, `frozen_it` is the exit iteration,
+`frozen_ready` indicates a usable reduction, `frozen_best` is the
+original frozen result and `frozen_gl` is the fresh scalar certificate.
+`frozen_visits` counts visits, `frozen_hit` marks a proof, and
+`frozen_cpu` is already included in the first DNN solve. On a frozen
+hit the CP handover fields `ready` and `cpu` are both zero.
+
+When a probe runs during CP, `frozen` gives the incoming bound, `probe10` and
 `probe50` count visits, `probe_hit` is the closing iteration (zero on
 a miss), and `probe_cpu` gives their combined CPU seconds, already
 included in the cut phase. For each attempted check, `ready10` or
 `ready50` indicates a usable certificate. Compare `gl10` and `gl50`
 (fresh exact-LAP scalar bounds) with `best10` and `best50` (running
 certified CP bests before each probe). With no exit search, `base` and
-`bound` bracket the cut phase. The trace has no effect on the settings hash.
+`bound` bracket the cut phase if it ran, otherwise the frozen check.
+The trace has no effect on the settings hash.
 
-These settings require a cut phase (`cut.zone` positive). They leave
+The during-CP and post-CP checks require a cut phase (`cut.zone` positive).
+All RC checks leave
 the ordinary search in place when there are more than 60 free assignments,
 no finite cutoff or no usable certificate for the integer objective.
 Keep the same build and settings across workers and resumes. The new

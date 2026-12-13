@@ -79,6 +79,45 @@ static void norm_checks(Matrix &A, Matrix &B, Matrix &C, const DNNWarm &start,
   auto r = dnn_bound(&A.a,&B.a,&C.a,shift,HUGE_VAL,p,&start);
   require(r.status == DNN_CONVERGED && r.iterations == 5, "convergence at wrong check");
 }
+// A type-3 triangle contributes a nonzero constant. The objective shift
+// belongs to the leaf evaluation, whereas the cut constant does not.
+static void frozen_checks(Matrix &A, Matrix &B, Matrix &C, const DNNWarm &start,
+                          double shift, double opt, DNNCutParams cp, const std::vector<int> &free) {
+  auto p = params(DNN_EIG_DOUBLE, 1);
+  p.warm_primal = p.lazycert = 1;
+  p.max_iter = 7;
+  DNNPool pool;
+  pool.side = cp.side;
+  pool.regions = {{0, 1}, {0, 0}};
+  pool.cuts = {{3, 0, 0, 10.25, {0, 1, 2}}, {3, 1, 0, 100., {0, 1, 2}}};
+  cp.pool_in = &pool;
+  cp.other_orig = &free;
+  int kept, dropped;
+  auto run = [&](int visits, double cutoff, DNNWarm &out) {
+    cp.rc_frozen_nodes = visits;
+    return dnn_pool_bound(&A.a, &B.a, &C.a, shift, cutoff, p, free, free.size(),
+                          cp, &start, &out, &kept, &dropped);
+  };
+  DNNWarm plain, observed;
+  auto a = run(0, opt + .05, plain);
+  require(kept == 1 && dropped == 1 && !a.frozen_probe.iteration, "invalid region retained");
+  auto b = run(100000, opt + .05, observed);
+  require(b.frozen_probe.ready && !b.frozen_probe.proved && b.frozen_probe.gl <= opt + 1e-7,
+          "frozen check excluded a feasible minimizer");
+  require(a.status == b.status && a.lb == b.lb && a.primal == b.primal &&
+          plain.scale == observed.scale && plain.Y == observed.Y && plain.Z == observed.Z,
+          "frozen miss changed the outgoing state");
+  auto c = run(100000, opt - .95, observed);
+  require(c.frozen_probe.proved && c.status == DNN_FATHOMED && c.lb == opt,
+          "frozen proof did not hit the integral target");
+  p.time_limit = 100;
+  require(!run(100000, opt + .05, observed).frozen_probe.iteration, "probe with a time limit");
+  p.time_limit = 0;
+  pool.cuts.erase(pool.cuts.begin());
+  require(!run(100000, opt + .05, observed).frozen_probe.iteration && !kept,
+          "probe without retained cuts");
+}
+
 static void checks() {
   std::mt19937 rng(20261102);int cases=0,certs=0,negative=0,rescales=0,cutcases=0;
   double maxstate=0,maxlb=0,maxlegacy=0;
@@ -123,6 +162,7 @@ static void checks() {
       cp.iters=20;cp.rounds=3;cp.freeze_iters=30;cp.kcuts=10;cp.cp_every=10;cp.cp_k=10;
       std::vector<int> free(n);std::iota(free.begin(),free.end(),0);
       if(n==6&&seed==0&&mode==DNN_EIG_DOUBLE&&side==0) norm_checks(A,B,C,w,shift,first,cp,free);
+      if(n==6&&seed==0&&mode==DNN_EIG_DOUBLE) frozen_checks(A,B,C,w,shift,opt,cp,free);
       auto cr=dnn_cut_cp(&A.a,&B.a,&C.a,shift,opt,p,free,n,cp,&w,first.lb,first.primal);
       require(cr.status!=DNN_ERROR&&cr.status!=DNN_FATHOMED,"cut continuation false fathom/error");
       require(std::isfinite(cr.best_lb)&&cr.best_lb<=opt+1e-7,"cut certificate above optimum");cutcases++;

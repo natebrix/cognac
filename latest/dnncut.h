@@ -84,6 +84,7 @@ struct DNNCutParams {
   // of the state left in *warm; empty when a phase that did not inherit never
   // beat the uncut bound (first_lb).
   const DNNPool *pool_in;
+  int rc_frozen_nodes = 0; // only for the node's first pooled solve
   DNNPool *pool_out;
   const std::vector<int> *other_orig;  // with a pool: the original indices of the other
                       // side's free elements, in local order

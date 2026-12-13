@@ -1300,6 +1300,36 @@ double certify(Work &w, const double *Zm, double scale, double sumabsL, int poly
   return val - margin;
 }
 
+// Shared integer certificate for a CP iterate and a frozen-pool exit.
+// Keep shift and the cut constant separate until the directed sum.
+static void pack_rc(const std::vector<double> &objective, const double *Zc,
+                    double scale, double shift, double hsum, double assembly_error,
+                    int m, const CertInfo &ci, RCCertificate &out)
+{
+  const size_t count = objective.size();
+  // Every selected entry has coefficient +1. Include the full rounding
+  // and spectral margin, subtract one further objective unit and round
+  // down. Publish only a complete, range-checked residual.
+  LowerSum base;
+  base.add(shift);
+  base.add(-hsum);
+  base.add(-ci.margin);
+  if (assembly_error) base.add(-assembly_error);
+  base.add(-1);
+  const double b = floor(base.lower());
+  if (!std::isfinite(b) || fabs(b) > 1e12) return;
+  std::vector<long long> a(count);
+  for (size_t k = 0; k < count; ++k) {
+    const double x = floor(256.0 * (objective[k] + scale * Zc[k]));
+    if (!std::isfinite(x) || fabs(x) > 1e12) return;
+    a[k] = (long long)x;
+  }
+  out.m = m;
+  out.offset = (long long)b;
+  out.poly = ci.poly;
+  out.matrix.swap(a);
+}
+
 // One fresh check during CP or at handover. In particular, do not reuse the
 // margin of a running best, lazy check or pre-extrapolation iterate.
 // Any multiplier is valid with its own SDP penalty and any nonnegative
@@ -1321,26 +1351,7 @@ static void cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc,
   std::swap(w.L, w.Lcp);
   if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return;
 
-  // Every selected entry has coefficient +1. Include the full rounding
-  // and spectral margin, subtract one further objective unit and round
-  // down. Publish only a complete, range-checked residual.
-  LowerSum base;
-  base.add(shift);
-  base.add(-hsum);
-  base.add(-ci.margin);
-  base.add(-1);
-  const double b = floor(base.lower());
-  if (!std::isfinite(b) || fabs(b) > 1e12) return;
-  std::vector<long long> a(count);
-  for (size_t k = 0; k < count; ++k) {
-    const double x = floor(256.0 * (w.Lcp[k] + scale * Zc[k]));
-    if (!std::isfinite(x) || fabs(x) > 1e12) return;
-    a[k] = (long long)x;
-  }
-  out.m = w.m;
-  out.offset = (long long)b;
-  out.poly = ci.poly;
-  out.matrix.swap(a);
+  pack_rc(w.Lcp, Zc, scale, shift, hsum, 0, w.m, ci, out);
   if (gl) *gl = nextafter(nextafter(lb - hsum, -HUGE_VAL) + shift, -HUGE_VAL);
 }
 
@@ -2267,6 +2278,44 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         printf("lazycert exit %s: cert %.4f (margin %.2e%s), best %.4f, %d checks skipped Rump's test\n",
                pass == 0 ? "last check" : "stored best", lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL,
                ci.margin, ci.chol_ok ? "" : ", chol FAILED", best, lz_skipped);
+    }
+  }
+  // After lazy exit checks, Zc still holds the final R-step multiplier.
+  // The inherited cuts are already in L. A fresh check must use their
+  // constant once, and the original shift for integer leaf evaluation.
+  if (par.frozen_rc && par.frozen_rc->visits > 0 && warm_call && par.warm_primal &&
+      par.L_add && !yc && !par.elim && !par.prototype_cert && !w.want_red &&
+      m <= RCBound::max_free && par.time_limit <= 0 && std::isfinite(cutoff) &&
+      res.iterations > 0 && status != DNN_ERROR && status != DNN_FATHOMED && best <= cutoff) {
+    const FrozenRC &f = *par.frozen_rc;
+    RCProbe &probe = res.frozen_probe;
+    probe.iteration = res.iterations;
+    probe.best = best;
+    const double t = thread_cpu();
+    try {
+      CertInfo ci;
+      const double lb = certify(w, Zc, scale, (double)sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
+      if (ci.chol_ok && std::isfinite(lb) && ci.margin >= 0) {
+        LowerSum gl;
+        gl.add(lb);
+        gl.add(-f.hsum);
+        gl.add(f.shift);
+        gl.add(-f.assembly_error);
+        probe.gl = gl.lower();
+        RCCertificate cert;
+        pack_rc(w.L, Zc, scale, f.shift, f.hsum, f.assembly_error, m, ci, cert);
+        RCBound rc;
+        probe.ready = rc.init(cert, A, B, C, f.shift, cutoff);
+        probe.proved = probe.ready && rc.fathom(f.visits);
+        probe.visits = rc.nodes;
+      }
+    } catch (const std::bad_alloc &) {
+      // Keep the ordinary result on failure, just as on a budget miss.
+    }
+    probe.cpu = thread_cpu() - t;
+    if (probe.proved) {
+      best = floor(cutoff) + 1;
+      status = DNN_FATHOMED;
     }
   }
   if (par.rc_out && yc && m <= RCBound::max_free && !par.elim && !par.L_add && !par.prototype_cert &&

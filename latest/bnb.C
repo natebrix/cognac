@@ -216,6 +216,7 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
 // the parent bound and the chosen line, then release it before the next pop.
 struct NodeRC {
   RCProbes probes;
+  RCProbe frozen_probe;
   double frozen = 0;
   RCBound search;
   bool attempted = false, ready = false, updated = false;
@@ -302,7 +303,7 @@ struct NodeRC {
 
   void trace(const QAPAssignment &node, int m) const {
     const bool probed = probes[0].iteration || probes[1].iteration;
-    if (!attempted && !probed) return;
+    if (!attempted && !probed && !frozen_probe.iteration) return;
     static const char *file = setting_s("QAP_RC_TRACE");
     if (*file) {
       if (FILE *f = fopen(file, "a")) {
@@ -318,6 +319,14 @@ struct NodeRC {
                      p.iteration, p.gl, p.iteration, p.best);
             extra += buf;
           }
+        }
+        if (frozen_probe.iteration) {
+          const auto &p = frozen_probe;
+          char buf[320];
+          snprintf(buf, sizeof buf, " frozen_it %d frozen_ready %d frozen_best %.17g frozen_gl %.17g"
+                   " frozen_visits %lld frozen_hit %d frozen_cpu %.6f",
+                   p.iteration, (int)p.ready, p.best, p.gl, p.visits, (int)p.proved, p.cpu);
+          extra += buf;
         }
         fprintf(f, "pid %d depth %d m %d ready %d base %.17g bound %.17g parent_nodes %lld parent_leaves %lld"
                    " children %d excluded %d child_nodes %lld child_leaves %lld cpu %.6f updated %d%s fixes %s\n",
@@ -1651,8 +1660,16 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    DNNCutParams pc;
 	    pc.side = cut_side; pc.pool_in = &pool_in; pc.pool_out = &pool_mid;
 	    pc.other_orig = &other_orig; pc.pool_check = pool_check;
+	    if (DELTA > 0 && m <= RCBound::max_free)
+	      pc.rc_frozen_nodes = (int)db->v.i("cut.rc_frozen_nodes");
 	    r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
 	                       &pool_kept, &pool_dropped);
+	    // A retry can replace r. Retain the first attempt for the trace.
+	    rc.frozen_probe = r.frozen_probe;
+	    if (rc.frozen_probe.iteration) {
+	      rc.base = std::max(node.bound, rc.frozen_probe.best);
+	      rc.bound = std::max(node.bound, r.lb);
+	    }
 	    if (pool_kept == 0) have_pool = false;
 	  } else
 	    r = dnn_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, sp, save);

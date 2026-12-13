@@ -130,14 +130,22 @@ struct RCProbe {
   int iteration = 0;
   bool ready = false, proved = false;
   long long visits = 0;
-  double cpu = 0, best = -HUGE_VAL, gl = -HUGE_VAL; // certified CP best and fresh GL
+  double cpu = 0, best = -HUGE_VAL, gl = -HUGE_VAL; // running certified best and fresh GL
 };
 using RCProbes = std::array<RCProbe, 2>;  // regular checks at iterations 10 and 50
+
+// Only dnn_pool_bound has both the unmodified QAP shift for exact leaves
+// and the constant of the remapped cuts already assembled into L_add.
+struct FrozenRC {
+  int visits;
+  double shift, hsum, assembly_error;
+};
 
 struct DNNParams {
   // Optional output on an open CP solve only. Never part of a warm start.
   RCCertificate *rc_out = nullptr;
   int rc_probe_nodes = 0; // per-check visit cap for a proof during CP (0 disables)
+  const FrozenRC *frozen_rc = nullptr; // scoped to the pooled solve
   int max_iter;        // ADMM iteration limit (default 4000)
   double time_limit;   // CPU seconds, <= 0 for none (default 0)
   int check_every;     // certify (and test convergence) every this many iterations (10)
@@ -240,6 +248,7 @@ void dnn_check_params(const DNNParams &par);
 
 struct DNNResult {
   RCProbes probes;
+  RCProbe frozen_probe; // included in cpu, even when the search misses
   double lb;           // certified lower bound, shift included (-HUGE_VAL if none)
   double primal;       // ADMM primal value <L,Y> + shift (NOT a bound)
   int status;          // DNNStatus

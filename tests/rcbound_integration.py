@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise early CP probes and both exit RC budgets against enumeration.
+"""Exercise frozen, early CP and exit reduced costs against enumeration.
 
 Run python3 tests/rcbound_integration.py [--solver path/to/bnbdrv].
 The solver must reach the exact optimum. Check every traced cut bound and every
@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 from itertools import permutations
+from math import floor
 from pathlib import Path
 
 from brute_force import DEFAULT_SOLVER, make_instance, write_dat
@@ -55,6 +56,9 @@ bounds = q, dnn
 PROBE_PARAMS = PARAMS.replace(
     "cut.cp_iters = 10",
     "dnn.beta = 0.08\ncut.cp_iters = 60\ncut.rc_probe_nodes = {probe}",
+)
+FROZEN_PARAMS = PROBE_PARAMS.replace(
+    "cut.cp_iters = 60", "cut.cp_iters = 60\ncut.rc_frozen_nodes = {frozen}"
 )
 
 
@@ -98,9 +102,9 @@ def check_tree(trace, costs):
     return nodes
 
 
-def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0):
+def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0, frozen=0):
     par = folder / "run.par"
-    par.write_text(params.format(side=side, parent=parent, child=child, probe=probe))
+    par.write_text(params.format(side=side, parent=parent, child=child, probe=probe, frozen=frozen))
     trace, rc = folder / "nodes", folder / "rc"
     trace.write_text("")
     rc.write_text("")
@@ -112,7 +116,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
         QAP_NODE_TRACE=str(trace),
         QAP_RC_TRACE=str(rc),
     )
-    if probe:
+    if probe or frozen:
         dnn = folder / "dnn"
         dnn.write_text("")
         env["QAP_DNN_TRACE"] = str(dnn)
@@ -131,15 +135,13 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
     found = re.findall(r"New objective value:\s*([-0-9.eE+]+)", result.stdout)
     assert (float(found[-1]) if found else ub) == min(costs.values()), (ub, found)
     nodes = check_tree(trace.read_text(), costs)
-    if probe:
+    if probe or frozen:
         phases = {}
         for line in dnn.read_text().splitlines():
             key, first, cut, *_ = line.split(" | ")
-            if cut.startswith("cut 1 "):
-                fixes = frozenset(key.split()[5:])
-                kept = int(first.split(" kept ")[1].split()[0])
-                iters = int(cut.split(" iters ")[1].split()[0])
-                phases[fixes] = kept, iters
+            fields = first.split()[1:]
+            iters = int(cut.split(" iters ")[1].split()[0]) if cut.startswith("cut 1 ") else 0
+            phases[frozenset(key.split()[5:])] = dict(zip(fields[::2], fields[1::2])), iters
     active = set()
     seen = set()
     for line in rc.read_text().splitlines():
@@ -147,12 +149,47 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
         row = dict(zip(tokens[::2], tokens[1::2]))
         assert row["fixes"] not in seen, row
         seen.add(row["fixes"])
+        if "frozen_hit" in row:
+            assert frozen and int(row["depth"]) > 0, row
+            first, cp_iters = phases[frozenset(row["fixes"].split(","))]
+            assert first["warm"] == "1", row
+            if "retry" in first:
+                # The trace describes the replacement solve. The probe belongs
+                # to its failed pooled predecessor and must not run twice.
+                assert int(first["retry"]) & 1 and first["pool"] == "0", row
+                assert 0 < int(row["frozen_it"]) < int(first["iters"]), row
+                assert not int(row["frozen_hit"]), row
+                active.add("frozen_retry")
+            else:
+                assert first["pool"] == "1" and int(first["kept"]) > 0, row
+                assert int(row["frozen_it"]) == int(first["iters"]) > 0, row
+            assert row["frozen_ready"] == "1" and 0 < int(row["frozen_visits"]) <= frozen, row
+            assert float(row["frozen_cpu"]) >= 0 and row["frozen_hit"] in ("0", "1"), row
+            node = nodes[row["fixes"]]
+            fixed = pairs(row["fixes"])
+            exact = min(q for p, q in costs.items() if all(p[i] == j for i, j in fixed))
+            assert float(row["frozen_gl"]) <= exact + 0.0001, row
+            assert float(row["frozen_best"]) <= float(node[6]), row
+            if frozen == 100000:
+                # The full permutation tree at m <= 6 fits this cap.
+                assert int(row["frozen_hit"]) == (exact > float(node[6])), row
+            if int(row["frozen_hit"]):
+                # A proof is a first-solve fathom. No CP, even with other RC budgets.
+                assert node[7] == "D" and node[5] == "-" and not cp_iters, row
+                assert float(node[4]) == floor(float(node[6])) + 1 <= exact, node
+                assert "probe_hit" not in row and row["ready"] == row["updated"] == "0", row
+                active.add("frozen_proof")
+            else:
+                assert abs(float(first.get("rlb", node[4])) - float(row["frozen_best"])) <= 0.0001, row
+                active.add("frozen_miss")
+                if "probe_hit" in row:
+                    active.add("frozen_then_cp")
         if "probe_hit" in row:
             assert probe and int(row["depth"]) > 0, row
-            kept, iters = phases[frozenset(row["fixes"].split(","))]
+            first, iters = phases[frozenset(row["fixes"].split(","))]
             v10, v50 = int(row["probe10"]), int(row["probe50"])
             hit = int(row["probe_hit"])
-            assert kept > 0 and 0 <= v10 <= probe and 0 <= v50 <= probe, row
+            assert int(first["kept"]) > 0 and 0 <= v10 <= probe and 0 <= v50 <= probe, row
             assert hit in (0, 10, 50) and float(row["probe_cpu"]) >= 0, row
             if v50:
                 assert iters > 50 or hit == 50, row
@@ -169,7 +206,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             if hit or not (parent or child):
                 assert not any(int(row[k]) for k in ("ready", "parent_nodes", "child_nodes")), row
         else:
-            assert parent or child, row
+            assert parent or child or "frozen_hit" in row, row
         if not int(row["ready"]):
             continue
         node = nodes[row["fixes"]]
@@ -233,6 +270,43 @@ def early_probes(solver, folder, costs):
     return 7 + len(gates)
 
 
+def frozen_probes(solver, folder, costs):
+    ub = min(costs.values()) + 2
+    for side in (0, 1):
+        # A one-visit miss must preserve the first bound and all downstream
+        # CP, handover and branching decisions, including their trace fields.
+        def control(budget):
+            seen = solve(solver, folder, costs, side, 1, 1, ub, FROZEN_PARAMS, probe=20, frozen=budget)
+            decisions = [r.rsplit(" ", 1)[0] for r in (folder / "nodes").read_text().splitlines()]
+            return seen, decisions
+
+        off, before = control(0)
+        missed, after = control(1)
+        assert missed == off | {"frozen_miss", "frozen_then_cp"} and before == after, missed
+        seen = solve(solver, folder, costs, side, 0, 0, ub, FROZEN_PARAMS, frozen=100000)
+        assert {"frozen_proof", "frozen_miss"} <= seen, (side, seen)
+
+    # Only the root has a CP phase to generate cuts. A block-local probe
+    # on descendants needs the inherited Y and Z, independent of cut.warmy.
+    local = PROBE_PARAMS.replace("cut.warmy = 1", "cut.warmy = 0").replace(
+        "[block every]\nbranch = b\nbounds = q, dnn",
+        "[dnn pooled]\ncut.rc_frozen_nodes = {frozen}\ncut.zone = 0\n\n"
+        "[block root]\nwhen = depth 0\nbranch = b\nbounds = q, dnn\n\n"
+        "[block every]\nbranch = b\nbounds = q, pooled",
+    )
+    assert "frozen_proof" in solve(solver, folder, costs, 1, 0, 0, ub, local, frozen=100000)
+    retry = FROZEN_PARAMS.replace("pool.on = 1", "pool.on = 1\ndnn.retry = 1")
+    assert "frozen_retry" in solve(solver, folder, costs, 1, 0, 0, ub, retry, frozen=1)
+    gates = (
+        FROZEN_PARAMS.replace("pool.on = 1", "pool.on = 0"),
+        FROZEN_PARAMS.replace("dnn.warm = 1", "dnn.warm = 0"),
+        FROZEN_PARAMS.replace("dnn.warm = 1", "dnn.warm = 1\ndnn.warm_y = 0"),
+    )
+    for gated in gates:
+        assert not solve(solver, folder, costs, 1, 0, 0, ub, gated, frozen=100000)
+    return 8 + len(gates)
+
+
 def guided_resume(solver, folder, costs):
     # Give the root no CP phase, so the first guided child can find the
     # optimum by reduced costs while its siblings are still on the stack.
@@ -262,6 +336,11 @@ def guided_resume(solver, folder, costs):
         assert state.found and state.obj == costs[tuple(map(int, state.perm))] == opt
         assert bool(state.nodes) == (code == 3)
         assert " updated 1 " in rc.read_text()
+    # A checkpoint must not silently pick up a different frozen budget.
+    par.write_text(par.read_text().replace("[settings]", "[settings]\ncut.rc_frozen_nodes = 100000"))
+    changed = subprocess.run(cmd + ["-r", saved, folder / "x.dat"], cwd=solver.parent,
+                             env=env, capture_output=True, text=True, timeout=30)
+    assert changed.returncode != 0 and "--allow-settings-change" in changed.stderr, changed
 
 
 def main(solver, folder):
@@ -297,6 +376,7 @@ def main(solver, folder):
             runs += 2
         if family == "asymB" and seed == 2:
             runs += early_probes(solver, folder, costs)
+            runs += frozen_probes(solver, folder, costs)
     # Every objective has a fractional part. The integer postprocessor
     # must be bypassed even though the recipe explicitly requests it.
     a, b, c = make_instance("linear", 7, random.Random(5))
@@ -305,7 +385,7 @@ def main(solver, folder):
     costs = enumerate_all(a, b, c)
     solve(solver, folder, costs, 0, 5000000, 20000, min(costs.values()) + 2)
     assert not (folder / "rc").read_text()
-    solve(solver, folder, costs, 1, 0, 0, min(costs.values()) + 2, PROBE_PARAMS, probe=20)
+    solve(solver, folder, costs, 1, 0, 0, min(costs.values()) + 2, FROZEN_PARAMS, probe=20, frozen=100000)
     assert not (folder / "rc").read_text()
     runs += 2
     for side in (0, 1):

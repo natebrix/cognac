@@ -187,7 +187,8 @@ int remap_pool(const DNNPool &in, const std::vector<int> &free_orig, int n_orig,
     for (int x : in.regions[s])
       if (x >= 0 && x < n_orig && local[x] >= 0) loc.push_back(local[x]);
     std::sort(loc.begin(), loc.end());
-    if (loc.empty() || (int)loc.size() == m) continue;
+    if (loc.empty() || (int)loc.size() == m ||
+        std::adjacent_find(loc.begin(), loc.end()) != loc.end()) continue;
     size_t k = 0;
     while (k < regions.size() && regions[k].loc != loc) k++;
     if (k == regions.size()) regions.push_back({"pool" + std::to_string(s), loc});
@@ -1043,6 +1044,8 @@ DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   if (dropped) *dropped = nd;
   std::vector<double> L;
   DNNParams p = par;
+  FrozenRC frozen;
+  p.frozen_rc = nullptr;
   double abs_add = 0, hsum = 0;
   if (nk > 0) {
     L.assign((size_t)n1 * n1, 0.0);
@@ -1054,6 +1057,19 @@ DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
     }
     p.L_add = L.data();
     p.L_add_abs = abs_add;
+    if (cp.rc_frozen_nodes > 0 && start && p.warm_primal && p.time_limit <= 0) {
+      // For a permutation each triangle contributes at most three
+      // diagonals, three symmetric pairs (two halves each), and one
+      // constant. Each entry is a sum of at most k terms. Bound the
+      // assembly error by 7 gamma_(k+2) sum(mu), rounded up generously.
+      long double sum = 0;
+      for (const Cut &c : cuts) sum += c.mu;
+      const double err = 16 * DBL_EPSILON * (cuts.size() + 2.0) * sum;
+      if (std::isfinite(err) && std::isfinite(hsum)) {
+        frozen = {cp.rc_frozen_nodes, shift, hsum, err};
+        p.frozen_rc = &frozen;
+      }
+    }
   }
   DNNResult r = dnn_bound(A, B, C, shift - hsum, cutoff, p, start, save);
   if (cp.pool_out && cp.other_orig) export_pool(cuts, regions, free_orig, *cp.other_orig, cp.side, *cp.pool_out);
