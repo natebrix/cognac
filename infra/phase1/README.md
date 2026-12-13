@@ -99,9 +99,9 @@ committed as it is, is refused.
 **Readouts (Nov 19):** each run's `readout.md` (`coord/readout.py`: the verdict, the warnings, the
 record) is written by its coordinator at the end. `collect.sh RUN` makes a fresh one into the run's
 record and ends with a verdict on itself, in `runs/RUN/collect.txt`: `collect complete`, or
-`collect INCOMPLETE: no traces | node trace | readout`. It refuses to start with under 30 minutes
-left on the SSO sign-in, and takes the node trace from the trace export instead of reading every
-unit a second time (`docs/review_nov18_runs.md`, item 4). With no one collecting,
+`collect INCOMPLETE: no traces | node trace | readout`. It checks the active AWS identity before collection
+and takes the node trace from the trace export instead of reading every unit a second time
+(`docs/review_nov18_runs.md`, item 4). With no one collecting,
 `.github/workflows/phase1-readouts.yml` writes every run's readout and a board of the runs to the
 branch `phase1-readouts` (`infra/phase1/readouts.py`; `git show
 origin/phase1-readouts:board.md`), with a role that only reads (`gha_setup.sh`: `qap-gha-readouts`,
@@ -489,6 +489,12 @@ tai60b solves, then commit the new run and push the current branch to
 ```sh
 infra/phase1/finish.py tai60b-rc --against tai60b-261205 --push
 ```
+
+The collector runs `aws sts get-caller-identity` with the active AWS
+credentials and the run's region. The CLI and SDK handle credential
+refresh. If your SSO session actually expires, run `aws sso login` in
+the same shell with the same profile and repeat the original command.
+Reserve `--collected` for a completed download.
 
 Omit `--against BASE` for a standalone run. The comparison uses the
 local node traces and DNN tables for depths 3–6. Omit `--push` to

@@ -2,6 +2,7 @@
 import gzip
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import shutil
 import subprocess
@@ -70,6 +71,41 @@ class FinishTest(unittest.TestCase):
                                 capture_output=True)
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result
+
+    def test_collect_checks_active_session_not_sso_cache(self):
+        # Run the real collector against a CLI stub. Stop at the first EC2
+        # read, before it needs the backend, a network or any AWS credentials.
+        shutil.copy(ROOT / "infra/phase1/collect.sh", self.repo / "infra/phase1")
+        cache = self.repo / ".aws/sso/cache"
+        cache.mkdir(parents=True)
+        expires = datetime.now(timezone.utc) + timedelta(minutes=21)
+        (cache / "other.json").write_text(json.dumps({"accessToken": "fixture", "expiresAt": expires.isoformat()}))
+        cli = self.repo / "aws"
+        cli.write_text("""#!/bin/sh
+echo "$AWS_PROFILE $*" >> calls
+case "$*" in
+    *"sts get-caller-identity"*) [ "$SESSION" = valid ] || exit 1; echo 123456789012 ;;
+    *"ec2 describe-instances"*) exit 42 ;;
+    *) exit 2 ;;
+esac
+""")
+        cli.chmod(0o755)
+        env = dict(HOME=str(self.repo), PATH=f"{self.repo}:{os.environ['PATH']}", AWS_PROFILE="research")
+        for session in ("valid", "invalid"):
+            calls = self.repo / "calls"
+            calls.write_text("")
+            result = subprocess.run(["infra/phase1/collect.sh", RUN], cwd=self.repo, text=True,
+                                    env=dict(env, SESSION=session), capture_output=True)
+            log = calls.read_text().splitlines()
+            self.assertEqual(len(log), 2 if session == "valid" else 1, result.stdout + result.stderr)
+            self.assertIn("research --region eu-north-1 sts get-caller-identity", log[0])
+            self.assertNotIn("123456789012", result.stdout + result.stderr)
+            if session == "valid":
+                self.assertIn("ec2 describe-instances", log[1])
+                self.assertEqual(result.returncode, 42)
+            else:
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("research", result.stderr)
 
     def test_collect_check_push_and_repeat(self):
         (self.repo / "unrelated").write_text("staged")

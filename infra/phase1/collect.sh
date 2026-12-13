@@ -13,27 +13,6 @@
 set -euo pipefail
 D=$(cd "$(dirname "$0")" && pwd)
 MISSING=()   # what this collect could not fetch, for the verdict
-# an SSO session that ends part-way leaves a collect half done (tho40-est, Nov 18: the traces step
-# failed on an expired token): with under 30 minutes left, sign in again first
-python3 - << 'EOF' || exit 1
-import glob, json, os, sys, time
-from datetime import datetime
-if os.environ.get("AWS_ACCESS_KEY_ID") or os.environ.get("AWS_WEB_IDENTITY_TOKEN_FILE"):
-    sys.exit(0)                      # keys or GitHub's OIDC: no SSO session to run out
-left = None
-for f in glob.glob(os.path.expanduser("~/.aws/sso/cache/*.json")):
-    try:
-        d = json.load(open(f))
-        if "accessToken" in d and "expiresAt" in d:
-            t = datetime.fromisoformat(d["expiresAt"].replace("Z", "+00:00").replace("UTC", "+00:00")).timestamp()
-            left = max(left or 0, t - time.time())
-    except (ValueError, OSError, KeyError):
-        pass
-if left is not None and left < 1800:
-    print(f"the AWS sign-in ends in {max(left, 0) / 60:.0f} minutes, and a collect can take an hour: "
-          f"aws sso login, then run this again")
-    sys.exit(1)
-EOF
 RUN=${1:-$(ls -1t "$D/runs" 2> /dev/null | head -1)}
 L=$D/runs/$RUN
 [ -n "$RUN" ] || { echo "no run under $D/runs: give its name"; exit 1; }
@@ -42,12 +21,19 @@ L=$D/runs/$RUN
 # yet: its region is QAP_REGION's (default eu-north-1), and the store must know the run
 REGION=${QAP_REGION:-eu-north-1}
 [ -f "$L/region.txt" ] && REGION=$(cat "$L/region.txt")
+export AWS_PAGER=""
+aws() { command aws --region "$REGION" "$@"; }
+# Let the CLI select and refresh credentials. An SSO cache timestamp
+# neither identifies the active profile nor tells us if it can refresh.
+if ! ACCT=$(aws sts get-caller-identity --query Account --output text); then
+  echo "Could not verify AWS identity for profile ${AWS_PROFILE:-${AWS_DEFAULT_PROFILE:-default}}. Check the AWS error above." >&2
+  exit 1
+fi
 # bucket.txt stays out of git (the bucket's name holds the account number); without it,
 # the bucket is the signed-in account's, as launch.sh names it
 if [ -f "$L/bucket.txt" ]; then
   B=$(cat "$L/bucket.txt")
 else
-  ACCT=$(command aws sts get-caller-identity --query Account --output text) || { echo "not signed in: aws sso login"; exit 1; }
   B=qap-coord-$ACCT-$REGION
 fi
 if [ ! -d "$L" ]; then
@@ -57,8 +43,6 @@ if [ ! -d "$L" ]; then
   echo "$REGION" > "$L/region.txt"
   echo "run $RUN ($ST) was launched elsewhere: its records go to $L"
 fi
-export AWS_PAGER=""
-aws() { command aws --region "$REGION" "$@"; }
 BKS="aws:$B?region=$REGION${QAP_AWS_ENDPOINT:+&endpoint=$QAP_AWS_ENDPOINT}"   # QAP_AWS_ENDPOINT: tests only (moto)
 echo "instances of $RUN:"
 # with why a stopped one stopped (StateReason: a Spot reclaim reads Server.SpotInstanceTermination,
