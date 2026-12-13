@@ -1,10 +1,113 @@
 # tai80b reduced-cost pilot, December 13
 
-**Cognac can now run the two-level search at the root of tai80b.**
-Both builds kept the same 80 children in the short root check. With 79
-assignments free, the parent search raised the lower bound by 3.95
-million on the published solution path. No child was excluded. A longer
-run is needed to measure pruning near convergence.
+**At full budgets, RC gained 100,001 at the root and excluded none of
+the 159 children screened across two branching nodes.** The first
+off-path sibling closed by ordinary cutting planes (CP). We need to
+measure more of the first level before estimating the cost of a solve.
+
+## Full pilot on the Mac
+
+| Node, zero-based | CP steps | Final lower bound | Solver CPU s | Of which RC s | Children kept |
+|---|---:|---:|---:|---:|---:|
+| Root, 60 limit | 3,000 | 801,860,630.31 | 7,052.44 | 0 | 80 |
+| Root, 80 limit | 3,000 | 801,960,631.00 | 6,884.63 | 94.74 | 80 |
+| Reference child `6:0` | 1,000 | 806,012,956.41 | 2,042.75 | 109.90 | 79 |
+| First off-path child `6:1` | 724 | 818,415,215.25 | 1,474.07 | 22.66 | 0 |
+
+The only policy change between roots was `cut.rc_max_free`. Both chose
+row 6. All 300 CP samples, the active cut count (11,669) and the digest
+of the 218,555,764-byte DNN state agree. The frontier digests differ.
+The parent search used all five million visits and proved the first
+stage, closing 0.604% of the shortfall to the published 818,415,043.
+The relative gap fell from 2.02274% to 2.01052%. The last 500 CP steps
+had gained 359,721. Although the second root ran faster overall, the
+arms did the same CP work before the extra search. One timing each
+cannot establish a speedup.
+
+**The two children were deliberately selected.** The published permutation
+goes through `6:0`. The give-up rule fired at step 1,000 with a shortfall
+of 12,402,087. The parent search added nothing. Row 11 retained every
+remaining assignment. The short pilot used another parent line and
+iteration budget, so its gain of 3.95 million at 79 free assignments
+does not carry over to this node.
+
+The first sibling in checkpoint order, `6:1`, was 600,513 below the
+cutoff at step 500. Its last live check missed. Ordinary CP crossed
+818,415,043.05 by 172.20 at step 724. Neither child had a paired
+control. Both frozen and all seven live attempts missed. RC took
+227.30 of the 10,401.45 CPU seconds across the three 80-limit runs
+(2.19%), including the unsuccessful screens. The largest reported
+peak was 4.74 GiB for a single Mac process.
+
+[Original data-only ZIP](full.zip), SHA-256
+`56567dc96f46d8ee860b804f80391b3087dac0d53c822e5ff79e97f215e53cf7`,
+from [5cd9e8df](https://github.com/natebrix/cognac/tree/5cd9e8df8b1e832d34e21be7c2af0cd1dd337d9d).
+The five tracked input hashes match that revision. The archive records
+the binary and state digests. Those files remain on the Mac. The
+checks below compare recorded traces and rescore feasible permutations.
+They do not reconstruct the numerical certificates.
+
+## Which siblings to test next
+
+The [tai60b-live audit](../../admm_loop/early_rc/dec13/frozen-check.txt)
+shows why the distinction between siblings matters. Only four of the
+52 children branched. Of two branches with 38 children, `44:29` used
+1.90 CPU hours including its descendants and `44:58` used 35.31.
+The latter and the reference branch `44:45` together used 66.44 hours.
+Swapping the reference assignments of rows 43 and 44 gives a feasible
+permutation on `44:58` just 2,786 above optimum.
+
+On tai80b, consider the ten rows within distance 200 of row 6 in the
+first matrix. They are rows 3 through 12. The farthest is at 185 and
+the nearest outside is at 480. This is an exploratory choice after
+inspecting the data. Holding the other 70 assignments at their published
+values, we enumerated all 10! permutations of those ten images. Each
+winning permutation was rescored on the full integer matrices. Of these
+3,628,800 permutations, 129 lie within 0.05% of the reference, including
+the reference itself. Four other children contain such a permutation.
+
+| Child | Smallest excess with 70 assignments fixed | Feasible objective |
+|---|---:|---:|
+| `6:37` | 37,478 | 818,452,521 |
+| `6:51` | 178,180 | 818,593,223 |
+| `6:33` | 231,526 | 818,646,569 |
+| `6:19` | 362,540 | 818,777,583 |
+
+These are **upper bounds** on the four unrestricted child optima.
+The direct swap for the tested `6:1` costs 28,617,766. That number alone
+says little about the child's minimum. The [enumeration](neighbors.txt)
+includes every winning assignment change and the analogous two-row
+calculation for tai60b.
+
+Run the checks from the repository root with Python 3.
+
+```sh
+d=experiments/triangle_slack/tai80b
+python3 -I "$d/evidence.py"
+python3 -I "$d/neighbors.py" | diff -u "$d/neighbors.txt" -
+```
+
+### Replay the four siblings
+
+Keep the original full pilot folder and its `wide/warm` data in place.
+Use the same checkout and solver, without rebuilding. The [runner](run-nearby.py)
+matches the archived full root, verifies the solver and input hashes,
+then processes just those four children sequentially. Their feasible
+permutations never enter the solver. Use `--check` for validation alone.
+If needed, pass the original `tai80b-full-XXXXXX` directory as an argument.
+
+```sh
+caffeinate -i python3 -I experiments/triangle_slack/tai80b/run-nearby.py
+```
+
+Allow a few hours. The runner prints a new output directory and updates
+`nearby.zip` after each completed child. No cloud calls or uploads.
+Record total CPU, closure mechanism, remaining gaps, the number and
+identity of survivors, and in particular whether `6:37` leaves `11:0`
+open on the next line. If it branches on another line, follow the
+feasible permutation for that line. This targeted test measures how
+the solver handles near-optimal alternatives. A first-level census
+would still be needed to measure aggregate work at depth one.
 
 ## Setting the size limit
 
@@ -135,7 +238,7 @@ short root's checkpoint with relative warm data. Its SHA-256 is
 After extraction the `tai80b-short` directory can replace `"$out/wide"`
 in the path command above. Use a fresh root for the long experiment.
 
-## Next experiment
+## Reproducing the full pilot one node at a time
 
 The [full pilot policy](pilot.par) uses comb7, a guide-free start,
 rule 9 through depth 78, 32-bit warm shipping, a 3,000-step CP ceiling,
@@ -156,7 +259,7 @@ surviving off-path child in checkpoint order. Use the control frontier
 to study any excluded children. Count CPU spent on all failed checks and
 on survivors before estimating the cost of a larger solve.
 
-## What the archive shows
+## Earlier root comparisons
 
 The [November 25 comparison](https://github.com/natebrix/cognac/tree/d9f2a5295277b8f0a3f178af17370919b414fa7a/experiments/bound_lab/tai80b_2d)
 and [December 5 tai60b solve](https://github.com/natebrix/cognac/tree/438c4b33a5ffcdcbfccdf422e839f369ca16d97d/infra/phase1/runs/tai60b-261205)
@@ -176,9 +279,8 @@ reached its best recorded value at CP iteration 2,290. The trace ends at
 as much per iteration over steps 250–500. These timings are specific to the
 historical builds. The permutation check establishes feasibility only.
 
-Run `python3 -I experiments/triangle_slack/tai80b/evidence.py` from the
-repository root to check both integer objectives, the archived comparisons
-and the short run's frontier hashes and stage arithmetic.
+The evidence script above also checks both integer objectives, the
+archived comparisons and the short run's frontier hashes and stage arithmetic.
 [tai80b.comb7.txt](tai80b.comb7.txt) is the exact location-side file from
 [49873a7d](https://github.com/natebrix/cognac/tree/49873a7d9505596d3b153d7deb3997c77e52c5f5/experiments/bound_lab/tai60b).
 Its generator specification is `line:1,top:7,linegap:4:0.03`.
