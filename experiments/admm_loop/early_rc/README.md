@@ -8,6 +8,10 @@ with `pdflatex`.
 
 See the [December 13 full solves and audits](dec13/) for the laptop
 experiments and the complete tai60b comparisons in Sections 7–9.
+The [later CP checks](late/) include a proof at step 100 of a tai60b
+node that survived the frozen test, and an exact incumbent at step
+1,000 on tai40b. The paired replays measure total node CPU and charge
+every unsuccessful check.
 
 **All 15 deep tai60b proofs were available by step 50 of the frozen
 solve, before CP started.** The three published-solution controls stayed
