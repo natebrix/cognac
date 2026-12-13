@@ -217,6 +217,7 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
 struct NodeRC {
   RCProbes probes;
   RCProbe frozen_probe;
+  double frozen_cutoff = 0;
   double frozen = 0;
   RCBound search;
   bool attempted = false, ready = false, updated = false;
@@ -301,6 +302,19 @@ struct NodeRC {
     cpu += double(clock() - t) / CLOCKS_PER_SEC;
   }
 
+  // Phase 1 exports the DNN trace but not the standalone RC trace.
+  // A hit replaces the first bound, a retry can replace the whole solve,
+  // and post-CP search can lower the incumbent before either trace is written.
+  std::string frozen_fields() const {
+    const auto &p = frozen_probe;
+    if (!p.iteration) return {};
+    char buf[320];
+    snprintf(buf, sizeof buf, " frozen_it %d frozen_ready %d frozen_best %.17g frozen_gl %.17g"
+             " frozen_visits %lld frozen_hit %d frozen_cpu %.6f frozen_cutoff %.17g",
+             p.iteration, (int)p.ready, p.best, p.gl, p.visits, (int)p.proved, p.cpu, frozen_cutoff);
+    return buf;
+  }
+
   void trace(const QAPAssignment &node, int m) const {
     const bool probed = probes[0].iteration || probes[1].iteration;
     if (!attempted && !probed && !frozen_probe.iteration) return;
@@ -320,14 +334,7 @@ struct NodeRC {
             extra += buf;
           }
         }
-        if (frozen_probe.iteration) {
-          const auto &p = frozen_probe;
-          char buf[320];
-          snprintf(buf, sizeof buf, " frozen_it %d frozen_ready %d frozen_best %.17g frozen_gl %.17g"
-                   " frozen_visits %lld frozen_hit %d frozen_cpu %.6f",
-                   p.iteration, (int)p.ready, p.best, p.gl, p.visits, (int)p.proved, p.cpu);
-          extra += buf;
-        }
+        extra += frozen_fields();
         fprintf(f, "pid %d depth %d m %d ready %d base %.17g bound %.17g parent_nodes %lld parent_leaves %lld"
                    " children %d excluded %d child_nodes %lld child_leaves %lld cpu %.6f updated %d%s fixes %s\n",
                 (int)getpid(), node.depth, m, (int)ready, base, bound, parent_nodes, parent_leaves, children,
@@ -1667,6 +1674,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    // A retry can replace r. Retain the first attempt for the trace.
 	    rc.frozen_probe = r.frozen_probe;
 	    if (rc.frozen_probe.iteration) {
+	      rc.frozen_cutoff = inc - DELTA;
 	      rc.base = std::max(node.bound, rc.frozen_probe.best);
 	      rc.bound = std::max(node.bound, r.lb);
 	    }
@@ -1819,6 +1827,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	              r.lb, r.primal, dnn_status_name(r.status), r.iterations, r.cpu, sp ? 1 : 0,
 	              have_pool ? 1 : 0, pool_kept, pool_dropped);
 	      if (retry_steps) fprintf(tf, " retry %d rlb %.4f", retry_steps, retry_lb);
+	      if (rc.frozen_probe.iteration) fputs(rc.frozen_fields().c_str(), tf);
 	      fprintf(tf, " | cut %d", cut_ran ? 1 : 0);
 	      if (cut_ran) fprintf(tf, " best %.4f rounds %d iters %d cpu %.2f status %s cp 1 active %d stalled %d gaveup %d",
 	                           cr_trace.best_lb, cr_trace.rounds, cr_trace.iterations, cr_trace.cpu,

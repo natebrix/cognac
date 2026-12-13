@@ -855,6 +855,13 @@ original frozen result and `frozen_gl` is the fresh scalar certificate.
 `frozen_cpu` is already included in the first DNN solve. On a frozen
 hit the CP handover fields `ready` and `cpu` are both zero.
 
+The first solve in `QAP_DNN_TRACE` also records these frozen fields on
+an attempt. Both traces include `frozen_cutoff`, the cutoff when the
+test ran. Use `frozen_cutoff - frozen_best` to measure the original
+gap even if a proof replaced the returned bound, a retry replaced the
+solve or the incumbent later improved. Phase 1's `--trace` exports
+these fields in `dnn.txt.gz`.
+
 When a probe runs during CP, `frozen` gives the incoming bound, `probe10` and
 `probe50` count visits, `probe_hit` is the closing iteration (zero on
 a miss), and `probe_cpu` gives their combined CPU seconds, already

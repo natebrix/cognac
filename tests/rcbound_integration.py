@@ -135,13 +135,21 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
     found = re.findall(r"New objective value:\s*([-0-9.eE+]+)", result.stdout)
     assert (float(found[-1]) if found else ub) == min(costs.values()), (ub, found)
     nodes = check_tree(trace.read_text(), costs)
+    traced_frozen = {}
     if probe or frozen:
         phases = {}
         for line in dnn.read_text().splitlines():
             key, first, cut, *_ = line.split(" | ")
             fields = first.split()[1:]
             iters = int(cut.split(" iters ")[1].split()[0]) if cut.startswith("cut 1 ") else 0
-            phases[frozenset(key.split()[5:])] = dict(zip(fields[::2], fields[1::2])), iters
+            fixes = frozenset(key.split()[5:])
+            values = dict(zip(fields[::2], fields[1::2]))
+            phases[fixes] = values, iters
+            # Only the DNN trace goes into a Phase 1 --trace export.
+            probe_fields = {k: v for k, v in values.items() if k.startswith("frozen_")}
+            if probe_fields:
+                assert frozen and fixes not in traced_frozen, line
+                traced_frozen[fixes] = probe_fields
     active = set()
     seen = set()
     for line in rc.read_text().splitlines():
@@ -151,7 +159,9 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
         seen.add(row["fixes"])
         if "frozen_hit" in row:
             assert frozen and int(row["depth"]) > 0, row
-            first, cp_iters = phases[frozenset(row["fixes"].split(","))]
+            fixes = frozenset(row["fixes"].split(","))
+            first, cp_iters = phases[fixes]
+            assert traced_frozen.pop(fixes) == {k: v for k, v in row.items() if k.startswith("frozen_")}, row
             assert first["warm"] == "1", row
             if "retry" in first:
                 # The trace describes the replacement solve. The probe belongs
@@ -169,10 +179,16 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             fixed = pairs(row["fixes"])
             exact = min(q for p, q in costs.items() if all(p[i] == j for i, j in fixed))
             assert float(row["frozen_gl"]) <= exact + 0.0001, row
-            assert float(row["frozen_best"]) <= float(node[6]), row
+            cutoff = float(row["frozen_cutoff"])
+            assert float(row["frozen_best"]) <= cutoff, row
+            if int(row["updated"]):
+                assert cutoff > float(node[6]), row
+                active.add("frozen_then_update")
+            else:
+                assert abs(cutoff - float(node[6])) <= 0.0001, row
             if frozen == 100000:
                 # The full permutation tree at m <= 6 fits this cap.
-                assert int(row["frozen_hit"]) == (exact > float(node[6])), row
+                assert int(row["frozen_hit"]) == (exact > cutoff), row
             if int(row["frozen_hit"]):
                 # A proof is a first-solve fathom. No CP, even with other RC budgets.
                 assert node[7] == "D" and node[5] == "-" and not cp_iters, row
@@ -235,6 +251,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             active.add(node[9][0])
         if int(row["depth"]) > 0:
             active.add("reduced")
+    assert not traced_frozen, traced_frozen
     return active
 
 
@@ -297,6 +314,13 @@ def frozen_probes(solver, folder, costs):
     assert "frozen_proof" in solve(solver, folder, costs, 1, 0, 0, ub, local, frozen=100000)
     retry = FROZEN_PARAMS.replace("pool.on = 1", "pool.on = 1\ndnn.retry = 1")
     assert "frozen_retry" in solve(solver, folder, costs, 1, 0, 0, ub, retry, frozen=1)
+    # A miss followed by a successful incumbent update at CP exit.
+    later = FROZEN_PARAMS.replace(
+        "[block every]",
+        "[dnn no_exit]\ncut.rc_nodes = 0\n\n[block root]\nwhen = depth 0\n"
+        "branch = b\nbounds = q, no_exit\n\n[block every]",
+    )
+    assert "frozen_then_update" in solve(solver, folder, costs, 1, 5000000, 0, ub, later, frozen=1)
     gates = (
         FROZEN_PARAMS.replace("pool.on = 1", "pool.on = 0"),
         FROZEN_PARAMS.replace("dnn.warm = 1", "dnn.warm = 0"),
@@ -304,7 +328,7 @@ def frozen_probes(solver, folder, costs):
     )
     for gated in gates:
         assert not solve(solver, folder, costs, 1, 0, 0, ub, gated, frozen=100000)
-    return 8 + len(gates)
+    return 9 + len(gates)
 
 
 def guided_resume(solver, folder, costs):
