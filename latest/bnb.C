@@ -1821,6 +1821,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    }
 	    cp.side = (int)setting_i("cut.side");
 	    dnn_cut_params(*db, cp);   // the block's: limits, stops, the CP-ADMM form
+	    cp.trace_hist = dnn_trace && dnn_trace_hist;
 	    if (cp.grid_rows == 0 && cp.regions.empty()) cp.prefix = true;
 	    DNNPool pool_out;
 	    if (dnn_pool && cp.side == cut_side) {

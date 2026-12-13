@@ -132,6 +132,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
         dnn = folder / "dnn"
         dnn.write_text("")
         env["QAP_DNN_TRACE"] = str(dnn)
+        env["QAP_DNN_TRACE_HIST"] = "1"
     result = subprocess.run(
         [solver, "-p", par, "-u", str(ub), "-s", folder / "none.sym", folder / "x.dat"],
         cwd=solver.parent,
@@ -155,6 +156,10 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             fields = first.split()[1:]
             iters = int(cut.split(" iters ")[1].split()[0]) if cut.startswith("cut 1 ") else 0
             fixes = frozenset(key.split()[5:])
+            # The pilot root has neither a stall rule nor a give-up rule.
+            # A requested history must survive even in this case.
+            if iters >= 10 and "status iter_limit " in cut:
+                assert " | hist 10:" in line, line
             if " probe_hit " in cut:
                 tokens = cut.split()
                 traced_live[fixes] = dict(zip(tokens[::2], tokens[1::2]))

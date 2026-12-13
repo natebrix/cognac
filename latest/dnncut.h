@@ -76,6 +76,7 @@ struct DNNCutParams {
                       // stall_factor * (best(t) - best(t - W)), best including first_lb.
                       // 0 = off
   double stall_factor;  // (3.0)
+  bool trace_hist = false;  // record CP checks even if there is no stopping rule
   int verbose;        // >= 1: a line at the phase's start and end
   // pool inheritance (DNNPool above). pool_in: a parent's pool, remapped to
   // this node; the caller's first solve (first_lb, first_primal, *warm) was made

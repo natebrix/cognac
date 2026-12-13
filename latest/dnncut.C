@@ -360,6 +360,7 @@ public:
   // the stall rule per check (dnn_cut_cp): after stall_window iterations, stop when
   // cutoff - best > stall_factor * (best(t) - best(t - stall_window)), best >= first_lb
   int stall_window = 0;
+  bool trace_hist = false;
   double stall_factor = 3.0, stall_cutoff = HUGE_VAL, stall_first = -HUGE_VAL;
   bool stalled = false;
   std::vector<std::pair<int, double>> giveup;   // cut.giveup: (T, G) pairs, see DNNCutParams
@@ -921,9 +922,11 @@ public:
 
   bool stop(int it, double best) override
   {
-    if ((stall_window <= 0 && giveup.empty() && ho_w <= 0) || !std::isfinite(stall_cutoff)) return false;
+    const bool stopping = (stall_window > 0 || !giveup.empty() || ho_w > 0) && std::isfinite(stall_cutoff);
+    if (!trace_hist && !stopping) return false;
     const double b = std::max(best, stall_first);
     best_hist.push_back({it, b});
+    if (!stopping) return false;
     // cut.giveup: from iteration T a gap still above G will not close
     for (const auto &tg : giveup)
       if (it >= tg.first && stall_cutoff - b > tg.second) { gaveup = true; stalled = true; return true; }
@@ -1153,6 +1156,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   }
   pj.sep_every = std::max(0, cp.cp_every); pj.sep_k = std::max(0, cp.cp_k);
   pj.stall_window = cp.stall_rounds > 0 ? cp.stall_rounds * cp.iters : 0;
+  pj.trace_hist = cp.trace_hist;
   pj.stall_factor = cp.stall_factor; pj.stall_cutoff = cutoff; pj.stall_first = first_lb;
   pj.giveup = cp.giveup;
   pj.ho_w = cp.ho_w; pj.ho_n0 = cp.ho_n0; pj.ho_a = cp.ho_a; pj.ho_b = cp.ho_b; pj.ho_phi = cp.ho_phi;
