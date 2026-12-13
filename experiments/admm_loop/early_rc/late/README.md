@@ -1,10 +1,10 @@
 # Testing two-level reduced costs during cutting planes
 
-**On the two selected tai60b nodes that needed CP after a failed frozen
-test, total CPU fell from 1,231.24 to 938.62 seconds (23.8%).** One
-node accounted for all the savings. The other cost more. A complete
-tai60b solve is the next test of whether enough nodes close early to
-cover the misses. These replays provide no estimate of the full speedup.
+**In the [complete tai60b comparison](#full-solve-comparison), total
+CPU fell from 80.86 to 71.73 hours (11.3%).** The two selected tai60b
+nodes below that needed CP after a failed frozen test had given a larger
+saving, 1,231.24 to 938.62 seconds (23.8%). One node accounted for all
+the savings in the pair. The other cost more.
 
 | Case | CP steps, control → live | Control CPU s | Live CPU s | Probe CPU s | Result |
 |---|---:|---:|---:|---:|---|
@@ -140,12 +140,49 @@ returned work units.
 
 ## Full-solve comparison
 
-The prepared [spec](../../../../infra/phase1/specs/tai60b-live.spec)
+The [spec](../../../../infra/phase1/specs/tai60b-live.spec)
 keeps the 260 slots, worker types, unit sizes and cutoff from tai60b-frozen.
 The [policy](../../../../infra/phase1/recipes/tai60b_live.par) changes only
-the three CP probe settings. Judge it by total solver CPU, include all
-failed attempts and check the completed proof and tree. The
-[collection helper](../../../../infra/phase1/finish.py) produces
-`live.txt` with the number of cutoff proofs and exact incumbent hits,
-visits, total probe CPU and failed-probe CPU at each step. The historical
-comparison also includes any build and host differences.
+the three CP probe settings. Both runs proved 608,215,054. The
+[audit](../dec13/frozen-check.txt) rescored both permutations and matched
+the entire tree by ordered fixings. All first bounds, node outcomes,
+branch lines and child counts agree.
+
+| Measure | [Frozen](../../../../infra/phase1/runs/tai60b-frozen/) | [Frozen plus live](../../../../infra/phase1/runs/tai60b-live/) |
+|---|---:|---:|
+| Total solver CPU h including root | 80.86 | 71.73 |
+| Cut phase CPU h including tests | 65.96 | 57.12 |
+| Cut phase CPU h at depths 4–8 | 42.22 | 33.68 |
+| Whole-node CPU h for 272 nodes closed in CP | 44.23 | 35.21 |
+| Whole-node CPU h for 173 branches | 28.93 | 28.97 |
+| Whole-node CPU h for 590 first-solve closures | 7.69 | 7.54 |
+| Coordinator wall s after root | 12,033.7 | 12,296.4 |
+
+Phase and whole-node rows overlap. Trace sums omit some driver overhead.
+The longest post-root chain took 11,429 and 11,502 node CPU seconds.
+The savings on other branches had little effect on elapsed time. One run
+per policy, on different hosts and builds (`d8aad228` and `fc0c8de2`).
+Normalizing node times by first-solve iteration cost at depths 3–6 gives
+an 8.9% CPU reduction as a sensitivity check.
+
+**The [live tests](../../../../infra/phase1/runs/tai60b-live/live.txt)
+closed 143 nodes.** Of 1,621 attempts, 142 proved the cutoff and one
+found the verified optimum at step 750. The 1,478 misses cost 1,696 of
+1,829 probe CPU seconds, all included above. Only 45 final cut bounds
+changed. An early proof and a later exit search can return the same
+integer, so a comparison of final bounds alone misses much of the effect.
+
+Steps 500 and 750 supplied 124 proofs, step 100 supplied 19, and step
+250 supplied none in 418 attempts. Eliminating all step-250 work would
+save about 0.15 CPU hours if everything else stayed equal. No probe ran
+at 1,000. The policy tests for give-up first. The larger opportunity is
+to find how early the 124 later successes become provable. The archived
+report gives totals per step and cannot identify all their individual
+histories. Keep the current live policy as the comparison for that test.
+
+Reproduce the [tree and timing checks](../dec13/README.md#reproduce-the-checks)
+and the host adjustment from the repository root.
+
+```sh
+python3 -I experiments/sko42_ab/arms_by_depth.py infra/phase1/runs/tai60b-{frozen,live}
+```

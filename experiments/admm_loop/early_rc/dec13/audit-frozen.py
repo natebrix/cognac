@@ -1,5 +1,5 @@
-"""Read-only comparison of the two tai60b RC archives.
-Run from the repository root at 5d0eb82c or later, as described in README.md.
+"""Read-only comparison of post-CP, frozen and live tai60b archives.
+Run from the repository root with the data at 8ff72fc6 or later.
 The archived frozen.txt reports hits by depth, not individual pre-probe scores.
 """
 import gzip
@@ -86,3 +86,51 @@ for i,k in ((1,"probes"),(2,"proofs"),(4,"probe seconds"),(6,"would skip"),(7,"l
 print(f"Any matching set of lost hits accounts for at least {sum(mins):,.2f} CPU s of observed difference.")
 print(f"Old first-bound proxy matches all depth counts. Its proposed hits account for {sum(map(gain,candidates)):,.2f} CPU s.")
 print("Historical timing differences include solver and machine effects. No numerical certificates replayed.")
+
+# The live report aggregates hits by CP step. A successful direct search and
+# a later staged search can leave the same integer target in the node log.
+live_dir = RUNS / "tai60b-live"
+live = load(live_dir)
+require(live.keys() == new.keys(), "live histories differ")
+changed = 0
+for path, x in live.items():
+    y = new[path]
+    require(x[:5] == y[:5] and x[6:11] == y[6:11], f"live trace mismatch at {path}")
+    if x[5] != y[5]:
+        require(x[7] == "C" and float(x[5]) == 608215055, "unexpected live bound change")
+        changed += 1
+print(f"Matched {len(live)} histories, {changed} changed final bounds")
+for fate in ("D", "C", "B"):
+    group = [p for p in live if live[p][7] == fate]
+    a, b = (sum(float(tree[p][11]) for p in group)/3600 for tree in (new, live))
+    print(f"{len(group)} {fate} nodes, {a:.2f} -> {b:.2f} CPU h")
+
+def cut_phase(folder):
+    table = (folder / "results.txt").read_text().split("Cut phase by level:")[1]
+    rows = table.strip().split("\n\n")[0].splitlines()[1:]
+    return {int(d): float(cpu) for d, _, _, cpu in map(str.split, rows)}
+
+a, b = map(cut_phase, (RUNS / "tai60b-frozen", live_dir))
+require(a.keys() == b.keys(), "cut levels differ")
+for depths in (a.keys(), range(4, 9)):
+    hours = [sum(t[i] for i in depths)/3600 for t in (a, b)]
+    print(f"CP depths {min(depths)}-{max(depths)}, {hours[0]:.2f} -> {hours[1]:.2f} CPU h")
+
+steps = (live_dir / "live.txt").read_text().splitlines()[3:]
+probes = [s.split() for s in steps]
+require([s[0] for s in probes] == ["100", "250", "500", "750", "1000", "total"], "step list")
+for _, attempts, cutoff, exact, misses, visits, cpu, failed in probes:
+    require(int(attempts) == int(cutoff) + int(exact) + int(misses), "probe counts")
+    require(int(visits) <= int(attempts)*200000 and float(failed) <= float(cpu), "probe costs")
+for column in range(1, 8):
+    require(abs(sum(float(s[column]) for s in probes[:-1]) - float(probes[-1][column])) < 0.000005,
+            "live totals disagree")
+_, attempts, cutoff, exact, misses, visits, cpu, failed = probes[-1]
+print(f"{attempts} attempts, {cutoff} cutoffs, {exact} exact, {misses} misses")
+print(f"Live tests used {float(cpu):,.2f} CPU s including {float(failed):,.2f} on misses")
+
+first = [p for p in live if len(p) == 1 and live[p][7] == "B"]
+print(f"{len(first)} branching nodes at depth one, {sum(len(p)==2 for p in live)} grandchildren")
+for p in sorted(first):
+    hours = sum(float(x[11]) for q, x in live.items() if q[:1] == p)/3600
+    print(f"  {p[0]} with {live[p][10]} children, {hours:.2f} CPU h including descendants")

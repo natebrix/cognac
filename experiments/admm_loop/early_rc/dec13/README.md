@@ -1,6 +1,6 @@
 # Taillard full solves, December 13
 
-See Sections 7–9 of the research note ([PDF](../note/two-level-reduced-costs.pdf), [LaTeX](../note/two-level-reduced-costs.tex)).
+See Sections 7–11 of the research note ([PDF](../note/two-level-reduced-costs.pdf), [LaTeX](../note/two-level-reduced-costs.tex)).
 We use **total solver CPU** as the primary measure and record elapsed time separately. Each configuration ran once. CPU totals below include the root. Summing times from the node trace omits a little driver overhead.
 
 ## Post-CP search on tai60b
@@ -28,6 +28,14 @@ The screen-only run at the same node used 10,328 total visits, below the budget 
 A check at the end of the warm solve with inherited cut multipliers fixed proved 125 of 569 nodes before CP. The same 1,035 ordered fixing histories remained. Total CPU fell from 92.41 to 80.86 hours. Those 125 nodes account for 9.85 hours of the observed reduction. The build also incorporated residual-norm and projection optimizations.
 
 Skipping checks when the frozen gap exceeded 0.05% of the absolute cutoff would have saved 332.64 CPU seconds but missed five proofs. For each depth, take the smallest $k$ historical time differences among successful nodes, where $k$ is the number of successes the rule would lose there. This gives a conservative total of 1,440.12 seconds for the five nodes without assuming their identities. We keep the check ungated on this instance.
+
+## Live tests on tai60b
+
+The [full comparison](../late/README.md#full-solve-comparison) adds
+[tai60b-live](../../../../infra/phase1/runs/tai60b-live/) to the three
+earlier cloud runs. Live checks closed 143 nodes early on the same tree,
+including one exact incumbent at CP step 750. Total CPU dropped another
+9.13 hours. The audit below also checks this run.
 
 ## Reproduce the checks
 

@@ -17,3 +17,18 @@ skipped probe seconds 332.637166
 Any matching set of lost hits accounts for at least 1,440.12 CPU s of observed difference.
 Old first-bound proxy matches all depth counts. Its proposed hits account for 3,224.72 CPU s.
 Historical timing differences include solver and machine effects. No numerical certificates replayed.
+tai60b-live 608,215,054; 1035 nodes; 71.728 CPU h
+  Post-root CPU seconds on longest chain 11502.21, solution path 11339.20
+Matched 1035 histories, 45 changed final bounds
+590 D nodes, 7.69 -> 7.54 CPU h
+272 C nodes, 44.23 -> 35.21 CPU h
+173 B nodes, 28.93 -> 28.97 CPU h
+CP depths 0-21, 65.96 -> 57.12 CPU h
+CP depths 4-8, 42.22 -> 33.68 CPU h
+1621 attempts, 142 cutoffs, 1 exact, 1478 misses
+Live tests used 1,829.08 CPU s including 1,696.08 on misses
+4 branching nodes at depth one, 121 grandchildren
+  44:29 with 38 children, 1.90 CPU h including descendants
+  44:3 with 5 children, 0.62 CPU h including descendants
+  44:45 with 40 children, 31.13 CPU h including descendants
+  44:58 with 38 children, 35.31 CPU h including descendants

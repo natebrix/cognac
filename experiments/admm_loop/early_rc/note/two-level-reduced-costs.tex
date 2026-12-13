@@ -62,8 +62,9 @@ only for permutations that fit a common budget.\par}
 
 Adding this search after cutting planes reduced the node count from
 5,085 to 924 on \qap{tai50b} and from 99,947 to 1,035 on \qap{tai60b}.
-In a further solve of the latter, an earlier test saved 125 cutting-plane
-phases while preserving the entire 1,035-node tree.
+On the same 1,035-node tree, a frozen test avoided 125 cutting-plane
+phases. Testing again during the remaining phases closed 143 nodes
+early and reduced total CPU time from 80.86 to 71.73 hours.
 
 \section{What the scalar certificate discards}
 
@@ -760,9 +761,66 @@ restored all fixed assignments and verified the full cost before
 accepting the solution and closing the node.
 
 \smalltext{These \href{https://github.com/natebrix/cognac/tree/9d20ab9e27007dfa80b8c9086a21563b8253ae3d/experiments/admm_loop/early_rc/late}{selected replays}
-establish the mechanism. A complete comparison must charge all failed
-attempts against the CPU saved by early exits. Section~9's solve spent
-64.68 CPU hours in 444 non-root CP calls.}
+establish the mechanism. Section~9's solve spent 64.68 CPU hours in
+444 non-root CP calls. Section~11 measures the cost of testing throughout
+that tree, including every failed attempt.}
+
+\newsection{Live proofs in a complete \qap{tai60b} solve}
+
+Adding the live tests of Section~10 to the frozen policy of Section~9
+reduced total solver CPU from \textbf{80.86 to 71.73 hours} (11.3\%).
+Both runs proved 608,215,054. All 1,035 ordered fixing histories matched,
+as did the first bounds, node outcomes, branching lines and child counts.
+The frozen test again closed 125 of 569 nodes before CP.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+\tabhead{CP step}&\tabhead{Attempts}&\tabhead{Cutoff proofs}&\tabhead{Exact optima}&\tabhead{Misses}&\tabhead{Probe CPU s}\\
+\midrule
+100&443&19&0&424&500.05\\
+250&418&0&0&418&538.31\\
+500&409&58&0&351&451.98\\
+750&351&65&1&285&338.74\\
+\midrule
+Total&1,621&142&1&1,478&1,829.08\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{A cutoff proof excludes every improving permutation. The exact
+search at step 750 returned the optimal permutation, which Cognac verified.
+Ordinary exits take priority. No node attempted the step 1,000 test.}
+
+\lead{Where the saving arose.}
+Live tests closed 143 of the 272 nodes fathomed during CP. Total node
+CPU on those 272 fell from 44.23 to 35.21 hours. The 173 branching nodes
+cost 28.93 and 28.97 hours, respectively. Depths four through six alone
+account for 7.67 of the 9.13 CPU hours saved.
+
+Across all nodes the cut phase fell from 65.96 to 57.12 hours, including
+1,696 CPU seconds spent on misses. Steps 500 and 750 supplied 124 of the
+143 proofs. Step 250 used 29\% of probe CPU without a proof.
+
+\lead{Why the node traces undercount early proofs.}
+Only 45 final bounds changed, all to 608,215,055. A live proof and an
+exit search can both return the same integer target. Comparing just the
+final bounds misses the work saved by reaching that target earlier.
+The \href{https://github.com/natebrix/cognac/blob/8ff72fc6da9c95ad3969a333684f69a8f6a29687/infra/phase1/runs/tai60b-live/live.txt}{probe counts}
+above record each test at the step where it ran.
+
+\lead{Elapsed time.}
+At 260 slots, coordinator wall time after the root rose from 12,034 to
+12,296 seconds. The longest chain of dependent nodes after the root took
+11,429 and 11,502 CPU seconds, respectively. Closing other branches sooner
+left that chain almost unchanged.
+
+\smalltext{The \href{https://github.com/natebrix/cognac/tree/8ff72fc6da9c95ad3969a333684f69a8f6a29687/infra/phase1/runs/tai60b-frozen}{frozen}
+and \href{https://github.com/natebrix/cognac/tree/8ff72fc6da9c95ad3969a333684f69a8f6a29687/infra/phase1/runs/tai60b-live}{live}
+solves used revisions \textsf{d8aad228} and \textsf{fc0c8de2}. Total CPU
+includes the root. Each policy ran once on different hosts. Scaling the
+live node times by relative first-solve iteration speed at depths 3--6
+gives an 8.9\% reduction, a sensitivity check on the observed difference.}
 
 \begingroup
 \renewcommand{\refname}{References}
