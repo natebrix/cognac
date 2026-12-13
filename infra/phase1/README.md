@@ -189,13 +189,21 @@ launching:
 | run name | `PROBLEM-YYMMDD`, the UTC date: `tho40-261117` |
 | params file | the one `recipes/defaults.txt` names for the problem, its next run's settings (tho40: `recipes/tho40c.par`; tai50b: `recipes/tai50b.par`), else `recipes/PROBLEM.par`, else the estimate's, `experiments/estimates/PROBLEM/PROBLEM.par` (wil50: `experiments/wil50_feasibility/fullrun/fullrun.par`); it must be committed |
 | incumbent | the best known (`QAPSOLN/PROBLEM.sln`) + the step of the objective's grid: + 2 where every value is even, else + 1 (`objstep.py`); `none` for no incumbent |
-| worker type, market | `c7a.12xlarge` (since Dec 4: six fill the Spot quota of 300 vCPUs, 288 slots, where four `c7a.16xlarge` left 44 idle), or the problem's `type=` in `recipes/defaults.txt` (tai60b: `m7a.16xlarge`); Spot |
+| worker type, market | Spot on `c7a.12xlarge` or the problem's `type=` in `recipes/defaults.txt` (e.g. `m7a.16xlarge` for tai60b) |
 | worker group's types | the worker type and its siblings on the same CPU (AMD EPYC 9R14): `c7a.12xlarge,m7a.12xlarge,r7a.12xlarge` |
 | worker instances | 1 (it shows how many the quota has room for) |
 | slots per worker | the type's cores, or as many as its memory holds at the problem's `mem=` GiB a solver process, less 4 GiB (tai60b: 3 GiB, so 64 on an m7a.16xlarge's 256 GiB, 41 on a c7a.16xlarge's 128); `slots=` fixes it. Sized by the first type, which has the least memory of the three |
 | coordinator | `c7a.2xlarge` on demand (8 cores, 16 GiB): its cores but one run units, by the same memory rule |
 | time limit | 240 hours (a relaunch: the limit the run was launched with): the coordinator shuts down, and the group goes to 0. It caps only a fleet whose run stopped getting anywhere unseen: a finished run ends its group, a coordinator crashing in a loop stops the run, a silent one is restarted (`node.sh`) |
 | on request | the data file and solver flags (`qaplib/PROBLEMt.dat` and `-s SYM/PROBLEMt.sym` where the grid's symmetry file exists, else `qaplib/PROBLEM.dat`), the disk (100 GB), the unit sizing (tho40-b's 20-minute units, `--trace`), public or private status |
+
+**Fleet sizing (Dec 13).** The account's Standard Spot quota in `eu-north-1` rose from 300 to
+500 vCPUs. With the full quota free, ten 48-vCPU workers use 480 or seven 64-vCPU workers
+use 448. Multiply workers per arm by the number of arms and the instance's vCPU count,
+even if memory limits solver slots. Coordinators share a separate on-demand quota.
+Check the launcher's live estimate of remaining room before launching. Pending and running
+instances consume quota, and Spot capacity can still be unavailable. Existing specs keep
+their worker counts.
 
 Then it writes the run's recipe to `runs/RUN/recipe.sh` and calls `launch.sh` once per
 instance: the first coordinates (`--recipe-file`, `--run-slots` the sum of every instance's

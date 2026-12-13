@@ -5,12 +5,25 @@ cut phase (no solver change), against 1,308 as tho40-b runs, and tai50b at about
 with cluster-region cuts. This page decides what that means for tho40-b and plans a tai50b run of
 record. The subtree A/B in `experiments/tho40b_analysis/giveup_ab/` settles tho40's settings first.
 
-## sko49 next, on a Spot quota of 300 vCPUs (Dec 4)
+## Planning with 500 Standard Spot vCPUs in eu-north-1 (Dec 13)
 
-**The quota.** Spot is 300 vCPUs in eu-north-1 since Dec 4 (on demand, the coordinators', 256). `start.sh`'s
-default worker type is now `c7a.12xlarge`: six fill 288 of the 300, where four `c7a.16xlarge` filled 256 and left
-44 idle. With a `c7a.2xlarge` coordinator's 7, a run has 295 slots; the coordinator has run 263 (wil50-261126, 91.6%
-busy), so watch the merge backlog in a run's first hours (`coordinator_throughput.md`).
+Compare verified solves by total CPU hours first. Extra workers can shorten elapsed time
+when enough nodes are ready. They do not reduce the work required by a fixed tree.
+For example, `tai60b-frozen` averaged 9.1% busy across 260 slots, and its longest
+post-root path used 11,429 CPU seconds in 12,034 seconds of coordinator wall time.
+
+With all 500 Spot vCPUs free, ten `c7a.12xlarge` workers use 480. A separate on-demand
+`c7a.2xlarge` coordinator adds seven solver slots for 487 total at full staffing.
+Five simultaneous arms with two such workers and one coordinator each would have
+103 slots per arm and use 40 on-demand vCPUs in total. Check live headroom in
+`infra/phase1/start.sh`. For sko49, grow the group as the queue opens up after depth-1
+strong branching and watch the [merge backlog](coordinator_throughput.md).
+
+## sko49 planning under the previous 300-vCPU Spot quota (Dec 4)
+
+**The quota.** The Dec 4 estimates below used 300 Spot vCPUs in eu-north-1 and a separate
+on-demand quota of 256. Six `c7a.12xlarge` workers used 288 Spot vCPUs, up from 256 for
+four `c7a.16xlarge` workers. With seven slots on the coordinator, the plan assumed 295 slots.
 
 **How long sko49 would take [e].** Four readings of the evidence:
 

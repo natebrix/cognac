@@ -328,8 +328,8 @@ fi
 # --- the instances: a coordinator on demand (the root bound and the merges: never reclaimed, so a
 # run is never lost with its root; docs/review_nov18_runs.md) and a group of workers that EC2 Auto
 # Scaling keeps at N, Spot by default, replacing a reclaimed one (launch.sh --workers)
-# c7a.12xlarge since Dec 4 (c7a.16xlarge before): the Spot quota is 300 vCPUs, six 48-core workers (288 slots)
-# where four 64-core ones left 44 vCPUs idle (256 slots)
+# c7a.12xlarge since Dec 4. At 48 vCPUs each, ten fit the Dec 13 eu-north-1 Spot quota
+# of 500 if free. quota_room below checks the current regional quota and usage.
 TYPE=${DEF_TYPE:-c7a.12xlarge}; MARKET=spot
 while :; do
   ask TYPE "Worker instance type" "$TYPE"
