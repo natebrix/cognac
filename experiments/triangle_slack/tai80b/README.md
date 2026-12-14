@@ -1,4 +1,9 @@
-# tai80b reduced-cost pilot, December 13
+# tai80b reduced-cost pilot, December 13–14
+
+**The [largest marginal on row 6](cp_lines.md#root-diagnostic),
+`6:49`, kept all 79 children on row 9.** Its 13.68 million gap was
+the largest among the [seven depth-one replays](peak.txt). The
+[peak analysis](#peak-analysis) compares bound progress and CPU.
 
 **The [four nearby siblings](nearby.md) kept all 316 grandchildren
 and used 2.45 solver CPU hours.** Two surviving grandchildren have the
@@ -50,6 +55,48 @@ the binary and state digests. Those files remain on the Mac. The
 checks below compare recorded traces and rescore feasible permutations.
 They do not reconstruct the numerical certificates.
 
+## Peak analysis
+
+The [peak archive](peak.zip) matches the [full pilot](full.zip)
+and [nearby replays](nearby.zip) byte for byte on the root record,
+input manifest and policy. Each child used its own exported fix and
+the same warm root. The [audit](peak.py) compares all seven recorded
+nodes. RC time is included in solver CPU. The bounds are rounded to
+whole objective units.
+
+| Fix | Warm bound | CP step 500 | Final bound | CP steps | Outcome | CPU s | RC s |
+|---|---:|---:|---:|---:|---|---:|---:|
+| `6:0` | 802,131,858 | 805,286,494 | 806,012,956 | 1,000 | 79 on r11 | 2,042.75 | 109.90 |
+| `6:1` | 812,725,506 | 817,814,530 | 818,415,215 | 724 | CP closed | 1,474.07 | 22.66 |
+| `6:37` | 802,173,048 | 805,282,234 | 805,972,182 | 1,000 | 79 on r11 | 2,176.84 | 117.09 |
+| `6:51` | 802,890,835 | 806,597,869 | 807,516,547 | 1,000 | 79 on r11 | 2,327.98 | 101.17 |
+| `6:33` | 802,237,520 | 805,368,557 | 806,263,878 | 1,000 | 79 on r9 | 2,157.21 | 113.28 |
+| `6:19` | 802,436,128 | 804,996,520 | 805,651,010 | 1,000 | 79 on r9 | 2,159.29 | 110.13 |
+| **`6:49`** | 802,202,123 | 804,089,567 | 804,739,796 | 1,000 | 79 on r9 | 2,365.41 | 113.38 |
+
+The peak child started 70,266 above the reference child's warm bound.
+Its first recorded improvement came at step 160. By step 500 it
+trailed the reference child by 1,196,927. Steps 750–1,000 gained
+another 242,919, with the final value first sampled at 960. The
+give-up rule fired at 1,000 with 13,675,247 left to the cutoff.
+
+The frozen and four live checks missed. The parent spent its five
+million visits without a bound increase, and all 79 screens exhausted
+their 20,000 visits. RC took 4.79% of node CPU. Across seven selected
+children we spent 14,703.55 solver CPU seconds including 687.61 on
+RC (4.68%). Six branched and retained all 474 grandchildren.
+
+This replay rules out a cheap closure of `6:49` with these settings.
+Both row 6 and column 49 contain that same mathematical child. For
+a comparison between those lines, check that the inherited states
+agree before taking credit for any shared work. Column 20 or row 9
+would give a distinct partition. The seven observations are deliberate
+selections without paired no-RC controls or measured descendants, so
+they cannot rank the root lines by total CPU or estimate the solve.
+
+SHA-256 of `peak.zip` is
+`4f2bbb4b4cefbdae68b2f200f1b9216b025dc5e42b0507917f4cd0c3bb0f8d4f`.
+
 ## How the nearby siblings were selected
 
 The [CP marginal and lookahead replay](cp_lines.md) still favors
@@ -97,6 +144,7 @@ Run the checks from the repository root with Python 3.
 ```sh
 d=experiments/triangle_slack/tai80b
 python3 -I "$d/evidence.py"
+python3 -I "$d/peak.py" | diff -u "$d/peak.txt" -
 python3 -I "$d/neighbors.py" | diff -u "$d/neighbors.txt" -
 ```
 

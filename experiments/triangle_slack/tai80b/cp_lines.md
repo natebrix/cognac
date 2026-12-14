@@ -3,8 +3,8 @@
 **Keep row 6 as the baseline.** The final cutting-plane (CP) marginals
 still favor row 6. Feeding the reported top five rows and columns to
 Cognac's QPB lookahead also selects row 6 at every shortlist width
-from one through five. The main question now is what happens to
-`6:49`, the strongest marginal on that row, when the child is bounded.
+from one through five. The [completed replay](README.md#peak-analysis)
+of the strongest marginal on row 6, `6:49`, kept all 79 children on row 9.
 
 ## Root diagnostic
 
@@ -119,21 +119,18 @@ bounds cannot prune a full child.
 
 ## Next measurement
 
-Run this on the original Mac from the checkout with the pilot solver
-unchanged. It reuses the verified wide root and processes only the
-actual exported child `6:49`. Share the resulting `peak.zip`.
-The original four-sibling command still works.
+The [completed peak replay](README.md#peak-analysis) used the following
+command on the original Mac with the pilot solver unchanged. It
+reuses the verified wide root and processes only the exported child
+`6:49`. The [archive](peak.zip) contains the resulting traces.
 
 ```sh
 caffeinate -i python3 -I experiments/triangle_slack/tai80b/run-nearby.py --peak
 ```
 
-Compare first bound, CP steps, closure mechanism, solver CPU and
-surviving children with the published-path and nearby siblings.
-A cheap closure would support branching on the fractional assignment.
-A large surviving subtree would motivate testing a different line.
-Conclude on a change of policy only after a comparison charging all
-children and measuring work below the root.
+A decision on branching policy would need a comparison charging all
+children and measuring work below the root. The child count at
+`6:49` alone cannot establish its subtree cost.
 
 Reproduce the offline checks from the repository root with NumPy,
 Python 3.10+ and a C++17 toolchain. The Mac checkpoint is unnecessary

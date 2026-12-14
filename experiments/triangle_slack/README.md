@@ -1,5 +1,12 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**December 14** · [Joint RC and true-QAP search](joint/) proved two additional
+Taillard parents. A fixed-line simulation reduced 13 unresolved children to
+two for 12.4 additional search CPU seconds. See the [cell masks and cold
+DNN tests](global_cells/), [parent target schedules](stage_trials/) and
+[tai80b peak result](tai80b/README.md#peak-analysis). Total CPU savings
+on a matched solve remain to be measured.
+
 **Scaling beyond 60 assignments** · [tai80b evidence and pilot plan](tai80b/) records the root gap, memory requirements and the current search limit.
 
 **Child solutions** · [Reusing a completed child search](child_witness/) checks the permutation and can close a child that previously returned to the stack. We compare total solver CPU first and elapsed time second. For nug30 record attempts, elapsed time takes priority.
