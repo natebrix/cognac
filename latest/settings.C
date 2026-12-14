@@ -80,6 +80,7 @@ static Setting TABLE[] = {
   POLICY("cut.rc_probe_late", NULL, 'i', "0", 0, 1, "1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs"),
   POLICY("cut.rc_probe_max", NULL, 'i', "30", 0, RCBound::max_free, "additional limit on free assignments for cut.rc_probe_nodes"),
   POLICY("cut.rc_child_nodes", NULL, 'i', "0", 0, 100000000, "maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening)"),
+  POLICY("cut.rc_child_two_sided", NULL, 'i', "0", 0, 1, "1: keep forced LAP dual prices and branch on rows and columns in the first child screen, using cut.rc_child_nodes visits"),
   POLICY("cut.rc_child_retry", NULL, 'i', "0", 0, 100000000, "additional visits per limited child, subject to cut.rc_child_retry_pct and cut.rc_child_retry_cap (0 disables retries)"),
   POLICY("cut.rc_child_retry_pct", NULL, 'i', "25", 0, 100, "skip all retries when the number of first-pass visit limits exceeds this percent of the full line (0 disables retries, 100 removes the percentage limit)"),
   POLICY("cut.rc_child_retry_cap", NULL, 'i', "10", 0, 80, "skip all retries when more than this many children hit the first visit limit (0 keeps only the percentage limit)"),

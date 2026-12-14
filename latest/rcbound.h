@@ -60,7 +60,7 @@ public:
   // may supply the exact minimum and a permutation below the target.
   ChildResult direct(int max_nodes);
   ChildResult screen(int row, int col, int max_nodes);
-  // Retry a limited screen with fresh visits, the forced LAP duals and
+  // Start a fresh screen (first pass or retry) with the forced LAP duals and
   // two-sided branching. Same completion and witness rules as screen.
   ChildResult retry(int row, int col, int max_nodes);
   // Callers without an incumbent path can use cutoff proofs only.

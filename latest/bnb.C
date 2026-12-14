@@ -234,7 +234,7 @@ struct NodeRC {
   int retry_excluded = 0, retry_solved = 0, retry_limited = 0, retry_invalid = 0;
   long long retry_visits = 0, retry_leaves = 0;
   double retry_cpu = 0;
-  bool split = false;
+  bool split = false, child_two_sided = false;
 
   // A completed search can prove the minimum *and* find a minimizer.
   // Restore the fixed pairs and check the full permutation independently
@@ -310,8 +310,11 @@ struct NodeRC {
       int local_r = 0, local_c = 0;
       for (int j = 0; j < r; ++j) local_r += parent.p[j] == NONE;
       for (int j = 0; j < c; ++j) local_c += parent.pinv[j] == NONE;
-      auto result = retry ? search.retry(local_r, local_c, retry_budget)
-                          : search.screen(local_r, local_c, visits);
+      // A two-sided first pass uses the ordinary child budget. Only the
+      // selective second pass spends retry visits or updates retry counts.
+      auto result = (retry || child_two_sided)
+        ? search.retry(local_r, local_c, retry ? retry_budget : visits)
+        : search.screen(local_r, local_c, visits);
       if (result.status != Status::Solved) return result.status;
       if (!restore(parent, result.permutation, q, result.value, perm) || perm[r] != c)
         return Status::Invalid;
@@ -1897,6 +1900,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    const int rc_visits = rc_enabled ? (int)db->v.i("cut.rc_nodes") : 0;
 	    rc_child_visits = rc_enabled ? (int)db->v.i("cut.rc_child_nodes") : 0;
 	    rc_child_witness = db->v.i("cut.rc_child_witness") != 0;
+	    rc.child_two_sided = db->v.i("cut.rc_child_two_sided") != 0;
 	    rc.retry_budget = rc_child_visits ? (int)db->v.i("cut.rc_child_retry") : 0;
 	    rc.retry_cap = (int)db->v.i("cut.rc_child_retry_cap");
 	    rc.retry_pct = (int)db->v.i("cut.rc_child_retry_pct");

@@ -215,6 +215,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.rc_probe_late` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs |
 | `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..80 | policy | additional limit on free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
+| `cut.rc_child_two_sided` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: keep forced LAP dual prices and branch on rows and columns in the first child screen, using cut.rc_child_nodes visits |
 | `cut.rc_child_retry` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | additional visits per limited child, subject to cut.rc_child_retry_pct and cut.rc_child_retry_cap (0 disables retries) |
 | `cut.rc_child_retry_pct` | `[settings]` or `[dnn]` | integer | `25` | 0..100 | policy | skip all retries when the number of first-pass visit limits exceeds this percent of the full line (0 disables retries, 100 removes the percentage limit) |
 | `cut.rc_child_retry_cap` | `[settings]` or `[dnn]` | integer | `10` | 0..80 | policy | skip all retries when more than this many children hit the first visit limit (0 keeps only the percentage limit) |
@@ -848,6 +849,13 @@ zero. They count search visits, independent of processor speed.
   chosen branching line. Forcing one assignment turns its pair costs
   into linear costs for a smaller assignment problem. A child stays
   open if its search runs out of visits without a proof.
+- `cut.rc_child_two_sided = 1` uses the retry search on the first
+  pass. It keeps the forced assignment LAP dual prices, then prices and
+  branches on both rows and columns. It spends only the ordinary
+  `cut.rc_child_nodes` budget. The default is 0. This leaves parent and
+  during-CP searches unchanged. A separately enabled retry starts the
+  same search from scratch, so give it more visits than the first pass.
+  See the [warm sko49 comparison](experiments/triangle_slack/frontier_review/grid/).
 - `cut.rc_child_retry = 500000` gives each interrupted child up to
   500,000 additional visits in a fresh search. First finish screening
   the entire selected line. Keep all completed results. Retry all
@@ -1002,8 +1010,9 @@ The during-CP and post-CP checks require a cut phase (`cut.zone` positive).
 All RC checks leave the ordinary search in place above the relevant size
 limit, without a finite cutoff or without a usable integer certificate.
 Keep the same build and settings across workers and resumes. Adding
-`cut.rc_child_retry_pct` changes the settings hash for DNN recipes
-even at its default, as did `cut.rc_child_retry_cap`, `cut.rc_split`, `cut.rc_child_retry`,
+`cut.rc_child_two_sided` changes the settings hash for DNN recipes
+even at its default, as did `cut.rc_child_retry_pct`,
+`cut.rc_child_retry_cap`, `cut.rc_split`, `cut.rc_child_retry`,
 `cut.rc_auto_scale` and `cut.rc_max_free`. Finish earlier runs with
 their original solver.
 

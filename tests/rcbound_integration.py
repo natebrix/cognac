@@ -387,6 +387,45 @@ def selective_retries(solver, folder, costs):
     return 14
 
 
+def two_sided_screens(solver, folder, costs):
+    # On this eight-way line the three capped children can all be
+    # retried at 13 visits. A two-sided first pass must visit exactly
+    # those same nodes, with no retry budget charged.
+    opt = min(costs.values())
+    runs = 0
+
+    def run(side, first, retry, both, local=None):
+        nonlocal runs
+        controls = f"cut.rc_child_two_sided = {both}\ncut.rc_child_retry_pct = 100"
+        params = PARAMS.replace("[settings]", "[settings]\n" + controls)
+        if local is not None:
+            params = params.replace(
+                "[block every]\nbranch = b\nbounds = q, dnn",
+                f"[dnn local]\ncut.rc_child_two_sided = {local}\n"
+                "[block every]\nbranch = b\nbounds = q, local",
+            )
+        solve(solver, folder, costs, side, 1, first, opt+775, params=params,
+              use_child=True, retry=retry, expected_retry_pct=100)
+        runs += 1
+        t = (folder/"rc").read_text().splitlines()[0].split()
+        return dict(zip(t[::2], t[1::2]))
+
+    for side in (0, 1):
+        ref = run(side, 1, 13, 0)
+        assert ref["retry_count"] == "3" and ref["retry_limited"] == "1", ref
+        plain = run(side, 13, 0, 1, local=0)
+        assert plain["child_nodes"] != ref["retry_visits"], plain
+        for root in (run(side, 13, 0, 1), run(side, 13, 0, 0, local=1)):
+            assert root["child_nodes"] == ref["retry_visits"], root
+            assert root["child_leaves"] == ref["retry_leaves"], root
+            assert root["child_limited"] == ref["retry_limited"], root
+        longer = run(side, 13, 50, 1)
+        assert longer["retry_count"] == longer["retry_solved"] == "1", longer
+        assert int(longer["child_nodes"])-int(longer["retry_visits"]) == int(ref["retry_visits"])
+        assert int(longer["child_best"]) == opt, longer
+    return runs
+
+
 def retry_thresholds(solver, folder):
     # At exactly two limits on an eight-way line, one retry excludes
     # its child. The other reaches a leaf before exhausting 13 visits.
@@ -461,7 +500,7 @@ def retry_thresholds(solver, folder):
     for pct, expected in ((99, 0), (100, 8)):
         root = run(max(costs.values()) + 2 - opt, 0, limit=1, pct=pct)
         assert root["child_limited"] == "8" and int(root["retry_count"]) == expected, root
-    return runs
+    return runs + two_sided_screens(solver, folder, costs)
 
 
 def early_probes(solver, folder, costs):
@@ -636,7 +675,7 @@ def free_assignment_caps(solver, folder, costs):
     for key, value, ceiling in (("cut.rc_max_free", 60, 80), ("cut.rc_probe_max", 30, 80),
                                 ("cut.rc_auto_scale", 0, 1), ("cut.rc_split", 0, 1),
                                 ("cut.rc_child_retry", 0, 100000000), ("cut.rc_child_retry_cap", 10, 80),
-                                ("cut.rc_child_retry_pct", 25, 100)):
+                                ("cut.rc_child_retry_pct", 25, 100), ("cut.rc_child_two_sided", 0, 1)):
         assert f"setting {key} {value} default policy" in defaults.stdout
         for invalid in (-1, ceiling + 1):
             result = settings(base.replace("[settings]", f"[settings]\n{key} = {invalid}"))
@@ -688,7 +727,8 @@ def guided_resume(solver, folder, costs, child_only=False, late=False):
         adjustments = ["cut.rc_probe_late = 0"]
     elif child_only:
         adjustments = ["cut.rc_child_witness = 0", "cut.rc_child_retry = 500000",
-                       "cut.rc_child_retry_cap = 0", "cut.rc_child_retry_pct = 38"]
+                       "cut.rc_child_retry_cap = 0", "cut.rc_child_retry_pct = 38",
+                       "cut.rc_child_two_sided = 1"]
     else:
         adjustments = ["cut.rc_frozen_nodes = 100000", "cut.rc_split = 1"]
     original = par.read_text()
@@ -701,7 +741,7 @@ def guided_resume(solver, folder, costs, child_only=False, late=False):
         changed = subprocess.run(cmd + ["-r", saved, folder / "x.dat"], cwd=solver.parent,
                                  env=env, capture_output=True, text=True, timeout=30)
         assert changed.returncode != 0 and "--allow-settings-change" in changed.stderr, changed
-        if key in ("cut.rc_child_retry_cap", "cut.rc_child_retry_pct"):
+        if key in ("cut.rc_child_retry_cap", "cut.rc_child_retry_pct", "cut.rc_child_two_sided"):
             allowed = subprocess.run(cmd + ["--allow-settings-change", "-r", saved, "-o", done,
                                             folder / "x.dat"], cwd=solver.parent, env=env,
                                      capture_output=True, text=True, timeout=30)
