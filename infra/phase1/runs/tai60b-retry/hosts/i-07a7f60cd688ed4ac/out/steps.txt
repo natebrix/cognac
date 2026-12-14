@@ -1,0 +1,9 @@
+2026-12-14T16:47:53Z start: run tai60b-retry, role worker, host i-07a7f60cd688ed4ac
+2026-12-14T16:47:53Z machine: instance_type r7a.16xlarge az eu-north-1a lifecycle spot host i-07a7f60cd688ed4ac physical_cores 64 slots 64 run_slots 260 vcpus 64 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 493 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-14T16:48:27Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.44.23 
+2026-12-14T16:48:52Z build ok: e1bd9398 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f6348a00000) 
+2026-12-14T16:56:25Z gates: bruteforce pass 53s resume pass 13s parallel pass 15s regression pass 7s dnncheck pass 58s coord pass 307s 
+2026-12-14T16:56:26Z worker: 64 slots on run tai60b-retry (running)
+2026-12-14T19:52:17Z worker: run tai60b-retry finished (225 units)
+2026-12-14T19:52:18Z end (exit 0)
+2026-12-14T19:52:18Z left the worker group qap-tai60b-retry

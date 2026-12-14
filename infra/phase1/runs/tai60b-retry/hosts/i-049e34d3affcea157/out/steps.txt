@@ -1,0 +1,4 @@
+2026-12-14T18:17:37Z start: run tai60b-retry, role worker, host i-049e34d3affcea157
+2026-12-14T18:17:37Z machine: instance_type m7a.16xlarge az eu-north-1c lifecycle spot host i-049e34d3affcea157 physical_cores 64 slots 64 run_slots 260 vcpus 64 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 246 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-14T18:18:11Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.44.23 
+2026-12-14T18:18:36Z build ok: e1bd9398 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f3910400000) 
