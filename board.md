@@ -4,6 +4,10 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
+| [sko42-rc-scale-auto](runs/sko42-rc-scale-auto/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-13 19:54 | 2026-12-14 00:43 |
+| [sko42-rc-scale-fixed](runs/sko42-rc-scale-fixed/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-13 19:53 | 2026-12-14 00:47 |
+| [sko42-rc-scale-base](runs/sko42-rc-scale-base/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-13 19:51 | 2026-12-14 00:52 |
+| [tai60b-live](runs/tai60b-live/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-13 18:06 | 2026-12-13 21:32 |
 | [tai60b-frozen](runs/tai60b-frozen/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-13 04:06 | 2026-12-13 07:27 |
 | [tai60b-rc](runs/tai60b-rc/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-12 22:22 | 2026-12-13 01:48 |
 | [tai50b-rc-rc](runs/tai50b-rc-rc/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-12 08:18 | 2026-12-12 10:06 |
@@ -66,16 +70,3 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [tho40ab-0](runs/tho40ab-0/readout.md) | finished | **COMPLETE**: solved, best objective 240516 | - | 2026-11-14 15:37 | 2026-11-14 16:23 |
 | [tho40ab-32](runs/tho40ab-32/readout.md) | finished | **COMPLETE**: solved, best objective 240516 | - | 2026-11-14 14:53 | 2026-11-14 15:21 |
 | [tho40-a](runs/tho40-a/readout.md) | stopped | **STOPPED** part-way: 160 of 1053 units merged (qapctl stop) | - | 2026-11-14 06:01 | 2026-11-14 06:30 |
-| [nug30-c7a](runs/nug30-c7a/readout.md) | finished | **COMPLETE**: solved, best objective 6124 | - | 2026-11-14 05:34 | 2026-11-14 05:40 |
-| [nug30-trace-a](runs/nug30-trace-a/readout.md) | finished | **COMPLETE**: solved, best objective 6124 | - | 2026-11-14 03:53 | 2026-11-14 04:10 |
-| [nug30-live](runs/nug30-live/readout.md) | finished | **COMPLETE**: solved, best objective 6124 | - | 2026-11-13 23:54 | 2026-11-14 00:13 |
-| [tho40sub-i](runs/tho40sub-i/readout.md) | finished | **COMPLETE**: solved, best objective 240516 | - | 2026-11-13 20:23 | 2026-11-13 20:26 |
-| [tho40sub-g](runs/tho40sub-g/readout.md) | finished | **COMPLETE**: solved, best objective 240516 | - | 2026-11-13 20:23 | 2026-11-13 20:26 |
-| [nug17-s](runs/nug17-s/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 20:04 | 2026-11-13 20:07 |
-| [nug30-a](runs/nug30-a/readout.md) | finished | **COMPLETE**: solved, best objective 6124 | - | 2026-11-13 20:01 | 2026-11-13 20:09 |
-| [nug17-r](runs/nug17-r/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 20:00 | 2026-11-13 20:01 |
-| [nug17-q](runs/nug17-q/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 19:57 | 2026-11-13 19:57 |
-| [nug17-p](runs/nug17-p/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 19:53 | 2026-11-13 19:53 |
-| [nug17-f](runs/nug17-f/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 19:49 | 2026-11-13 19:49 |
-| [nug17-e](runs/nug17-e/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 19:48 | 2026-11-13 19:49 |
-| [nug17-d](runs/nug17-d/readout.md) | finished | **COMPLETE**: solved, best objective 1732 | - | 2026-11-13 19:40 | 2026-11-13 19:41 |
