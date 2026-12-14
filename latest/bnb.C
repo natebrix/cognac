@@ -230,7 +230,7 @@ struct NodeRC {
   long long child_best = 0;
   std::vector<int> child_perm;
   bool child_updated = false, probe_updated = false;
-  int retry_budget = 0, retry_count = 0;
+  int retry_budget = 0, retry_cap = 0, retry_count = 0;
   int retry_excluded = 0, retry_solved = 0, retry_limited = 0, retry_invalid = 0;
   long long retry_visits = 0, retry_leaves = 0;
   double retry_cpu = 0;
@@ -333,8 +333,10 @@ struct NodeRC {
       if (outcome[i] == Status::Limited) ++child_limited;
       if (outcome[i] == Status::Invalid) ++child_invalid;
     }
+    // Zero removes only the absolute cap. Never take a partial sample
+    // of a line that exceeded either limit.
     if (retry_budget > 0 && !child_invalid && child_limited > 0 &&
-        child_limited <= std::min(10, m / 4)) {
+        child_limited <= m / 4 && (!retry_cap || child_limited <= retry_cap)) {
       const clock_t start = clock();
       const long long nodes = search.nodes, leaves = search.leaves;
       retry_count = child_limited;
@@ -1896,6 +1898,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    rc_child_visits = rc_enabled ? (int)db->v.i("cut.rc_child_nodes") : 0;
 	    rc_child_witness = db->v.i("cut.rc_child_witness") != 0;
 	    rc.retry_budget = rc_child_visits ? (int)db->v.i("cut.rc_child_retry") : 0;
+	    rc.retry_cap = (int)db->v.i("cut.rc_child_retry_cap");
 	    rc.split = rc_visits && db->v.i("cut.rc_split");
 	    RCCertificate cert;
 	    if (rc_visits || rc_child_visits)

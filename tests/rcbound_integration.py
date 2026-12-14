@@ -111,7 +111,7 @@ def check_tree(trace, costs):
     return nodes
 
 
-def check_retries(row, budget):
+def check_retries(row, budget, cap):
     count, visits, leaves, excluded, solved, limited, invalid = (
         int(row["retry_" + k]) for k in
         ("count", "visits", "leaves", "excluded", "solved", "limited", "invalid")
@@ -121,7 +121,9 @@ def check_retries(row, budget):
     # first-pass limits must be retried together, or all must be kept.
     original = int(row["child_limited"]) - limited + count
     assert 0 <= original <= int(row["children"]), row
-    assert count == (original if original <= min(10, int(row["m"]) // 4) else 0), row
+    cap = 10 if cap is None else cap
+    eligible = 4 * original <= int(row["m"]) and (cap == 0 or original <= cap)
+    assert count == (original if eligible else 0), row
     assert 0 <= leaves <= min(visits, int(row["child_leaves"])), row
     assert limited * budget <= visits <= count * budget, row
     assert 0 <= float(row["retry_cpu"]) <= float(row["cpu"]) + 1e-6, row
@@ -129,7 +131,7 @@ def check_retries(row, budget):
 
 
 def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0, frozen=0,
-          use_child=False, retry=0, split=False):
+          use_child=False, retry=0, split=False, expected_retry_cap=None):
     par = folder / "run.par"
     if use_child:
         params = params.replace("[settings]", "[settings]\ncut.rc_child_witness = 1")
@@ -287,7 +289,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
         node = nodes[row["fixes"]]
         if int(row["children"]):
             if retry:
-                check_retries(row, retry)
+                check_retries(row, retry, expected_retry_cap)
             else:
                 assert "retry_count" not in row, row
             solved, limited, invalid, updated = (int(row["child_" + k]) for k in
@@ -391,16 +393,42 @@ def quarter_line(solver, folder):
     a = [[101 * x for x in row] for row in a]
     write_dat(folder / "x.dat", a, b, c)
     costs = enumerate_all(a, b, c)
-    for limit in (13, 500000):
-        solve(solver, folder, costs, 0, 1, 1, min(costs.values()) + 675,
-              use_child=True, retry=limit)
+
+    def run(gap, cap, limit=500000, local=False):
+        params = PARAMS
+        if local:
+            params = params.replace(
+                "[block every]\nbranch = b\nbounds = q, dnn",
+                f"[dnn local]\ncut.rc_child_retry_cap = {cap}\n\n"
+                "[block every]\nbranch = b\nbounds = q, local",
+            )
+        elif cap is not None:
+            params = params.replace("[settings]", f"[settings]\ncut.rc_child_retry_cap = {cap}")
+        solve(solver, folder, costs, 0, 1, 1, min(costs.values()) + gap,
+              params=params, use_child=True, retry=limit, expected_retry_cap=cap)
         tokens = (folder / "rc").read_text().splitlines()[0].split()
         root = dict(zip(tokens[::2], tokens[1::2]))
+        assert root["fixes"] == "-" and root["m"] == "8", root
+        return root
+
+    # Two limited children. A cap of one suppresses the whole second
+    # pass, not just the second retry. At or above two, both get a turn.
+    for local in (False, True):
+        root = run(675, 1, local=local)
+        assert root["child_limited"] == "2" and root["retry_count"] == "0", root
+    for cap, limit in ((None, 13), (None, 500000), (2, 500000), (3, 500000), (0, 500000)):
+        root = run(675, cap, limit)
         assert root["retry_count"] == "2" and root["retry_excluded"] == "1", root
         assert int(root["retry_leaves"]) > 0, root
         assert int(root["retry_limited"]) == int(limit == 13), root
         assert int(root["child_updated"]) == int(limit != 13), root
-    return 2
+
+    # Three limited children exceed a quarter. Even the zero sentinel
+    # and the largest legal cap must leave all three for normal branching.
+    for cap in (0, 80):
+        root = run(775, cap)
+        assert root["child_limited"] == "3" and root["retry_count"] == "0", root
+    return 9
 
 
 def early_probes(solver, folder, costs):
@@ -574,7 +602,7 @@ def free_assignment_caps(solver, folder, costs):
     assert defaults.returncode == 0, defaults.stderr
     for key, value, ceiling in (("cut.rc_max_free", 60, 80), ("cut.rc_probe_max", 30, 80),
                                 ("cut.rc_auto_scale", 0, 1), ("cut.rc_split", 0, 1),
-                                ("cut.rc_child_retry", 0, 100000000)):
+                                ("cut.rc_child_retry", 0, 100000000), ("cut.rc_child_retry_cap", 10, 80)):
         assert f"setting {key} {value} default policy" in defaults.stdout
         for invalid in (-1, ceiling + 1):
             result = settings(base.replace("[settings]", f"[settings]\n{key} = {invalid}"))
@@ -621,7 +649,8 @@ def guided_resume(solver, folder, costs, child_only=False, late=False):
     if late:
         adjustments = ["cut.rc_probe_late = 0"]
     elif child_only:
-        adjustments = ["cut.rc_child_witness = 0", "cut.rc_child_retry = 500000"]
+        adjustments = ["cut.rc_child_witness = 0", "cut.rc_child_retry = 500000",
+                       "cut.rc_child_retry_cap = 0"]
     else:
         adjustments = ["cut.rc_frozen_nodes = 100000", "cut.rc_split = 1"]
     original = par.read_text()
@@ -634,6 +663,13 @@ def guided_resume(solver, folder, costs, child_only=False, late=False):
         changed = subprocess.run(cmd + ["-r", saved, folder / "x.dat"], cwd=solver.parent,
                                  env=env, capture_output=True, text=True, timeout=30)
         assert changed.returncode != 0 and "--allow-settings-change" in changed.stderr, changed
+        if key == "cut.rc_child_retry_cap":
+            allowed = subprocess.run(cmd + ["--allow-settings-change", "-r", saved, "-o", done,
+                                            folder / "x.dat"], cwd=solver.parent, env=env,
+                                     capture_output=True, text=True, timeout=30)
+            assert allowed.returncode == 0, allowed
+            state = State(str(done))
+            assert not state.nodes and state.found and state.obj == costs[tuple(map(int, state.perm))] == opt
 
 
 def main(solver, folder):

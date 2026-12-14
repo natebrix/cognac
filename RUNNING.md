@@ -215,7 +215,8 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.rc_probe_late` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs |
 | `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..80 | policy | additional limit on free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
-| `cut.rc_child_retry` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | additional visits per limited child when at most a quarter of the full line and at most ten hit cut.rc_child_nodes (0 disables retries) |
+| `cut.rc_child_retry` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | additional visits per limited child when at most a quarter of the full line hit cut.rc_child_nodes, subject to cut.rc_child_retry_cap (0 disables retries) |
+| `cut.rc_child_retry_cap` | `[settings]` or `[dnn]` | integer | `10` | 0..80 | policy | skip all retries when more than this many children hit the first visit limit (0 keeps only the quarter-line restriction) |
 | `cut.rc_child_witness` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use verified exact minima from completed child screens to update the incumbent and omit solved children (requires cut.rc_child_nodes) |
 | `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
 | `pool.on` | `[settings]` | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
@@ -849,13 +850,20 @@ zero. They count search visits, independent of processor speed.
 - `cut.rc_child_retry = 500000` gives each interrupted child up to
   500,000 additional visits in a fresh search. First finish screening
   the entire selected line. Retry only if between one and
-  `min(10, floor(m/4))` first searches hit the cap, with no invalid
-  results. Here m is the number of free assignments before branching,
+  `floor(m/4)` first searches hit the visit limit, with no invalid
+  results and subject to the additional ceiling below. Here m is
+  the number of free assignments before branching,
   even when another bound already removed some children. Keep all
   completed results. The retry reuses the dual prices from its forced
   assignment LAP, then prices and branches on both sides. A failed retry
   leaves that child open. Zero (default) or a zero first-pass budget
   disables retries. This setting works independently of `cut.rc_split`.
+- `cut.rc_child_retry_cap` limits how many children may hit the first
+  visit limit. Its default is 10. If either ceiling is exceeded, the
+  solver skips the entire second pass. Set it to 0 to keep only the
+  quarter-line test. For example, with 57 free assignments and a
+  positive retry budget, 14 limited children qualify at 0 and 15 do
+  not. This setting alone never enables retries.
 - `cut.rc_child_witness = 1` lets a completed child screen supply a new
   incumbent. This requires a positive `cut.rc_child_nodes` budget and
   works with or without parent search. The default is zero. The solver
@@ -989,11 +997,11 @@ The trace has no effect on the settings hash.
 The during-CP and post-CP checks require a cut phase (`cut.zone` positive).
 All RC checks leave the ordinary search in place above the relevant size
 limit, without a finite cutoff or without a usable integer certificate.
-Keep the same build and settings across workers and resumes. The new
-`cut.rc_split` and `cut.rc_child_retry` keys change the settings hash
-for DNN recipes even at defaults, as did `cut.rc_auto_scale` and
-`cut.rc_max_free`. Finish earlier runs with their
-original solver.
+Keep the same build and settings across workers and resumes. Adding
+`cut.rc_child_retry_cap` changes the settings hash for DNN recipes
+even at its default, as did `cut.rc_split`, `cut.rc_child_retry`,
+`cut.rc_auto_scale` and `cut.rc_max_free`. Finish earlier runs with
+their original solver.
 
 The search uses one 64-bit mask per set through 64 free assignments
 and a 128-bit mask above that. The compiled ceiling is 80. At size
