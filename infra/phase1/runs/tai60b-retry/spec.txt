@@ -1,0 +1,19 @@
+# spec infra/phase1/specs/tai60b-retry.spec at e1bd9398
+# Compare total CPU with tai60b-live. The only solver change is cut.rc_child_retry.
+PROBLEM=tai60b
+RUN=tai60b-retry
+PARAMS=infra/phase1/recipes/tai60b_retry.par
+INCUMBENT=608215055
+GUIDE=none
+UNITS="--budget 600 --target-unit-cpu 600 --steal-after 60 --checkpoint-every 120 --ckpt-upload 300 --trace"
+WORKERS=4
+WORKER_TYPE=m7a.16xlarge
+WORKER_TYPES=m7a.16xlarge,r7a.16xlarge
+WORKER_SLOTS=64
+MARKET=spot
+COORD_TYPE=m7a.2xlarge
+COORD_SLOTS=4
+HOURS=24
+
+# launched 2026-12-14T14:43:35Z: coordinator m7a.2xlarge on demand, 4 slots; workers 4 x (m7a.16xlarge,r7a.16xlarge) spot,
+# 64 slots each; 260 slots; limit 24 h; disk 100 GB; status public
