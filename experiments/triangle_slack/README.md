@@ -1,11 +1,15 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
-**December 14** · [Joint RC and true-QAP search](joint/) proved two additional
+**December 14, matched solves** · [Selective child retries](selective/) cut
+total solver CPU from 498.29 to 450.74 seconds on a 40-free tai60b
+subtree. The four-way comparison favors retrying limited children and
+keeping the staged parent search. Both new controls default to off.
+
+**December 14, certificate replay** · [Joint RC and true-QAP search](joint/) proved two additional
 Taillard parents. A fixed-line simulation reduced 13 unresolved children to
 two for 12.4 additional search CPU seconds. See the [cell masks and cold
 DNN tests](global_cells/), [parent target schedules](stage_trials/) and
-[tai80b peak result](tai80b/README.md#peak-analysis). Total CPU savings
-on a matched solve remain to be measured.
+[tai80b peak result](tai80b/README.md#peak-analysis).
 
 **Scaling beyond 60 assignments** · [tai80b evidence and pilot plan](tai80b/) records the root gap, memory requirements and the current search limit.
 
