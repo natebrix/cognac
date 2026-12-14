@@ -215,8 +215,9 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.rc_probe_late` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs |
 | `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..80 | policy | additional limit on free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
-| `cut.rc_child_retry` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | additional visits per limited child when at most a quarter of the full line hit cut.rc_child_nodes, subject to cut.rc_child_retry_cap (0 disables retries) |
-| `cut.rc_child_retry_cap` | `[settings]` or `[dnn]` | integer | `10` | 0..80 | policy | skip all retries when more than this many children hit the first visit limit (0 keeps only the quarter-line restriction) |
+| `cut.rc_child_retry` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | additional visits per limited child, subject to cut.rc_child_retry_pct and cut.rc_child_retry_cap (0 disables retries) |
+| `cut.rc_child_retry_pct` | `[settings]` or `[dnn]` | integer | `25` | 0..100 | policy | skip all retries when the number of first-pass visit limits exceeds this percent of the full line (0 disables retries, 100 removes the percentage limit) |
+| `cut.rc_child_retry_cap` | `[settings]` or `[dnn]` | integer | `10` | 0..80 | policy | skip all retries when more than this many children hit the first visit limit (0 keeps only the percentage limit) |
 | `cut.rc_child_witness` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use verified exact minima from completed child screens to update the incumbent and omit solved children (requires cut.rc_child_nodes) |
 | `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
 | `pool.on` | `[settings]` | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
@@ -849,21 +850,24 @@ zero. They count search visits, independent of processor speed.
   open if its search runs out of visits without a proof.
 - `cut.rc_child_retry = 500000` gives each interrupted child up to
   500,000 additional visits in a fresh search. First finish screening
-  the entire selected line. Retry only if between one and
-  `floor(m/4)` first searches hit the visit limit, with no invalid
-  results and subject to the additional ceiling below. Here m is
-  the number of free assignments before branching,
-  even when another bound already removed some children. Keep all
-  completed results. The retry reuses the dual prices from its forced
+  the entire selected line. Keep all completed results. Retry all
+  limited children together if there were no invalid results and both
+  limits below allow it. The retry reuses the dual prices from its forced
   assignment LAP, then prices and branches on both sides. A failed retry
   leaves that child open. Zero (default) or a zero first-pass budget
   disables retries. This setting works independently of `cut.rc_split`.
-- `cut.rc_child_retry_cap` limits how many children may hit the first
-  visit limit. Its default is 10. If either ceiling is exceeded, the
-  solver skips the entire second pass. Set it to 0 to keep only the
-  quarter-line test. For example, with 57 free assignments and a
-  positive retry budget, 14 limited children qualify at 0 and 15 do
-  not. This setting alone never enables retries.
+- `cut.rc_child_retry_pct` sets the maximum percentage of first searches
+  that can hit the visit limit, measured against the **full line**.
+  With `m` free assignments before branching, the solver allows up to
+  `floor(m * pct / 100)` interruptions, even when another bound has
+  already removed children. The default is 25. Set 0 to disable retries
+  or 100 to remove the percentage restriction.
+- `cut.rc_child_retry_cap` adds an absolute ceiling (default 10). Set
+  it to 0 to keep only the percentage test. For example, at 57 free
+  assignments with the absolute ceiling removed, 25% admits 14 limited
+  children, 35% admits 19 and 36% admits 20. If either ceiling is
+  exceeded the entire retry pass is skipped. Neither limit turns on
+  retries by itself. See the [Taillard threshold study](experiments/triangle_slack/selective/threshold/).
 - `cut.rc_child_witness = 1` lets a completed child screen supply a new
   incumbent. This requires a positive `cut.rc_child_nodes` budget and
   works with or without parent search. The default is zero. The solver
@@ -998,8 +1002,8 @@ The during-CP and post-CP checks require a cut phase (`cut.zone` positive).
 All RC checks leave the ordinary search in place above the relevant size
 limit, without a finite cutoff or without a usable integer certificate.
 Keep the same build and settings across workers and resumes. Adding
-`cut.rc_child_retry_cap` changes the settings hash for DNN recipes
-even at its default, as did `cut.rc_split`, `cut.rc_child_retry`,
+`cut.rc_child_retry_pct` changes the settings hash for DNN recipes
+even at its default, as did `cut.rc_child_retry_cap`, `cut.rc_split`, `cut.rc_child_retry`,
 `cut.rc_auto_scale` and `cut.rc_max_free`. Finish earlier runs with
 their original solver.
 

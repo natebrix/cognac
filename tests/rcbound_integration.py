@@ -111,7 +111,7 @@ def check_tree(trace, costs):
     return nodes
 
 
-def check_retries(row, budget, cap):
+def check_retries(row, budget, cap, pct):
     count, visits, leaves, excluded, solved, limited, invalid = (
         int(row["retry_" + k]) for k in
         ("count", "visits", "leaves", "excluded", "solved", "limited", "invalid")
@@ -122,7 +122,8 @@ def check_retries(row, budget, cap):
     original = int(row["child_limited"]) - limited + count
     assert 0 <= original <= int(row["children"]), row
     cap = 10 if cap is None else cap
-    eligible = 4 * original <= int(row["m"]) and (cap == 0 or original <= cap)
+    pct = 25 if pct is None else pct
+    eligible = 100 * original <= pct * int(row["m"]) and (cap == 0 or original <= cap)
     assert count == (original if eligible else 0), row
     assert 0 <= leaves <= min(visits, int(row["child_leaves"])), row
     assert limited * budget <= visits <= count * budget, row
@@ -131,7 +132,7 @@ def check_retries(row, budget, cap):
 
 
 def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0, frozen=0,
-          use_child=False, retry=0, split=False, expected_retry_cap=None):
+          use_child=False, retry=0, split=False, expected_retry_cap=None, expected_retry_pct=None):
     par = folder / "run.par"
     if use_child:
         params = params.replace("[settings]", "[settings]\ncut.rc_child_witness = 1")
@@ -289,7 +290,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
         node = nodes[row["fixes"]]
         if int(row["children"]):
             if retry:
-                check_retries(row, retry, expected_retry_cap)
+                check_retries(row, retry, expected_retry_cap, expected_retry_pct)
             else:
                 assert "retry_count" not in row, row
             solved, limited, invalid, updated = (int(row["child_" + k]) for k in
@@ -386,26 +387,36 @@ def selective_retries(solver, folder, costs):
     return 14
 
 
-def quarter_line(solver, folder):
+def retry_thresholds(solver, folder):
     # At exactly two limits on an eight-way line, one retry excludes
     # its child. The other reaches a leaf before exhausting 13 visits.
     a, b, c = make_instance("asymB", 8, random.Random(1))
     a = [[101 * x for x in row] for row in a]
     write_dat(folder / "x.dat", a, b, c)
     costs = enumerate_all(a, b, c)
+    opt = min(costs.values())
+    runs = 0
 
-    def run(gap, cap, limit=500000, local=False):
+    def run(gap, cap, limit=500000, local=False, pct=None):
+        nonlocal runs
         params = PARAMS
+        controls = "".join(f"cut.rc_child_retry_{name} = {value}\n"
+                           for name, value in (("cap", cap), ("pct", pct)) if value is not None)
         if local:
+            # An explicit global percentage must yield to the named DNN block.
+            if pct is not None:
+                params = params.replace("[settings]",
+                                        f"[settings]\ncut.rc_child_retry_pct = {0 if pct else 100}")
             params = params.replace(
                 "[block every]\nbranch = b\nbounds = q, dnn",
-                f"[dnn local]\ncut.rc_child_retry_cap = {cap}\n\n"
+                f"[dnn local]\n{controls}\n"
                 "[block every]\nbranch = b\nbounds = q, local",
             )
-        elif cap is not None:
-            params = params.replace("[settings]", f"[settings]\ncut.rc_child_retry_cap = {cap}")
-        solve(solver, folder, costs, 0, 1, 1, min(costs.values()) + gap,
-              params=params, use_child=True, retry=limit, expected_retry_cap=cap)
+        else:
+            params = params.replace("[settings]\n", "[settings]\n" + controls)
+        solve(solver, folder, costs, 0, 1, 1, opt + gap, params=params, use_child=True,
+              retry=limit, expected_retry_cap=cap, expected_retry_pct=pct)
+        runs += 1
         tokens = (folder / "rc").read_text().splitlines()[0].split()
         root = dict(zip(tokens[::2], tokens[1::2]))
         assert root["fixes"] == "-" and root["m"] == "8", root
@@ -428,7 +439,29 @@ def quarter_line(solver, folder):
     for cap in (0, 80):
         root = run(775, cap)
         assert root["child_limited"] == "3" and root["retry_count"] == "0", root
-    return 9
+
+    # 2/8 = 25% exactly. 3/8 = 37.5% needs at least 38%, and both
+    # limits must permit all three. A zero percentage disables retries.
+    for gap, misses, pct, cap, expected in (
+        (675, 2, 24, 0, 0), (675, 2, 25, 0, 2),
+        (775, 3, 37, 0, 0), (775, 3, 38, 0, 3),
+        (775, 3, 38, 2, 0), (775, 3, 38, 3, 3),
+        (675, 2, 0, 0, 0),
+    ):
+        root = run(gap, cap, pct=pct)
+        assert int(root["retry_count"]) == expected, root
+        if not expected:
+            assert int(root["child_limited"]) == misses, root
+    for pct, expected in ((0, 0), (38, 3)):
+        root = run(775, None, local=True, pct=pct)
+        assert int(root["retry_count"]) == expected, root
+
+    # No assignment is excludable with a cutoff above every permutation.
+    # A single visit for each attempt makes the eight limits observable.
+    for pct, expected in ((99, 0), (100, 8)):
+        root = run(max(costs.values()) + 2 - opt, 0, limit=1, pct=pct)
+        assert root["child_limited"] == "8" and int(root["retry_count"]) == expected, root
+    return runs
 
 
 def early_probes(solver, folder, costs):
@@ -602,11 +635,16 @@ def free_assignment_caps(solver, folder, costs):
     assert defaults.returncode == 0, defaults.stderr
     for key, value, ceiling in (("cut.rc_max_free", 60, 80), ("cut.rc_probe_max", 30, 80),
                                 ("cut.rc_auto_scale", 0, 1), ("cut.rc_split", 0, 1),
-                                ("cut.rc_child_retry", 0, 100000000), ("cut.rc_child_retry_cap", 10, 80)):
+                                ("cut.rc_child_retry", 0, 100000000), ("cut.rc_child_retry_cap", 10, 80),
+                                ("cut.rc_child_retry_pct", 25, 100)):
         assert f"setting {key} {value} default policy" in defaults.stdout
         for invalid in (-1, ceiling + 1):
             result = settings(base.replace("[settings]", f"[settings]\n{key} = {invalid}"))
             assert result.returncode == 2 and key in result.stderr and f"0..{ceiling}" in result.stderr, result
+    for invalid, reason in (("37.5", "integer"), ("101", "0..100")):
+        local = base.replace("bounds = q, dnn", "bounds = q, local")
+        result = settings(local + f"\n[dnn local]\ncut.rc_child_retry_pct = {invalid}\n")
+        assert result.returncode == 2 and "cut.rc_child_retry_pct" in result.stderr and reason in result.stderr, result
     return 6
 
 
@@ -650,7 +688,7 @@ def guided_resume(solver, folder, costs, child_only=False, late=False):
         adjustments = ["cut.rc_probe_late = 0"]
     elif child_only:
         adjustments = ["cut.rc_child_witness = 0", "cut.rc_child_retry = 500000",
-                       "cut.rc_child_retry_cap = 0"]
+                       "cut.rc_child_retry_cap = 0", "cut.rc_child_retry_pct = 38"]
     else:
         adjustments = ["cut.rc_frozen_nodes = 100000", "cut.rc_split = 1"]
     original = par.read_text()
@@ -663,7 +701,7 @@ def guided_resume(solver, folder, costs, child_only=False, late=False):
         changed = subprocess.run(cmd + ["-r", saved, folder / "x.dat"], cwd=solver.parent,
                                  env=env, capture_output=True, text=True, timeout=30)
         assert changed.returncode != 0 and "--allow-settings-change" in changed.stderr, changed
-        if key == "cut.rc_child_retry_cap":
+        if key in ("cut.rc_child_retry_cap", "cut.rc_child_retry_pct"):
             allowed = subprocess.run(cmd + ["--allow-settings-change", "-r", saved, "-o", done,
                                             folder / "x.dat"], cwd=solver.parent, env=env,
                                      capture_output=True, text=True, timeout=30)
@@ -718,7 +756,7 @@ def main(solver, folder):
             runs += frozen_probes(solver, folder, costs)
             runs += free_assignment_caps(solver, folder, costs)
             runs += auto_scale(solver, folder, costs)
-    runs += quarter_line(solver, folder)
+    runs += retry_thresholds(solver, folder)
     # Every objective has a fractional part. The integer postprocessor
     # must be bypassed even though the recipe explicitly requests it.
     a, b, c = make_instance("linear", 7, random.Random(5))
