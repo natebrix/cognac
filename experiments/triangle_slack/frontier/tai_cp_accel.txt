@@ -1,0 +1,9 @@
+=== Paired CP-ADMM Trajectory Test: plain_cp (pilot.par) vs accel_cp (tai50b_cp stack) ===
+tai25b_root  | plain_cp | reg=comb | exit_lb= 343196188.6 (gap_to_opt= 1159457.4) | cp_cpu= 29.23s | it100=334874455 it250=339784980 it500=342058427 it750=342823560 it1000=343196189
+tai25b_root  | accel_cp | reg=comb | exit_lb= 343260049.8 (gap_to_opt= 1095596.2) | cp_cpu= 29.96s | it100=335602010 it250=340239582 it500=342314177 it750=342938574 it1000=343260050
+tai30b_root  | plain_cp | reg=comb | exit_lb= 636081574.0 (gap_to_opt= 1035539.0) | cp_cpu= 70.80s | it100=587342695 it250=623426795 it500=634472250 it750=635683185 it1000=636081574
+tai30b_root  | accel_cp | reg=comb | exit_lb= 636082317.5 (gap_to_opt= 1034795.5) | cp_cpu= 69.05s | it100=588309191 it250=626695040 it500=634945691 it750=635821882 it1000=636082317
+tai35b_root  | plain_cp | reg=comb | exit_lb= 279236875.6 (gap_to_opt= 4078569.4) | cp_cpu=165.81s | it100=267288725 it250=274768758 it500=277672527 it750=278666379 it1000=279236876
+tai35b_root  | accel_cp | reg=comb | exit_lb= 279434126.4 (gap_to_opt= 3881318.6) | cp_cpu=162.17s | it100=267424105 it250=275146909 it500=277966054 it750=278919375 it1000=279434126
+tai35b_d1    | plain_cp | reg=comb | exit_lb= 279452085.6 (gap_to_opt= 3863359.4) | cp_cpu=140.01s | it100=267712403 it250=275059434 it500=277918061 it750=278902025 it1000=279452086
+tai35b_d1    | accel_cp | reg=comb | exit_lb= 279641264.7 (gap_to_opt= 3674180.3) | cp_cpu=142.03s | it100=267777652 it250=275353000 it500=278196009 it750=279117339 it1000=279641265

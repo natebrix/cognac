@@ -37,6 +37,24 @@ public:
   // False disables all searches. A successful init retains no input pointers.
   bool init(const RCCertificate &cert, const MAT *A, const MAT *B, const MAT *C,
             double shift, double cutoff);
+  // Stream rows directly from (objective, Zc, dnn_scale) without allocating
+  // the dense (m^2+1)^2 integer matrix (saves 312.6 MiB at m=80).
+  bool init_packed(int m, const std::vector<double> &objective, const double *Zc,
+                   double dnn_scale, long long offset, double poly, bool auto_scale,
+                   const MAT *A, const MAT *B, const MAT *C, double shift, double cutoff,
+                   long long *chosen_scale = nullptr);
+  // Select the search kernel: 0 original, 1 retain forced-LAP duals,
+  // 2 price and branch on both sides, 3..4 add true QAP / small-tail GL,
+  // 5..7 add B-flow tie-break, 8..15 split improve() 1/5 mode-0 + 4/5 direct (mode-8).
+  void set_mode(int mode, int tail = 10);
+  // True when pair costs are stored in 32-bit saturated form (156.25 MiB at m=80).
+  bool uses_compact_pairs() const;
+  // Exact O(m^3) two-level certificate transfer to a twin subproblem (A, B, C, shift)
+  // with identical reduced quadratic matrices (A, B) and perturbed linear terms (C, shift).
+  bool transfer(const RCBound &src, const MAT *A, const MAT *B, const MAT *C,
+                double shift, double cutoff);
+  // Certified integral lower bound proved by the reduced costs before any branching visits.
+  long long zero_visit_bound() const;
   // Apply only finished stages within max_nodes visits, preserving base.
   // If a finished stage proves its own minimum below target, also
   // return a minimizing local A-row -> B-column permutation.
@@ -68,6 +86,8 @@ public:
 private:
   struct Impl;
   std::unique_ptr<Impl> impl;
+  int mode_ = 0;
+  int tail_ = 10;
 };
 
 #endif

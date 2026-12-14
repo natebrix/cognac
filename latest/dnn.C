@@ -1300,6 +1300,28 @@ double certify(Work &w, const double *Zm, double scale, double sumabsL, int poly
   return val - margin;
 }
 
+static bool rc_offset(double shift, double hsum, double assembly_error,
+                      const CertInfo &ci, long long &out_offset)
+{
+  LowerSum base;
+  base.add(shift);
+  base.add(-hsum);
+  base.add(-ci.margin);
+  if (assembly_error) base.add(-assembly_error);
+  base.add(-1);
+  const double b = floor(base.lower());
+  if (!std::isfinite(b) || fabs(b) > RCCertificate::limit) return false;
+  out_offset = (long long)b;
+  return true;
+}
+
+static bool rc_within_gap(double lb, const DNNParams &par, double cutoff)
+{
+  if (!(par.rc_max_gap > 0)) return true;
+  const double cur = std::max(lb, par.rc_known_lb);
+  return std::isfinite(cur) && (cutoff - cur) <= par.rc_max_gap * std::max(1.0, fabs(cutoff));
+}
+
 // Shared integer certificate for a CP iterate and a frozen-pool exit.
 // Keep shift and the cut constant separate until the directed sum.
 static void pack_rc(const std::vector<double> &objective, const double *Zc,
@@ -1309,17 +1331,11 @@ static void pack_rc(const std::vector<double> &objective, const double *Zc,
   // Every selected entry has coefficient +1. Include the full rounding
   // and spectral margin, subtract one further objective unit and round
   // down. Publish only a complete, range-checked residual.
-  LowerSum base;
-  base.add(shift);
-  base.add(-hsum);
-  base.add(-ci.margin);
-  if (assembly_error) base.add(-assembly_error);
-  base.add(-1);
-  const double b = floor(base.lower());
-  if (!std::isfinite(b) || fabs(b) > RCCertificate::limit) return;
+  long long b = 0;
+  if (!rc_offset(shift, hsum, assembly_error, ci, b)) return;
   if (!out.pack(objective, Zc, scale, auto_scale)) return;
   out.m = m;
-  out.offset = (long long)b;
+  out.offset = b;
   out.poly = ci.poly;
 }
 
@@ -1346,6 +1362,34 @@ static void cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc,
 
   pack_rc(w.Lcp, Zc, scale, shift, hsum, 0, w.m, ci, auto_scale, out);
   if (gl) *gl = nextafter(nextafter(lb - hsum, -HUGE_VAL) + shift, -HUGE_VAL);
+}
+
+// Streaming CP certificate that reduces directly into RCBound without
+// allocating the dense (m^2+1)^2 integer matrix.
+static bool cp_certificate_packed(Work &w, DNNYCuts &cuts, const double *Zc,
+                                  double scale, double beta, double shift, double sumabsL,
+                                  bool auto_scale, const MAT *A, const MAT *B, const MAT *C,
+                                  double cutoff, RCBound &rc, long long &chosen_scale,
+                                  double *gl = nullptr)
+{
+  chosen_scale = 0;
+  const size_t count = (size_t)w.n1 * w.n1;
+  std::fill(w.Lcp_add.begin(), w.Lcp_add.end(), 0.0);
+  double abs_add = 0, hsum = 0;
+  if (!cuts.cert_term(scale, beta, w.Lcp_add.data(), abs_add, hsum) ||
+      !std::isfinite(hsum) || !std::isfinite(abs_add)) return false;
+  for (size_t k = 0; k < count; ++k) w.Lcp[k] = w.L[k] + w.Lcp_add[k];
+  sumabsL += abs_add + maxabs_of(w.Lcp_add.data(), count);
+  CertInfo ci;
+  std::swap(w.L, w.Lcp);
+  const double lb = certify(w, Zc, scale, sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
+  std::swap(w.L, w.Lcp);
+  if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return false;
+  if (gl) *gl = nextafter(nextafter(lb - hsum, -HUGE_VAL) + shift, -HUGE_VAL);
+  long long b = 0;
+  if (!rc_offset(shift, hsum, 0, ci, b)) return false;
+  return rc.init_packed(w.m, w.Lcp, Zc, scale, b, ci.poly, auto_scale,
+                        A, B, C, shift, cutoff, &chosen_scale);
 }
 
 // whether some permutation avoids every eliminated assignment (elim is m x m,
@@ -2192,7 +2236,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     // Try only after ordinary exits, on the current (not rolled back) state.
     if (par.rc_probe_nodes > 0 && it < par.max_iter &&
         yc && !ex_revert && !w.want_red && !par.elim && !par.L_add && !par.prototype_cert &&
-        m <= RCBound::max_free && std::isfinite(cutoff) && par.time_limit <= 0) {
+        m <= RCBound::max_free && std::isfinite(cutoff) && par.time_limit <= 0 &&
+        rc_within_gap(best, par, cutoff)) {
       for (size_t slot = 0; slot < rc_steps.size(); ++slot) {
         if (rc_steps[slot] != it || (slot >= 2) != par.rc_probe_late) continue;
         RCProbe &probe = res.probes[slot];
@@ -2200,12 +2245,11 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         probe.best = best;
         const double t = thread_cpu(), delta = w.delta_rel;
         try {
-          RCCertificate cert;
-          cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, par.rc_auto_scale, cert, &probe.gl);
           RCBound rc;
-          probe.ready = rc.init(cert, A, B, C, shift, cutoff);
+          probe.ready = cp_certificate_packed(w, *yc, Zc, scale, beta, shift, (double)sumabsL,
+                                              par.rc_auto_scale, A, B, C, cutoff,
+                                              rc, probe.scale, &probe.gl);
           if (probe.ready) {
-            probe.scale = cert.scale;
             probe.gl_loss = rc.gl_loss;
             auto result = rc.direct(par.rc_probe_nodes);
             probe.proved = result.status == RCBound::ChildStatus::Excluded;
@@ -2292,7 +2336,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   if (par.frozen_rc && par.frozen_rc->visits > 0 && warm_call && par.warm_primal &&
       par.L_add && !yc && !par.elim && !par.prototype_cert && !w.want_red &&
       m <= RCBound::max_free && par.time_limit <= 0 && std::isfinite(cutoff) &&
-      res.iterations > 0 && status != DNN_ERROR && status != DNN_FATHOMED && best <= cutoff) {
+      res.iterations > 0 && status != DNN_ERROR && status != DNN_FATHOMED &&
+      best <= cutoff && rc_within_gap(best, par, cutoff)) {
     const FrozenRC &f = *par.frozen_rc;
     RCProbe &probe = res.frozen_probe;
     probe.iteration = res.iterations;
@@ -2308,14 +2353,12 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         gl.add(f.shift);
         gl.add(-f.assembly_error);
         probe.gl = gl.lower();
-        RCCertificate cert;
-        pack_rc(w.L, Zc, scale, f.shift, f.hsum, f.assembly_error, m, ci, par.rc_auto_scale, cert);
+        long long offset = 0;
         RCBound rc;
-        probe.ready = rc.init(cert, A, B, C, f.shift, cutoff);
-        if (probe.ready) {
-          probe.scale = cert.scale;
-          probe.gl_loss = rc.gl_loss;
-        }
+        if (rc_offset(f.shift, f.hsum, f.assembly_error, ci, offset))
+          probe.ready = rc.init_packed(m, w.L, Zc, scale, offset, ci.poly, par.rc_auto_scale,
+                                       A, B, C, f.shift, cutoff, &probe.scale);
+        if (probe.ready) probe.gl_loss = rc.gl_loss;
         probe.proved = probe.ready && rc.fathom(f.visits);
         probe.visits = rc.nodes;
       }
@@ -2328,8 +2371,27 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       status = DNN_FATHOMED;
     }
   }
+  if (par.rc_bound_out && yc && m <= RCBound::max_free && !par.elim && !par.L_add && !par.prototype_cert &&
+      res.iterations > 0 && status != DNN_ERROR && status != DNN_FATHOMED &&
+      std::isfinite(cutoff) && best <= cutoff && rc_within_gap(best, par, cutoff)) {
+    const double t = thread_cpu();
+    if (par.rc_attempted_out) *par.rc_attempted_out = true;
+    long long chosen_scale = 0;
+    bool ready = false;
+    try {
+      ready = cp_certificate_packed(w, *yc, Zc, scale, beta, shift, (double)sumabsL,
+                                    par.rc_auto_scale, A, B, C, cutoff,
+                                    *par.rc_bound_out, chosen_scale);
+    } catch (const std::bad_alloc &) {
+      ready = false;
+    }
+    if (par.rc_ready_out) *par.rc_ready_out = ready;
+    if (par.rc_scale_out && ready) *par.rc_scale_out = chosen_scale;
+    if (par.rc_cpu_out) *par.rc_cpu_out = thread_cpu() - t;
+  }
   if (par.rc_out && yc && m <= RCBound::max_free && !par.elim && !par.L_add && !par.prototype_cert &&
-      status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
+      status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff &&
+      rc_within_gap(best, par, cutoff)) {
     const double t = thread_cpu();
     try {
       cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, par.rc_auto_scale, *par.rc_out);

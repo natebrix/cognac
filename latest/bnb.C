@@ -252,14 +252,11 @@ struct NodeRC {
     return k == local.size() && QAPobjective(q, perm.data(), node.n) == value;
   }
 
-  void apply(const RCCertificate &cert, const QAP &qr, const QAPAssignment &node, QAP *q,
-             QAPSolution *solution, int visits, DNNCutResult &phase) {
-    attempted = true;
+  void apply_ready(double cert_cpu, const QAPAssignment &node, QAP *q,
+                   QAPSolution *solution, int visits, int mode, DNNCutResult &phase) {
     const clock_t t = clock();
-    const double cutoff = solution->getObjective() - DELTA;
     base = bound = std::max(node.bound, phase.best_lb);
-    ready = search.init(cert, qr.A, qr.B, qr.C, qr.shift, cutoff);
-    if (ready) scale = cert.scale;
+    search.set_mode(mode);
     if (ready && visits > 0) {
       std::vector<int> local, perm;
       bound = search.improve(base, visits, &local);
@@ -279,13 +276,14 @@ struct NodeRC {
     }
     const double elapsed = double(clock() - t) / CLOCKS_PER_SEC;
     phase.cpu += elapsed;
-    cpu = elapsed + cert.cpu;   // the fresh check was already timed by dnn_cut_cp
+    cpu = elapsed + cert_cpu;   // the fresh check and reduction were timed inside dnn_cut_cp
   }
 
   // Work in reduceQAP order, independently of the region side. Only
   // process children left after ordinary branching and any sb.reuse.
   void screen(const QAPAssignment &parent, QAPAssignment *kid, int &kids, int &kept,
-              int visits, bool use_witness, QAP *q, QAPSolution *solution) {
+              int visits, int retry_visits, int mode, bool use_witness,
+              QAP *q, QAPSolution *solution) {
     if (!ready || visits <= 0 || !kids) return;
     const clock_t t = clock();
     children = kids;
@@ -294,8 +292,33 @@ struct NodeRC {
     branch_last_line(row, line);
     if (line < 0 || line >= parent.n) return;
     using Status = RCBound::ChildStatus;
-    int w = 0;
+    const int base_md = mode >= 8 ? mode - 8 : mode;
+    search.set_mode(base_md);
+
+    struct Pending {
+      int orig_idx, r, c, local_r, local_c;
+      Status status;
+    };
+    std::vector<Pending> pass1;
+    pass1.reserve(kids);
     std::vector<int> perm;
+    int limited_count = 0;
+
+    auto record_solved = [&](int r, int c, const RCBound::ChildResult &result) -> bool {
+      if (!restore(parent, result.permutation, q, result.value, perm) || perm[r] != c)
+        return false;
+      // The forced pair is part of the parent-local permutation.
+      // Its minimum is an upper bound for the parent, never a lower bound.
+      if (!child_solved || result.value < child_best) {
+        child_best = result.value;
+        best_row = r;
+        best_col = c;
+        child_perm.swap(perm);
+      }
+      ++child_solved;
+      return true;
+    };
+
     for (int i = 0; i < kids; ++i) {
       const int r = row ? line : kid[i].pinv[line];
       const int c = row ? kid[i].p[line] : line;
@@ -306,24 +329,46 @@ struct NodeRC {
         for (int j = 0; j < c; ++j) local_c += parent.pinv[j] == NONE;
         auto result = search.screen(local_r, local_c, visits);
         if (result.status == Status::Excluded) continue;
-        if (result.status == Status::Limited) ++child_limited;
-        else if (result.status == Status::Solved &&
-                 restore(parent, result.permutation, q, result.value, perm) && perm[r] == c) {
-          // The forced pair is part of the parent-local permutation.
-          // Its minimum is an upper bound for the parent, never a lower bound.
-          if (!child_solved || result.value < child_best) {
-            child_best = result.value;
-            best_row = r;
-            best_col = c;
-            child_perm.swap(perm);
-          }
-          ++child_solved;
+        if (result.status == Status::Limited) {
+          ++limited_count;
+          pass1.push_back({i, r, c, local_r, local_c, Status::Limited});
+          continue;
+        }
+        if (result.status == Status::Solved && record_solved(r, c, result)) {
           if (use_witness) continue;
-        } else ++child_invalid;
-      } else ++child_invalid;
-      if (w != i) kid[w] = kid[i];
+          pass1.push_back({i, r, c, local_r, local_c, Status::Solved});
+          continue;
+        }
+      }
+      ++child_invalid;
+      pass1.push_back({i, r, c, -1, -1, Status::Invalid});
+    }
+
+    const bool do_retry = retry_visits > visits && limited_count > 0 &&
+                          limited_count <= 10 && 4 * limited_count <= children;
+    if (do_retry) search.set_mode(std::max(base_md, 2));
+
+    int w = 0;
+    for (const Pending &p : pass1) {
+      if (p.status == Status::Limited) {
+        if (do_retry) {
+          auto res2 = search.screen(p.local_r, p.local_c, retry_visits);
+          if (res2.status == Status::Excluded) continue;
+          if (res2.status == Status::Limited) {
+            ++child_limited;
+          } else if (res2.status == Status::Solved && record_solved(p.r, p.c, res2)) {
+            if (use_witness) continue;
+          } else {
+            ++child_invalid;
+          }
+        } else {
+          ++child_limited;
+        }
+      }
+      if (w != p.orig_idx) kid[w] = kid[p.orig_idx];
       ++w;
     }
+    search.set_mode(mode);
     // All siblings used the original cutoff. Publish the best checked
     // witness once, before the remaining children go on the stack.
     if (use_witness && child_solved && child_best < solution->getObjective()) {
@@ -1650,7 +1695,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       const int dnn_ext_in = node.warm ? node.warm->dnn_ext : 0;
 #ifdef HAVE_DNN
       NodeRC rc;
-      int rc_child_visits = 0;
+      int rc_child_visits = 0, rc_child_retry = 0, rc_mode = 0;
       bool rc_child_witness = false;
       // the node's DNN values: its block's, or [settings]' under dnn.ext
       const DNNBlock *db = param->dnn ? param->dnn : dnn_ext_in > 0 ? params_ext_dnn() : NULL;
@@ -1740,6 +1785,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  // Apply the node's policy before any RC certificate allocation.
 	  const bool rc_enabled = DELTA > 0 && m <= db->v.i("cut.rc_max_free");
 	  dp.rc_auto_scale = rc_enabled && db->v.i("cut.rc_auto_scale") != 0;
+	  dp.rc_max_gap = rc_enabled ? db->v.d("cut.rc_max_gap") : 0;
+	  dp.rc_known_lb = node.bound;
 	  DNNResult r;
 	  if (have_pool) {
 	    DNNCutParams pc;
@@ -1848,10 +1895,19 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    // Only exact integral objectives admit the integer target test.
 	    const int rc_visits = rc_enabled ? (int)db->v.i("cut.rc_nodes") : 0;
 	    rc_child_visits = rc_enabled ? (int)db->v.i("cut.rc_child_nodes") : 0;
+	    rc_child_retry = rc_enabled ? (int)db->v.i("cut.rc_child_retry") : 0;
+	    rc_mode = rc_enabled ? (int)db->v.i("cut.rc_mode") : 0;
 	    rc_child_witness = db->v.i("cut.rc_child_witness") != 0;
-	    RCCertificate cert;
-	    if (rc_visits || rc_child_visits)
-	      dp.rc_out = &cert;
+	    double rc_cert_cpu = 0;
+	    dp.rc_known_lb = std::max(node.bound, r.lb);
+	    if (rc_visits || rc_child_visits) {
+	      rc.search.set_mode(rc_mode);
+	      dp.rc_bound_out = &rc.search;
+	      dp.rc_attempted_out = &rc.attempted;
+	      dp.rc_ready_out = &rc.ready;
+	      dp.rc_scale_out = &rc.scale;
+	      dp.rc_cpu_out = &rc_cert_cpu;
+	    }
 	    if (rc_enabled && have_pool && m <= db->v.i("cut.rc_probe_max")) {
 	      dp.rc_probe_nodes = (int)db->v.i("cut.rc_probe_nodes");
 	      dp.rc_probe_late = db->v.i("cut.rc_probe_late") != 0;
@@ -1872,8 +1928,12 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    rc.frozen = r.lb;
 	    rc.base = std::max(node.bound, r.lb);
 	    rc.bound = std::max(node.bound, cr.best_lb);
-	    if (dp.rc_out && cr.status != DNN_ERROR && cr.status != DNN_FATHOMED && cr.iterations > 0 && cr.best_lb <= inc - DELTA)
-	      rc.apply(cert, *qr, node, q, s, rc_visits, cr);
+	    if (rc.attempted) {
+	      if (cr.status != DNN_ERROR && cr.status != DNN_FATHOMED && cr.iterations > 0 && cr.best_lb <= inc - DELTA)
+	        rc.apply_ready(rc_cert_cpu, node, q, s, rc_visits, rc_mode, cr);
+	      else
+	        rc.attempted = rc.ready = false;
+	    }
 	    if ((rc.updated || rc.probe_updated) && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	      guide_return = true;
 	    cut_ran = true; cr_trace = cr; cut_lb = cr.best_lb;
@@ -2024,7 +2084,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    kids = w;
 	  }
 	}
-	rc.screen(node, kid, kids, loc_kept, rc_child_visits, rc_child_witness, q, s);
+	rc.screen(node, kid, kids, loc_kept, rc_child_visits, rc_child_retry, rc_mode, rc_child_witness, q, s);
 	if (rc.child_updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	  guide_return = true;
 #endif

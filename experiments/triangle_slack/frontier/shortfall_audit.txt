@@ -1,0 +1,31 @@
+=== 1. sko42-rc-scale-auto vs base: cut.rc_max_gap Retention & Skip Audit ===
+Matched CP parents: 1303 | All auto CP B-nodes: 1427 | Absent children: 10796 (10.5396 base CPU h)
+  rc_max_gap   sko42_units  sko49_units   all_B_skipped   matched_kept   absent_kept   base_CPU_h   share
+      0.0015         23.72        35.08    734/1427 (51.4%)    634/1303       9901/10796       9.6766  91.81%
+      0.0020         31.62        46.77    566/1427 (39.7%)    788/1303      10615/10796      10.3649  98.34%
+      0.0025         39.53        58.46    422/1427 (29.6%)    921/1303      10753/10796      10.4985  99.61%
+      0.0030         47.43        70.15    326/1427 (22.8%)   1009/1303      10793/10796      10.5364  99.97%
+      0.0035         55.34        81.84    248/1427 (17.4%)   1079/1303      10796/10796      10.5396  100.00%
+      1.0000      15810.05     23384.05      0/1427 ( 0.0%)   1303/1303      10796/10796      10.5396  100.00%
+
+=== 2. sko49-est-261204: Relative Shortfall Distribution Across Real CP B-Nodes ===
+Total CP B-nodes in sko49-est-261204: 7014
+  rc_max_gap = 0.0020 (~ 46.8 units): skips 2532/7014 (36.1%) CP B-nodes
+  rc_max_gap = 0.0025 (~ 58.5 units): skips 1899/7014 (27.1%) CP B-nodes
+  rc_max_gap = 0.0030 (~ 70.2 units): skips 1470/7014 (21.0%) CP B-nodes
+  rc_max_gap = 0.0035 (~ 81.8 units): skips 1165/7014 (16.6%) CP B-nodes
+
+=== 3. tai60b-live & tai80b Pilot: Relative Shortfall Gate (cut.rc_max_gap = 0.01) ===
+tai60b-live CP B-nodes: 173 | max rel_gap = 0.004438 (0.444%)
+  tai60b-live B-nodes within rc_max_gap = 0.003: 172/173 (99.42%)
+  tai60b-live B-nodes within rc_max_gap = 0.005: 173/173 (100.00%)
+  tai60b-live B-nodes within rc_max_gap = 0.010: 173/173 (100.00%)
+  tai60b-live live-CP probe summary (from tai60b-live/live.txt):
+     step  attempts cutoff_hits exact_hits  misses       visits        cpu_s   miss_cpu_s
+      100       443          19          0     424     86071426   500.053442   480.739967
+      250       418           0          0     418     83600000   538.307431   538.307431
+      500       409          58          0     351     72358292   451.980350   394.055490
+      750       351          65          1     285     60753014   338.739559   282.978818
+     1000         0           0          0       0            0     0.000000     0.000000
+    total      1621         142          1    1478    302782732  1829.080782  1696.081706
+  tai80b pilot open nodes: 7 | skipped at rc_max_gap = 0.01: 7/7 (rel_gap range 1.33%..2.02%, saving 759.69 RC CPU s)

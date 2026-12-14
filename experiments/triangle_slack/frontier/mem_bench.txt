@@ -1,0 +1,5 @@
+=== RCBound Peak Heap & Streaming Equivalence Benchmark ===
+Saturation check passed: scale=2^22 uses 32-bit pairs at shortfall=200 and 64-bit fallback at shortfall=2500.
+m=45 | legacy_64_peak= 62.60 MiB | dense+u32_peak= 49.38 MiB | stream+u32_peak= 18.07 MiB (steady= 18.04 MiB, 3.46x vs legacy) | init_cpu: dense=0.151s stream=0.126s
+m=60 | legacy_64_peak=197.81 MiB | dense+u32_peak=151.55 MiB | stream+u32_peak= 52.62 MiB (steady= 52.56 MiB, 3.76x vs legacy) | init_cpu: dense=0.461s stream=0.378s
+m=80 | legacy_64_peak=625.10 MiB | dense+u32_peak=473.05 MiB | stream+u32_peak=160.45 MiB (steady=160.35 MiB, 3.90x vs legacy) | init_cpu: dense=5.926s stream=1.461s

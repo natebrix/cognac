@@ -125,6 +125,7 @@ struct DNNYCuts {
 };
 
 struct RCCertificate;
+class RCBound;
 
 // Diagnostic only. A miss never replaces the running best or the exit certificate.
 struct RCProbe {
@@ -149,6 +150,14 @@ struct FrozenRC {
 struct DNNParams {
   // Optional output on an open CP solve only. Never part of a warm start.
   RCCertificate *rc_out = nullptr;
+  // Streaming post-CP reduction directly into RCBound (avoids 312.6 MiB matrix at m=80).
+  RCBound *rc_bound_out = nullptr;
+  bool *rc_attempted_out = nullptr;
+  bool *rc_ready_out = nullptr;
+  long long *rc_scale_out = nullptr;
+  double *rc_cpu_out = nullptr;
+  double rc_max_gap = 0;          // max (cutoff - lb)/max(1,|cutoff|) for RC checks (0: no limit)
+  double rc_known_lb = -HUGE_VAL; // external lower bound (parent/first solve) for rc_max_gap
   bool rc_auto_scale = false; // choose fixed-point precision separately at each RC check
   int rc_probe_nodes = 0; // per-check visit cap for a proof during CP (0 disables)
   bool rc_probe_late = false; // use rc_steps[2:] instead of 10 and 50

@@ -464,6 +464,161 @@ void mixed_domains(int m)
   }
   std::printf("m=%d six permutations, exact budgets and forced witnesses passed\n", m);
 }
+
+void streaming_modes_and_transfer()
+{
+  std::mt19937 rng(918273);
+  int checked = 0;
+  for (int m = 2; m <= 6; ++m) {
+    for (int trial = 0; trial < 8; ++trial) {
+      const int n = m * m + 1;
+      std::vector<double> obj(n * n), zc(n * n);
+      for (int k = 0; k < n * n; ++k) {
+        obj[k] = (int(rng() % 41) - 20) * 0.125;
+        zc[k] = (int(rng() % 33) - 16) * 0.0625;
+      }
+      Matrix A(m), B(m), CP(m), CQ(m);
+      for (int i = 0; i < m; ++i)
+        for (int j = 0; j < m; ++j) {
+          const int sub = (trial % 2) ? 5 : 0;
+          A[i][j] = (i == j) ? 2 * (int(rng() % 5) - 2) : (int(rng() % 11) - sub);
+          B[i][j] = (i == j) ? 2 * (int(rng() % 5) - 2) : (int(rng() % 11) - sub);
+          CP[i][j] = int(rng() % 23) - 11;
+          CQ[i][j] = CP[i][j] + int(rng() % 17) - 8;
+          if (trial % 3 && j < i) {
+            A[j][i] = A[i][j] += trial % 3 == 1 ? 0.5 : 0;
+            B[j][i] = B[i][j] += trial % 3 == 2 ? 0.5 : 0;
+          }
+        }
+      const I sP = trial * 7 - 25;
+      const I sQ = sP + int(rng() % 19) - 9;
+
+      for (bool auto_sc : {false, true}) {
+        RCCertificate cert;
+        check(cert.pack(obj, zc.data(), 2.0, auto_sc), "stream pack");
+        cert.m = m;
+        Perm p(m);
+        std::iota(p.begin(), p.end(), 0);
+        I optP = inf, optQ = inf;
+        std::vector<I> forcedP(m * m, inf), forcedQ(m * m, inf);
+        cert.offset = inf;
+        do {
+          double qP = sP, qQ = sQ;
+          std::vector<int> used = {0};
+          for (int i = 0; i < m; ++i) {
+            qP += CP[i][p[i]];
+            qQ += CQ[i][p[i]];
+            for (int j = 0; j < m; ++j) {
+              qP += A[i][j] * B[p[i]][p[j]];
+              qQ += A[i][j] * B[p[i]][p[j]];
+            }
+            used.push_back(1 + i * m + p[i]);
+          }
+          const I vP = static_cast<I>(qP), vQ = static_cast<I>(qQ);
+          optP = std::min(optP, vP);
+          optQ = std::min(optQ, vQ);
+          for (int i = 0; i < m; ++i) {
+            forcedP[i * m + p[i]] = std::min(forcedP[i * m + p[i]], vP);
+            forcedQ[i * m + p[i]] = std::min(forcedQ[i * m + p[i]], vQ);
+          }
+          I ticks = 0;
+          for (int r : used) for (int t : used) ticks += cert.matrix[r * n + t];
+          cert.offset = std::min(cert.offset,
+                                 vP - static_cast<I>(std::ceil(ticks / double(cert.scale))));
+        } while (std::next_permutation(p.begin(), p.end()));
+        cert.poly = gl(cert) / double(cert.scale);
+
+        auto score_perm = [&](const Perm &w, Matrix &C, I sh) {
+          Perm sorted = w;
+          std::sort(sorted.begin(), sorted.end());
+          check(sorted == p, "invalid mode/transfer permutation");
+          double v = sh;
+          for (int i = 0; i < m; ++i) {
+            v += C[i][w[i]];
+            for (int j = 0; j < m; ++j) v += A[i][j] * B[w[i]][w[j]];
+          }
+          return static_cast<I>(v);
+        };
+
+        // Include wide cutoff optP + 1500.05 to force 64-bit pair_cost fallback at scale 2^22
+        for (double cutoff : {optP - 0.95, optP + 0.05, optP + 1500.05}) {
+          RCBound dense, packed;
+          I chosen = 0;
+          check(dense.init(cert, &A.a, &B.a, &CP.a, sP, cutoff), "dense init");
+          check(packed.init_packed(m, obj, zc.data(), 2.0, cert.offset, cert.poly, auto_sc,
+                                   &A.a, &B.a, &CP.a, sP, cutoff, &chosen),
+                "packed init");
+          check(chosen == cert.scale && dense.gl_loss == packed.gl_loss, "packed scale/loss");
+          check(dense.zero_visit_bound() == packed.zero_visit_bound(), "zero_visit_bound");
+          check(packed.zero_visit_bound() <= optP, "zero_visit_bound exceeded optP");
+          if (auto_sc && cutoff > optP + 1200)
+            check(!packed.uses_compact_pairs(), "expected 64-bit fallback on wide auto_scale");
+
+          for (int md : {0, 1, 2, 3, 4, 5, 6, 7, 10, 14}) {
+            packed.set_mode(md);
+            Perm wit;
+            const double imp = packed.improve(optP - 500, 100000, &wit);
+            check(imp == std::min(double(optP), std::floor(cutoff) + 1), "mode improve");
+            if (optP <= cutoff) check(score_perm(wit, CP, sP) == optP, "mode improve witness");
+            else check(wit.empty(), "unexpected witness above cutoff");
+
+            if (md < 8) {
+              auto dir = packed.direct(100000);
+              if (optP > cutoff) no_witness(dir, Status::Excluded);
+              else check(dir.status == Status::Solved && dir.value == optP &&
+                         score_perm(dir.permutation, CP, sP) == optP, "mode direct");
+              for (int i = 0; i < m; ++i)
+                for (int j = 0; j < m; ++j) {
+                  auto sc = packed.screen(i, j, 100000);
+                  if (forcedP[i * m + j] > cutoff) no_witness(sc, Status::Excluded);
+                  else check(sc.status == Status::Solved && sc.value == forcedP[i * m + j] &&
+                             sc.permutation[i] == j &&
+                             score_perm(sc.permutation, CP, sP) == sc.value, "mode screen");
+                }
+            }
+          }
+
+          // Twin certificate transfer P -> Q
+          for (double cutQ : {optQ - 0.95, optQ + 0.05}) {
+            RCBound tr;
+            tr.set_mode(6);
+            check(tr.transfer(packed, &A.a, &B.a, &CQ.a, sQ, cutQ), "twin transfer");
+            check(tr.zero_visit_bound() <= optQ, "transferred zero_visit_bound unsound");
+            auto dq = tr.direct(100000);
+            if (optQ > cutQ) no_witness(dq, Status::Excluded);
+            else check(dq.status == Status::Solved && dq.value == optQ &&
+                       score_perm(dq.permutation, CQ, sQ) == optQ, "transferred direct");
+            tr.set_mode(2);
+            for (int i = 0; i < m; ++i)
+              for (int j = 0; j < m; ++j) {
+                auto sq = tr.screen(i, j, 100000);
+                if (forcedQ[i * m + j] > cutQ) no_witness(sq, Status::Excluded);
+                else check(sq.status == Status::Solved && sq.value == forcedQ[i * m + j] &&
+                           sq.permutation[i] == j &&
+                           score_perm(sq.permutation, CQ, sQ) == sq.value, "transferred screen");
+              }
+          }
+          ++checked;
+        }
+      }
+
+      // Reject self-transfer and mismatched A/B
+      RCCertificate cert;
+      check(cert.pack(obj, zc.data(), 2.0, false), "reject setup pack");
+      cert.m = m;
+      cert.poly = gl(cert) / double(cert.scale);
+      RCBound base, bad_tr;
+      check(base.init(cert, &A.a, &B.a, &CP.a, sP, 0), "reject setup init");
+      check(!base.transfer(base, &A.a, &B.a, &CQ.a, sQ, 0), "self transfer accepted");
+      Matrix A_bad = A;
+      A_bad[0][m - 1] += 2;
+      A_bad[m - 1][0] += 2;
+      check(!bad_tr.transfer(base, &A_bad.a, &B.a, &CQ.a, sQ, 0), "mismatched A accepted");
+    }
+  }
+  std::printf("streaming, 32/64-bit saturation, modes 0..14 and twin transfer passed (%d configs)\n",
+              checked);
+}
 } // namespace
 
 int main()
@@ -474,5 +629,6 @@ int main()
   for (int m : {50, 57}) boundary(m);
   boundary(60, RCCertificate::max_scale);
   for (int m : {60, 61, 63, 64, 65, 79, 80}) mixed_domains(m);
+  streaming_modes_and_transfer();
   std::puts("visit limits and invalid inputs passed");
 }

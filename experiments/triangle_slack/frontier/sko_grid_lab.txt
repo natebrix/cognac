@@ -1,0 +1,55 @@
+=== Paired sko42t / sko49t Grid-QAP Frontier Screening Study ===
+NODE s42_bparent m=34 first_lb=15719.5091 cp_lb=15767.6699 shortfall=42.38 iters=450 active_cuts=2050 scale=4194304 cert_init_cpu=0.267s solve_cpu=94.81s line=c27
+  ARM M0_20k       | excl=30/34 solved=0 open= 4 | visits=   97258 | cpu=0.319s
+  ARM M1_20k       | excl=31/34 solved=0 open= 3 | visits=   73917 | cpu=0.227s
+  ARM M2_20k       | excl=32/34 solved=0 open= 2 | visits=   63055 | cpu=0.323s
+  ARM M2_retry500k | excl=33/34 solved=0 open= 1 | visits=  590499 | cpu=1.340s (retry fired)
+  ARM M2_100k      | excl=33/34 solved=0 open= 1 | visits=  150499 | cpu=0.430s
+  ARM M6_20k       | excl=32/34 solved=0 open= 2 | visits=   61238 | cpu=0.353s
+  ARM ChildGL2     | excl=32/34 solved=0 open= 2 | visits=  103055 | cpu=0.540s | survivor_GL2_gain: mean=+0.939 max=+1.593 obj (0-vis excl=0)
+  ARM ChildGL2+T1  | excl=33/34 solved=0 open= 1 | visits=  101971 | cpu=0.517s | survivor_GL2_gain: mean=+0.949 max=+1.614 obj (0-vis excl=0)
+NODE s42_d5_c13 m=37 first_lb=15708.9712 cp_lb=15777.8291 shortfall=32.22 iters=450 active_cuts=1728 scale=4194304 cert_init_cpu=0.280s solve_cpu=153.73s line=c13
+  ARM M0_20k       | excl=15/37 solved=0 open=22 | visits=  488056 | cpu=1.859s
+  ARM M1_20k       | excl=18/37 solved=0 open=19 | visits=  444173 | cpu=1.744s
+  ARM M2_20k       | excl=23/37 solved=0 open=14 | visits=  338350 | cpu=1.658s
+  ARM M2_retry500k | excl=23/37 solved=0 open=14 | visits=  338350 | cpu=1.624s
+  ARM M2_100k      | excl=28/37 solved=0 open= 9 | visits= 1243687 | cpu=5.065s
+  ARM M6_20k       | excl=23/37 solved=0 open=14 | visits=  338239 | cpu=2.336s
+  ARM ChildGL2     | excl=23/37 solved=0 open=14 | visits=  618350 | cpu=4.361s | survivor_GL2_gain: mean=+0.638 max=+0.947 obj (0-vis excl=0)
+  ARM ChildGL2+T1  | excl=27/37 solved=0 open=10 | visits=  578739 | cpu=4.772s | survivor_GL2_gain: mean=+1.280 max=+6.150 obj (0-vis excl=0)
+NODE s42_d5_r36 m=37 first_lb=15706.1019 cp_lb=15775.9436 shortfall=34.11 iters=450 active_cuts=1584 scale=4194304 cert_init_cpu=0.275s solve_cpu=151.33s line=r36
+  ARM M0_20k       | excl=11/37 solved=0 open=26 | visits=  549973 | cpu=1.767s
+  ARM M1_20k       | excl=11/37 solved=0 open=26 | visits=  532734 | cpu=1.676s
+  ARM M2_20k       | excl=15/37 solved=0 open=22 | visits=  490793 | cpu=2.206s
+  ARM M2_retry500k | excl=15/37 solved=0 open=22 | visits=  490793 | cpu=2.211s
+  ARM M2_100k      | excl=21/37 solved=0 open=16 | visits= 1912937 | cpu=7.354s
+  ARM M6_20k       | excl=15/37 solved=0 open=22 | visits=  490697 | cpu=3.348s
+  ARM ChildGL2     | excl=17/37 solved=0 open=20 | visits=  927184 | cpu=5.999s | survivor_GL2_gain: mean=+0.682 max=+0.842 obj (0-vis excl=0)
+  ARM ChildGL2+T1  | excl=17/37 solved=0 open=20 | visits=  905261 | cpu=6.159s | survivor_GL2_gain: mean=+0.825 max=+1.197 obj (0-vis excl=0)
+NODE sko49_c35 m=43 first_lb=23241.1900 cp_lb=23345.5172 shortfall=38.53 iters=400 active_cuts=1871 scale=4194304 cert_init_cpu=0.679s solve_cpu=351.69s line=c42
+  ARM M0_20k       | excl= 4/43 solved=0 open=39 | visits=  814110 | cpu=4.440s
+  ARM M1_20k       | excl= 8/43 solved=0 open=35 | visits=  786209 | cpu=4.267s
+  ARM M2_20k       | excl=15/43 solved=0 open=28 | visits=  575940 | cpu=3.875s
+  ARM M2_retry500k | excl=15/43 solved=0 open=28 | visits=  575940 | cpu=3.881s
+  ARM M2_100k      | excl=17/43 solved=0 open=26 | visits= 2754352 | cpu=18.937s
+  ARM M6_20k       | excl=15/43 solved=0 open=28 | visits=  575772 | cpu=5.721s
+  ARM ChildGL2     | excl=15/43 solved=0 open=28 | visits= 1135940 | cpu=13.055s | survivor_GL2_gain: mean=+0.490 max=+0.815 obj (0-vis excl=0)
+  ARM ChildGL2+T1  | excl=16/43 solved=0 open=27 | visits= 1119749 | cpu=13.201s | survivor_GL2_gain: mean=+0.622 max=+1.079 obj (0-vis excl=0)
+NODE s42_d5_wide m=37 first_lb=15673.9056 cp_lb=15738.4357 shortfall=71.61 iters=350 active_cuts=1616 scale=4194304 cert_init_cpu=0.370s solve_cpu=143.66s line=r7
+  ARM M0_20k       | excl= 0/37 solved=0 open=37 | visits=  740000 | cpu=2.585s
+  ARM M1_20k       | excl= 0/37 solved=0 open=37 | visits=  740000 | cpu=2.485s
+  ARM M2_20k       | excl= 2/37 solved=0 open=35 | visits=  717165 | cpu=3.433s
+  ARM M2_retry500k | excl= 2/37 solved=0 open=35 | visits=  717165 | cpu=3.412s
+  ARM M2_100k      | excl= 7/37 solved=0 open=30 | visits= 3311233 | cpu=15.240s
+  ARM M6_20k       | excl= 5/37 solved=0 open=32 | visits=  667531 | cpu=4.643s
+  ARM ChildGL2     | excl= 2/37 solved=0 open=35 | visits= 1417165 | cpu=9.992s | survivor_GL2_gain: mean=+1.094 max=+1.718 obj (0-vis excl=0)
+  ARM ChildGL2+T1  | excl= 2/37 solved=0 open=35 | visits= 1417165 | cpu=10.163s | survivor_GL2_gain: mean=+1.352 max=+2.277 obj (0-vis excl=0)
+NODE sko49_c7 m=43 first_lb=23217.8810 cp_lb=23309.1768 shortfall=74.87 iters=350 active_cuts=1886 scale=4194304 cert_init_cpu=0.556s solve_cpu=319.46s line=c6
+  ARM M0_20k       | excl= 0/43 solved=0 open=43 | visits=  860000 | cpu=4.257s
+  ARM M1_20k       | excl= 0/43 solved=0 open=43 | visits=  860000 | cpu=4.192s
+  ARM M2_20k       | excl= 0/43 solved=0 open=43 | visits=  860000 | cpu=5.785s
+  ARM M2_retry500k | excl= 0/43 solved=0 open=43 | visits=  860000 | cpu=5.810s
+  ARM M2_100k      | excl= 2/43 solved=0 open=41 | visits= 4238002 | cpu=27.386s
+  ARM M6_20k       | excl= 0/43 solved=0 open=43 | visits=  860000 | cpu=8.215s
+  ARM ChildGL2     | excl= 0/43 solved=0 open=43 | visits= 1720000 | cpu=20.438s | survivor_GL2_gain: mean=+0.736 max=+1.075 obj (0-vis excl=0)
+  ARM ChildGL2+T1  | excl= 0/43 solved=0 open=43 | visits= 1720000 | cpu=19.899s | survivor_GL2_gain: mean=+0.943 max=+2.382 obj (0-vis excl=0)

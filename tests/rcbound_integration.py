@@ -299,7 +299,10 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             active.add("witness")
         pn = int(row["parent_nodes"])
         assert 0 <= pn <= parent, row
-        assert 0 <= int(row["child_nodes"]) <= int(row["children"]) * child, row
+        retry_m = re.search(r"cut\.rc_child_retry\s*=\s*(\d+)", params)
+        retry_cap = int(retry_m.group(1)) if retry_m else 0
+        max_child_nodes = int(row["children"]) * child + min(10, int(row["children"]) // 4) * max(0, retry_cap)
+        assert 0 <= int(row["child_nodes"]) <= max_child_nodes, row
         if parent == 1 and pn == 1 and node[2] == "-" and ub > min(costs.values()):
             # At the root at least one completion lies below the cutoff.
             # One visit cannot reach a leaf, so this stage cannot raise the bound.
@@ -491,12 +494,28 @@ def free_assignment_caps(solver, folder, costs):
     defaults = settings(base)
     assert defaults.returncode == 0, defaults.stderr
     for key, value, ceiling in (("cut.rc_max_free", 60, 80), ("cut.rc_probe_max", 30, 80),
-                                ("cut.rc_auto_scale", 0, 1)):
+                                ("cut.rc_auto_scale", 0, 1), ("cut.rc_mode", 0, 15),
+                                ("cut.rc_child_retry", 0, 100000000)):
         assert f"setting {key} {value} default policy" in defaults.stdout
         for invalid in (-1, ceiling + 1):
             result = settings(base.replace("[settings]", f"[settings]\n{key} = {invalid}"))
             assert result.returncode == 2 and key in result.stderr and f"0..{ceiling}" in result.stderr, result
-    return 6
+    assert "setting cut.rc_max_gap 0 default policy" in defaults.stdout
+    for invalid in (-0.1, 1.1):
+        result = settings(base.replace("[settings]", f"[settings]\ncut.rc_max_gap = {invalid}"))
+        assert result.returncode == 2 and "cut.rc_max_gap" in result.stderr, result
+
+    # End-to-end checks for cut.rc_max_gap, cut.rc_mode (2, 6, 14) and cut.rc_child_retry.
+    ub_loose = max(costs.values()) + 2
+    gated_gap = FROZEN_PARAMS.replace("[settings]", "[settings]\ncut.rc_max_gap = 0.000001")
+    solve(solver, folder, costs, 1, 50000, 5000, ub_loose, gated_gap, probe=20, frozen=20)
+    assert not (folder / "rc").read_text(), "tight cut.rc_max_gap failed to skip wide-gap RC"
+    open_gap = FROZEN_PARAMS.replace("[settings]", "[settings]\ncut.rc_max_gap = 0.99")
+    assert solve(solver, folder, costs, 1, 50000, 5000, min(costs.values()) + 2, open_gap, probe=20, frozen=20)
+    for md in (2, 6, 14):
+        mode_par = PARAMS.replace("[settings]", f"[settings]\ncut.rc_mode = {md}\ncut.rc_child_retry = 50000\ncut.rc_auto_scale = 1")
+        solve(solver, folder, costs, 1, 100000, 5, min(costs.values()) + 2, mode_par, use_child=True)
+    return 11
 
 
 def guided_resume(solver, folder, costs, child_only=False, late=False):
