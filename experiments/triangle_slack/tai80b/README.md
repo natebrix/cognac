@@ -1,9 +1,12 @@
 # tai80b reduced-cost pilot, December 13
 
-**At full budgets, RC gained 100,001 at the root and excluded none of
-the 159 children screened across two branching nodes.** The first
-off-path sibling closed by ordinary cutting planes (CP). We need to
-measure more of the first level before estimating the cost of a solve.
+**The [four nearby siblings](nearby.md) kept all 316 grandchildren
+and used 2.45 solver CPU hours.** Two surviving grandchildren have the
+same 78 free rows and columns. Swapping their fixed assignments changes
+every completion's cost by at most 128,462 in absolute value. This
+suggests testing whether one certificate can help bound both nodes. The
+[paired baseline](nearby.md#optional-paired-baseline-on-the-original-mac)
+replays just those two grandchildren with the unchanged Mac build.
 
 ## Full pilot on the Mac
 
@@ -47,7 +50,7 @@ the binary and state digests. Those files remain on the Mac. The
 checks below compare recorded traces and rescore feasible permutations.
 They do not reconstruct the numerical certificates.
 
-## Which siblings to test next
+## How the nearby siblings were selected
 
 The [CP marginal and lookahead replay](cp_lines.md) still favors
 row 6 among the five leading rows and columns. The strongest marginal,
