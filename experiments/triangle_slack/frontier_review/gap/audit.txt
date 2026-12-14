@@ -1,0 +1,19 @@
+tai60b    checks  hits  step 250 s  all live s  share live  share solve  CP branches  max final gap
+live    418          0     538.307    1829.081      29.43%       0.208%          173        0.4438%
+retry   348          0     454.886    1569.913      28.98%       0.199%          170        0.4438%
+
+tai80b   pre-RC gap   LB gain  frozen s   live s    exit s   total RC s
+-           2.0227%  100000.7     0.000    0.000    94.737       94.737
+6:0         1.5154%       0.0     3.792   20.634    85.478      109.904
+6:37        1.5204%       0.0     4.269   22.579    90.244      117.092
+6:51        1.3439%  100000.5     4.223   23.988    72.955      101.166
+6:33        1.4969%  100000.3     3.925   21.034    88.319      113.278
+6:19        1.5596%       0.0     4.051   21.563    84.521      110.135
+6:49        1.6709%       0.0     4.746   22.620    86.011      113.377
+All open nodes 759.688 RC s / 20114.109 solver s (3.78%)
+
+sko42 auto, above 0.003  326/1427 CP branches, 294/1303 matched
+Matched CP bounds differ at printed precision on 160
+Missing processed children within 0.003  10793/10796
+Above 0.003  3 missing DNN leaves costing 11.595 base CPU s, break-even 39.4 ms per matched wide line
+sko49 estimator, cutoff 23386.05, above 0.003  1470/7014 CP branches

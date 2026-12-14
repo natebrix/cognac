@@ -1,0 +1,28 @@
+--- a/dnn.C
++++ b/dnn.C
+@@ -1619,0 +1620,21 @@
++// Instrumentation for local replay only. Follows the joint/fresh binary format.
++static void dump_probe(const RCCertificate &cert, const MAT *A, const MAT *B, const MAT *C,
++                       double shift, double cutoff, int step) {
++  const char *dir = std::getenv("TRACE_CERT_DIR");
++  if (!dir || !cert.m) return;
++  std::string path = std::string(dir)+"/"+std::to_string(step)+".bin";
++  auto f = std::fopen(path.c_str(), "wb");
++  if (!f) std::abort();
++  const long long header[] = {cert.m, cert.offset, cert.scale};
++  const double values[] = {cert.poly, shift, cutoff};
++  auto put = [&](const void *buf, size_t bytes) {
++    if (std::fwrite(buf, 1, bytes, f) != bytes) std::abort();
++  };
++  put(header, sizeof header);
++  put(values, sizeof values);
++  for (auto matrix : {A, B, C})
++    for (int i = 0; i < cert.m; ++i) put(matrix->me[i], cert.m * sizeof(double));
++  put(cert.matrix.data(), cert.matrix.size()*sizeof(long long));
++  if (std::fclose(f) != 0) std::abort();
++}
++
+@@ -2204,0 +2226 @@
++          dump_probe(cert, A, B, C, shift, cutoff, it);
+@@ -2335,0 +2358 @@
++      dump_probe(*par.rc_out, A, B, C, shift, cutoff, 0);

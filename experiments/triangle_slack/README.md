@@ -1,5 +1,9 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**December 14, [frontier review](frontier_review/)** · Two-sided screening
+removed eleven more children on two warm sko49 lines. Four 56-free
+tai60b replays compare local probes with transferred certificates.
+
 **December 14, full tai60b solve** · [Selective retry audit](selective/full_solve.md)
 records a drop from 71.73 to 63.53 solver CPU hours. The new tree
 omitted 145 children and 32 descendants. All 858 shared nodes kept

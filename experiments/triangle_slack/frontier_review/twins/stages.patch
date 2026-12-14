@@ -1,0 +1,10 @@
+--- a/latest/rcbound.C
++++ b/latest/rcbound.C
+@@ -201 +201,6 @@
+-  I budget(I target) const { return scale * (target - 1 - offset) - gl; }
++  I budget(I target) const {
++    // transfer checks the upper endpoint at goal. Earlier stages can
++    // have arbitrarily less room. Negative budgets are all infeasible.
++    const __int128 left = static_cast<__int128>(scale) * (target - 1 - offset) - gl;
++    return left < 0 ? -1 : static_cast<I>(left);
++  }
