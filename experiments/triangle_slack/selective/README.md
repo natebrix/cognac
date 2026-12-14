@@ -1,5 +1,8 @@
 # Selective child retries on warm tai60b subtrees
 
+**How wide a line should we retry?** The [percentage study](threshold/)
+compares the CPU spent on retries with the CPU saved on omitted children.
+
 **Where did 25% come from?** [The A29 and B29 comparison](quarter/)
 traces the original choice and tests removing the ceiling of ten.
 These two selected subtrees used 23.47% less paired solver CPU.
@@ -113,8 +116,8 @@ no exclusions here.
 
 ## When the extra pass runs
 
-In [settings or a DNN section](../../../RUNNING.md) the recommended trial
-uses the following values.
+The original trial used the following values in
+[settings or a DNN section](../../../RUNNING.md).
 
 ```ini
 cut.rc_nodes = 5000000
@@ -123,8 +126,10 @@ cut.rc_child_nodes = 20000
 cut.rc_child_retry = 500000
 ```
 
-Both new controls default to zero. The solver first finishes the usual
-screens. If there were no invalid results and 1 through
+The retry budget and split switch default to zero. The original limits
+are now configurable with `cut.rc_child_retry_pct` (default 25) and
+`cut.rc_child_retry_cap` (default 10). With those limits the solver
+first finishes the usual screens. If there were no invalid results and 1 through
 `min(10, floor(m/4))` searches hit the cap, retry just those searches,
 where m counts free assignments before branching. A retry starts fresh
 and keeps the forced LAP dual prices. It checks row and column prices and

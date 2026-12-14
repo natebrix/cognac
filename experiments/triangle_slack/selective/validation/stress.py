@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run import LAB, score
 
 
-def trial(binary, data, rec, original, out):
+def trial(command, data, rec, original, out):
     key = rec["key"]
     path = data / (key + ".bin")
     with path.open("rb") as fp:
@@ -38,7 +38,7 @@ def trial(binary, data, rec, original, out):
     np.savetxt(buf, cert, "%d")
     buf.write(f"{shift}\n".encode())
     np.savetxt(buf, c.T, "%.17g")
-    setup, *calls = subprocess.check_output([binary], input=buf.getvalue()).decode().splitlines()
+    setup, *calls = subprocess.check_output(command, input=buf.getvalue()).decode().splitlines()
     for call in calls:
         kind, row, col, status, value, visits, leaves, cpu, *p = call.split()
         if status == "solved":
@@ -54,7 +54,7 @@ def trial(binary, data, rec, original, out):
     sys.stdout.flush()
 
 
-def main(binary, data):
+def main(binary, data, *options):
     if not __debug__:
         raise RuntimeError("Run without -O")
     out = csv.writer(sys.stdout, lineterminator="\n")
@@ -65,8 +65,8 @@ def main(binary, data):
         selected = [r for r in csv.DictReader(f) if r["m"] == "57"]
     assert len(selected) == 2
     for r in selected:
-        trial(binary, data, r, lines[r["fixes"]], out)
+        trial([binary, *options], data, r, lines[r["fixes"]], out)
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]))
+    main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]), *sys.argv[3:])

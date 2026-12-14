@@ -7,6 +7,7 @@
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -57,7 +58,9 @@ struct Measure {
 };
 }
 
-int main() {
+int main(int argc, char **argv) {
+  const bool all = argc == 2 && std::string_view(argv[1]) == "--all-screens";
+  check(argc == 1 || all);
   std::ios::sync_with_stdio(false);
   std::cin.tie(nullptr);
   std::cout << std::fixed << std::setprecision(6);
@@ -83,7 +86,7 @@ int main() {
   const double start = cpu();
   check(rc.init(cert, &a.mat, &b.mat, &c.mat, shift, goal - 0.5));
   std::cout << cpu() - start << '\n';
-  for (bool split : {false, true}) {
+  if (!all) for (bool split : {false, true}) {
     std::vector<int> perm;
     const Measure t{rc};
     const double lb = split ? rc.improve_split(base, parent_cap, &perm)
@@ -108,6 +111,6 @@ int main() {
     int row = side == 'r' ? index : i, col = side == 'c' ? index : i;
     if (run(row, col, false) == Status::Limited) limited.emplace_back(row, col);
   }
-  if (limited.size() <= static_cast<size_t>(std::min(10, m/4)))
+  if (all || limited.size() <= static_cast<size_t>(std::min(10, m/4)))
     for (auto [r, c_] : limited) run(r, c_, true);
 }

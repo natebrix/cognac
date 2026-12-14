@@ -1,0 +1,43 @@
+Paired CPU seconds. Stress keeps adverse parent noise and doubles retry CPU.
+Drop also removes the most expensive omitted child from the savings.
+case  limit  min%  out   retry   Δparent    avoided       net    stress       drop
+a29 13/57  23%    8   19.68     29.03   1347.24   1318.21   1298.54     709.99
+b29 14/57  25%    9   21.13     40.09   1486.64   1446.55   1425.42     863.68
+a24 20/57  36%   11   31.19     37.98    895.20    857.22    826.03     684.56
+b24 15/57  27%    9   23.24     20.85    926.89    906.04    880.40     739.49
+
+Gate replay on four selected subtrees, absolute cap off
+ min%   total s    saved s   stressed saving s
+   0%  23876.59       0.00                0.00
+  23%  22558.38    1318.21             1298.54
+  25%  21111.83    2764.76             2723.96
+  27%  20205.79    3670.80             3604.36
+  36%  19348.57    4528.02             4430.39
+
+Cloud reference only, measuring the same child paths on the previous hosts
+a24  omitted 11  DNN 11  absent CPU s 759.848  all leaves s 4157.514
+b24  omitted 9  DNN 9  absent CPU s 869.398  all leaves s 3520.359
+
+Cloud tai60b, more than ten surviving children. Each row is a marginal group.
+Counts proxy the number of limits. Immediate leaf CPU measures exposure only.
+ min%   lines  children    leaves    CPU h
+  21%       1        12        12    0.671
+  23%       1        13        13    1.082
+  24%       1        13        11    0.962
+  25%       1        14        14    1.093
+  27%       3        37        33    1.114
+  29%       1        12        10    0.062
+  34%       1        19        14    0.920
+  36%       5        95        84    4.384
+  38%       1        20        19    1.252
+  42%       1        22        22    1.343
+  65%       3       103       101    1.146
+  68%       1        40        39    0.818
+  70%       2        78        72    4.256
+  87%       1        52        48    1.295
+  92%       1        53        47    0.751
+  99%       1        57        51    0.710
+
+Early CP stress, 57 free, all limits retried. Search CPU only.
+a33-1-33-10  49/57  excluded 5  solved 0  limited 44  retry s 156.35
+b39-1-39-10  57/57  excluded 0  solved 0  limited 57  retry s 204.57

@@ -81,17 +81,14 @@ saved 23% of the total CPU.
 
 Use `cut.rc_child_retry_cap = 0` with `cut.rc_child_retry = 500000` for
 the next Taillard test. The cap defaults to 10 to preserve existing
-recipes. Zero keeps the quarter-line rule and removes only the absolute
-ceiling. A zero visit budget still turns off retries. Keep the same
+recipes. Zero removes the absolute ceiling. The percentage defaults to 25. A zero visit budget still turns off retries. Keep the same
 build for a running solve because adding this policy key changes the
 settings hash.
 
 These are related, deliberately selected cases. They support retrying
 at 13/57 and 14/57. They tell us little about where to stop beyond a
-quarter. A useful next comparison is the pair of 57-free `1:24` lines
-in the previous cloud tree, which had 15 and 20 survivors, all leaves.
-Hold the visit budgets fixed and measure the cost of misses before
-widening the fractional limit.
+quarter. The [percentage follow-up](../threshold/) compares the
+57-free `1:24` lines at 25% and 40% with the absolute ceiling off.
 
 [Reproduction](reproduce.md) · [Per-child CPU](leaves.csv) ·
 [Summary](summary.txt) · [Parent and leaf traces](traces.zip) ·
