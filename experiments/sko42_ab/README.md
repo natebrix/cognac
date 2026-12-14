@@ -120,3 +120,9 @@ second batch's results"); the comparison by depth is `arms_s49_by_depth.txt`, wi
 python3 -I experiments/sko42_ab/arms_by_depth.py \
   infra/phase1/runs/sko42-261208-{base2,base,ho10,cp,hocp,sbg}
 ```
+
+## RC precision (Dec 14)
+
+[Three guided solves and their matched children](rc_scale.md) compare no
+RC, a fixed scale of 256 and automatic precision. Automatic screening
+saved 12.79 CPU hours over the control.

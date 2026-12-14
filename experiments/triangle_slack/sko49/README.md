@@ -144,7 +144,15 @@ make -C latest -f makefile -f "$here/scalecheck.mk" \
 python3 -I "$here/scalecheck.py" "$out/scalecheck" "$out/snapshots"
 ```
 
-## Next comparison on sko42
+## Completed comparison on sko42
+
+[The full solves and trace comparison](../../sko42_ab/rc_scale.md) show
+that automatic precision saved 5.79% of CPU against the no-RC control
+and 3.78% against fixed precision. Almost all of the missing children
+closed in the control's first DNN solve. The next sko49 test should
+measure how the benefit depends on the gap at CP exit.
+
+### Original experiment design
 
 The [three-arm spec](../../../infra/phase1/specs/sko42-rc-scale.spec)
 uses the same guide, branching rules and full CP settings on each solve.
