@@ -80,6 +80,9 @@ solver work. They do not estimate AWS charges or the exact cost of interruptions
 
 ## The next test
 
+**Follow-up.** [A29 and B29 are complete](quarter/). With the ceiling
+removed, the quarter-line rule eliminated 17 of 27 children.
+
 | Children recorded in live | Parents present in both runs | Parents with fewer children | Direct children gone | Baseline CPU absent, including descendants |
 |---|---:|---:|---:|---:|
 | 1 | 64 | 0 | 0 | 0 |

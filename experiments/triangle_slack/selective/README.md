@@ -1,5 +1,9 @@
 # Selective child retries on warm tai60b subtrees
 
+**Where did 25% come from?** [The A29 and B29 comparison](quarter/)
+traces the original choice and tests removing the ceiling of ten.
+These two selected subtrees used 23.47% less paired solver CPU.
+
 **Full solve follow-up.** [The complete tai60b comparison](full_solve.md)
 measured an 11.43% saving in solver CPU. Both runs proved 608,215,054.
 
