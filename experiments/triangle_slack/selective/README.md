@@ -1,5 +1,8 @@
 # Selective child retries on warm tai60b subtrees
 
+**Full solve follow-up.** [The complete tai60b comparison](full_solve.md)
+measured an 11.43% saving in solver CPU. Both runs proved 608,215,054.
+
 **December 14, 2026.** Keep the staged parent search. Try a second
 search on a short list of children that ran out of visits. With the
 [live recipe](../../../infra/phase1/recipes/tai60b_live.par), retrying
@@ -136,7 +139,7 @@ archived calls, leaving 13, 4, 10 and 2 children open in the four
 fixed-line simulations. The measurements above illustrate why the last
 count alone is insufficient for choosing a production policy.
 
-## Where a full run could pay
+## How the full run was chosen
 
 The [previous full solve](../../../infra/phase1/runs/tai60b-live/readout.md)
 used 71.73 CPU hours. In the [archived tree](history.py) 147 of 173
@@ -148,9 +151,8 @@ cannot distinguish a cap from an exact solution retained by the witness
 policy or an unavailable screen. These costs are historical exposure,
 and only an unknown fraction can be recovered.
 
-The [proposed spec](../../../infra/phase1/specs/tai60b-retry.spec)
+The [full run spec](../../../infra/phase1/specs/tai60b-retry.spec)
 keeps the existing 260 slots, starting cutoff, trace and unit sizes.
 Its [recipe](../../../infra/phase1/recipes/tai60b_retry.par) changes
-only the retry budget from the live arm. Compare total solver CPU
-against `tai60b-live`, then elapsed time. This experiment has not launched.
-Use a fresh run because adding the two settings changes the policy hash.
+only the retry budget from the live arm. The [audit](full_solve.md)
+compares total solver CPU against `tai60b-live`, then elapsed time.

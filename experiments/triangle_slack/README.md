@@ -1,5 +1,10 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**December 14, full tai60b solve** · [Selective retry audit](selective/full_solve.md)
+records a drop from 71.73 to 63.53 solver CPU hours. The new tree
+omitted 145 children and 32 descendants. All 858 shared nodes kept
+their outcomes and branch choices. Coordinator wall rose by 5m 45s.
+
 **December 14, matched solves** · [Selective child retries](selective/) cut
 total solver CPU from 498.29 to 450.74 seconds on a 40-free tai60b
 subtree. The four-way comparison favors retrying limited children and
