@@ -41,6 +41,9 @@ public:
   // If a finished stage proves its own minimum below target, also
   // return a minimizing local A-row -> B-column permutation.
   double improve(double base, int max_nodes, std::vector<int> *completion = nullptr);
+  // Spend one fifth on improve, then any unused visits directly at the
+  // cutoff with two-sided branching and a separate QAP lower bound.
+  double improve_split(double base, int max_nodes, std::vector<int> *completion = nullptr);
   // Test the final target directly, without a starting bound. True proves
   // every completion exceeds cutoff. An interrupted search returns false.
   bool fathom(int max_nodes);
@@ -57,6 +60,9 @@ public:
   // may supply the exact minimum and a permutation below the target.
   ChildResult direct(int max_nodes);
   ChildResult screen(int row, int col, int max_nodes);
+  // Retry a limited screen with fresh visits, the forced LAP duals and
+  // two-sided branching. Same completion and witness rules as screen.
+  ChildResult retry(int row, int col, int max_nodes);
   // Callers without an incumbent path can use cutoff proofs only.
   bool exclude(int row, int col, int max_nodes) {
     return screen(row, col, max_nodes).status == ChildStatus::Excluded;

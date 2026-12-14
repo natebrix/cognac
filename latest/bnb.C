@@ -230,6 +230,11 @@ struct NodeRC {
   long long child_best = 0;
   std::vector<int> child_perm;
   bool child_updated = false, probe_updated = false;
+  int retry_budget = 0, retry_count = 0;
+  int retry_excluded = 0, retry_solved = 0, retry_limited = 0, retry_invalid = 0;
+  long long retry_visits = 0, retry_leaves = 0;
+  double retry_cpu = 0;
+  bool split = false;
 
   // A completed search can prove the minimum *and* find a minimizer.
   // Restore the fixed pairs and check the full permutation independently
@@ -262,7 +267,8 @@ struct NodeRC {
     if (ready) scale = cert.scale;
     if (ready && visits > 0) {
       std::vector<int> local, perm;
-      bound = search.improve(base, visits, &local);
+      bound = split ? search.improve_split(base, visits, &local)
+                    : search.improve(base, visits, &local);
       if (!local.empty()) {
         if (restore(node, local, q, bound, perm)) {
           updated = bound < solution->getObjective();
@@ -285,42 +291,73 @@ struct NodeRC {
   // Work in reduceQAP order, independently of the region side. Only
   // process children left after ordinary branching and any sb.reuse.
   void screen(const QAPAssignment &parent, QAPAssignment *kid, int &kids, int &kept,
-              int visits, bool use_witness, QAP *q, QAPSolution *solution) {
-    if (!ready || visits <= 0 || !kids) return;
+              int m, int visits, bool use_witness, QAP *q, QAPSolution *solution) {
+    if (!ready || visits <= 0 || !kids || kids > m || m > RCBound::max_free) return;
     const clock_t t = clock();
-    children = kids;
     bool row;
     int line;
     branch_last_line(row, line);
     if (line < 0 || line >= parent.n) return;
+    children = kids;
     using Status = RCBound::ChildStatus;
-    int w = 0;
+    Status outcome[RCBound::max_free];
     std::vector<int> perm;
-    for (int i = 0; i < kids; ++i) {
+    auto examine = [&](int i, bool retry) {
       const int r = row ? line : kid[i].pinv[line];
       const int c = row ? kid[i].p[line] : line;
-      if (r >= 0 && r < parent.n && c >= 0 && c < parent.n &&
-          parent.p[r] == NONE && parent.pinv[c] == NONE) {
-        int local_r = 0, local_c = 0;
-        for (int j = 0; j < r; ++j) local_r += parent.p[j] == NONE;
-        for (int j = 0; j < c; ++j) local_c += parent.pinv[j] == NONE;
-        auto result = search.screen(local_r, local_c, visits);
-        if (result.status == Status::Excluded) continue;
-        if (result.status == Status::Limited) ++child_limited;
-        else if (result.status == Status::Solved &&
-                 restore(parent, result.permutation, q, result.value, perm) && perm[r] == c) {
-          // The forced pair is part of the parent-local permutation.
-          // Its minimum is an upper bound for the parent, never a lower bound.
-          if (!child_solved || result.value < child_best) {
-            child_best = result.value;
-            best_row = r;
-            best_col = c;
-            child_perm.swap(perm);
-          }
-          ++child_solved;
-          if (use_witness) continue;
-        } else ++child_invalid;
-      } else ++child_invalid;
+      if (r < 0 || r >= parent.n || c < 0 || c >= parent.n ||
+          parent.p[r] != NONE || parent.pinv[c] != NONE) return Status::Invalid;
+      int local_r = 0, local_c = 0;
+      for (int j = 0; j < r; ++j) local_r += parent.p[j] == NONE;
+      for (int j = 0; j < c; ++j) local_c += parent.pinv[j] == NONE;
+      auto result = retry ? search.retry(local_r, local_c, retry_budget)
+                          : search.screen(local_r, local_c, visits);
+      if (result.status != Status::Solved) return result.status;
+      if (!restore(parent, result.permutation, q, result.value, perm) || perm[r] != c)
+        return Status::Invalid;
+      // A forced minimum is an upper bound for the parent, never a lower bound.
+      if (!child_solved || result.value < child_best) {
+        child_best = result.value;
+        best_row = r;
+        best_col = c;
+        child_perm.swap(perm);
+      }
+      ++child_solved;
+      return Status::Solved;
+    };
+
+    // Decide from the complete first pass. m is the full line length even
+    // when QPB, symmetry or strong branching eliminated candidates earlier.
+    for (int i = 0; i < kids; ++i) {
+      outcome[i] = examine(i, false);
+      if (outcome[i] == Status::Limited) ++child_limited;
+      if (outcome[i] == Status::Invalid) ++child_invalid;
+    }
+    if (retry_budget > 0 && !child_invalid && child_limited > 0 &&
+        child_limited <= std::min(10, m / 4)) {
+      const clock_t start = clock();
+      const long long nodes = search.nodes, leaves = search.leaves;
+      retry_count = child_limited;
+      for (int i = 0; i < kids; ++i) if (outcome[i] == Status::Limited) {
+        outcome[i] = examine(i, true);
+        switch (outcome[i]) {
+        case Status::Excluded: ++retry_excluded; break;
+        case Status::Solved:   ++retry_solved; break;
+        case Status::Limited:  ++retry_limited; break;
+        case Status::Invalid:  ++retry_invalid; break;
+        }
+      }
+      child_limited = retry_limited;
+      child_invalid += retry_invalid;
+      retry_visits = search.nodes - nodes;
+      retry_leaves = search.leaves - leaves;
+      retry_cpu = double(clock() - start) / CLOCKS_PER_SEC;
+    }
+
+    int w = 0;
+    for (int i = 0; i < kids; ++i) {
+      if (outcome[i] == Status::Excluded || (use_witness && outcome[i] == Status::Solved))
+        continue;
       if (w != i) kid[w] = kid[i];
       ++w;
     }
@@ -394,7 +431,16 @@ struct NodeRC {
           snprintf(buf, sizeof buf, " scale %lld gl_loss %.17g", scale, search.gl_loss);
           extra += buf;
         }
+        if (split && parent_nodes) extra += " parent_split 1";
         if (children) {
+          if (retry_budget) {
+            char buf[320];
+            snprintf(buf, sizeof buf, " retry_count %d retry_visits %lld retry_leaves %lld retry_cpu %.6f"
+                     " retry_excluded %d retry_solved %d retry_limited %d retry_invalid %d",
+                     retry_count, retry_visits, retry_leaves, retry_cpu, retry_excluded, retry_solved,
+                     retry_limited, retry_invalid);
+            extra += buf;
+          }
           extra += " child_solved " + std::to_string(child_solved)
                  + " child_limited " + std::to_string(child_limited)
                  + " child_invalid " + std::to_string(child_invalid)
@@ -1849,6 +1895,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    const int rc_visits = rc_enabled ? (int)db->v.i("cut.rc_nodes") : 0;
 	    rc_child_visits = rc_enabled ? (int)db->v.i("cut.rc_child_nodes") : 0;
 	    rc_child_witness = db->v.i("cut.rc_child_witness") != 0;
+	    rc.retry_budget = rc_child_visits ? (int)db->v.i("cut.rc_child_retry") : 0;
+	    rc.split = rc_visits && db->v.i("cut.rc_split");
 	    RCCertificate cert;
 	    if (rc_visits || rc_child_visits)
 	      dp.rc_out = &cert;
@@ -2024,7 +2072,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    kids = w;
 	  }
 	}
-	rc.screen(node, kid, kids, loc_kept, rc_child_visits, rc_child_witness, q, s);
+	rc.screen(node, kid, kids, loc_kept, m, rc_child_visits, rc_child_witness, q, s);
 	if (rc.child_updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	  guide_return = true;
 #endif

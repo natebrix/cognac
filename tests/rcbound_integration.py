@@ -111,11 +111,32 @@ def check_tree(trace, costs):
     return nodes
 
 
+def check_retries(row, budget):
+    count, visits, leaves, excluded, solved, limited, invalid = (
+        int(row["retry_" + k]) for k in
+        ("count", "visits", "leaves", "excluded", "solved", "limited", "invalid")
+    )
+    assert count == excluded + solved + limited + invalid and not invalid, row
+    # Reconstruct the first pass from the final child statuses. All
+    # first-pass limits must be retried together, or all must be kept.
+    original = int(row["child_limited"]) - limited + count
+    assert 0 <= original <= int(row["children"]), row
+    assert count == (original if original <= min(10, int(row["m"]) // 4) else 0), row
+    assert 0 <= leaves <= min(visits, int(row["child_leaves"])), row
+    assert limited * budget <= visits <= count * budget, row
+    assert 0 <= float(row["retry_cpu"]) <= float(row["cpu"]) + 1e-6, row
+    assert solved <= int(row["child_solved"]) and excluded <= int(row["excluded"]), row
+
+
 def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0, frozen=0,
-          use_child=False):
+          use_child=False, retry=0, split=False):
     par = folder / "run.par"
     if use_child:
         params = params.replace("[settings]", "[settings]\ncut.rc_child_witness = 1")
+    if retry:
+        params = params.replace("[settings]", f"[settings]\ncut.rc_child_retry = {retry}")
+    if split:
+        params = params.replace("[settings]", "[settings]\ncut.rc_split = 1")
     par.write_text(params.format(side=side, parent=parent, child=child, probe=probe, frozen=frozen))
     trace, rc = folder / "nodes", folder / "rc"
     trace.write_text("")
@@ -265,6 +286,10 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             continue
         node = nodes[row["fixes"]]
         if int(row["children"]):
+            if retry:
+                check_retries(row, retry)
+            else:
+                assert "retry_count" not in row, row
             solved, limited, invalid, updated = (int(row["child_" + k]) for k in
                                                ("solved", "limited", "invalid", "updated"))
             assert node[7] == "B" and not invalid and int(node[10]) == limited + (0 if use_child else solved), row
@@ -299,7 +324,9 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             active.add("witness")
         pn = int(row["parent_nodes"])
         assert 0 <= pn <= parent, row
-        assert 0 <= int(row["child_nodes"]) <= int(row["children"]) * child, row
+        assert int(row.get("parent_split", 0)) == int(split and pn > 0), row
+        first_pass = int(row["child_nodes"]) - int(row.get("retry_visits", 0))
+        assert 0 <= first_pass <= int(row["children"]) * child, row
         if parent == 1 and pn == 1 and node[2] == "-" and ub > min(costs.values()):
             # At the root at least one completion lies below the cutoff.
             # One visit cannot reach a leaf, so this stage cannot raise the bound.
@@ -319,6 +346,61 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
     assert not traced_live, traced_live
     assert not traced_frozen, traced_frozen
     return active
+
+
+def selective_retries(solver, folder, costs):
+    # On both asymmetric cases the root first pass leaves just the
+    # optimum-path assignment unresolved at a tight cutoff.
+    opt = min(costs.values())
+
+    def run(side, ub, **options):
+        solve(solver, folder, costs, side, 1, 1, ub, **options)
+        tokens = (folder / "rc").read_text().splitlines()[0].split()
+        root = dict(zip(tokens[::2], tokens[1::2]))
+        assert root["fixes"] == "-", root
+        decisions = [s.rsplit(" ", 1)[0] for s in (folder / "nodes").read_text().splitlines()]
+        return root, decisions
+
+    for side in (0, 1):
+        root, control = run(side, opt + 2, use_child=True)
+        assert root["child_limited"] == "1", root
+        root, decisions = run(side, opt + 2, use_child=True, retry=1)
+        assert root["retry_limited"] == "1" and decisions == control, root
+
+        # A completed retry can supply a checked witness. It cannot
+        # remove a solved child unless witness reuse is enabled.
+        for witness in (False, True):
+            root, _ = run(side, opt + 2, use_child=witness, retry=500000, split=True)
+            assert root["retry_solved"] == "1" and int(root["child_best"]) == opt, root
+            assert root["child_limited"] == "0", root
+        root, _ = run(side, opt, retry=500000)
+        assert root["retry_excluded"] == "1" and root["excluded"] == root["children"], root
+
+        root, _ = run(side, max(costs.values()) + 2, retry=500000)
+        assert int(root["child_limited"]) > 1 and root["retry_count"] == "0", root
+        # Enough visits to complete the second parent search, but not
+        # its one-fifth legacy stage. Check the exact incumbent value.
+        assert "witness" in solve(solver, folder, costs, side, 20, 0, opt + 2, split=True)
+    return 14
+
+
+def quarter_line(solver, folder):
+    # At exactly two limits on an eight-way line, one retry excludes
+    # its child. The other reaches a leaf before exhausting 13 visits.
+    a, b, c = make_instance("asymB", 8, random.Random(1))
+    a = [[101 * x for x in row] for row in a]
+    write_dat(folder / "x.dat", a, b, c)
+    costs = enumerate_all(a, b, c)
+    for limit in (13, 500000):
+        solve(solver, folder, costs, 0, 1, 1, min(costs.values()) + 675,
+              use_child=True, retry=limit)
+        tokens = (folder / "rc").read_text().splitlines()[0].split()
+        root = dict(zip(tokens[::2], tokens[1::2]))
+        assert root["retry_count"] == "2" and root["retry_excluded"] == "1", root
+        assert int(root["retry_leaves"]) > 0, root
+        assert int(root["retry_limited"]) == int(limit == 13), root
+        assert int(root["child_updated"]) == int(limit != 13), root
+    return 2
 
 
 def early_probes(solver, folder, costs):
@@ -491,7 +573,8 @@ def free_assignment_caps(solver, folder, costs):
     defaults = settings(base)
     assert defaults.returncode == 0, defaults.stderr
     for key, value, ceiling in (("cut.rc_max_free", 60, 80), ("cut.rc_probe_max", 30, 80),
-                                ("cut.rc_auto_scale", 0, 1)):
+                                ("cut.rc_auto_scale", 0, 1), ("cut.rc_split", 0, 1),
+                                ("cut.rc_child_retry", 0, 100000000)):
         assert f"setting {key} {value} default policy" in defaults.stdout
         for invalid in (-1, ceiling + 1):
             result = settings(base.replace("[settings]", f"[settings]\n{key} = {invalid}"))
@@ -536,14 +619,21 @@ def guided_resume(solver, folder, costs, child_only=False, late=False):
         assert f" {field} 1 " in rc.read_text()
     # A checkpoint must not silently pick up a different RC policy.
     if late:
-        par.write_text(par.read_text().replace("cut.rc_probe_late = 1", "cut.rc_probe_late = 0"))
+        adjustments = ["cut.rc_probe_late = 0"]
     elif child_only:
-        par.write_text(par.read_text().replace("cut.rc_child_witness = 1", "cut.rc_child_witness = 0"))
+        adjustments = ["cut.rc_child_witness = 0", "cut.rc_child_retry = 500000"]
     else:
-        par.write_text(par.read_text().replace("[settings]", "[settings]\ncut.rc_frozen_nodes = 100000"))
-    changed = subprocess.run(cmd + ["-r", saved, folder / "x.dat"], cwd=solver.parent,
-                             env=env, capture_output=True, text=True, timeout=30)
-    assert changed.returncode != 0 and "--allow-settings-change" in changed.stderr, changed
+        adjustments = ["cut.rc_frozen_nodes = 100000", "cut.rc_split = 1"]
+    original = par.read_text()
+    for change in adjustments:
+        key = change.split()[0]
+        if key in original:
+            par.write_text(original.replace(key + " = 1", change))
+        else:
+            par.write_text(original.replace("[settings]", "[settings]\n" + change))
+        changed = subprocess.run(cmd + ["-r", saved, folder / "x.dat"], cwd=solver.parent,
+                                 env=env, capture_output=True, text=True, timeout=30)
+        assert changed.returncode != 0 and "--allow-settings-change" in changed.stderr, changed
 
 
 def main(solver, folder):
@@ -572,6 +662,8 @@ def main(solver, folder):
                 seen = solve(solver, folder, costs, side, 1, limit, ub, use_child=True)
                 activity.update((side, event) for event in seen)
                 runs += 1
+        if family == "asymB":
+            runs += selective_retries(solver, folder, costs)
         if family == "asymB" and seed == 1:
             guided_resume(solver, folder, costs)
             guided_resume(solver, folder, costs, child_only=True)
@@ -590,6 +682,7 @@ def main(solver, folder):
             runs += frozen_probes(solver, folder, costs)
             runs += free_assignment_caps(solver, folder, costs)
             runs += auto_scale(solver, folder, costs)
+    runs += quarter_line(solver, folder)
     # Every objective has a fractional part. The integer postprocessor
     # must be bypassed even though the recipe explicitly requests it.
     a, b, c = make_instance("linear", 7, random.Random(5))

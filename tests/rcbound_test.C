@@ -117,7 +117,7 @@ void packing()
   }
 }
 
-void exhaustive(I scale)
+void exhaustive(I scale, bool nonnegative = false)
 {
   std::mt19937 rng(290417);
   RCBound bound;
@@ -131,8 +131,8 @@ void exhaustive(I scale)
       Matrix A(m), B(m), C(m);
       for (int i = 0; i < m; ++i)
         for (int j = 0; j < m; ++j) {
-          A[i][j] = int(rng() % 11) - 5;
-          B[i][j] = int(rng() % 15) - 7;
+          A[i][j] = int(rng() % 11) - (nonnegative ? 0 : 5);
+          B[i][j] = int(rng() % 15) - (nonnegative ? 0 : 7);
           C[i][j] = int(rng() % 19) - 9;
           if (trial % 3 && j < i) {
             A[j][i] = A[i][j] += trial % 3 == 1 ? .5 : 0;
@@ -208,26 +208,49 @@ void exhaustive(I scale)
           check(direct.status == Status::Solved && direct.value == opt, "direct optimum");
           verify(direct.permutation, opt);
         }
+        // A deliberately loose base keeps the 4,000-visit prefix below
+        // every affordable permutation. The remaining 16,000 visits
+        // suffice for the full seven-index tree (13,700 visits). Thus
+        // even tiny cases exercise the joint walk at the real cutoff.
+        before = bound.nodes;
+        completion.assign(1, -1);
+        check(bound.improve_split(opt - 250000000., 20000, &completion) == result,
+              "split parent bound");
+        check(bound.nodes - before > 4000 && bound.nodes - before <= 20000, "split budget");
+        if (opt <= cutoff) verify(completion, opt);
+        else check(completion.empty(), "split exclusion leaked witness");
         for (int i = 0; i < m; ++i)
           for (int j = 0; j < m; ++j) {
             bool expected = forced[i*m+j] > cutoff;
             check(!bound.exclude(i, j, 0) || expected, "forced LAP excluded optimum");
             check(bound.exclude(i, j, 100000) == expected, "child bound");
-            auto child = bound.screen(i, j, 100000);
-            if (expected) {
-              no_witness(child, Status::Excluded);
-            } else {
-              check(child.status == Status::Solved, "missing child proof");
-              check(child.value == forced[i*m+j], "incorrect child optimum");
-              verify(child.permutation, child.value);
-              check(child.permutation[i] == j, "child witness violated forced assignment");
-            }
+            auto verify_child = [&](const RCBound::ChildResult &child) {
+              if (expected) {
+                no_witness(child, Status::Excluded);
+              } else {
+                check(child.status == Status::Solved, "missing child proof");
+                check(child.value == forced[i*m+j], "incorrect child optimum");
+                verify(child.permutation, child.value);
+                check(child.permutation[i] == j, "child witness violated forced assignment");
+              }
+            };
+            verify_child(bound.screen(i, j, 100000));
+            before = bound.nodes;
+            verify_child(bound.retry(i, j, 100000));
+            // A forced LAP can exclude at zero visits. Otherwise stop
+            // one visit before the proof and check for a stale witness.
+            const int used = static_cast<int>(bound.nodes - before);
+            if (used) {
+              before = bound.nodes;
+              no_witness(bound.retry(i, j, used-1), Status::Limited);
+              check(bound.nodes - before == used-1, "interrupted retry budget");
+            } else check(expected, "retry found witness without visiting a leaf");
           }
         ++count;
       }
     }
-  std::printf("scale=%lld: %d exhaustive parent bounds, cutoff proofs, leaf counts and all child decisions passed\n",
-              scale, count);
+  std::printf("scale=%lld %s: %d exhaustive parent bounds, cutoff proofs, leaf counts and child retries passed\n",
+              scale, nonnegative ? "nonnegative products" : "signed products", count);
 }
 
 void limits()
@@ -236,6 +259,7 @@ void limits()
   check(!bound.fathom(100), "uninitialized proof");
   no_witness(bound.direct(5), Status::Invalid);
   no_witness(bound.screen(0, 0, 5), Status::Invalid);
+  no_witness(bound.retry(0, 0, 5), Status::Invalid);
   Matrix A(3);
   auto c = zero(3);
   c.matrix[0] = 120000 * 256;
@@ -278,6 +302,14 @@ void limits()
   no_witness(bound.screen(1, 0, -1), Status::Invalid);
   no_witness(bound.screen(-1, 0, 5), Status::Invalid);
   no_witness(bound.screen(1, 3, 5), Status::Invalid);
+  no_witness(bound.retry(1, 0, 3), Status::Limited);
+  no_witness(bound.retry(1, 0, 0), Status::Limited);
+  no_witness(bound.retry(1, 0, -1), Status::Invalid);
+  no_witness(bound.retry(-1, 0, 5), Status::Invalid);
+  no_witness(bound.retry(1, 3, 5), Status::Invalid);
+  auto retried = bound.retry(1, 0, 5);
+  check(retried.status == Status::Solved && retried.value == 1 &&
+        retried.permutation == child.permutation, "retry witness on final visit");
   check(bound.init(zero(3), &A.a, &A.a, &C.a, 1, .05), "child exclusion setup");
   no_witness(bound.screen(1, 0, 5), Status::Excluded);
   check(child.permutation == Perm{2, 0, 1}, "later search changed saved child witness");
@@ -304,6 +336,8 @@ void limits()
     check(!bound.init(bad, &A.a, &A.a, &A.a, shift, cutoff), "failed to reject invalid data");
     check(!bound.fathom(100) && !bound.exclude(0, 0, 100) && bound.improve(-12, 100) == -12, "stale proof");
     no_witness(bound.screen(0, 0, 5), Status::Invalid);
+    no_witness(bound.retry(0, 0, 5), Status::Invalid);
+    check(bound.improve_split(-12, 100, &witness) == -12 && witness.empty(), "stale split proof");
     no_witness(bound.direct(5), Status::Invalid);
   };
   rejects(c, .1); rejects(c, 0, HUGE_VAL);
@@ -343,7 +377,64 @@ void limits()
     no_witness(bound.direct(16), Status::Excluded);
     no_witness(bound.screen(0, 0, 5), Status::Excluded);
     check(bound.leaves == (sign > 0 ? 0 : 8), "extreme budget");
+    no_witness(bound.retry(0, 0, 5), Status::Excluded);
   }
+}
+
+void forced_dual()
+{
+  // The certificate is exactly the linear objective. After forcing
+  // 0 -> 1 every free B index has a zero-cost option, but row 1 must
+  // still pay at least 4. The forced LAP uses up that entire budget.
+  Matrix z(4), C(4);
+  C[1][0] = 4; C[1][2] = 5; C[1][3] = 6;
+  C[2][3] = 2; C[3][0] = 2; C[3][2] = 1;
+  auto c = zero(4);
+  for (int i = 0; i < 4; ++i)
+    for (int j = 0; j < 4; ++j)
+      c.matrix[1 + 4*i + j] = static_cast<I>(C[i][j]) * c.scale;
+  RCBound bound;
+  check(bound.init(c, &z.a, &z.a, &C.a, 0, 4.05), "forced dual setup");
+  no_witness(bound.screen(0, 1, 4), Status::Limited);
+  auto retry = bound.retry(0, 1, 4);
+  check(retry.status == Status::Solved && retry.value == 4 &&
+        retry.permutation == Perm{1, 0, 2, 3}, "forced dual retry");
+  no_witness(bound.screen(0, 1, 4), Status::Limited);
+}
+
+void split_limits()
+{
+  RCBound bound;
+  Matrix A(3), B(3), C(3);
+  auto c = zero(3);
+  c.matrix[0] = 120000 * 256;
+  c.poly = 120000;
+  Perm witness{9};
+  check(bound.init(c, &A.a, &B.a, &C.a, 180000, 149999.05), "joint cutoff setup");
+  check(bound.improve_split(0, 0, &witness) == 0 && witness.empty() && !bound.nodes,
+        "empty split budget");
+  check(bound.improve_split(0, -1) == 0 && !bound.nodes, "negative split budget");
+  // The certificate alone cannot clear the final target. The true
+  // objective's constant does so in one visit, even with zero prefix.
+  check(bound.improve_split(0, 1) == 150000 && bound.nodes == 1, "joint shortcut");
+  check(bound.improve_split(0, 10) == 150000 && bound.nodes == 4, "split capped prefix");
+
+  // Signed free products disable the nonnegative shortcut. The prefix
+  // clears 100000 in one visit, interrupts the next stage after two visits,
+  // then the final walk needs 16 visits. A partial minimum is inadmissible.
+  A[0][1] = -1;
+  std::fill(B.values.begin(), B.values.end(), 1);
+  check(bound.init(c, &A.a, &B.a, &C.a, 120002, 149999.05), "split witness setup");
+  witness.assign(1, -1);
+  check(bound.improve_split(0, 18, &witness) == 100000 && witness.empty() &&
+        bound.nodes == 18 && bound.leaves == 5, "lost first stage or leaked partial result");
+  check(bound.improve_split(0, 19, &witness) == 120001 && bound.nodes == 37,
+        "split last available visit");
+  std::sort(witness.begin(), witness.end());
+  check(witness == Perm{0, 1, 2}, "split completion missing");
+  // With enough visits to finish the prefix, skip the joint walk even
+  // for a caller that did not request a witness.
+  check(bound.improve_split(0, 85) == 120001 && bound.nodes == 54, "duplicated finished prefix");
 }
 
 void boundary(int m, I scale = 256)
@@ -380,6 +471,7 @@ void boundary(int m, I scale = 256)
   check(witness.size() == static_cast<size_t>(m), "cycle witness missing");
   for (int i = 0; i < m; ++i) check(witness[(i+1)%m] == i, "cycle witness");
   check(bound.exclude(0, prev, 0), "directed inner costs");
+  no_witness(bound.retry(0, prev, 0), Status::Excluded);
   check(!bound.exclude(last, prev, 1000), "cycle retained");
   check(!bound.exclude(0, last, 1000), "highest column retained");
   auto child = bound.screen(0, last, 1000);
@@ -449,6 +541,9 @@ void mixed_domains(int m)
   Perm witness;
   check(bound.improve(0, visits, &witness) == 1 && witness == opt, "mixed parent witness");
   check(bound.improve(0, visits-1, &witness) == 0 && witness.empty(), "mixed partial parent");
+  // The staged prefix is too short even to clear the singleton rows.
+  check(bound.improve_split(0, 2*visits, &witness) == 1 && witness == opt,
+        "mixed split parent witness");
   const int forced = m-3 + 5;
   for (int i : {0, mid, last}) {
     no_witness(bound.screen(i, opt[i], forced-1), Status::Limited);
@@ -456,6 +551,11 @@ void mixed_domains(int m)
     check(child.status == Status::Solved && child.value == 1 && child.permutation == opt,
           "mixed forced witness");
     no_witness(bound.screen(i, i, forced), Status::Excluded);
+    auto retry = bound.retry(i, opt[i], forced);
+    check(retry.status == Status::Solved && retry.value == 1 && retry.permutation == opt,
+          "mixed retry witness");
+    no_witness(bound.retry(i, i, forced), Status::Excluded);
+    no_witness(bound.retry(i, opt[i], m-1), Status::Limited);
   }
   if (m == RCBound::max_free) {
     check(bound.init(c, &A.a, &B.a, &C.a, 2, 1.05), "mixed exclusion setup");
@@ -470,7 +570,10 @@ int main()
 {
   packing();
   for (I scale : {256LL, 1024LL, RCCertificate::max_scale}) exhaustive(scale);
+  exhaustive(RCCertificate::max_scale, true);
   limits();
+  forced_dual();
+  split_limits();
   for (int m : {50, 57}) boundary(m);
   boundary(60, RCCertificate::max_scale);
   for (int m : {60, 61, 63, 64, 65, 79, 80}) mixed_domains(m);

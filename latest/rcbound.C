@@ -21,6 +21,10 @@ constexpr I limit = RCCertificate::limit;
 static_assert(2 * RCCertificate::max_scale + (N+1)*(N+1) + 4*(N+2)
               <= std::numeric_limits<I>::max() / limit, "RC budget range");
 constexpr I inf = 1LL << 60;
+// After reusing the forced LAP duals, each edge costs at most four
+// times the LAP input ceiling plus at most N additional pair charges.
+// This also bounds the sum of row and column prices under any matching.
+static_assert(N * (4 * (4 * (N + 2) + 8) + 8 * N) * limit < inf, "retry cost range");
 // Called only on nonempty masks. A truncating ctz/popcount here could
 // silently skip a feasible permutation or reuse an active scratch level.
 int first(Word x) { return __builtin_ctzll(x); }
@@ -240,6 +244,16 @@ struct RCBound::Impl {
     }
   }
 
+  void record_leaf(I &best, RCBound &stats)
+  {
+    ++stats.leaves;
+    const I q = evaluate();
+    if (q < best) {
+      best = q;
+      for (int i = 0; i < m; ++i) minimizing[chosen[i]] = i;
+    }
+  }
+
   // False propagates budget exhaustion. No partial subtree proves a bound.
   template<class Bits>
   bool visit(Bits objects, Bits cells, I remaining, const Matrix &cost,
@@ -250,12 +264,7 @@ struct RCBound::Impl {
     ++stats.nodes;
     if (remaining < 0) return true;
     if (!objects) {
-      ++stats.leaves;
-      const I q = evaluate();
-      if (q < best) {
-        best = q;
-        for (int i = 0; i < m; ++i) minimizing[chosen[i]] = i;
-      }
+      record_leaf(best, stats);
       return true;
     }
     I sum = 0, mn[N];
@@ -294,9 +303,154 @@ struct RCBound::Impl {
     return true;
   }
 
+  // Price each row, then each column net of the row prices. A feasible
+  // assignment must pay their sum, plus the reduced cost of each selected
+  // edge. Restrict the domains without changing the costs used in fix().
+  template<class Bits>
+  static bool affordable(Bits rows, Bits cols, Bits *domain, const Matrix &cost, I room)
+  {
+    I u[N], v[N], sum = 0;
+    for (Bits g = cols; g; g &= g - 1) v[first(g)] = inf;
+    for (Bits f = rows; f; f &= f - 1) {
+      const int r = first(f);
+      I low = inf;
+      for (Bits g = domain[r]; g; g &= g - 1)
+        low = std::min(low, cost[r][first(g)]);
+      if (low == inf) return false;
+      u[r] = low;
+      sum += low;
+      for (Bits g = domain[r]; g; g &= g - 1) {
+        const int c = first(g);
+        v[c] = std::min(v[c], cost[r][c] - low);
+      }
+    }
+    // Row prices can be signed. Column prices are nonnegative.
+    if (sum > room) return false;
+    for (Bits g = cols; g; g &= g - 1) {
+      const I price = v[first(g)];
+      if (price == inf || (sum += price) > room) return false;
+    }
+    Bits covered = 0;
+    for (Bits f = rows; f; f &= f - 1) {
+      const int r = first(f);
+      Bits ok = 0;
+      for (Bits g = domain[r]; g; g &= g - 1) {
+        const int c = first(g);
+        if (cost[r][c] - u[r] - v[c] <= room - sum) ok |= g & -g;
+      }
+      if (!ok) return false;
+      domain[r] = ok;
+      covered |= ok;
+    }
+    return covered == cols;
+  }
+
+  // Both retry searches price and branch on either side. The split
+  // parent search also breaks B-side ties by remaining flow and tests
+  // a separate lower bound on the true QAP, in quarter units.
+  template<bool parent, class Bits>
+  bool visit_both(Bits rows, Bits cols, I remaining, const Matrix &cost,
+                  I &best, int &left, RCBound &stats, Matrix *qcost, I fixed)
+  {
+    if (!left) return false;
+    --left;
+    ++stats.nodes;
+    if (remaining < 0) return true;
+    if (!rows) {
+      record_leaf(best, stats);
+      return true;
+    }
+
+    Bits domain[N];
+    const int k = size_of_mask(rows);
+    for (Bits f = rows; f; f &= f - 1) domain[first(f)] = cols;
+    if (!affordable(rows, cols, domain, cost, remaining)) return true;
+    if constexpr (parent) {
+      if (qcost && !affordable(rows, cols, domain, qcost[k], 4 * (best - 1) - fixed))
+        return true;
+    }
+
+    int pick = -1, count = m + 1;
+    I high = -1;
+    bool column = false;
+    Bits options = 0;
+    for (Bits f = rows; f; f &= f - 1) {
+      const int r = first(f), n = size_of_mask(domain[r]);
+      if (n > count) continue;
+      I flow = 0;
+      if constexpr (parent) {
+        for (Bits g = rows ^ (Bits(1) << r); g; g &= g - 1) {
+          const int t = first(g);
+          flow += std::abs(b2[r][t]) + std::abs(b2[t][r]);
+        }
+      }
+      if (n < count || flow > high) {
+        pick = r; count = n; options = domain[r]; high = flow;
+      }
+    }
+    if (count > 1) {
+      Bits inverse[N];
+      for (Bits g = cols; g; g &= g - 1) inverse[first(g)] = 0;
+      for (Bits f = rows; f; f &= f - 1)
+        for (Bits g = domain[first(f)]; g; g &= g - 1)
+          inverse[first(g)] |= f & -f;
+      for (Bits g = cols; g; g &= g - 1) {
+        const int c = first(g), n = size_of_mask(inverse[c]);
+        if (n < count) { pick = c; count = n; options = inverse[c]; column = true; }
+      }
+    }
+    Matrix &next = levels[k - 1];
+    for (Bits g = options; g; g &= g - 1) {
+      const int i = column ? first(g) : pick, j = column ? pick : first(g);
+      const Bits rest = rows ^ (Bits(1) << i), free = cols ^ (Bits(1) << j);
+      fix(i, j, rest, free, cost, next);
+      I next_fixed = fixed;
+      if constexpr (parent) {
+        if (qcost) {
+          next_fixed += qcost[k][i][j];
+          // Charge both directions between the new fixed pair and each
+          // future choice. Pairs already fixed were included in qcost[k].
+          for (Bits a = rest; a; a &= a - 1) {
+            const int r = first(a);
+            for (Bits b = free; b; b &= b - 1) {
+              const int c = first(b);
+              qcost[k-1][r][c] = qcost[k][r][c] +
+                b2[i][r] * a2[j][c] + b2[r][i] * a2[c][j];
+            }
+          }
+        }
+      }
+      if (!visit_both<parent>(rest, free, remaining - cost[i][j], next,
+                              best, left, stats, qcost, next_fixed)) return false;
+    }
+    return true;
+  }
+
+  template<class Bits>
+  bool finish_split(I &best, int &left, RCBound &stats)
+  {
+    // Dropping free-free terms is safe when their products are nonnegative.
+    // With signed data or insufficient scratch, keep only certificate pruning.
+    bool nonnegative = true;
+    for (int i = 0; i < m; ++i)
+      for (int j = 0; j < m; ++j)
+        if (i != j && (a2[i][j] < 0 || b2[i][j] < 0)) nonnegative = false;
+    std::unique_ptr<Matrix[]> qcost;
+    if (nonnegative) {
+      qcost.reset(new (std::nothrow) Matrix[m + 1]);
+      if (qcost)
+        for (int i = 0; i < m; ++i)
+          for (int j = 0; j < m; ++j)
+            qcost[m][i][j] = 4 * linear[i][j] + b2[i][i] * a2[j][j];
+    }
+    const Bits all = ~Bits(0) >> (8 * sizeof(Bits) - m);
+    return visit_both<true>(all, all, budget(best), outer, best, left, stats,
+                            qcost.get(), 4 * shift);
+  }
+
   // Dispatch once per search. Keep the single-word loop for smaller
   // instances and for descendants of a wide node after enough fixings.
-  template<class Bits>
+  template<class Bits, bool retry>
   ChildStatus walk(I &best, int &left, RCBound &stats, int row, int col)
   {
     // A right shift also covers m == 64, without shifting by a word.
@@ -321,25 +475,38 @@ struct RCBound::Impl {
       I lap;
       if (!reduce_lap(m - 1, sub, lap)) return ChildStatus::Invalid;
       if (lap > remaining) return ChildStatus::Excluded;
+      if constexpr (retry) {
+        // Every completion pays the LAP value exactly once, then the
+        // reduced costs of its selected edges. Restore the original indices.
+        remaining -= lap;
+        for (int i = 0; i < m; ++i) if (i != col)
+          for (int j = 0; j < m; ++j) if (j != row)
+            next[i][j] = sub[i - (i > col)][j - (j > row)];
+      }
       cost = &next;
     }
     // Reaching a leaf is insufficient. Only a complete walk can prove
     // its minimum or rule out every improvement on the target.
-    if (!visit(objects, cells, remaining, *cost, best, left, stats)) return ChildStatus::Limited;
+    if constexpr (retry) {
+      if (!visit_both<false>(objects, cells, remaining, *cost, best, left, stats, nullptr, 0))
+        return ChildStatus::Limited;
+    } else if (!visit(objects, cells, remaining, *cost, best, left, stats)) return ChildStatus::Limited;
     return best == target ? ChildStatus::Excluded : ChildStatus::Solved;
   }
 
+  template<bool retry = false>
   ChildStatus search(I &best, int &left, RCBound &stats, int row = -1, int col = -1)
   {
-    return m <= 64 ? walk<Word>(best, left, stats, row, col)
-                   : walk<Wide>(best, left, stats, row, col);
+    return m <= 64 ? walk<Word, retry>(best, left, stats, row, col)
+                   : walk<Wide, retry>(best, left, stats, row, col);
   }
 
+  template<bool retry = false>
   ChildResult result(int left, RCBound &stats, int row = -1, int col = -1)
   {
     I best = goal;
-    ChildStatus status = search(best, left, stats, row, col);
-    if (status != ChildStatus::Solved) return {status};
+    const ChildStatus status = search<retry>(best, left, stats, row, col);
+    if (status != ChildStatus::Solved) return {status, 0, {}};
     return {status, best, {minimizing, minimizing + m}};
   }
 };
@@ -395,6 +562,27 @@ double RCBound::improve(double base, int max_nodes, std::vector<int> *completion
   return base;
 }
 
+double RCBound::improve_split(double base, int max_nodes, std::vector<int> *completion)
+{
+  if (completion) completion->clear();
+  if (!impl || max_nodes <= 0 || !std::isfinite(base) ||
+      std::fabs(base) > limit || base >= impl->goal) return base;
+  // Detect an exact minimum even when the caller only requested a bound.
+  std::vector<int> local;
+  if (!completion) completion = &local;
+  const I start = nodes;
+  base = improve(base, max_nodes / 5, completion);
+  if (!completion->empty() || base >= impl->goal) return base;
+  int left = max_nodes - static_cast<int>(nodes - start);
+  I best = impl->goal;
+  const bool finished = impl->m <= 64 ? impl->finish_split<Word>(best, left, *this)
+                                     : impl->finish_split<Wide>(best, left, *this);
+  if (!finished) return base;
+  if (best < impl->goal)
+    completion->assign(impl->minimizing, impl->minimizing + impl->m);
+  return std::max(base, static_cast<double>(best));
+}
+
 bool RCBound::fathom(int max_nodes)
 {
   return direct(max_nodes).status == ChildStatus::Excluded;
@@ -411,4 +599,11 @@ RCBound::ChildResult RCBound::screen(int row, int col, int max_nodes)
   if (!impl || max_nodes < 0 || row < 0 || row >= impl->m || col < 0 || col >= impl->m)
     return {};
   return impl->result(max_nodes, *this, row, col);
+}
+
+RCBound::ChildResult RCBound::retry(int row, int col, int max_nodes)
+{
+  if (!impl || max_nodes < 0 || row < 0 || row >= impl->m || col < 0 || col >= impl->m)
+    return {};
+  return impl->result<true>(max_nodes, *this, row, col);
 }

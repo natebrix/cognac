@@ -209,11 +209,13 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.rc_max_free` | `[settings]` or `[dnn]` | integer | `60` | 0..80 | policy | maximum free assignments for any two-level reduced-cost search (0 disables all). Visit budgets still apply |
 | `cut.rc_auto_scale` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: choose the largest safe binary scale for each reduced-cost certificate (0: fixed 256). Applies to all RC searches |
 | `cut.rc_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound) |
+| `cut.rc_split` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: spend up to a fifth of cut.rc_nodes on ordinary stages, then use remaining visits on the final target with joint QAP pruning |
 | `cut.rc_frozen_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit |
 | `cut.rc_probe_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits per reduced-cost proof at regular CP checks (default steps 10 and 50), before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC |
 | `cut.rc_probe_late` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs |
 | `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..80 | policy | additional limit on free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
+| `cut.rc_child_retry` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | additional visits per limited child when at most a quarter of the full line and at most ten hit cut.rc_child_nodes (0 disables retries) |
 | `cut.rc_child_witness` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use verified exact minima from completed child screens to update the incumbent and omit solved children (requires cut.rc_child_nodes) |
 | `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
 | `pool.on` | `[settings]` | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
@@ -832,10 +834,28 @@ zero. They count search visits, independent of processor speed.
   bound. Only completed stages can raise it. A stage that proves an
   exact minimum also supplies a permutation. The solver checks its
   cost on the full instance before updating the incumbent.
+- `cut.rc_split = 1` changes only the exit parent search. Give the
+  ordinary stages one fifth of `cut.rc_nodes` (rounded down). If they
+  leave the node open, keep each completed bound and spend the remaining
+  visits directly on the final target. Price rows and columns and break
+  tied B-side domains by remaining flow. When off-diagonal data are
+  nonnegative, check the true fixed and fixed-to-free objective as a
+  second necessary condition. The two bounds are tested independently.
+  A zero parent budget still disables parent search.
 - `cut.rc_child_nodes` sets a separate budget for each child on the
   chosen branching line. Forcing one assignment turns its pair costs
   into linear costs for a smaller assignment problem. A child stays
   open if its search runs out of visits without a proof.
+- `cut.rc_child_retry = 500000` gives each interrupted child up to
+  500,000 additional visits in a fresh search. First finish screening
+  the entire selected line. Retry only if between one and
+  `min(10, floor(m/4))` first searches hit the cap, with no invalid
+  results. Here m is the number of free assignments before branching,
+  even when another bound already removed some children. Keep all
+  completed results. The retry reuses the dual prices from its forced
+  assignment LAP, then prices and branches on both sides. A failed retry
+  leaves that child open. Zero (default) or a zero first-pass budget
+  disables retries. This setting works independently of `cut.rc_split`.
 - `cut.rc_child_witness = 1` lets a completed child screen supply a new
   incumbent. This requires a positive `cut.rc_child_nodes` budget and
   works with or without parent search. The default is zero. The solver
@@ -851,6 +871,12 @@ zero. They count search visits, independent of processor speed.
   path. Adding this policy key changes the settings hash even at zero.
   For checkpoints predating it, reproduce the original settings and
   review the mismatch before resuming with `--allow-settings-change`.
+
+Both experimental policies default to off. A four-way comparison
+holds `cut.rc_nodes = 5000000` and `cut.rc_child_nodes = 20000` fixed,
+toggling `cut.rc_split` between 0 and 1 and `cut.rc_child_retry`
+between 0 and 500000. See the [matched trials](experiments/triangle_slack/selective/).
+Neither changes the frozen or live probes.
 
 **One RC proof before CP.** Set `cut.rc_frozen_nodes = 100000` in
 `[settings]` or a named `[dnn]` section to test the final integer target
@@ -925,6 +951,15 @@ marks an incumbent improvement from the screen. `excluded` counts all
 children omitted, including solved ones only when adoption is enabled.
 The DNN trace precedes screening. The node trace shows the final cutoff.
 
+`parent_split 1` identifies a parent walk with the split policy.
+When retrying is enabled, `retry_count` records how many children were
+retried. `retry_excluded`, `retry_solved`, `retry_limited` and
+`retry_invalid` partition that count. A verified minimum counts as
+solved whether or not adoption is enabled. `child_solved`,
+`child_limited` and `child_invalid` are final child outcomes.
+`retry_visits`, `retry_leaves` and `retry_cpu` are already included in
+`child_nodes`, `child_leaves` and `cpu`, respectively.
+
 For an attempted frozen check, `frozen_it` is the exit iteration,
 `frozen_ready` indicates a usable reduction, `frozen_best` is the
 original frozen result and `frozen_gl` is the fresh scalar certificate.
@@ -954,9 +989,10 @@ The trace has no effect on the settings hash.
 The during-CP and post-CP checks require a cut phase (`cut.zone` positive).
 All RC checks leave the ordinary search in place above the relevant size
 limit, without a finite cutoff or without a usable integer certificate.
-Keep the same build and settings across workers and resumes. Adding
-`cut.rc_auto_scale` changes the settings hash for DNN recipes even at
-its default, as did `cut.rc_max_free`. Finish earlier runs with their
+Keep the same build and settings across workers and resumes. The new
+`cut.rc_split` and `cut.rc_child_retry` keys change the settings hash
+for DNN recipes even at defaults, as did `cut.rc_auto_scale` and
+`cut.rc_max_free`. Finish earlier runs with their
 original solver.
 
 The search uses one 64-bit mask per set through 64 free assignments
