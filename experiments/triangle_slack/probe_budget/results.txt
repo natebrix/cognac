@@ -1,0 +1,75 @@
+tai60b CPU h at matched nodes with CP, excluding root
+first DNN gap above 0.0%  444 nodes  frozen 71.700  live 62.724  difference 8.976
+first DNN gap above 0.1%  177 nodes  frozen 39.919  live 35.209  difference 4.709
+
+tai60b  nodes 26  base 200000  carry
+step   probes      hit    exact   weaker opposite  reduced   raised  at_risk unobserved     held  offered
+ 100       26        3        0        0        0        0        0        0          0        0        0
+ 250       23        0        0       23       23       23        0        0          0  1495024        0
+ 500       19        7        0        0        0        0       19        0         12        0  1137177
+ 750       12        7        0        0        0        0        0        0          0        0        0
+ all       80       17        0       23       23       23       19        0         12  1495024  1137177
+
+tai40b  nodes 1  base 200000  carry
+step   probes      hit    exact   weaker opposite  reduced   raised  at_risk unobserved     held  offered
+ 100        1        0        0        0        0        0        0        0          0        0        0
+ 250        1        0        0        0        0        0        0        0          0        0        0
+ 500        1        0        0        0        0        0        0        0          0        0        0
+ 750        1        0        0        0        0        0        0        0          0        0        0
+1000        1        1        1        0        0        0        0        0          0        0        0
+ all        5        1        1        0        0        0        0        0          0        0        0
+
+tai80b  nodes 7  base 200000  carry
+step   probes      hit    exact   weaker opposite  reduced   raised  at_risk unobserved     held  offered
+ 100        7        0        0        0        0        0        0        0          0        0        0
+ 250        7        0        0        6        6        6        0        0          0    65516        0
+ 500        7        0        0        0        0        0        6        0          6        0    65516
+ 750        6        0        0        0        0        0        0        0          0        0        0
+ all       27        0        0        6        6        6        6        0          6    65516    65516
+
+sko49t  nodes 7  base 200000  carry
+step   probes      hit    exact   weaker opposite  reduced   raised  at_risk unobserved     held  offered
+ 100        7        0        0        0        0        0        0        0          0        0        0
+ 250        7        0        0        0        0        0        0        0          0        0        0
+ all       14        0        0        0        0        0        0        0          0        0        0
+
+tai60b   checks   visits   proof steps
+base      16    2688665  a24/48@750 b24/31@750 b24/48@750
+skip250   11    2468957  a24/48@750 b24/31@750 b24/48@500
+carry     15    2608070  a24/48@750 b24/31@750 b24/48@500
+ratio2    15    3139650  a24/48@750 b24/31@750 b24/48@500
+ratio3    15    3231027  a24/48@750 b24/31@750 b24/48@500
+ratio4    15    3231027  a24/48@750 b24/31@750 b24/48@500
+ratio5    15    3231027  a24/48@750 b24/31@750 b24/48@500
+flat1m    14   11947037  a24/48@500 b24/31@750 b24/48@500
+
+sko49t   checks   visits   proof steps
+base      14    2800000  -
+skip250    7    1400000  -
+carry     14    2800000  -
+ratio2    14    3711727  -
+ratio3    14    4186270  -
+ratio4    14    4447709  c22@250
+ratio5    14    4447709  c22@250
+flat1m    14   13687753  c22@250
+
+Search-order control at 200k on near-proofs
+a24/48 step 500  695190 visits  forward 74.28%  reverse 25.65%
+b24/48 step 500  200140 visits  forward 77.40%  reverse 25.72%
+c22 step 250  687753 visits  forward 34.54%  reverse 51.29%
+
+Step 250 on sko49t, with both orders averaged
+case   gap100   gap250  ratio cap     base    ratio   flat1m   walk CPU s
+c15    17.936   11.735     305688    0.563    0.899    2.576
+c22     9.437    1.570    1000000    0.695    2.422    2.477
+c35    36.530   26.847     272139    0.520    0.676    2.496
+c42    33.957   23.026     294946    0.596    0.831    2.591
+c43    14.010    3.622     773686    0.691    2.636    3.335
+c7     77.209   64.622     238954    0.563    0.703    2.686
+c9     13.378    5.638     474543    0.643    1.459    2.831
+Total walk CPU s                 4.273    9.626   18.991
+c22 base CP steps 278, CPU after walk 8.8469 s
+c22 ratio CP steps 250, CPU after walk 0.0252 s
+Exposure including setup, omitting step 250 6.922 s, both steps 14.811 s
+ratio extra walk CPU 5.353 s, net marginal CPU saved 3.469 s
+flat1m extra walk CPU 14.718 s, net marginal CPU saved -5.897 s

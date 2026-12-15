@@ -1,5 +1,10 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**December 14, [live probe budgets](probe_budget/)** · At CP step 250
+the fresh certificate weakened in 23 of 23 tai60b cases and improved
+in seven of seven sko49t siblings. Two local rules adapt the visit
+allowance. The run collector now saves the inputs for replay.
+
 **December 14, [frontier review](frontier_review/)** · Two-sided screening
 removed eleven more children on two warm sko49 lines. Four 56-free
 tai60b replays compare local probes with transferred certificates.

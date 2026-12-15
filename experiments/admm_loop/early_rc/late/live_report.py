@@ -1,8 +1,10 @@
 """Summarize live reduced-cost probes by CP iteration in a Phase 1 DNN export."""
 import argparse
+import csv
 from dataclasses import dataclass
 import gzip
 import math
+import sys
 
 
 STEPS = (100, 250, 500, 750, 1000)
@@ -32,7 +34,19 @@ class Counts:
                 f" {self.visits:12} {self.cpu:12.6f} {self.miss_cpu:12.6f}")
 
 
-def analyze(lines):
+PROGRESS = ("node", "depth", "step", "cutoff", "frozen", "best", "gl", "gl_loss",
+            "ready", "visits", "leaves", "cpu_s", "outcome")
+
+
+def optional(value, convert=float):
+    # Older exports lack some fields. Failed certificates can print -inf.
+    if value is not None:
+        n = convert(value)
+        if math.isfinite(n):
+            return n
+
+
+def analyze(lines, progress=None):
     steps = {step: Counts() for step in STEPS}
     total = Counts()
     for number, line in enumerate(lines, 1):
@@ -61,6 +75,18 @@ def analyze(lines):
                 if (ready not in (0, 1) or (hit == step and not ready)
                         or visits < 0 or not math.isfinite(cpu) or cpu < 0):
                     raise ValueError(f"invalid probe fields at step {step}")
+                if progress is not None:
+                    # Include only numeric observations and fixed labels. Group
+                    # probes by trace line, without archiving host, PID or fixes.
+                    header = parts[0].split("fixes", 1)[0].split()
+                    depth = dict(zip(header[::2], header[1::2])).get("depth")
+                    end = parts[3].split("|", 1)[0].split() if len(parts) == 4 else []
+                    cutoff = dict(zip(end[::2], end[1::2])).get("cutoff")
+                    outcome = "miss" if hit != step else ("exact" if updated else "cutoff")
+                    progress.append((number, optional(depth, int), step, optional(cutoff),
+                                     optional(fields.get("frozen")), optional(fields.get(f"best{step}")),
+                                     optional(fields.get(f"gl{step}")), optional(fields.get(f"gl_loss{step}")),
+                                     ready, visits, optional(fields.get(f"leaves{step}"), int), cpu, outcome))
                 for counts in (steps[step], total):
                     counts.add(hit == step, updated, visits, cpu)
         except (KeyError, ValueError) as exc:
@@ -72,15 +98,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", help="exported dnn.txt.gz")
     parser.add_argument("--if-present", action="store_true", help="emit nothing if no live probes were recorded")
+    parser.add_argument("--progress", action="store_true", help="write per-probe CSV instead of totals")
     args = parser.parse_args()
+    progress = [] if args.progress else None
     try:
         with gzip.open(args.trace, "rt") as trace:
-            steps, total = analyze(trace)
+            steps, total = analyze(trace, progress)
     except (OSError, EOFError, ValueError) as exc:
         parser.error(str(exc))
     if not total.attempts:
         if not args.if_present:
             print("No live probes recorded.")
+        return
+    if progress is not None:
+        writer = csv.writer(sys.stdout, lineterminator="\n")
+        writer.writerow(PROGRESS)
+        writer.writerows(progress)
         return
     print("Live RC probes by CP iteration. Probe CPU seconds are included in the cut phase.")
     print("Cutoff hits prove the target. Exact hits find and verify a better incumbent.")

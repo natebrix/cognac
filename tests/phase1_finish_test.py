@@ -1,4 +1,5 @@
 """Offline collection and publication checks using a local bare Git remote."""
+import csv
 import gzip
 import json
 import os
@@ -142,6 +143,7 @@ esac
         result = self.finish(RUN, "--collected")
         self.assertIn("Live RC probes", result.stdout)
         self.assertFalse((self.run / "live.txt").exists())
+        self.assertFalse((self.run / "live_progress.csv").exists())
         self.finish(RUN, "--collected", "--push")
         report = self.git("show", f"HEAD:{RECORD}/live.txt")
         rows = [line.split() for line in report.splitlines()[-6:]]
@@ -153,6 +155,15 @@ esac
         self.assertIn(str(RECORD / "frozen.txt"), files)
         self.assertTrue(all(f.startswith(str(RECORD) + "/") for f in files))
         self.assertNotIn("fixes", report)
+        data = self.git("show", f"HEAD:{RECORD}/live_progress.csv")
+        rows = list(csv.DictReader(data.splitlines()))
+        self.assertEqual([r["outcome"] for r in rows], ["miss", "exact", "cutoff", "miss"])
+        self.assertEqual([r["gl"] for r in rows], ["", "9999.0", "", ""])
+        self.assertEqual([r["node"] for r in rows], ["2", "2", "3", "4"])
+        self.assertEqual((rows[1]["best"], rows[1]["cutoff"], rows[1]["depth"]),
+                         ("9999.0", "9999.0", "2"))
+        self.assertNotIn("0:2", data)
+        self.assertNotIn("pid", data)
 
     def test_legacy_trace_and_invalid_live_fields(self):
         trace = self.export / "dnn.txt.gz"

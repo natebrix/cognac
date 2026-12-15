@@ -54,6 +54,11 @@ def check(folder, collected):
             if summary:
                 summaries[folder / name] = summary
                 print(summary, end="", flush=True)
+                if name == "live.txt":
+                    progress = subprocess.check_output(
+                        [sys.executable, "-I", report, export / "dnn.txt.gz", "--progress"], text=True)
+                    summaries[folder / "live_progress.csv"] = progress
+                    print(f"Live probe progress: {len(progress.splitlines()) - 1} observations.", flush=True)
     elif ", traced |" in readout:
         if not collected or not (folder / "nodes.txt.gz").exists():
             sys.exit(f"Missing {manifest}. Check QAP_EXPORT_DIR or collect again.")

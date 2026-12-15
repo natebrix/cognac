@@ -513,7 +513,13 @@ offline check reports that it cannot verify DNN coverage. For runs
 with frozen-probe diagnostics it also prints a gap analysis and includes
 `frozen.txt` with the pushed records. For a run using the later CP checks,
 `live.txt` summarizes the attempts, proof types and CPU cost at each
-step. Use the [tai60b live comparison](specs/tai60b-live.spec) with
+step. The same collect also produces `live_progress.csv` on publication.
+Each row gives a numeric trace-line identifier, depth, step, cutoff,
+frozen and running bounds, fresh GL bound, rounding loss, readiness,
+visits, leaves, CPU seconds and outcome. Missing diagnostics stay blank.
+The [probe budget study](../../experiments/triangle_slack/probe_budget/)
+can check alternative visit limits without uploading the full DNN
+export. Use the [tai60b live comparison](specs/tai60b-live.spec) with
 `tai60b-frozen` as the baseline.
 
 Only the selected solve's result files and host outputs are committed.
