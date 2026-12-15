@@ -192,6 +192,16 @@ esac
             self.assertIn("DNN line 1", result.stderr)
             self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
 
+    def test_short_tree_stays_local(self):
+        with gzip.open(self.run / "nodes.txt.gz", "wt") as out:
+            out.write("node 0 - 1 2 - 10.05 B 0 r0 1 0.2\n"
+                      "node 1 0:2 2 5 - 10.05 B 0 c1 2 0.3\n"
+                      "node 2 0:2,1:1 - - - 8.05 P - - - 0.0\n")
+        result = self.finish(RUN, "--collected", "--push", success=False)
+        self.assertIn("fixes 0:2, line c1, expected 2, found 1", result.stderr)
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
+        self.assertEqual(self.git("rev-parse", "origin/research/example"), self.base)
+
     def test_incomplete_or_failed(self):
         self.finish("../oops", "--push", success=False)
         self.assertFalse((self.repo / "collected").exists())

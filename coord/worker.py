@@ -43,7 +43,7 @@ from .common import LANES, ROOT, SOLVER, State, local_name, run_key, unit_key
 
 def traced_nodes(state):
     """the node-trace lines (bnb.C, QAP_NODE_TRACE) a state file accounts for:
-    the nodes counted plus those discarded when popped (pop_f_level), which
+    the nodes counted plus discards at pop or stack cleanup (pop_f_level), which
     the node counter leaves out; the header lines only (no warm starts read)"""
     node = popped = 0
     with open(state) as f:

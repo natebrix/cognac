@@ -168,7 +168,7 @@ static void free_dnn_warm(void *p) { delete (DNNWarm *)p; }
           incumbent yet)
  outcome  Q, D, C fathomed by QPB, the DNN first solve, the cut phase (as the
           fathoms-by-cause table counts them: Q is every other fathom); P
-          discarded when popped (pop_f_level); E enumerated (three or fewer
+          discarded at pop or stack cleanup (pop_f_level); E enumerated (three or fewer
           free facilities); B branched
  rule     the block that chose the line, its index in the params file from 0 (pick_param;
           until Dec 6, 2026 the version-1 level); line r<facility>
@@ -1250,8 +1250,6 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 }
 #endif
 
-void list_clean_up(Node *&todo, double val, QAPStatistics *s);
-
 //extern stopwatch s_init,s_fw,s_update,s_lap,s_dir;
 
 
@@ -2247,7 +2245,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
     params->est_factor = factor;
   }
 
-  list_clean_up(stack, s->getObjective(), stats);
+  list_clean_up(stack, s->getObjective(), stats, trace);
 
   if (stack == NULL) {
     stack = too_deep;
@@ -2268,29 +2266,21 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
  remove all nodes whose bound is >= val.
 ============================================================
  */
-void list_clean_up(Node *&todo, double val, QAPStatistics *stats)
+void list_clean_up(Node *&todo, double val, QAPStatistics *stats, const char *trace)
 {
-  if (todo == NULL) {
-    return;
-  }
-  
-  while ((todo != NULL) && (todo->data.bound >= val)) {
-    list_head_remove(todo);
-    stats->stack_size--;
-  }
-
-  if ((todo == NULL) || (todo->link == NULL)) {
-    return;
-  }
-  
-  Node *pred = todo;
-  while (pred->link != NULL) {
-    if(pred->link->data.bound >= val) {
-      list_remove(pred);
+  // A stopped worker returns only the surviving stack. Account for these
+  // discards before driver.C writes the final state, just as at a normal
+  // pop. The worker uses node + sum(pop_f_level) to trim the trace.
+  Node **link = &todo;
+  while (*link) {
+    const QAPAssignment &node = (*link)->data;
+    if (node.bound >= val) {
+      stats->anotherDiscard(node.depth);
+      if (trace) node_trace(trace, node, 'P', NAN, NAN, NAN, val - DELTA, clock());
+      list_head_remove(*link);
       stats->stack_size--;
-    }
-    else {
-      pred = pred->link;
+    } else {
+      link = &(*link)->link;
     }
   }
 }
