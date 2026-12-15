@@ -1,5 +1,7 @@
 # Adaptive live probes and two independent solver trials
 
+**[Adaptive probes on sko42](sko42.md)** · [Audit output](sko42.txt)
+
 **[Four complete tai60b solves](tai60b.md)** · [Audit output](tai60b.txt)
 
 Compare **total solver CPU through the proof** within each family.

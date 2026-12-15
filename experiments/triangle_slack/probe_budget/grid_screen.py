@@ -37,8 +37,8 @@ def hours(tree, paths):
     return fsum(float(tree[p][11]) for p in paths) / 3600
 
 
-def load(arm, folder=None):
-    run = "sko42-rc-probe-" + arm
+def load(arm, folder=None, *, prefix="sko42-rc-probe-"):
+    run = prefix + arm
     folder = folder or (RUNS / run)
     state = json.loads((folder / "status.json").read_text())
     inc = json.loads((folder / "incumbent.json").read_text())
@@ -65,7 +65,7 @@ def load(arm, folder=None):
     counts = Counter(row[7] for row in tree.values())
     # P records are pops discarded before the solver increments its node count.
     check(() in tree and kids.keys() <= tree.keys() and len(tree) - counts["P"] == state["nodes"], arm)
-    check(counts["D"] == state["dnn_fathomed"] and counts["E"] == int(arm != "live"), arm)
+    check(counts["D"] == state["dnn_fathomed"] and counts["E"] == int(arm not in ("live", "adaptive")), arm)
     short = {}
     for p, r in tree.items():
         expected = int(r[10]) if r[7] == "B" else 0

@@ -1,8 +1,8 @@
 # Budgeting live reduced-cost searches by progress
 
-**[Next full solves](next/)** · Adaptive admission on tai60b and sko42,
-plus independent tai60b trials of streamed RC storage and a second
-cut sweep. The [joint search replay](joint_live/) tests an alternative
+**[New full solves](next/)** · [Adaptive live probes on sko42](next/sko42.md)
+and [four tai60b comparisons](next/tai60b.md), including compact RC storage
+and two cut sweeps. The [joint search replay](joint_live/) tests an alternative
 to the direct walk.
 
 **[December 15 results](overnight_results.md)** · Extending live checks
