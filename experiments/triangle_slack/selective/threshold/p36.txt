@@ -1,0 +1,77 @@
+live   objective 608215054  nodes 1035  CPU h 71.7280  coordinator s 12296.35  init through finish 4:53:14  Spot notices 1  released units 1
+retry  objective 608215054  nodes  858  CPU h 63.5309  coordinator s 12641.17  init through finish 4:59:14  Spot notices 6  released units 17
+p36    objective 608215054  nodes  739  CPU h 60.1017  coordinator s 12109.36  init through finish 4:50:16  Spot notices 1  released units 0
+Total solver CPU saved 3.4292 h (5.40%), vs live 11.6263 h (16.21%)
+Shared 739 including 170 branches, cutoff equal on 693
+Shared nodes saved 0.7957 h, outside timers +0.534 s
+D leaves absent 108 1.7757 h, identical fields except CPU 354 5.1959 -> 4.9710 h
+C leaves absent  11 0.8578 h, identical fields except CPU 177 26.3325 -> 25.8623 h
+Line group       parents  old  new  gone   gone_h   parent_delta_s  net_h
+all shortened         14  215   96   119   2.6334           127.48  2.5980
+equal cutoff          12  193   89   104   2.5881           116.74  2.5557
+cap only               4   52   19    33   1.4341             3.70  1.4330
+over 25%              10  163   77    86   1.1993           123.77  1.1650
+exactly 36%            5   95   50    45   0.7566            86.14  0.7327
+Recorded width is a proxy for interrupted first-pass searches.
+First pct  free  before  after  line  omitted CPU s  parent
+      21    58      12      4    c0        1143.55  44:29,43:45
+      23    57      13      5   r22        1208.73  44:58,43:45,1:29
+      24    56      13      5   c31        1501.00  44:58,43:45,1:33,6:39
+      25    57      14      5   r22        1309.37  44:45,43:58,1:29
+      27    57      15      6   r22         869.40  44:45,43:58,1:24
+      27    42      11      3   r22          88.50  44:58,43:45,1:33,6:24,7:19,0:32,10:39,11:59,3:35,8:29,4:23,13:36,12:0,9:55,36:53,5:49,2:57,32:40
+      27    42      11      4   r22          74.52  44:58,43:45,1:33,6:24,7:19,0:32,10:39,11:59,3:35,8:29,4:23,13:36,12:0,9:55,36:53,5:57,2:49,32:40
+      29    42      12      3   r22         103.14  44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:49,2:57
+      34    57      19     11    r6         458.19  44:58,43:45,1:33
+      36    57      20     11    r6         526.62  44:45,43:58,1:33
+      36    42      15      5   r22         122.68  44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:57,2:49
+      36    57      20     14   r22         489.77  44:45,43:58,1:39
+      36    57      20     10   r22         709.89  44:58,43:45,1:24
+      36    57      20     10   r22         874.93  44:58,43:45,1:39
+Next distinct candidates by recorded width
+38% 20/54 c26 19 direct leaves 1.2477 h  44:45,43:58,1:33,6:59,22:31,12:0
+42% 22/53 c26 22 direct leaves 1.3373 h  44:58,43:45,1:33,6:59,22:31,12:0,11:36
+retry longest post-root CPU chain 11511.13 s  44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:57,2:49,22:31,34:16,31:10
+p36 longest post-root CPU chain 11552.76 s  44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:57,2:49,22:31,34:16,31:10
+
+Observed checks 1340 at 357 nodes
+Step   total   hits  new_GL  nonrecord  hits_on_record  nonrecord_s
+100      357      8     357          0               8        0.000
+250      345      0       2        343               0      443.069
+500      340     42     231        109              42       91.659
+750      298     48     254         44              48       32.715
+1000       0      0       0          0               0        0.000
+total   1340     98     844        496              98      567.443
+Depth   attempts   hits
+ 1- 3        101      3
+ 4- 8        649     86
+ 9-18        464      0
+19-21        126      9
+Hits with live GL below running CP best 89
+Costliest hit by visits 44:45,43:58,1:24,22:48 500 199609
+Original visits 253547363
+carry: all 98 hits fit, 251 extended misses, 241251138 visits if every extension misses (-4.85%)
+  500 extend 187, later live hits 45, eventual branches  90
+  500 other  111, later live hits  3, eventual branches  79
+  750 extend  64, later live hits  0, eventual branches  49
+  750 other  186, later live hits  0, eventual branches 120
+ratio: all 98 hits fit, 397 extended misses, 261650696 visits if every extension misses (+3.20%)
+  500 extend 189, later live hits 47, eventual branches  90
+  500 other  109, later live hits  1, eventual branches  79
+  750 extend 206, later live hits  0, eventual branches 139
+  750 other   44, later live hits  0, eventual branches  30
+
+Step-500 extensions and later live proofs, conditional on depth
+carry expected at random within depth 45.223, observed 45
+ratio expected at random within depth 45.926, observed 47
+
+Matched hit/miss pairs. Smaller gap ranks first. Ties count half.
+group    score  outcome  groups  pairs    CP gap    GL gap   GL / first
+depth      100      100       4    259     259.0     259.0     129.5
+depth      500      500       6   1346    1322.0    1320.0    1221.0
+depth      750      750       7    861     830.0     826.0     738.0
+depth      500      750       7    861     803.0     788.0     643.0
+parent     100      100       5     38      38.0      38.0      19.0
+parent     500      500      18    162     162.0     162.0     146.0
+parent     750      750      21     95      94.0      93.0      77.0
+parent     500      750      21     95      90.0      87.0      70.0

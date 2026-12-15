@@ -8,9 +8,9 @@ different decision. Neither rule needs communication among workers.
 [Twin transfer](../frontier_review/twins/) remains an offline study.
 
 The experiments below change only the visit limit at existing checks.
-The production solver and the ongoing 36% trial retain their original
-settings. The collector now preserves enough data to evaluate this
-proposal on a whole run.
+The [full 36% trial](../selective/threshold/p36.md) used fixed live
+allowances. Both proposed policies accommodate all 98 observed proofs.
+The running CP gap also deserves a test as a way to decide when to start.
 
 ## Which signal?
 
@@ -131,11 +131,10 @@ a 350-iteration CP cap. A full-solve CPU result requires fresh runs.
 
 ## What to measure next
 
-On tai60b-p36, first check both policies against all recorded proofs,
-especially exact incumbent updates. Count extra allowances on misses
-as unknown outcomes. Replay a sample of those misses, including deep
-and wide-gap nodes, before selecting a ceiling. The carry rule is the
-first candidate for a paired Taillard test because of its prefix budget.
+The extra allowances on misses have unknown outcomes. Replay a sample
+of those misses, including deep and wide-gap nodes, before selecting
+a ceiling. The carry rule is the first candidate for a paired Taillard
+test because of its prefix budget.
 Keep child retry settings identical. Compare whole solver CPU, then
 elapsed time. On grid instances include the cost of *starting* each
 probe, which already includes certificate formation and nested LAPs.

@@ -1,5 +1,10 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**December 15, [tai60b at 36%](selective/threshold/p36.md)** · The full
+solve took 60.10 CPU hours, down from 63.53. Fourteen shorter lines
+removed 119 leaves. The audit checks both proposed live probe budgets
+against all 98 successful checks and compares signals within siblings.
+
 **December 14, [live probe budgets](probe_budget/)** · At CP step 250
 the fresh certificate weakened in 23 of 23 tai60b cases and improved
 in seven of seven sko49t siblings. Two local rules adapt the visit

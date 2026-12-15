@@ -1,6 +1,9 @@
 # How wide a line should we retry?
 
-**Use 36% as a working threshold for the next Taillard B solve.**
+**The [full tai60b comparison](p36.md) supports keeping 36% for tai60b.**
+The trial reduced solver CPU from 63.53 to 60.10 hours. The original
+rationale and working settings follow.
+
 Keep the 20,000 first visits and the additional 500,000 visits per
 interrupted search. Remove the separate count limit for this test.
 
