@@ -12,6 +12,9 @@ The [full 36% trial](../selective/threshold/p36.md) used fixed live
 allowances. Both proposed policies accommodate all 98 observed proofs.
 The running CP gap also deserves a test as a way to decide when to start.
 
+[Overnight experiment](overnight.md) · Full tai60b and optional sko42
+solves to measure what lies beyond the 200,000-visit cap.
+
 ## Which signal?
 
 Compare bounds from the same node. The running CP best can reflect
