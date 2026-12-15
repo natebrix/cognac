@@ -137,7 +137,7 @@ esac
             out.write(prefix + "probe_hit 250 probe_cpu 1.25 "
                       "probe100 0 leaves100 0 cpu100 0.25 ready100 0 gl100 -inf best100 9998 "
                       "probe250 32 leaves250 1 cpu250 1 ready250 1 gl250 9999 best250 9999 "
-                      "probe_updated 1 | cutoff 9999\n")
+                      "probe_updated 1 probe_cutoff 10000 | cutoff 9999\n")
             out.write(prefix + "probe_hit 100 probe_cpu 2 probe100 78 leaves100 0 cpu100 2 ready100 1\n")
             out.write(prefix + "probe_hit 0 probe_cpu 3 probe1000 100000 leaves1000 0 cpu1000 3 ready1000 1\n")
         result = self.finish(RUN, "--collected")
@@ -161,9 +161,22 @@ esac
         self.assertEqual([r["gl"] for r in rows], ["", "9999.0", "", ""])
         self.assertEqual([r["node"] for r in rows], ["2", "2", "3", "4"])
         self.assertEqual((rows[1]["best"], rows[1]["cutoff"], rows[1]["depth"]),
-                         ("9999.0", "9999.0", "2"))
+                         ("9999.0", "10000.0", "2"))
         self.assertNotIn("0:2", data)
         self.assertNotIn("pid", data)
+
+    def test_probe_cutoff_before_update(self):
+        with gzip.open(self.export / "dnn.txt.gz", "at") as out:
+            trace = ("frozen_cutoff 10000 frozen_hit 0 frozen_cpu 0.1 frozen_best 9950 "
+                     "frozen_ready 1 frozen_it 110 frozen_visits 20 frozen_gl 9952")
+            for first in (trace, ""):
+                out.write(f"pid 1 depth 1 fixes 0:2 | first lb 9950 {first} | cut 1 "
+                          "probe_hit 250 probe_updated 1 ready100 1 probe100 20 cpu100 0.2 "
+                          "ready250 1 probe250 4 cpu250 0.1 | cutoff 9999\n")
+        self.finish(RUN, "--collected", "--push")
+        data = self.git("show", f"HEAD:{RECORD}/live_progress.csv")
+        rows = list(csv.DictReader(data.splitlines()))
+        self.assertEqual([r["cutoff"] for r in rows], ["10000.0", "10000.0", "", ""])
 
     def test_legacy_trace_and_invalid_live_fields(self):
         trace = self.export / "dnn.txt.gz"

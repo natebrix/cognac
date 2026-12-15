@@ -68,6 +68,17 @@ def analyze(lines, progress=None):
             if (len(words) != len(fields)*2 or fields["cut"] != "1" or hit not in (0, tried[-1])
                     or updated not in (0, 1) or (updated and not hit)):
                 raise ValueError("inconsistent live probe outcome")
+            if progress is not None:
+                # The final cutoff may include a new incumbent. All live checks
+                # used the same entry cutoff as the earlier frozen check.
+                header = parts[0].split("fixes", 1)[0].split()
+                depth = dict(zip(header[::2], header[1::2])).get("depth")
+                first = parts[1].split()[1:]
+                frozen = dict(zip(first[::2], first[1::2])).get("frozen_cutoff")
+                cutoff = fields.get("probe_cutoff", frozen)
+                if cutoff is None and not updated and len(parts) == 4:
+                    end = parts[3].split("|", 1)[0].split()
+                    cutoff = dict(zip(end[::2], end[1::2])).get("cutoff")
             for step in tried:
                 ready = int(fields[f"ready{step}"])
                 visits = int(fields[f"probe{step}"])
@@ -76,12 +87,6 @@ def analyze(lines, progress=None):
                         or visits < 0 or not math.isfinite(cpu) or cpu < 0):
                     raise ValueError(f"invalid probe fields at step {step}")
                 if progress is not None:
-                    # Include only numeric observations and fixed labels. Group
-                    # probes by trace line, without archiving host, PID or fixes.
-                    header = parts[0].split("fixes", 1)[0].split()
-                    depth = dict(zip(header[::2], header[1::2])).get("depth")
-                    end = parts[3].split("|", 1)[0].split() if len(parts) == 4 else []
-                    cutoff = dict(zip(end[::2], end[1::2])).get("cutoff")
                     outcome = "miss" if hit != step else ("exact" if updated else "cutoff")
                     progress.append((number, optional(depth, int), step, optional(cutoff),
                                      optional(fields.get("frozen")), optional(fields.get(f"best{step}")),

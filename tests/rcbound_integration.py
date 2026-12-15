@@ -258,7 +258,10 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             for key, value in live.items():
                 if key.startswith(("probe", "ready", "gl", "scale", "leaves", "cpu", "best")) and key[-1].isdigit():
                     assert row[key] == value, row
-            for key in ("probe_hit", "probe_cpu", "probe_updated"):
+            assert float(row["probe_cutoff"]) >= float(nodes[row["fixes"]][6]) - 0.0001
+            if "frozen_cutoff" in row:
+                assert row["probe_cutoff"] == row["frozen_cutoff"], row
+            for key in ("probe_hit", "probe_cpu", "probe_updated", "probe_cutoff"):
                 assert live.get(key) == row.get(key), row
             if tried[0] >= 100:
                 assert int(row["probe10"]) == int(row["probe50"]) == 0, row
@@ -273,6 +276,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
                     exact = min(q for p, q in costs.items() if all(p[i] == j for i, j in fixed))
                     assert hit >= 100 and int(row[f"leaves{hit}"]) > 0, row
                     assert float(row["bound"]) == float(node[5]) == exact, row
+                    assert float(row["probe_cutoff"]) > float(node[6]), row
                     active.add("probe_witness")
                 else:
                     assert float(node[5]) == floor(float(node[6])) + 1, row

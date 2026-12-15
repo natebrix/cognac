@@ -48,6 +48,11 @@ def traces():
             if not group:  # The first two pilots recorded live probes only in the RC trace.
                 check(r["case"] in ("a55", "b55"), r["case"])
                 group = observations(f'depth {t[1]} | first | cut 1 {r["rc"]} | cutoff {t[6]}')
+            if r["case"] == "t40":
+                # This legacy single-node replay improved the input incumbent.
+                # Its DNN output has neither of the entry cutoff fields.
+                for probe in group:
+                    probe["cutoff"] = r["ub"] - 0.95
             cases["tai40b" if r["case"] == "t40" else "tai60b"][r["case"]] = group
     for j, r in records()[1].items():
         cases["tai80b"][str(j)] = observations(r["dnn"])

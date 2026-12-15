@@ -218,7 +218,7 @@ struct NodeRC {
   RCProbes probes;
   RCProbe frozen_probe;
   double frozen_cutoff = 0;
-  double frozen = 0;
+  double frozen = 0, probe_cutoff = 0;
   RCBound search;
   bool attempted = false, ready = false, updated = false;
   double base = 0, bound = 0, cpu = 0;
@@ -418,8 +418,8 @@ struct NodeRC {
       }
     }
     if (checks.empty()) return {};
-    snprintf(buf, sizeof buf, " frozen %.17g probe10 %lld probe50 %lld probe_hit %d probe_cpu %.6f",
-             frozen, probes[0].visits, probes[1].visits, hit, cpu);
+    snprintf(buf, sizeof buf, " frozen %.17g probe10 %lld probe50 %lld probe_hit %d probe_cpu %.6f probe_cutoff %.17g",
+             frozen, probes[0].visits, probes[1].visits, hit, cpu, probe_cutoff);
     if (probe_updated) checks += " probe_updated 1";
     return std::string(buf) + checks;
   }
@@ -1925,6 +1925,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    DNNWarm *wc = new DNNWarm(*save);
 	    DNNCutResult cr = dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, cp, wc, r.lb, r.primal);
 	    rc.probes = cr.probes;
+	    rc.probe_cutoff = inc - DELTA;  // The final trace cutoff can include a new incumbent.
 	    rc.frozen = r.lb;
 	    rc.base = std::max(node.bound, r.lb);
 	    rc.bound = std::max(node.bound, cr.best_lb);

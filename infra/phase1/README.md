@@ -516,7 +516,10 @@ with frozen-probe diagnostics it also prints a gap analysis and includes
 step. The same collect also produces `live_progress.csv` on publication.
 Each row gives a numeric trace-line identifier, depth, step, cutoff,
 frozen and running bounds, fresh GL bound, rounding loss, readiness,
-visits, leaves, CPU seconds and outcome. Missing diagnostics stay blank.
+visits, leaves, CPU seconds and outcome. The cutoff is the one used on
+entry to CP. Older traces fall back to the earlier frozen cutoff, then
+to the final cutoff if the live probe did not report an improvement.
+Missing diagnostics stay blank.
 The [probe budget study](../../experiments/triangle_slack/probe_budget/)
 can check alternative visit limits without uploading the full DNN
 export. Use the [tai60b live comparison](specs/tai60b-live.spec) with
