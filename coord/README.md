@@ -131,7 +131,16 @@ coordinator runs (`tools/tree_check.py`) and root-cache sharing.
   the same units). The totals are saved to a new file named by the last
   sequence they include, and then `totals.json` points at it, so one write
   switches both. A restarted coordinator replays everything merged after
-  that sequence. Each tick merges the returned units first (their open nodes
+  that sequence. The marks are made one at a time, in sequence order; around them
+  the store's round trips run side by side (Dec 15): the units' outputs are read up
+  to 32 units ahead of their merges (`merge_prefetch`; a unit whose mark fails drops
+  its read), a split's units are written on 16 threads (`merge_threads`), each
+  unit's own calls in order (state file, ledger row, message; the messages one after
+  another, in order, where the queue keeps one: the local backend's), and the merged units'
+  state files go 1,000 to a request, as do the parent states the cleanup deletes.
+  One after another, these round trips held a merge to 136 ms a done unit and about
+  3 s a returned unit split in a run's tail, slower than tai60b-261205's 260 slots
+  finished them (`docs/coordinator_throughput.md`, Dec 15). Each tick merges the returned units first (their open nodes
   are the queue's next work; a done unit only adds to the totals), for at most
   `--merge-budget` seconds (60), and leaves the rest to the next tick, so the
   status, the lease repair and the public status keep their cadence however

@@ -113,11 +113,13 @@ def gc(b, run_id, units, now=None, margin=300):
         live.update(u.get("ckpt_warm", []))
         if u.get("status") in ("leased", "done", "returned") and u.get("leased_at"):
             since = min(since, float(u["leased_at"]))
-    kept = deleted = 0
+    kept, gone = 0, []
     for key, mtime in b.list_meta(run_key(run_id, "warm") + "/"):
         if os.path.basename(key) in live or mtime >= since - margin:
             kept += 1
-            continue
-        b.delete(key)
-        deleted += 1
-    return kept, deleted
+        else:
+            gone.append(key)
+    # 1,000 keys a request (S3's DeleteObjects): one key a request was a round trip each, and a cleanup of
+    # tai60b-261205 deleted 1,238 that way in 43 s (docs/coordinator_throughput.md, Dec 15)
+    b.delete_many(gone)
+    return kept, len(gone)

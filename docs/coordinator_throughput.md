@@ -169,3 +169,95 @@ status and emails when one of the tripwires above trips or clears, including a c
 which the coordinator now publishes (`status.json`'s `coordinator.up_since`). Nov 30's coordinator
 published neither its backlog nor its start, but its stale statuses alone (72 minutes apart by 5 am,
 then longer) would have been emailed before 6 am.
+
+## Merging in a run's tail (Dec 15)
+
+The Dec 1 fix took the full reads out of a merge, and wil50-261126's coordinator then merged 8 times what
+its workers finished. Two later runs, with more slots and shorter units, outran it in their tails, and the
+merge profile added on Dec 1 (the status line's round by part) said where its time went from the logs alone.
+Times are Pacific.
+
+- **tai60b-261205** (260 slots, 600 s units, 64,925 units for 99,947 nodes), Dec 5, 1:25 to 3:32 pm: 65
+  merge rounds in a row ran out of time. The workers finished 300 to 340 units a minute and the coordinator
+  merged 245 to 285; the units waiting grew to 6,884 and the units running fell from 256 to 111. Slots sat
+  idle with units waiting to merge and nothing queued for about 286 slot-hours, 26% of the run's 1,088 CPU h
+  (an upper bound on what the merging cost: some of it is the tree's own tail).
+- **tho40-261210** (295 slots), Dec 10, 4:17 to 5:04 pm, its last 47 minutes: 18 rounds ran out of time,
+  and the units running fell to 56 to 98 while only done units waited and nothing was queued: a capped round
+  stops the steal, and done units refill nothing. One round under a 60 s budget ran 218 s, 158 s of it in
+  the save, which the budget did not count. About 90 slot-hours idle with units waiting (1.6% of the run).
+
+**The cause: a merge was a chain of round trips, one after another.** Per merged unit, from the profiles of
+115 rounds of tai60b-261205, tho40-261210 and sko49-est-261204 (the three agree within a few ms):
+
+| part | per unit | what it is |
+|---|---|---|
+| save | 95-100 ms | 4 S3 deletes, one key each: the unit's input, checkpoint, checkpoint trace, output |
+| fetch | 26 ms | the S3 read of the unit's output |
+| mark | 13 ms | the sequence number, then the ledger row's read and conditional write |
+| split | 2.7-3.4 s a returned unit | 6 round trips a unit made from its open nodes, about 50 of them in a tail |
+
+The calls were counted on a nug17 run through the coordinator (a counting backend): a done unit is 4 round
+trips; a returned unit 3 more for its split (split.json read, the queued count, split.json written) and 6 for
+each unit made (the existence check, the state file, the ledger row, the message, the `sent_at` read and
+write); the save 4 deletes a unit. In a tail, fewer than reserve x slots units are queued, so `plan_split`
+makes a unit of each open node: about 50 units for a returned one. At tai60b's tail mix (about 7 returned
+and 320 done units a minute) that was about 65 s of merging a minute: the coordinator could not keep up.
+
+**What changed** (coord/coordinator.py, coord/warm.py, coord/backend.py):
+
+- The merged units' state files are deleted 1,000 keys to a request (`delete_many`, S3's DeleteObjects,
+  which `purge-states` and `unpublish` already used), and so are the parent states the cleanup deletes
+  (one cleanup of tai60b-261205 deleted 1,238 of them one at a time, in 43 s).
+- A split's units are written side by side on 16 threads (`merge_threads` in the run's config), each
+  unit's own calls in their order (state file, ledger row; then the messages, the priority unit's first).
+  The existence check runs only when split.json was there already (a replay): split.json is written before
+  any of its units, and the ledger write is conditional regardless. The messages go out side by side only
+  to SQS, whose standard queues keep no order; the local backend's queue hands out messages in the order
+  they came, so there they are sent one after another in their order, as before (sent side by side, they
+  changed which units a laptop's workers ran first).
+- The outputs are read up to 32 units ahead of their merges (`merge_prefetch`), in the merge rounds and in a
+  restarted coordinator's replay. An attempt's output never changes once the worker has recorded it, so the
+  read made ahead is the one the merge would make; a unit whose mark fails drops it, and a failed read is
+  made again in line.
+- The marks are as they were: one at a time, each with the next sequence number. The sequence, the
+  exactly-once merge and the replay are unchanged, and the save still follows every merge of its round.
+- The DynamoDB and SQS clients keep 64 connections, as the S3 client did.
+
+**Measured** (`tests/merge_bench.py`): the local backend with each call sleeping for its AWS round trip
+(those above), one merge round over a store of finished units, today's coordinator against the one before.
+The merges left the same totals and the same units, node for node (the same digest):
+
+| store | before | after |
+|---|---|---|
+| 1,514 done units (nug17, frontier depth 2) | 139 ms a unit (save 98 ms) | 15 ms a unit |
+| 98 units, 13 returned that made 322 units (nug20, depth 1, 2 s units) | 34.4 s; split 1.6 s a returned unit | 4.0 s; split 0.19 s |
+| 98 units, 66 returned that made 566 units (nug20, depth 1, 0.3 s units) | 52.8 s; split 0.59 s | 11.1 s; split 0.14 s |
+
+At tai60b's tail mix that is about 7 s of merging a minute instead of 65. The marks are now most of a
+done unit's merge (13 of its 15 ms), and a ceiling of about 4,000 done units a minute.
+
+`tests/coord_test.py` (every scenario, local and moto), `guide_test`, `node_trace_test` and `sample_test` pass.
+`dives_test --flow` passes too, but its flow steps race with the workers, before this change as after it: a
+paused solve's workers take its queued units until their next look at the run, every 10 s, and nug17's
+tree has 2 to 4 s of work left at the 6 s pause, so now and then it closes during the pause. The flow then
+ends with the solve finished (no estimate), or in the decision step the worker waits an hour for its solve
+to run again, though that solve has already finished (`qapctl worker --follow` waits for `running`). Sixteen
+flows alternating the coordinator before and after this change all passed, with the same 34 to 41 units
+left queued at the pause.
+
+**Not changed, and why:**
+
+- *The steal while rounds run out of time.* tho40-261210's tail shows the gate should look at the returned
+  units left waiting, not at the cap: done units refill nothing. With the deletes out of the save, rounds
+  should rarely be capped; if capped rounds come back, this is the next change.
+- *Marks side by side, split.json's read skipped in a first merge, bigger units in a tail.* The coordinator
+  has room without them; each changes more than it would buy now.
+
+**The collect** has no timings in its records, so how long it takes, and where, is not known. Its estimate
+from the round trips: a finished `--trace` run's export reads every merged unit's traces from the laptop, at
+least 2 S3 reads a unit (about 105,000 for tho40-261210), each a transatlantic round trip, then the readout
+reads every unit of the ledger again. `collect.sh` now writes its time by step as the second line of
+`runs/RUN/collect.txt`. Once a large run's collect shows the export is the bulk, the next change is to make
+the export on the coordinating instance at the run's end, in the region, and have the collect fetch its
+three files.

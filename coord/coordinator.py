@@ -23,10 +23,12 @@ Each tick:
   5. write status.json; every publish_every seconds the public status
      (publish.py); when no unit is pending, the final report.
 """
+import collections
 import json
 import os
 import tempfile
 import time
+from contextlib import closing
 
 from .common import (LANES, SOLVER, State, fmt_secs, new_unit, plan_split, read_instance, run_key,
                      solver_tables, unit_key, verify_incumbent, write_unit_state)
@@ -54,6 +56,7 @@ class Coordinator:
         inst_text = self.b.get_bytes(run_key(run_id, "instance.dat")).decode()
         self.inst = read_instance(inst_text)
         self.spent = []   # units merged since the totals were last saved: their state files go after the save
+        self._threads = None   # the store's round trips side by side (_pool), made at first use
         self._load_totals()
         self.last_status = 0
         self.last_merge = None     # the last tick's merge round: {"s", "units", "capped"}
@@ -66,6 +69,16 @@ class Coordinator:
 
     def _path(self, name):
         return os.path.join(self.tmp, name)
+
+    def _pool(self):
+        """threads for the store's round trips (cfg merge_threads, 16): a split's units and the merges' prefetched
+        outputs. Each thread mostly waits on a request in flight; the S3, SQS and DynamoDB clients keep as many
+        connections (coord/backend.py)."""
+        if self._threads is None:
+            from concurrent.futures import ThreadPoolExecutor
+            self._threads = ThreadPoolExecutor(max(1, int(self.cfg.get("merge_threads", 16))),
+                                               thread_name_prefix="coord")
+        return self._threads
 
     # ------------------------------------------------------------ totals
     def _load_totals(self):
@@ -89,9 +102,10 @@ class Coordinator:
         # replay units merged after the saved totals (a crash between marking a
         # unit merged and saving the totals): their stats are not in the file
         replay = self.b.units_merged_after(self.run_id, self.last_seq) if self.replay else []
-        for u in sorted(replay, key=lambda d: d["merged_seq"]):
-            self.log(f"coordinator: replaying unit {u['uid']} (merge {u['merged_seq']})")
-            self._apply(u)
+        with closing(self._prefetching(sorted(replay, key=lambda d: d["merged_seq"]))) as ahead:
+            for u, out in ahead:
+                self.log(f"coordinator: replaying unit {u['uid']} (merge {u['merged_seq']})")
+                self._apply(u, out)
 
     def _save_totals(self):
         """the totals go to a new file named by the last merge they include, then
@@ -125,15 +139,17 @@ class Coordinator:
         spent, self.spent = self.spent, []
         if self.cfg.get("keep_unit_states"):
             return
-        for u in spent:
-            for key in (u.get("in_key"), unit_key(self.run_id, u["uid"], "ckpt.state"),
-                        unit_key(self.run_id, u["uid"], "ckpt.nodes.txt"),
-                        unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")):
-                if key:
-                    try:
-                        self.b.delete(key)
-                    except Exception:
-                        pass              # left for purge-states
+        keys = [key for u in spent
+                for key in (u.get("in_key"), unit_key(self.run_id, u["uid"], "ckpt.state"),
+                            unit_key(self.run_id, u["uid"], "ckpt.nodes.txt"),
+                            unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")) if key]
+        # 1,000 keys a request (S3's DeleteObjects; a key missing is no error): one delete a key was 4 round
+        # trips a merged unit, about 95 ms, 70% of a done unit's merge on tai60b-261205 and tho40-261210
+        # (docs/coordinator_throughput.md, Dec 15)
+        try:
+            self.b.delete_many(keys)
+        except Exception:
+            pass                          # left for purge-states
 
     def _warm_gc(self, force=False):
         """every warm_gc_every seconds (default 600): the parent states nothing can need go"""
@@ -176,23 +192,24 @@ class Coordinator:
         self.prof = {"mark": 0.0, "fetch": 0.0, "apply": 0.0, "new_units": 0.0, "save": 0.0}
         for status in ("returned", "done"):
             units = self.b.units_by_status(self.run_id, status)
-            for i, u in enumerate(units):
-                # one unit at least a round, whatever reading the lists cost: progress every tick
-                if budget and n and time.time() - t0 >= budget:
-                    capped, left = True, left + len(units) - i
-                    break
-                tm = time.time()
-                seq = self.b.next_seq(self.run_id)
-                doc = self.b.update_unit(self.run_id, u["uid"], {"status": "merged", "outcome": status,
-                                                                  "merged_seq": seq},
-                                         expect={"status": status, "attempt": u["attempt"]})
-                self.prof["mark"] += time.time() - tm
-                if doc is None:
-                    continue           # changed under us; next tick
-                self._crash_point("marked")
-                self._apply(doc)
-                self._crash_point("applied")
-                n += 1
+            with closing(self._prefetching(units)) as ahead:
+                for i, (u, out) in enumerate(ahead):
+                    # one unit at least a round, whatever reading the lists cost: progress every tick
+                    if budget and n and time.time() - t0 >= budget:
+                        capped, left = True, left + len(units) - i
+                        break
+                    tm = time.time()
+                    seq = self.b.next_seq(self.run_id)
+                    doc = self.b.update_unit(self.run_id, u["uid"], {"status": "merged", "outcome": status,
+                                                                      "merged_seq": seq},
+                                             expect={"status": status, "attempt": u["attempt"]})
+                    self.prof["mark"] += time.time() - tm
+                    if doc is None:
+                        continue           # changed under us; next tick (its prefetched output is dropped)
+                    self._crash_point("marked")
+                    self._apply(doc, out)
+                    self._crash_point("applied")
+                    n += 1
             if capped and status == "returned":
                 left += self.b.count_status(self.run_id, "done")
                 break
@@ -219,8 +236,38 @@ class Coordinator:
         out["merged"] = self.units_merged
         return out
 
-    def _apply(self, u):
-        """add a merged unit's result to the totals and queue its open nodes"""
+    def _out_key(self, u):
+        return unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")
+
+    def _prefetching(self, units):
+        """(unit, the read of its out.state under way) for each unit in order, the reads running up to
+        cfg merge_prefetch (32) units ahead of the merges: one after another, a merge waited 26 ms a unit on its
+        output's read (docs/coordinator_throughput.md, Dec 15). An attempt's output never changes once the
+        worker has recorded it (outputs go to the store before the ledger), so the read made ahead is the one the
+        merge would make; a unit whose mark fails drops it. A dives run reads no output."""
+        if self.cfg.get("kind") == "dives":
+            for u in units:
+                yield u, None
+            return
+        ahead, pool = max(1, int(self.cfg.get("merge_prefetch", 32))), self._pool()
+        queue, rest = collections.deque(), iter(units)
+        try:
+            while True:
+                while len(queue) < ahead:
+                    u = next(rest, None)
+                    if u is None:
+                        break
+                    queue.append((u, pool.submit(self.b.get_bytes, self._out_key(u))))
+                if not queue:
+                    return
+                yield queue.popleft()
+        finally:
+            for _, f in queue:            # a round cut short by its budget: the reads not started are dropped
+                f.cancel()
+
+    def _apply(self, u, out=None):
+        """add a merged unit's result to the totals and queue its open nodes (out: the read of its out.state,
+        made ahead by _prefetching)"""
         if self.cfg.get("kind") == "dives":
             # a dives unit (coord/dives.py) adds no nodes and returns none; its state file is the
             # source run's, which must keep it (never in self.spent); `qapctl estimate` reads its dives
@@ -232,9 +279,19 @@ class Coordinator:
         prof = getattr(self, "prof", None) or {}
         t0 = time.time()
         p = self._path("out.state")
-        key = unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")
-        if not self.b.get_file(key, p):
+        key = self._out_key(u)
+        data = None
+        if out is not None:
+            try:
+                data = out.result()
+            except Exception:
+                data = None               # read again below, as without the read ahead
+        if data is None:
+            data = self.b.get_bytes(key)
+        if data is None:
             raise RuntimeError(f"unit {u['uid']} merged without {key}")
+        with open(p, "wb") as f:
+            f.write(data)
         t1 = time.time()
         st = warm.rebase(State(p), self.tmp)
         self.totals.add_stats(st)
@@ -284,33 +341,54 @@ class Coordinator:
                 pdoc = {"sizes": sizes}
             self.b.put_bytes(plan_key, json.dumps(pdoc).encode())
         assert sum(sizes) == len(nodes), (parent, sizes, len(nodes))
-        pos = 0
-        created = []
+        # split.json is written before any of its units, so a split read back as new has none yet; a replay's may
+        fresh = plan is None
+        # tests only (tests/coord_test.py, longuid): QAP_TEST_UID_PAD=N gives the first units
+        # N generations' worth of uid at once, as a run 40-odd hours old has
+        pad = "".join(".0" for _ in range(int(os.environ.get("QAP_TEST_UID_PAD", "0") or 0)))
+        children, pos = [], 0
         for k, size in enumerate(sizes):
-            chunk = nodes[pos:pos + size]
+            children.append((k, f"{parent}.{k}" if parent else f"u{k}{pad}", nodes[pos:pos + size]))
             pos += size
-            # tests only (tests/coord_test.py, longuid): QAP_TEST_UID_PAD=N gives the first units
-            # N generations' worth of uid at once, as a run 40-odd hours old has
-            pad = "".join(".0" for _ in range(int(os.environ.get("QAP_TEST_UID_PAD", "0") or 0)))
-            uid = f"{parent}.{k}" if parent else f"u{k}{pad}"
-            have = self.b.get_unit(self.run_id, uid)
+        self.template.obj, self.template.perm, self.template.found = \
+            self.totals.obj, self.totals.perm, self.totals.found
+
+        def create(child):
+            """a unit's state file, then its ledger row (a worker can only find it after that), unless it exists"""
+            k, uid, chunk = child
+            have = None if fresh else self.b.get_unit(self.run_id, uid)
             if have is None:
                 doc = new_unit(self.run_id, uid, parent, chunk, self.cfg, lane="prio" if k == prio_k else None)
                 doc["warm"] = warm.node_refs(chunk)   # the parent states it starts from (coord/warm.py)
-                path = self._path("in.state")
-                self.template.obj, self.template.perm, self.template.found = \
-                    self.totals.obj, self.totals.perm, self.totals.found
+                path = self._path(f"in-{k}.state")   # beside the read states: their warm references stay "@warm/..."
                 write_unit_state(self.template, chunk, path)
                 self.b.put_file(doc["in_key"], path)
-                self.b.put_unit(self.run_id, doc)
-                have = doc
-            created.append((k, uid, have))
-        # send the priority unit first so an idle worker starts the guided dive immediately
-        order = sorted(created, key=lambda x: (0 if x[0] == prio_k else 1, x[0]))
-        for _, uid, have in order:
+                os.remove(path)
+                # put_unit is conditional: a unit already there is never rewritten
+                have = doc if self.b.put_unit(self.run_id, doc) else (self.b.get_unit(self.run_id, uid) or doc)
+            return k, uid, have
+
+        def send(item):
+            _, uid, have = item
             if not have.get("sent_at"):
                 self.b.send(self.run_id, have["lane"], {"run": self.run_id, "uid": uid})
                 self.b.update_unit(self.run_id, uid, {"sent_at": time.time()})
+
+        # each unit's calls in order, the units side by side: one after another they were 6 round trips a unit,
+        # about 60 ms, and a returned unit split one node a unit in a run's tail took 2.7 to 3.4 s
+        # (docs/coordinator_throughput.md, Dec 15). Every unit is made before any is sent, as before.
+        created = list(self._pool().map(create, children))
+        # send the priority unit first so an idle worker starts the guided dive immediately
+        order = sorted(created, key=lambda x: (0 if x[0] == prio_k else 1, x[0]))
+        if getattr(self.b, "ordered_queue", True):
+            # a queue that keeps its order (the local backend's) gets them in this order, as it always has:
+            # sent side by side, they reached it in any order and changed which units the workers ran first
+            for item in order:
+                send(item)
+        else:
+            if order and order[0][0] == prio_k:
+                send(order.pop(0))
+            list(self._pool().map(send, order))
         return len(sizes)
 
     # ------------------------------------------------------------ incumbent

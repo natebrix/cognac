@@ -70,6 +70,10 @@ COLUMNS = ("status", "attempt", "merged_seq")
 # ------------------------------------------------------------------- local
 
 class LocalBackend:
+    # its queue hands messages out in the order they were sent (receive: ORDER BY id), so the coordinator
+    # sends a split's units one after another, in their order (Coordinator._make_units)
+    ordered_queue = True
+
     def __init__(self, root):
         self.root = os.path.abspath(root)
         os.makedirs(os.path.join(self.root, "store"), exist_ok=True)
@@ -394,6 +398,9 @@ class AwsBackend:
     on the read item. Runs and counters: table <name>-runs (key run_id;
     counters as items run_id#counter#name)."""
 
+    # SQS standard queues keep no order ("best-effort ordering"): a split's units are sent side by side
+    ordered_queue = False
+
     def __init__(self, spec):
         import boto3
         u = urllib.parse.urlparse("aws://" + spec)
@@ -406,12 +413,14 @@ class AwsBackend:
         kw = {"region_name": region}
         if q.get("endpoint"):
             kw["endpoint_url"] = q["endpoint"]
-        # 64 pooled connections (botocore keeps 10): qapctl export reads with 64 threads, and past the pool's
-        # size a connection that falls idle is closed and the next read opens a new one (a TLS handshake)
+        # 64 pooled connections (botocore keeps 10): qapctl export reads with 64 threads, and the coordinator
+        # makes a split's units and fetches merged outputs with 16 (merge_threads); past the pool's size a
+        # connection that falls idle is closed and the next call opens a new one (a TLS handshake)
         from botocore.config import Config
-        self.s3 = boto3.client("s3", config=Config(max_pool_connections=64), **kw)
-        self.sqs = boto3.client("sqs", **kw)
-        self.ddb = boto3.client("dynamodb", **kw)
+        cfg = Config(max_pool_connections=64)
+        self.s3 = boto3.client("s3", config=cfg, **kw)
+        self.sqs = boto3.client("sqs", config=cfg, **kw)
+        self.ddb = boto3.client("dynamodb", config=cfg, **kw)
         self._qurl = {}
 
     # setup (also what Terraform will declare)

@@ -99,7 +99,10 @@ committed as it is, is refused.
 **Readouts (Nov 19):** each run's `readout.md` (`coord/readout.py`: the verdict, the warnings, the
 record) is written by its coordinator at the end. `collect.sh RUN` makes a fresh one into the run's
 record and ends with a verdict on itself, in `runs/RUN/collect.txt`: `collect complete`, or
-`collect INCOMPLETE: no traces | node trace | readout`. It refuses to start with under 30 minutes
+`collect INCOMPLETE: no traces | node trace | readout`; its second line is the collect's time by step
+(Dec 15; steps under a second left out; a nug17 run on moto read `collect took 9 s: instances 2 s,
+status 1 s, hosts 1 s, results 2 s, dives 1 s, traces 1 s, readout 1 s`), the evidence for making it
+faster (`docs/coordinator_throughput.md`). It refuses to start with under 30 minutes
 left on the SSO sign-in, and takes the node trace from the trace export instead of reading every
 unit a second time (`docs/review_nov18_runs.md`, item 4). With no one collecting,
 `.github/workflows/phase1-readouts.yml` writes every run's readout and a board of the runs to the
