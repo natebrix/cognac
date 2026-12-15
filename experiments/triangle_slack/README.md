@@ -1,5 +1,10 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**December 15, [tai100b pilot](tai100b/)** · A lower bound on the flow
+across a six-location region raised the root QPB by 39.07 million on
+tai100b and 20.13 million on tai80b at the best tested weights. Its
+effect during CP remains open.
+
 **December 15, [two million visits](probe_budget/overnight_results.md)** ·
 On tai60b, 48 proofs moved earlier and 37 more nodes closed during
 live checks. On sko42, 844 proofs did not cover the cost of misses.

@@ -1,91 +1,5 @@
 // Offline feasible witnesses for possible root partitions. No solver input or pruning.
-#include <algorithm>
-#include <array>
-#include <cstdint>
-#include <fstream>
-#include <iostream>
-#include <map>
-#include <numeric>
-#include <stdexcept>
-#include <string>
-#include <vector>
-
-using Cost = std::int64_t;
-using Perm = std::vector<int>;
-using Matrix = std::vector<std::vector<Cost>>;
-using Pool = std::map<Perm, Cost>;
-
-struct Instance {
-    int n;
-    Cost value;
-    Matrix a, b, flow;
-    Perm ref;
-
-    explicit Instance(const std::string& name) {
-        std::ifstream data("qaplib/" + name + ".dat"), sol("QAPSOLN/" + name + ".sln");
-        int m;
-        if (!(data >> n && sol >> m >> value) || m != n || (n != 60 && n != 80))
-            throw std::runtime_error("Run from the Cognac root with both QAPLIB instances");
-        ref.resize(n);
-        for (auto& x : ref) {
-            if (!(sol >> x)) throw std::runtime_error("Incomplete permutation");
-            --x;
-        }
-        auto sorted = ref;
-        std::sort(sorted.begin(), sorted.end());
-        for (int i = 0; i < n; ++i)
-            if (sorted[i] != i) throw std::runtime_error("Invalid permutation");
-        for (auto matrix : {&a, &b}) {
-            matrix->assign(n, std::vector<Cost>(n));
-            for (auto& row : *matrix)
-                for (auto& v : row)
-                    if (!(data >> v)) throw std::runtime_error("Incomplete input");
-        }
-        flow = b;
-        for (int i = 0; i < n; ++i)
-            for (int j = 0; j < n; ++j) {
-                if (a[i][j] != a[j][i] || a[i][i]) throw std::runtime_error("Expected a distance matrix");
-                flow[i][j] += b[j][i];
-            }
-        if (cost(ref) != value) throw std::runtime_error("Reference mismatch");
-    }
-
-    Cost cost(const Perm& p) const {
-        Cost v = 0;
-        for (int i = 0; i < n; ++i)
-            for (int j = 0; j < n; ++j) v += a[i][j] * b[p[i]][p[j]];
-        return v;
-    }
-
-    // Combine the two directions only for the swap calculation. The mutual
-    // contribution of i and j does not change because a is symmetric.
-    Cost delta(const Perm& p, int i, int j) const {
-        Cost d = 0;
-        const auto& x = flow[p[i]];
-        const auto& y = flow[p[j]];
-        for (int k = 0; k < n; ++k)
-            if (k != i && k != j) d += (a[i][k] - a[j][k]) * (y[p[k]] - x[p[k]]);
-        return d;
-    }
-
-    void descend(Perm p, int fixed, Pool& pool) const {
-        Cost total = cost(p);
-        for (;;) {
-            int r = -1, s = -1;
-            Cost best = 0;
-            for (int i = 0; i < n; ++i) if (i != fixed)
-                for (int j = i+1; j < n; ++j) if (j != fixed) {
-                    Cost d = delta(p, i, j);
-                    if (d < best) { best = d; r = i; s = j; }
-                }
-            if (r < 0) break;
-            std::swap(p[r], p[s]);
-            total += best;
-        }
-        if (cost(p) != total) throw std::runtime_error("Swap delta mismatch");
-        pool[p] = total - value;
-    }
-};
+#include "line_probe.h"
 
 void summarize(const Instance& q, const Pool& pool) {
     Matrix best(q.n, std::vector<Cost>(q.n, INT64_MAX));
@@ -118,8 +32,17 @@ void summarize(const Instance& q, const Pool& pool) {
     std::cout << "\n";
 }
 
-int main() {
-    for (std::string name : {"tai60b", "tai80b"}) {
+// With --pool INSTANCE [rN cN ...], emit the distinct feasible witnesses
+// for one instance, including perturbed starts on any requested lines.
+int main(int argc, char **argv) {
+    const bool dump = argc > 1;
+    std::vector<std::string> names{"tai60b", "tai80b"}, lines{"c20", "r10", "r6"};
+    if (dump) {
+        if (argc < 3 || std::string(argv[1]) != "--pool") return 2;
+        names = {argv[2]};
+        lines.assign(argv + 3, argv + argc);
+    }
+    for (const auto& name : names) {
         Instance q(name);
         Pool pool;
         std::array<int, 2> counts{};
@@ -135,17 +58,21 @@ int main() {
             // Hold the assignment on i. The reverse ordered pair holds j.
             q.descend(p, i, pool);
         }
-        std::cout << name << " single swaps through 0.01% and 0.05% " << counts[0] << " " << counts[1]
-                  << " of " << q.n*(q.n-1)/2 << ", rows touched at 0.05% "
-                  << std::count(touched.begin(), touched.end(), true) << "\n";
-        summarize(q, pool);
-        if (q.n != 80) continue;
+        if (!dump) {
+            std::cout << name << " single swaps through 0.01% and 0.05% " << counts[0] << " " << counts[1]
+                      << " of " << q.n*(q.n-1)/2 << ", rows touched at 0.05% "
+                      << std::count(touched.begin(), touched.end(), true) << "\n";
+            summarize(q, pool);
+            if (q.n != 80) continue;
+        }
 
         // Challenge the selected lines with perturbed starts. Keep every witness.
         std::uint32_t state = 12345;
         auto next = [&]() { state = 1664525u * state + 1013904223u; return int(state % q.n); };
-        for (std::string line : {"c20", "r10", "r6"}) {
+        for (const auto& line : lines) {
+            if (line.size() < 2 || (line[0] != 'r' && line[0] != 'c')) return 2;
             int id = std::stoi(line.substr(1));
+            if (id < 0 || id >= q.n) return 2;
             for (int j = 0; j < q.n; ++j) {
                 int fixed = line[0] == 'r' ? id : j;
                 int target = line[0] == 'c' ? id : j;
@@ -160,6 +87,14 @@ int main() {
                     q.descend(p, fixed, pool);
                 }
             }
+        }
+        if (dump) {
+            for (const auto& [p, excess] : pool) {
+                std::cout << excess;
+                for (int col : p) std::cout << " " << col;
+                std::cout << "\n";
+            }
+            continue;
         }
         std::cout << "With 15 additional starts per child on c20, r10 and r6\n";
         summarize(q, pool);
