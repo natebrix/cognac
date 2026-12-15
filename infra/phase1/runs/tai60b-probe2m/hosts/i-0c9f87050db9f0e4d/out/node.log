@@ -1,0 +1,8 @@
+2026-12-15T07:21:27Z start: run tai60b-probe2m, role worker, host i-0c9f87050db9f0e4d
+2026-12-15T07:21:28Z machine: instance_type r7a.16xlarge az eu-north-1c lifecycle spot host i-0c9f87050db9f0e4d physical_cores 64 slots 64 run_slots 260 vcpus 64 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 493 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-15T07:22:01Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.0 
+2026-12-15T07:22:26Z build ok: 2d77d3fe 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007fed03600000) 
+2026-12-15T07:30:00Z gates: bruteforce pass 53s resume pass 13s parallel pass 15s regression pass 7s dnncheck pass 58s coord pass 307s 
+2026-12-15T07:30:01Z worker: 64 slots on run tai60b-probe2m (running)
+2026-12-15T08:51:52Z Spot interruption notice {"action":"terminate","time":"2026-12-15T08:53:48Z"}: draining the worker
+2026-12-15T08:53:24Z worker: stopped (94 units)
