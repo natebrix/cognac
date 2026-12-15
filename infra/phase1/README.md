@@ -496,6 +496,14 @@ refresh. If your SSO session actually expires, run `aws sso login` in
 the same shell with the same profile and repeat the original command.
 Reserve `--collected` for a completed download.
 
+If a traced solve ends with `UNKNOWN; collect INCOMPLETE: no readout`,
+repeat the same `finish.py` command with the original export directory.
+It retries just the readout when the local result, status, comparison,
+node trace and manifest are present. On a generation error the collector
+shows the diagnostic and checks the coordinator's saved report against
+the run name, solved verdict and full coordinator results line. All
+usual validation still runs before publication.
+
 Omit `--against BASE` for a standalone run. The comparison uses the
 local node traces and DNN tables for depths 3–6. Omit `--push` to
 inspect results first. If `collect.sh` already finished or a Git push

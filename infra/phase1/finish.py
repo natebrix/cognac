@@ -136,7 +136,16 @@ def main():
     if folder.is_symlink():
         sys.exit("Expected a local run directory.")
     if not args.collected:
-        subprocess.run([HERE / "collect.sh", args.run], cwd=ROOT, check=True,
+        collect = [HERE / "collect.sh", args.run]
+        previous = folder / "collect.txt"
+        if (previous.is_file() and previous.read_text().strip().endswith(
+                f" {args.run}: UNKNOWN; collect INCOMPLETE: no readout") and
+                all((folder / name).is_file() for name in
+                    ("results.txt", "status.json", "compare.txt", "nodes.txt.gz")) and
+                (EXPORTS / args.run / "manifest.json").is_file()):
+            print("Reusing the local export. Retrying only the readout.", flush=True)
+            collect.append("--readout-only")
+        subprocess.run(collect, cwd=ROOT, check=True,
                        env=dict(os.environ, QAP_EXPORT_DIR=str(EXPORTS)))
     comparison, summaries = check(folder, args.collected)
     if args.collected:

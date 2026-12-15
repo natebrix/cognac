@@ -2,6 +2,8 @@
 # Phase 1 (README.md): where a run stands, and its results once it is done.
 #   infra/phase1/collect.sh [RUN]     (default: the latest run under runs/; a run launched
 #                                     elsewhere is fetched into a new runs/RUN/)
+# collect.sh RUN --readout-only retries the final step of a traced solve whose
+# previous collect was missing only its readout. finish.py checks it as usual.
 # Shows the run's instances, the coordinator's status.json, each host's last
 # steps, and results.txt (or results_partial.txt: a solve paused for an estimate, or stopped), compare.txt
 # and an estimate run's estimate.txt and results_estimate.txt (the estimated tree in results.txt's layout)
@@ -15,6 +17,11 @@ D=$(cd "$(dirname "$0")" && pwd)
 MISSING=()   # what this collect could not fetch, for the verdict
 RUN=${1:-$(ls -1t "$D/runs" 2> /dev/null | head -1)}
 L=$D/runs/$RUN
+EXPORTS=${QAP_EXPORT_DIR:-$D/exports}
+if [[ $# -gt 2 || ( $# -eq 2 && $2 != --readout-only ) ]]; then
+  echo "usage: $0 [RUN [--readout-only]]" >&2
+  exit 2
+fi
 [ -n "$RUN" ] || { echo "no run under $D/runs: give its name"; exit 1; }
 [[ $RUN =~ ^[A-Za-z0-9_-]{1,60}$ ]] || { echo "RUN may have letters, digits, - and _ only"; exit 1; }
 # a run launched elsewhere (another clone, or the GitHub workflow) has no directory here
@@ -44,6 +51,57 @@ if [ ! -d "$L" ]; then
   echo "run $RUN ($ST) was launched elsewhere: its records go to $L"
 fi
 BKS="aws:$B?region=$REGION${QAP_AWS_ENDPOINT:+&endpoint=$QAP_AWS_ENDPOINT}"   # QAP_AWS_ENDPOINT: tests only (moto)
+# qapctl --save can catch a backend error and exit zero with an empty
+# output. Only install a fresh readout, and show the actual error on failure.
+make_readout() {
+  local out=$1 summary
+  if (cd "$D/../.." && python3 -m coord.qapctl readout "$RUN" --backend "$BKS" --save \
+      --out "$out") > "$out.log" 2>&1 && [ -s "$out" ]; then
+    return 0
+  fi
+  cat "$out.log" >&2
+  # The coordinator also writes a readout at finish. Recover that copy
+  # only for a completed solve with the same run and exact results line.
+  [ -s "$L/results.txt" ] || return 1
+  summary=$(grep '^coordinator: .*best objective ' "$L/results.txt" | tail -1) || return 1
+  [ -n "$summary" ] || return 1
+  echo "Checking the coordinator's saved readout for $RUN." >&2
+  aws s3 cp --only-show-errors "s3://$B/runs/$RUN/readout.md" "$out" &&
+    [ "$(head -1 "$out")" = "# $RUN" ] &&
+    [[ $(sed -n '3p' "$out") == "**COMPLETE**: solved"* ]] &&
+    grep -Fxq -- "$summary" "$out"
+}
+
+finish_collect() {
+  local out verdict=UNKNOWN message
+  out=$(mktemp "$L/.readout.XXXXXX")
+  if make_readout "$out"; then
+    mv "$out" "$L/readout.md"
+    cat "$L/readout.md"
+    verdict=$(sed -n '3p' "$L/readout.md" | sed 's/\*\*//g; s/:.*//')
+  else
+    MISSING+=("readout")
+    echo "readout: could not be made (python3 -m coord.qapctl readout $RUN ...)"
+  fi
+  rm -f "$out" "$out.log"
+  if [ ${#MISSING[@]} -eq 0 ]; then message="collect complete"; else message="collect INCOMPLETE: no ${MISSING[*]}"; fi
+  echo
+  echo "$(date -u +%FT%TZ) $RUN: ${verdict:-UNKNOWN}; $message" | tee "$L/collect.txt"
+}
+
+if [[ ${2:-} == --readout-only ]]; then
+  if ! grep -q " $RUN: UNKNOWN; collect INCOMPLETE: no readout$" "$L/collect.txt"; then
+    echo "Expected a previous collect missing only the readout." >&2
+    exit 1
+  fi
+  for file in "$L"/{status.json,results.txt,compare.txt,nodes.txt.gz} "$EXPORTS/$RUN/manifest.json"; do
+    if [ ! -s "$file" ]; then echo "Missing $file. Run the full collect." >&2; exit 1; fi
+  done
+  finish_collect
+  [ ${#MISSING[@]} -eq 0 ] || exit 1
+  exit 0
+fi
+
 echo "instances of $RUN:"
 # with why a stopped one stopped (StateReason: a Spot reclaim reads Server.SpotInstanceTermination,
 # so an interruption is not taken for a hang; docs/review_nov18_runs.md, item 3)
@@ -120,7 +178,6 @@ fi
 # --limit, which writes no results.txt) the export holds the units merged so far, as its
 # manifest says; a run without --trace has nothing to export. Exit 2 is an export written with
 # gaps its manifest counts (units without a node trace, DNN nodes without a line): kept, and said
-EXPORTS=${QAP_EXPORT_DIR:-$D/exports}
 RC=0
 (cd "$D/../.." && python3 -m coord.qapctl export "$RUN" --backend "$BKS" \
    --out "$EXPORTS/$RUN") > "$EXPORTS.$RUN.log" 2>&1 || RC=$?
@@ -170,16 +227,5 @@ fi
 get compare.txt && { echo; cat "$L/compare.txt"; }
 echo
 echo "logs: $L/hosts/*/out/ (node.log, coordinator.log, worker.log, gate_*.log)"
-# the readout, made now (part-way included: an estimate's pending units imputed), into the record
 echo
-if (cd "$D/../.." && python3 -m coord.qapctl readout "$RUN" --backend "$BKS" --save \
-      --out "$L/readout.md") > /dev/null 2>&1 && [ -s "$L/readout.md" ]; then
-  cat "$L/readout.md"
-else
-  MISSING+=("readout"); echo "readout: could not be made (python3 -m coord.qapctl readout $RUN ...)"
-fi
-VERDICT=$(sed -n '3p' "$L/readout.md" 2> /dev/null | sed 's/\*\*//g; s/:.*//')
-[ -n "$VERDICT" ] || VERDICT=UNKNOWN
-if [ ${#MISSING[@]} -eq 0 ]; then C="collect complete"; else C="collect INCOMPLETE: no ${MISSING[*]}"; fi
-echo
-echo "$(date -u +%FT%TZ) $RUN: $VERDICT; $C" | tee "$L/collect.txt"
+finish_collect
