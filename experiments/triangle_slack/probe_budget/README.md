@@ -1,5 +1,10 @@
 # Budgeting live reduced-cost searches by progress
 
+**[Next full solves](next/)** · Adaptive admission on tai60b and sko42,
+plus independent tai60b trials of streamed RC storage and a second
+cut sweep. The [joint search replay](joint_live/) tests an alternative
+to the direct walk.
+
 **[December 15 results](overnight_results.md)** · Extending live checks
 to two million visits saved 3.73 CPU hours on tai60b. On sko42,
 two-sided screening won and adding all live checks cost 3.61 hours.
