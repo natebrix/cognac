@@ -1,5 +1,10 @@
 # Budgeting live reduced-cost searches by progress
 
+**[December 15 results](overnight_results.md)** · Extending live checks
+to two million visits saved 3.73 CPU hours on tai60b. On sko42,
+two-sided screening won and adding all live checks cost 3.61 hours.
+The [independent audit](coverage/) covers one short line in the export.
+
 **Use a fresh certificate's distance to the cutoff to decide how much
 to search. Keep the decision to start a probe separate.** In these
 experiments a live probe tries to prove the entire node during CP.

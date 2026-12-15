@@ -1,0 +1,50 @@
+p36    objective 608215054  nodes  739  CPU h 60.1017  coordinator s 12109.36  init through finish 4:50:16  Spot notices 1  released units 0
+  exact at 750 after 128527 visits on 44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:57,2:49,22:31,34:8
+probe2m  objective 608215054  nodes  739  CPU h 56.3730  coordinator s 12879.97  init through finish 5:02:39  Spot notices 4  released units 9
+  exact at 500 after 620661 visits on 44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:57,2:49,22:31,34:8
+Same 739 paths, 170 branches, 357 nodes with live checks
+Changed final cutoffs 44
+CPU saved 3.7286 h (6.20%)
+Depth 3-6 DNN iteration time factor 0.99092, adjusted CPU 56.8898 h, adjusted saving 5.34%
+p36 longest post-root path 11552.76 CPU s ending 34:16,31:10
+2M longest post-root path 11749.18 CPU s ending 34:16,31:10
+
+First live proof step (0 means none). Node hours include probe CPU.
+group                  n    old_h    new_h  saved_h  added_probe_h
+  0 ->   0           222  35.0620  35.7775  -0.7155         0.9016
+  0 -> 100             5   0.7857   0.2469   0.5387        -0.0010
+  0 -> 500             3   0.4729   0.2682   0.2048         0.0072
+  0 -> 750            29   3.9739   3.1557   0.8182         0.0920
+100 -> 100             8   0.4058   0.4041   0.0017        -0.0000
+500 -> 100            13   1.4395   0.4729   0.9665        -0.0033
+500 -> 500            29   3.9018   3.9670  -0.0652         0.0990
+750 -> 100             5   0.7707   0.1768   0.5939        -0.0032
+750 -> 500            30   4.9459   3.5737   1.3722         0.0903
+750 -> 750            13   1.7710   1.8102  -0.0392         0.0513
+no live check        382   6.5650   6.5126   0.0524         0.0000
+all nodes            739  60.0942  56.3657   3.7285         1.2340
+Subsets
+new                   37   5.2325   3.6708   1.5617         0.0982
+earlier               48   7.1561   4.2235   2.9326         0.0838
+new or earlier        85  12.3886   7.8943   4.4943         0.1820
+  matched inputs      76  12.0494   7.6443   4.4051         0.1636
+  other inputs         9   0.3392   0.2500   0.0892         0.0184
+all other paths      654  47.7056  48.4714  -0.7658         1.0520
+identical D fields   355   4.9882   4.9411   0.0472         0.0000
+Matched inputs compare cutoff, frozen, best, GL and rounding diagnostics through proof.
+2M proof visits for new/earlier hits. These rows exclude unsuccessful extensions.
+(200k, 500k]          34   5.3320   3.4208   1.9112         0.0655
+(500k, 1000k]         28   4.1139   2.7715   1.3424         0.0742
+(1000k, 2000k]        23   2.9427   1.7020   1.2407         0.0423
+2M checks below or tied with previous GL high: 474, 0 hits, 2595.988 CPU s including setup
+
+2M checks requiring >200k visits, same-step sibling pairs, lower gap wins, ties count half.
+step  hits  misses  parents  pairs   CP gap   GL gap  GL / first
+ 100    23     326       13     50     50.0     50.0        25.0
+ 250     0     323        0      0      0.0      0.0         0.0
+ 500    33     258       22     84     83.0     79.0        64.0
+ 750    29     216       10     30     26.0     28.0        28.0
+
+Observed proof steps covered on the same prefixes (200k base, ratio capped at 1M).
+No inference about later CP work on paths where a smaller allowance misses a proof.
+200k 50   carry 52   ratio 62   1M 112   2M 135

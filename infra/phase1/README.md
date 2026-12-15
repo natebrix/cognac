@@ -520,6 +520,12 @@ visits, leaves, CPU seconds and outcome. The cutoff is the one used on
 entry to CP. Older traces fall back to the earlier frozen cutoff, then
 to the final cutoff if the live probe did not report an improvement.
 Missing diagnostics stay blank.
+
+A child count mismatch stops publication even after a complete download.
+The checker prints up to five affected parents with their branching lines.
+Keep the local export for diagnosis. A repeated download cannot restore
+a discard never written by the solver. See the [sko42 example](../../experiments/triangle_slack/probe_budget/coverage/).
+
 The [probe budget study](../../experiments/triangle_slack/probe_budget/)
 can check alternative visit limits without uploading the full DNN
 export. Use the [tai60b live comparison](specs/tai60b-live.spec) with

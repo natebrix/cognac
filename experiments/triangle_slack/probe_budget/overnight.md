@@ -1,5 +1,10 @@
 # Measuring proofs beyond 200,000 visits
 
+**Completed December 15.** See the [results](overnight_results.md).
+The historical launch and collection commands below document the original
+plan. The live grid export failed tree accounting. Keep its
+[separate audit](coverage/) with the timed results.
+
 **Primary run** · [tai60b-probe2m](../../../infra/phase1/specs/tai60b-probe2m.spec)
 keeps the [p36](../selective/threshold/p36.md) solver settings except
 for the live CP limit, from 200,000 to 2,000,000 visits per check.

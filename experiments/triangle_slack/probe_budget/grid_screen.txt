@@ -1,0 +1,34 @@
+auto objective 15812   CPU 216.8981 h   coordinator wall 18972.24 s   init to finish 6:38:01   Spot notices 1
+  Solver nodes 41369   records 41384   B 1425   C 2469   D 37474   E 1   P 15
+  At original cutoff 10512 non-P records   incumbent 11471 s before last status
+both objective 15812   CPU 205.9191 h   coordinator wall 16364.13 s   init to finish 5:54:24   Spot notices 0
+  Solver nodes 38276   records 38293   B 1427   C 2470   D 34378   E 1   P 17
+  At original cutoff 11281 non-P records   incumbent 8272 s before last status
+Solver CPU change -10.9790 h (-5.06%)
+Depths 3-6 first DNN time/iteration factor 0.9666   both CPU / factor 213.0350 h (-1.78%)
+
+Ordered paths                          records    CPU h
+auto only                                3525    4.1260   D 3524   P 1
+both only                                 434    0.6041   D 431   P 3
+shared in auto                          37859  212.7691   B 1425   C 2469   D 33950   E 1   P 14
+shared in both                          37859  205.3124   B 1427   C 2470   D 33947   E 1   P 14
+CPU change on unique paths -3.5220 h   shared paths -7.4567 h   outside node timers -1.04 s
+Identical printed D except CPU 21597   51.2859 -> 48.6869 h (-5.07%)
+Identical printed C except CPU 1678   32.5673 -> 31.2857 h (-3.94%)
+
+Same enumeration at depth 39 on the verified permutation
+Same rule and line on 1417 B/B paths   18 B/C or C/B paths all differ in cutoff
+Parent group              parents   old-only   new-only   leaf CPU h (old - new)   parent CPU h (old, new)
+B/B same cutoff              1242       2993        247   3.3853 - 0.2872 = 3.0981    72.5156  69.2264
+B/B different cutoff          175        399         76   0.4929 - 0.0942 = 0.3988    14.5439  14.2777
+B/C or C/B                     18        133        111   0.2477 - 0.2227 = 0.0251     1.0103   0.9740
+Subset of B/B same cutoff with all printed parent bounds equal
+All depths                   1043       2437        187   2.8161 - 0.2161 = 2.6000    67.7703  64.2775
+Parent depth 2                209        278          8   0.3701 - 0.0106 = 0.3595    28.7786  26.3051
+Parent depth 3                410       1135         92   1.3905 - 0.1134 = 1.2771    15.8112  15.2054
+Parent depth 4                213        609         51   0.6644 - 0.0537 = 0.6107     6.4059   6.3156
+Parent depth 5                109        271         22   0.2671 - 0.0232 = 0.2439     2.5946   2.5504
+Parent depth 6                 43        103         11   0.0882 - 0.0120 = 0.0762     0.7169   0.7020
+Parent depth 7                 13         39          3   0.0324 - 0.0032 = 0.0292     0.1728   0.1695
+Parent depth 8                  3          1          0   0.0005 - 0.0000 = 0.0005     0.0347   0.0340
+Parent depth 9                  1          1          0   0.0029 - 0.0000 = 0.0029     0.0109   0.0101

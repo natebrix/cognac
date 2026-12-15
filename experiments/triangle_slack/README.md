@@ -1,5 +1,10 @@
 # Can the positive triangle multipliers pay for a stronger bound?
 
+**December 15, [two million visits](probe_budget/overnight_results.md)** ·
+On tai60b, 48 proofs moved earlier and 37 more nodes closed during
+live checks. On sko42, 844 proofs did not cover the cost of misses.
+[Independent verification](probe_budget/coverage/) covers the short line.
+
 **December 15, [tai60b at 36%](selective/threshold/p36.md)** · The full
 solve took 60.10 CPU hours, down from 63.53. Fourteen shorter lines
 removed 119 leaves. The audit checks both proposed live probe budgets
