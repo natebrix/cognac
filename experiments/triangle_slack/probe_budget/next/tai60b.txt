@@ -1,0 +1,35 @@
+next-base  objective 608215054  nodes  739  CPU h 58.7519  coordinator s 13115.65  init through finish 5:07:03  Spot notices 1  released units 8
+  exact at 500 after 620661 visits on 44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:57,2:49,22:31,34:8
+  CPU change +0.00%  DNN factor 1.00000  adjusted change +0.00%  branched 170
+  checks 1258  visits 2315616860  CPU s 6165.118  outcomes {'cutoff': 134, 'exact': 1, 'miss': 1123}
+  step 250 checks 323  hits 0  CPU s 2077.633
+next-adaptive  objective 608215054  nodes  739  CPU h 60.8243  coordinator s 14404.37  init through finish 5:28:19  Spot notices 3  released units 58
+  CPU change +3.53%  DNN factor 1.04499  adjusted change -0.93%  branched 170
+  checks 1258  visits 979617474  CPU s 2482.939  outcomes {'cutoff': 134, 'exact': 1, 'miss': 455, 'skip_cp': 192, 'skip_gl': 339, 'skip_record': 137}
+  step 250 checks 323  hits 0  CPU s 118.472
+next-compact  objective 608215054  nodes  739  CPU h 59.2089  coordinator s 13483.79  init through finish 5:13:00  Spot notices 2  released units 26
+  exact at 500 after 620661 visits on 44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:57,2:49,22:31,34:8
+  CPU change +0.78%  DNN factor 1.02090  adjusted change -1.29%  branched 170
+  checks 1258  visits 2315617474  CPU s 5971.744  outcomes {'cutoff': 134, 'exact': 1, 'miss': 1123}
+  step 250 checks 323  hits 0  CPU s 2053.954
+next-sweeps  objective 608215054  nodes  704  CPU h 58.2542  coordinator s 12772.76  init through finish 5:01:52  Spot notices 1  released units 7
+  exact at 500 after 1091319 visits on 44:45,43:58,1:33,6:24,7:19,0:32,10:39,11:59,3:35,36:53,8:29,4:23,13:36,12:0,9:55,32:40,5:57,2:49,22:31,34:8
+  CPU change -0.85%  DNN factor 0.98334  adjusted change +0.83%  branched 170
+  checks 1254  visits 2307060665  CPU s 6198.642  outcomes {'cutoff': 131, 'exact': 1, 'miss': 1122}
+  step 250 checks 323  hits 0  CPU s 2118.713
+Compact vs base  identical checks at matching cutoff 1180  changed visits 11  delta 614
+Adaptive vs base  live CPU h -1.0228  depth 5 node CPU s 39423.16 -> 47041.05
+base     {'cp': 192, 'gl': 339, 'record': 137, 'walk': 590}  all 135 hits retained  skipped 668  gross CPU s 3965.614
+compact  {'cp': 192, 'gl': 339, 'record': 137, 'walk': 590}  all 135 hits retained  skipped 668  gross CPU s 3883.244
+sweeps   {'cp': 211, 'gl': 335, 'record': 123, 'walk': 585}  all 132 hits retained  skipped 669  gross CPU s 4064.279
+Sweeps vs base  shared paths with two hits 117  earlier 3  later 8  gained 7  lost 3
+Sweeps hits at new path/step 17  on new paths 8
+base     common 684 paths 55.4972 h  unique 55 paths 3.2471 h
+sweeps   common 684 paths 56.3662 h  unique 20 paths 1.8806 h
+Branched in both 166  changed lines 2
+  depth 5  44:58,43:45,1:33,6:59,21:31
+    base     CP 608119845.0000  cutoff 608215054.0500  r12  2 children  inclusive subtree 4 nodes 0.63562 h
+    sweeps   CP 608076466.0000  cutoff 608215054.0500  c53  1 children  inclusive subtree 2 nodes 0.44149 h
+  depth 6  44:45,43:58,1:33,6:59,22:31,12:0
+    base     CP 607824448.1296  cutoff 608215054.0500  c26  20 children  inclusive subtree 22 nodes 1.70186 h
+    sweeps   CP 607827296.9719  cutoff 608215054.0500  c53  2 children  inclusive subtree 7 nodes 1.14523 h

@@ -1,5 +1,7 @@
 # Adaptive live probes and two independent solver trials
 
+**[Four complete tai60b solves](tai60b.md)** · [Audit output](tai60b.txt)
+
 Compare **total solver CPU through the proof** within each family.
 Use wall time, branch counts, proof steps and phase CPU to explain the
 result. A lower probe bill can hide extra CP work or a larger tree.
