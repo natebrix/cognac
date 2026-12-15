@@ -125,11 +125,31 @@ struct DNNYCuts {
 };
 
 struct RCCertificate;
+class RCBound;
+
+// Scheduling only. Neither gap nor a GL record is a pruning test.
+// Compare against the same entry cutoff throughout a CP solve.
+struct RCProbePolicy {
+  double cp_gap = 0, gl_gap = 0;
+  bool record = false;
+
+  static bool wide(double cutoff, double bound, double limit) {
+    return limit > 0 && (cutoff - bound) / std::fmax(1., std::fabs(cutoff)) > limit;
+  }
+  const char *after_gl(double cutoff, double gl, double &high) const {
+    if (!std::isfinite(gl)) return nullptr;
+    const bool improved = gl > high;
+    if (improved) high = gl;
+    if (wide(cutoff, gl, gl_gap)) return "gl";
+    return record && !improved ? "record" : nullptr;
+  }
+};
 
 // Diagnostic only. A miss never replaces the running best or the exit certificate.
 struct RCProbe {
   int iteration = 0;
   bool ready = false, proved = false;
+  const char *skip = nullptr;  // cp, gl or record when the scheduler declined a check
   bool solved = false;  // exact minimum accepted by the incumbent callback
   long long visits = 0, leaves = 0;
   long long scale = 0;
@@ -149,8 +169,13 @@ struct FrozenRC {
 struct DNNParams {
   // Optional output on an open CP solve only. Never part of a warm start.
   RCCertificate *rc_out = nullptr;
+  bool rc_compact = false;
+  // When supplied, initialize the exit search before the CP workspace dies.
+  // rc_out then holds only metadata, with m = 0 on failure.
+  RCBound *rc_exit = nullptr;
   bool rc_auto_scale = false; // choose fixed-point precision separately at each RC check
   int rc_probe_nodes = 0; // per-check visit cap for a proof during CP (0 disables)
+  RCProbePolicy rc_policy; // late probes only
   bool rc_probe_late = false; // use rc_steps[2:] instead of 10 and 50
   // Synchronous: true only after the original QAP verified this permutation and
   // the caller installed the new incumbent. Only then does its cutoff apply.

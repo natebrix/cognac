@@ -207,12 +207,16 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.cp_wc_deficit` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
 | `cut.cp_lazycert` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
 | `cut.rc_max_free` | `[settings]` or `[dnn]` | integer | `60` | 0..80 | policy | maximum free assignments for any two-level reduced-cost search (0 disables all). Visit budgets still apply |
+| `cut.rc_compact` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: stream RC residuals into the reduction and store reduced pairs in 32 bits when exact, otherwise 64 bits |
 | `cut.rc_auto_scale` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: choose the largest safe binary scale for each reduced-cost certificate (0: fixed 256). Applies to all RC searches |
 | `cut.rc_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound) |
 | `cut.rc_split` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: spend up to a fifth of cut.rc_nodes on ordinary stages, then use remaining visits on the final target with joint QAP pruning |
 | `cut.rc_frozen_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit |
 | `cut.rc_probe_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits per reduced-cost proof at regular CP checks (default steps 10 and 50), before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC |
 | `cut.rc_probe_late` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs |
+| `cut.rc_probe_cp_gap` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | maximum relative shortfall of the running CP best to start a late RC check (0 disables this test) |
+| `cut.rc_probe_gl_gap` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | maximum relative shortfall of the fresh GL bound to search at a late RC check (0 disables this test) |
+| `cut.rc_probe_record` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: search only on a strict new high among fresh GL values observed at this node's late RC checks |
 | `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..80 | policy | additional limit on free assignments for cut.rc_probe_nodes |
 | `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
 | `cut.rc_child_two_sided` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: keep forced LAP dual prices and branch on rows and columns in the first child screen, using cut.rc_child_nodes visits |
@@ -934,7 +938,7 @@ restores the full permutation, checks its objective against the original
 matrices and installs it before closing the node. A budget miss leaves CP
 running with the same warm state. Partial minima are discarded.
 
-The new policy key enters the settings hash even at its default of zero.
+New RC keys enter the settings hash even at their defaults of zero.
 Check the effective policies when resuming an older checkpoint before
 using `--allow-settings-change`. The independent frozen and post-CP checks
 keep their existing limits. For instance, a local trial on tai60b can add
@@ -945,6 +949,38 @@ cut.rc_probe_nodes = 200000
 cut.rc_probe_max = 60
 cut.rc_probe_late = 1
 ```
+
+**Adaptive admission for late probes.** These three optional keys work
+independently. A zero disables the corresponding test. For the
+[paired trials](experiments/triangle_slack/probe_budget/next/), keep
+the late schedule above, set `cut.rc_probe_nodes = 2000000` and add
+
+```ini
+cut.rc_probe_cp_gap = 0.00125
+cut.rc_probe_gl_gap = 0.001
+cut.rc_probe_record = 1
+```
+
+For either bound `b`, the relative shortfall is
+`(cutoff - b) / max(1, abs(cutoff))` at the CP entry cutoff. Equality
+passes a gap test. First check the running certified CP best. If its
+shortfall exceeds 0.125%, skip the entire probe. Otherwise compute a
+fresh GL certificate. Skip packing and search if the GL shortfall
+exceeds 0.1% or the value fails to beat every earlier finite fresh
+GL value observed in this CP solve. The first finite value sets
+the record, even when too wide to search. A skipped start contributes
+no GL observation. Each later eligible step gets another chance.
+An admitted walk gets the full visit limit. Only a completed proof
+can change the search result. A skip can delay a useful proof.
+
+**Compact RC storage.** Independently, `cut.rc_compact = 1` streams
+the integer residual into the reduction at frozen, live and exit
+checks. It keeps the constant row and a scratch row, then stores
+the nonnegative pair costs as unsigned 32-bit integers whenever
+possible. A sum above `UINT32_MAX` widens the entire table to 64 bits
+before storing the sum. Both tables coexist during conversion.
+Precision, visit limits and proof rules are unchanged. The default
+is the original dense certificate. See the [packing measurements](experiments/triangle_slack/frontier_review/packing/production/).
 
 Set `QAP_RC_TRACE` to a file path to append one record per attempted node.
 `ready 1` means an exit certificate was available. Compare `base`
@@ -1004,6 +1040,13 @@ indicates a usable certificate, `glN` is the fresh assignment bound and
 `leavesN` and `cpuN`. The original `probe10` and `probe50` fields are zero
 when the later schedule runs. Without exit RC, `base` and `bound` in the
 RC trace bracket the cut phase if it ran, otherwise the frozen check.
+On a scheduled skip, `skipN` is `cp` before certification, `gl` on
+a wide fresh GL gap or `record` on a repeated or lower GL value.
+Visits, leaves and `readyN` are zero. The `cp` case reports `glN -inf`.
+The other two include certification in `cpuN`. Phase 1's `live.txt`
+shows skips separately from attempted walks and failures. Use its
+`combined_cpu_s` when there are skips. The progress CSV uses outcomes
+`skip_cp`, `skip_gl` and `skip_record` and includes all observed costs.
 The trace has no effect on the settings hash.
 
 The during-CP and post-CP checks require a cut phase (`cut.zone` positive).

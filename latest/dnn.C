@@ -1302,9 +1302,23 @@ double certify(Work &w, const double *Zm, double scale, double sumabsL, int poly
 
 // Shared integer certificate for a CP iterate and a frozen-pool exit.
 // Keep shift and the cut constant separate until the directed sum.
-static void pack_rc(const std::vector<double> &objective, const double *Zc,
-                    double scale, double shift, double hsum, double assembly_error,
-                    int m, const CertInfo &ci, bool auto_scale, RCCertificate &out)
+struct RCBuilder {
+  const DNNParams &par;
+  const MAT *A, *B, *C;
+  double cutoff;
+  double high = -HUGE_VAL; // fresh GL history local to this CP call
+
+  bool pack_rc(const std::vector<double> &objective, const double *Zc, double scale,
+               double shift, double hsum, double assembly_error, int m, const CertInfo &ci,
+               RCCertificate &out, RCBound *search) const;
+  bool cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc, double scale, double beta,
+                      double shift, double sumabsL, RCCertificate &out, RCBound *search,
+                      RCProbe *probe = nullptr);
+};
+
+bool RCBuilder::pack_rc(const std::vector<double> &objective, const double *Zc, double scale,
+                        double shift, double hsum, double assembly_error, int m, const CertInfo &ci,
+                        RCCertificate &out, RCBound *search) const
 {
   // Every selected entry has coefficient +1. Include the full rounding
   // and spectral margin, subtract one further objective unit and round
@@ -1316,36 +1330,47 @@ static void pack_rc(const std::vector<double> &objective, const double *Zc,
   if (assembly_error) base.add(-assembly_error);
   base.add(-1);
   const double b = floor(base.lower());
-  if (!std::isfinite(b) || fabs(b) > RCCertificate::limit) return;
-  if (!out.pack(objective, Zc, scale, auto_scale)) return;
+  if (!std::isfinite(b) || fabs(b) > RCCertificate::limit) return false;
+  // Stream only into a caller-owned search. No pointer into Work can outlive this call.
+  if (search && par.rc_compact) {
+    if (!search->init_packed(m, objective, Zc, scale, (long long)b, ci.poly, par.rc_auto_scale,
+                             A, B, C, shift, cutoff, &out.scale)) return false;
+  } else if (!out.pack(objective, Zc, scale, par.rc_auto_scale)) return false;
   out.m = m;
   out.offset = (long long)b;
   out.poly = ci.poly;
+  return !search || par.rc_compact || search->init(out, A, B, C, shift, cutoff);
 }
 
 // One fresh check during CP or at handover. In particular, do not reuse the
 // margin of a running best, lazy check or pre-extrapolation iterate.
 // Any multiplier is valid with its own SDP penalty and any nonnegative
 // cut weights. Rebuild the objective and use them together in certify().
-static void cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc,
-                           double scale, double beta, double shift, double sumabsL,
-                           bool auto_scale, RCCertificate &out, double *gl = nullptr)
+bool RCBuilder::cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc, double scale, double beta,
+                               double shift, double sumabsL, RCCertificate &out, RCBound *search,
+                               RCProbe *probe)
 {
   const size_t count = (size_t)w.n1 * w.n1;
   std::fill(w.Lcp_add.begin(), w.Lcp_add.end(), 0.0);
   double abs_add = 0, hsum = 0;
   if (!cuts.cert_term(scale, beta, w.Lcp_add.data(), abs_add, hsum) ||
-      !std::isfinite(hsum) || !std::isfinite(abs_add)) return;
+      !std::isfinite(hsum) || !std::isfinite(abs_add)) return false;
   for (size_t k = 0; k < count; ++k) w.Lcp[k] = w.L[k] + w.Lcp_add[k];
   sumabsL += abs_add + maxabs_of(w.Lcp_add.data(), count);
   CertInfo ci;
   std::swap(w.L, w.Lcp);
   const double lb = certify(w, Zc, scale, sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
   std::swap(w.L, w.Lcp);
-  if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return;
+  if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return false;
 
-  pack_rc(w.Lcp, Zc, scale, shift, hsum, 0, w.m, ci, auto_scale, out);
-  if (gl) *gl = nextafter(nextafter(lb - hsum, -HUGE_VAL) + shift, -HUGE_VAL);
+  if (probe) {
+    probe->gl = nextafter(nextafter(lb - hsum, -HUGE_VAL) + shift, -HUGE_VAL);
+    if (par.rc_probe_late) {
+      probe->skip = par.rc_policy.after_gl(cutoff, probe->gl, high);
+      if (probe->skip) return false;
+    }
+  }
+  return pack_rc(w.Lcp, Zc, scale, shift, hsum, 0, w.m, ci, out, search);
 }
 
 // whether some permutation avoids every eliminated assignment (elim is m x m,
@@ -1622,6 +1647,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                     DNNWarm *save)
 {
   DNNResult res;
+  RCBuilder builder{par, A, B, C, cutoff};
   if (par.rc_out) *par.rc_out = RCCertificate();
   res.lb = -HUGE_VAL; res.primal = HUGE_VAL; res.status = DNN_ERROR;
   res.iterations = 0; res.cpu = 0; res.certificates = 0; res.cert_failures = 0;
@@ -2198,12 +2224,16 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         RCProbe &probe = res.probes[slot];
         probe.iteration = it;
         probe.best = best;
+        if (par.rc_probe_late && RCProbePolicy::wide(cutoff, best, par.rc_policy.cp_gap)) {
+          probe.skip = "cp";
+          break; // reconsider at the next eligible check, without observing a GL value
+        }
         const double t = thread_cpu(), delta = w.delta_rel;
         try {
           RCCertificate cert;
-          cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, par.rc_auto_scale, cert, &probe.gl);
           RCBound rc;
-          probe.ready = rc.init(cert, A, B, C, shift, cutoff);
+          probe.ready = builder.cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL,
+                                               cert, &rc, &probe);
           if (probe.ready) {
             probe.scale = cert.scale;
             probe.gl_loss = rc.gl_loss;
@@ -2309,9 +2339,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         gl.add(-f.assembly_error);
         probe.gl = gl.lower();
         RCCertificate cert;
-        pack_rc(w.L, Zc, scale, f.shift, f.hsum, f.assembly_error, m, ci, par.rc_auto_scale, cert);
         RCBound rc;
-        probe.ready = rc.init(cert, A, B, C, f.shift, cutoff);
+        probe.ready = builder.pack_rc(w.L, Zc, scale, f.shift, f.hsum, f.assembly_error, m, ci, cert, &rc);
         if (probe.ready) {
           probe.scale = cert.scale;
           probe.gl_loss = rc.gl_loss;
@@ -2332,7 +2361,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
     const double t = thread_cpu();
     try {
-      cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, par.rc_auto_scale, *par.rc_out);
+      builder.cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, *par.rc_out, par.rc_exit);
     } catch (const std::bad_alloc &) {
       // The optional postprocessor cannot prove anything without its matrix.
     }

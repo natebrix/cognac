@@ -1,13 +1,20 @@
-"""Summarize live reduced-cost probes by CP iteration in a Phase 1 DNN export."""
+"""Summarize live reduced-cost probes by CP iteration in a Phase 1 DNN export.
+
+A skip<step> field marks a policy decision before the walk. Keep its setup
+cost in the progress row and the skip table, outside attempts and misses.
+Without that field, a failed certificate still counts as an attempted probe.
+"""
 import argparse
+from collections import Counter
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import gzip
 import math
 import sys
 
 
 STEPS = (100, 250, 500, 750, 1000)
+SKIPS = ("cp", "gl", "record")
 
 
 @dataclass
@@ -18,8 +25,14 @@ class Counts:
     visits: int = 0
     cpu: float = 0
     miss_cpu: float = 0
+    skips: Counter = field(default_factory=Counter)
+    skip_cpu: float = 0
 
-    def add(self, hit, updated, visits, cpu):
+    def add(self, hit, updated, visits, cpu, skip=None):
+        if skip:
+            self.skips[skip] += 1
+            self.skip_cpu += cpu
+            return
         self.attempts += 1
         self.cutoff += hit and not updated
         self.exact += hit and updated
@@ -32,6 +45,10 @@ class Counts:
         misses = self.attempts - self.cutoff - self.exact
         return (f"{label:>5} {self.attempts:9} {self.cutoff:11} {self.exact:10} {misses:7}"
                 f" {self.visits:12} {self.cpu:12.6f} {self.miss_cpu:12.6f}")
+
+    def skip_row(self, label):
+        skips = "".join(f" {self.skips[reason]:11}" for reason in SKIPS)
+        return f"{label:>5}{skips} {self.skip_cpu:12.6f} {self.cpu + self.skip_cpu:14.6f}"
 
 
 PROGRESS = ("node", "depth", "step", "cutoff", "frozen", "best", "gl", "gl_loss",
@@ -50,22 +67,25 @@ def analyze(lines, progress=None):
     steps = {step: Counts() for step in STEPS}
     total = Counts()
     for number, line in enumerate(lines, 1):
-        if "probe" not in line and "ready" not in line:
+        if "probe" not in line and "ready" not in line and "skip" not in line:
             continue
         parts = line.split("|", 3)
         if len(parts) < 3:
             continue
         words = parts[2].split()
         fields = dict(zip(words[::2], words[1::2]))
-        # probe10 and probe50 may be placeholders. An attempted check has a
-        # ready flag even if its certificate failed and no visits were made.
-        tried = [step for step in STEPS if f"ready{step}" in fields]
-        if not tried:
-            continue
+        # probe10 and probe50 may be placeholders. Every late check has a
+        # ready flag, including failed certificates and policy skips.
+        checks = [step for step in STEPS if f"ready{step}" in fields]
         try:
+            skip_keys = {key for key in words[::2] if key.startswith("skip")}
+            if skip_keys and not skip_keys <= {f"skip{step}" for step in checks}:
+                raise ValueError("skip without a matching live check")
+            if not checks:
+                continue
             hit = int(fields["probe_hit"])
             updated = int(fields.get("probe_updated", 0))
-            if (len(words) != len(fields)*2 or fields["cut"] != "1" or hit not in (0, tried[-1])
+            if (len(words) != len(fields)*2 or fields["cut"] != "1" or hit not in (0, checks[-1])
                     or updated not in (0, 1) or (updated and not hit)):
                 raise ValueError("inconsistent live probe outcome")
             if progress is not None:
@@ -79,21 +99,29 @@ def analyze(lines, progress=None):
                 if cutoff is None and not updated and len(parts) == 4:
                     end = parts[3].split("|", 1)[0].split()
                     cutoff = dict(zip(end[::2], end[1::2])).get("cutoff")
-            for step in tried:
+            for step in checks:
                 ready = int(fields[f"ready{step}"])
                 visits = int(fields[f"probe{step}"])
                 cpu = float(fields[f"cpu{step}"])
                 if (ready not in (0, 1) or (hit == step and not ready)
                         or visits < 0 or not math.isfinite(cpu) or cpu < 0):
                     raise ValueError(f"invalid probe fields at step {step}")
+                skip = fields.get(f"skip{step}")
+                if skip is not None:
+                    gl = float(fields[f"gl{step}"])
+                    if (skip not in SKIPS or ready or visits or int(fields[f"leaves{step}"])
+                            or (gl != -math.inf if skip == "cp" else not math.isfinite(gl))):
+                        raise ValueError(f"invalid skipped probe at step {step}")
                 if progress is not None:
-                    outcome = "miss" if hit != step else ("exact" if updated else "cutoff")
+                    outcome = f"skip_{skip}" if skip else "miss"
+                    if hit == step:
+                        outcome = "exact" if updated else "cutoff"
                     progress.append((number, optional(depth, int), step, optional(cutoff),
                                      optional(fields.get("frozen")), optional(fields.get(f"best{step}")),
                                      optional(fields.get(f"gl{step}")), optional(fields.get(f"gl_loss{step}")),
                                      ready, visits, optional(fields.get(f"leaves{step}"), int), cpu, outcome))
                 for counts in (steps[step], total):
-                    counts.add(hit == step, updated, visits, cpu)
+                    counts.add(hit == step, updated, visits, cpu, skip)
         except (KeyError, ValueError) as exc:
             raise ValueError(f"Invalid live probe on DNN line {number} ({exc})") from exc
     return steps, total
@@ -111,7 +139,7 @@ def main():
             steps, total = analyze(trace, progress)
     except (OSError, EOFError, ValueError) as exc:
         parser.error(str(exc))
-    if not total.attempts:
+    if not total.attempts and not total.skips:
         if not args.if_present:
             print("No live probes recorded.")
         return
@@ -126,6 +154,12 @@ def main():
     for step, counts in steps.items():
         print(counts.row(step))
     print(total.row("total"))
+    if total.skips:
+        print("Policy skips are excluded above. Combined CPU includes attempts and skips.")
+        print(" step     skip_cp     skip_gl skip_record   skip_cpu_s combined_cpu_s")
+        for step, counts in steps.items():
+            print(counts.skip_row(step))
+        print(total.skip_row("total"))
 
 
 if __name__ == "__main__":

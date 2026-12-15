@@ -37,6 +37,14 @@ public:
   // False disables all searches. A successful init retains no input pointers.
   bool init(const RCCertificate &cert, const MAT *A, const MAT *B, const MAT *C,
             double shift, double cutoff);
+  // Equivalent to pack() then init(), streaming rows from the same iterate.
+  // Zc has objective.size() entries. chosen_scale receives zero on failure.
+  bool init_packed(int m, const std::vector<double> &objective, const double *Zc,
+                   double dnn_scale, long long offset, double poly, bool auto_scale,
+                   const MAT *A, const MAT *B, const MAT *C, double shift, double cutoff,
+                   long long *chosen_scale = nullptr);
+  // True only when every pair cost fit in 32 bits without rounding or clipping.
+  bool uses_compact_pairs() const;
   // Apply only finished stages within max_nodes visits, preserving base.
   // If a finished stage proves its own minimum below target, also
   // return a minimizing local A-row -> B-column permutation.
@@ -72,6 +80,9 @@ public:
   double gl_loss = 0;
   long long nodes = 0, leaves = 0;  // cumulative visits including interruptions
 private:
+  bool init_impl(const RCCertificate &cert, const MAT *A, const MAT *B, const MAT *C,
+                 double shift, double cutoff, const std::vector<double> *objective,
+                 const double *Zc, double dnn_scale, bool auto_scale);
   struct Impl;
   std::unique_ptr<Impl> impl;
 };

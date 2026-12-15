@@ -258,12 +258,15 @@ struct NodeRC {
   }
 
   void apply(const RCCertificate &cert, const QAP &qr, const QAPAssignment &node, QAP *q,
-             QAPSolution *solution, int visits, DNNCutResult &phase) {
+             QAPSolution *solution, int visits, DNNCutResult &phase, bool streamed) {
     attempted = true;
     const clock_t t = clock();
     const double cutoff = solution->getObjective() - DELTA;
     base = bound = std::max(node.bound, phase.best_lb);
-    ready = search.init(cert, qr.A, qr.B, qr.C, qr.shift, cutoff);
+    // A streamed reduction was initialized for the CP entry cutoff.
+    // If an incumbent changed meanwhile, decline it rather than reusing it.
+    ready = streamed ? cert.m > 0 && cutoff == probe_cutoff
+                     : search.init(cert, qr.A, qr.B, qr.C, qr.shift, cutoff);
     if (ready) scale = cert.scale;
     if (ready && visits > 0) {
       std::vector<int> local, perm;
@@ -411,6 +414,10 @@ struct NodeRC {
       snprintf(buf, sizeof buf, " ready%d %d gl%d %.17g best%d %.17g", p.iteration, (int)p.ready,
                p.iteration, p.gl, p.iteration, p.best);
       checks += buf;
+      if (p.skip) {
+        snprintf(buf, sizeof buf, " skip%d %s", p.iteration, p.skip);
+        checks += buf;
+      }
       if (p.ready) {
         snprintf(buf, sizeof buf, " scale%d %lld gl_loss%d %.17g", p.iteration, p.scale,
                  p.iteration, p.gl_loss);
@@ -1788,6 +1795,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  int pool_kept = 0, pool_dropped = 0;
 	  // Apply the node's policy before any RC certificate allocation.
 	  const bool rc_enabled = DELTA > 0 && m <= db->v.i("cut.rc_max_free");
+	  dp.rc_compact = rc_enabled && db->v.i("cut.rc_compact") != 0;
 	  dp.rc_auto_scale = rc_enabled && db->v.i("cut.rc_auto_scale") != 0;
 	  DNNResult r;
 	  if (have_pool) {
@@ -1904,12 +1912,17 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    rc.retry_pct = (int)db->v.i("cut.rc_child_retry_pct");
 	    rc.split = rc_visits && db->v.i("cut.rc_split");
 	    RCCertificate cert;
-	    if (rc_visits || rc_child_visits)
+	    if (rc_visits || rc_child_visits) {
 	      dp.rc_out = &cert;
+	      if (dp.rc_compact) dp.rc_exit = &rc.search;
+	    }
 	    if (rc_enabled && have_pool && m <= db->v.i("cut.rc_probe_max")) {
 	      dp.rc_probe_nodes = (int)db->v.i("cut.rc_probe_nodes");
 	      dp.rc_probe_late = db->v.i("cut.rc_probe_late") != 0;
 	      if (dp.rc_probe_nodes && dp.rc_probe_late) {
+	        dp.rc_policy.cp_gap = db->v.d("cut.rc_probe_cp_gap");
+	        dp.rc_policy.gl_gap = db->v.d("cut.rc_probe_gl_gap");
+	        dp.rc_policy.record = db->v.i("cut.rc_probe_record") != 0;
 	        dp.rc_accept = [&](double value, const std::vector<int> &local) {
 	          std::vector<int> perm;
 	          if (value < std::max(node.bound, r.lb) || value >= s->getObjective() ||
@@ -1928,7 +1941,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    rc.base = std::max(node.bound, r.lb);
 	    rc.bound = std::max(node.bound, cr.best_lb);
 	    if (dp.rc_out && cr.status != DNN_ERROR && cr.status != DNN_FATHOMED && cr.iterations > 0 && cr.best_lb <= inc - DELTA)
-	      rc.apply(cert, *qr, node, q, s, rc_visits, cr);
+	      rc.apply(cert, *qr, node, q, s, rc_visits, cr, dp.rc_exit != nullptr);
 	    if ((rc.updated || rc.probe_updated) && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	      guide_return = true;
 	    cut_ran = true; cr_trace = cr; cut_lb = cr.best_lb;

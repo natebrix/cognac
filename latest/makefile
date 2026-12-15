@@ -38,7 +38,7 @@ OBJS = qpbnd.o qpbnd2.o dlap.o qap.o assign.o link1.o \
 all:    bnb
 
 clean:
-	rm -f *.o *.d *~ a.out dnntest dnncontinuation rcbound_test
+	rm -f *.o *.d *~ a.out dnntest dnncontinuation rcbound_test rcbound_packed_test
 
 .C.o:	
 	$(CPP) $(CFLAGS) $(INCLUDES) -c $<
@@ -99,5 +99,8 @@ dnncontinuation: $(OBJS) $(DNN_CORE) ../tests/dnn_continuation.C
 	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/dnn_continuation.C $(OBJS) $(DNN_CORE) -o dnncontinuation $(LDLIBS) $(DNN_LAPACK)
 
 # Two-level reduced costs, independently of the DNN solver and BLAS.
-rcbound_test: rcbound.o ../tests/rcbound_test.C
+rcbound_test: rcbound.o dnn.h ../tests/rcbound_test.C
 	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/rcbound_test.C rcbound.o -o $@ $(LDLIBS)
+
+rcbound_packed_test: rcbound.o ../tests/rcbound_packed_test.C
+	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/rcbound_packed_test.C rcbound.o -o $@ $(LDLIBS)

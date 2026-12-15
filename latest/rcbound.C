@@ -102,6 +102,40 @@ bool whole(double x, I max_abs)
 {
   return std::isfinite(x) && std::fabs(x) <= max_abs && std::trunc(x) == x;
 }
+
+// Both paths select one scale for the entire iterate and quantize every
+// entry, including positions that cannot be selected by a permutation.
+I select_scale(const std::vector<double> &objective, const double *Zc,
+               double dnn_scale, bool auto_scale)
+{
+  I ticks = RCCertificate::legacy_scale;
+  if (auto_scale) {
+    // floor(ticks*x) fits iff -limit <= ticks*x < limit+1. Check both
+    // extrema of the actual residual, including the constant and linear
+    // terms. Powers of two preserve binary scaling exactly in range.
+    double lo = 0, hi = 0;
+    for (size_t k = 0; k < objective.size(); ++k) {
+      const double x = objective[k] + dnn_scale * Zc[k];
+      lo = std::min(lo, x);
+      hi = std::max(hi, x);
+    }
+    ticks = RCCertificate::max_scale;
+    while (ticks > RCCertificate::legacy_scale && (lo * ticks < -limit || hi * ticks >= limit + 1))
+      ticks /= 2;
+  }
+  return ticks;
+}
+
+bool quantize(const double *objective, const double *Zc, double dnn_scale,
+              I ticks, size_t count, I *a)
+{
+  for (size_t k = 0; k < count; ++k) {
+    const double x = std::floor(ticks * (objective[k] + dnn_scale * Zc[k]));
+    if (!std::isfinite(x) || std::fabs(x) > limit) return false;
+    a[k] = static_cast<I>(x);
+  }
+  return true;
+}
 } // namespace
 
 bool RCCertificate::pack(const std::vector<double> &objective, const double *Zc,
@@ -109,28 +143,9 @@ bool RCCertificate::pack(const std::vector<double> &objective, const double *Zc,
 {
   matrix.clear();
   if (!Zc || objective.empty()) return false;
-  const size_t count = objective.size();
-  I ticks = legacy_scale;
-  if (auto_scale) {
-    // floor(ticks*x) fits iff -limit <= ticks*x < limit+1. Check both
-    // extrema of the actual residual, including the constant and linear
-    // terms. Powers of two preserve binary scaling exactly in range.
-    double lo = 0, hi = 0;
-    for (size_t k = 0; k < count; ++k) {
-      const double x = objective[k] + dnn_scale * Zc[k];
-      lo = std::min(lo, x);
-      hi = std::max(hi, x);
-    }
-    ticks = max_scale;
-    while (ticks > legacy_scale && (lo * ticks < -limit || hi * ticks >= limit + 1))
-      ticks /= 2;
-  }
-  std::vector<I> a(count);
-  for (size_t k = 0; k < count; ++k) {
-    const double x = std::floor(ticks * (objective[k] + dnn_scale * Zc[k]));
-    if (!std::isfinite(x) || std::fabs(x) > limit) return false;
-    a[k] = static_cast<I>(x);
-  }
+  const I ticks = select_scale(objective, Zc, dnn_scale, auto_scale);
+  std::vector<I> a(objective.size());
+  if (!quantize(objective.data(), Zc, dnn_scale, ticks, a.size(), a.data())) return false;
   scale = ticks;
   matrix.swap(a);
   return true;
@@ -143,6 +158,7 @@ struct RCBound::Impl {
   Matrix a2, b2, linear, outer;
   I shift, goal, gl, offset, scale;
   std::vector<I> pair_cost;
+  std::vector<std::uint32_t> compact;
   std::unique_ptr<Matrix[]> levels;  // one scratch matrix per recursion depth
 
   bool objective(const MAT *A, const MAT *B, const MAT *C, double s)
@@ -185,63 +201,88 @@ struct RCBound::Impl {
     return q / 4;  // exact by objective()
   }
 
+  // Both entries of an unordered pair always agree. Each inner reduced
+  // cost is in [0,4*limit], so the sum of the two directions fits in I.
+  // Add in I *before* narrowing. If even one sum does not fit, widen all
+  // previous entries exactly and finish this same reduction in 64 bits.
+  // Clipping even an unaffordable edge could change the forced LAP duals
+  // and hence the result of a visit-limited retry.
+  void add_pair(int xy, int yx, I v)
+  {
+    if (!compact.empty()) {
+      const I sum = static_cast<I>(compact[xy]) + v;
+      if (sum <= std::numeric_limits<std::uint32_t>::max()) {
+        compact[xy] = compact[yx] = static_cast<std::uint32_t>(sum);
+        return;
+      }
+      pair_cost.assign(compact.begin(), compact.end());
+      std::vector<std::uint32_t>().swap(compact);
+    }
+    pair_cost[xy] = pair_cost[yx] = pair_cost[xy] + v;
+  }
+
   // Each selected inner LAP consumes all its row and column potentials
   // once. The same holds for the outer LAP. Thus for EVERY permutation,
   // y' matrix y = gl + sum outer[r] + sum_{r<t} pair_cost[r,t].
   // An unordered pair pays both directed inner reduced costs.
-  bool reduce(const RCCertificate &cert)
+  template<class FetchRow>
+  bool reduce_rows(double poly, FetchRow row)
   {
-    const auto &a = cert.matrix;
-    const int count = m * m, n = count + 1;
+    const int count = m * m;
     auto label = [this](int i, int j) { return 1 + j * m + i; };
-    if (a.size() != static_cast<size_t>(n * n)) return false;
-    for (I v : a)
-      if (v < -limit || v > limit) return false;
-
-    pair_cost.assign(count * count, 0);
+    const I *constant = row(0);
+    if (!constant) return false;
     levels.reset(new Matrix[m]);
     Matrix &sub = levels[0];
     for (int i = 0; i < m; ++i)
       for (int j = 0; j < m; ++j) {
         int r = label(i, j);
+        const I *a = row(r);
+        if (!a) return false;
         for (int k = 0; k < m; ++k) if (k != i)
           for (int l = 0; l < m; ++l) if (l != j)
-            sub[k - (k > i)][l - (l > j)] = a[r * n + label(k, l)];
+            sub[k - (k > i)][l - (l > j)] = a[label(k, l)];
 
         I inner;
         if (!reduce_lap(m - 1, sub, inner)) return false;
-        outer[i][j] = a[r * n] + a[r] + a[r * n + r] + inner;
+        outer[i][j] = a[0] + constant[r] + a[r] + inner;
         for (int k = 0; k < m; ++k) if (k != i)
           for (int l = 0; l < m; ++l) if (l != j) {
             int x = i * m + j, y = k * m + l;
             I v = sub[k - (k > i)][l - (l > j)];
-            pair_cost[x * count + y] += v;
-            pair_cost[y * count + x] += v;
+            add_pair(x * count + y, y * count + x, v);
           }
       }
     if (!reduce_lap(m, outer, gl)) return false;
-    gl += a[0];
+    gl += constant[0];
     // A sanity check, not used to raise the integer certificate. Downward
     // quantization loses at most (m+1)^2 ticks in the nested assignments.
-    double loss = cert.poly - static_cast<double>(gl) / scale;
+    double loss = poly - static_cast<double>(gl) / scale;
     return loss >= -1e-4 && loss <= (m + 1) * (m + 1) / double(scale) + 1e-4;
   }
 
   // A completion strictly below integral target K must cost <= K-1.
   I budget(I target) const { return scale * (target - 1 - offset) - gl; }
 
-  template<class Bits>
-  void fix(int i, int j, Bits rest, Bits cells, const Matrix &cost, Matrix &next)
+  template<class Bits, class Pair>
+  void charge(Bits rest, Bits cells, const Matrix &cost, Matrix &next, const Pair *extra)
   {
-    chosen[i] = j;
-    const I *extra = &pair_cost[(i * m + j) * m * m];
     for (Bits f = rest; f; f &= f - 1) {
       int r = first(f);
       for (Bits g = cells; g; g &= g - 1) {
         int c = first(g);
-        next[r][c] = cost[r][c] + extra[r * m + c];
+        next[r][c] = cost[r][c] + static_cast<I>(extra[r * m + c]);
       }
     }
+  }
+
+  template<class Bits>
+  void fix(int i, int j, Bits rest, Bits cells, const Matrix &cost, Matrix &next)
+  {
+    chosen[i] = j;
+    const int start = (i * m + j) * m * m;
+    if (compact.empty()) charge(rest, cells, cost, next, &pair_cost[start]);
+    else charge(rest, cells, cost, next, &compact[start]);
   }
 
   void record_leaf(I &best, RCBound &stats)
@@ -517,6 +558,32 @@ RCBound::~RCBound() = default;
 bool RCBound::init(const RCCertificate &cert, const MAT *A, const MAT *B, const MAT *C,
                    double shift, double cutoff)
 {
+  return init_impl(cert, A, B, C, shift, cutoff, nullptr, nullptr, 0, false);
+}
+
+bool RCBound::init_packed(int m, const std::vector<double> &objective, const double *Zc,
+                          double dnn_scale, I offset, double poly, bool auto_scale,
+                          const MAT *A, const MAT *B, const MAT *C, double shift, double cutoff,
+                          I *chosen_scale)
+{
+  RCCertificate header;
+  header.m = m;
+  header.offset = offset;
+  header.poly = poly;
+  const bool ok = init_impl(header, A, B, C, shift, cutoff, &objective, Zc, dnn_scale, auto_scale);
+  if (chosen_scale) *chosen_scale = ok ? impl->scale : 0;
+  return ok;
+}
+
+bool RCBound::uses_compact_pairs() const
+{
+  return impl && !impl->compact.empty();
+}
+
+bool RCBound::init_impl(const RCCertificate &cert, const MAT *A, const MAT *B, const MAT *C,
+                        double shift, double cutoff, const std::vector<double> *objective,
+                        const double *Zc, double dnn_scale, bool auto_scale)
+{
   impl.reset();
   nodes = leaves = 0;
   gl_loss = 0;
@@ -531,8 +598,29 @@ bool RCBound::init(const RCCertificate &cert, const MAT *A, const MAT *B, const 
     p->m = cert.m;
     p->goal = static_cast<I>(std::floor(cutoff)) + 1;
     p->offset = cert.offset;
-    p->scale = cert.scale;
-    if (!p->objective(A, B, C, shift) || !p->reduce(cert)) return false;
+    if (!p->objective(A, B, C, shift)) return false;
+    const size_t count = cert.m * cert.m, n = count + 1;
+    if (objective) {
+      if (!Zc || objective->size() != n * n) return false;
+      p->scale = select_scale(*objective, Zc, dnn_scale, auto_scale);
+      p->compact.resize(count * count);
+      // Each inner LAP needs just its own row and the constant row.
+      std::vector<I> constant(n), current(n);
+      if (!p->reduce_rows(cert.poly, [&](size_t r) -> const I * {
+        I *out = r == 0 ? constant.data() : current.data();
+        if (!quantize(objective->data() + r * n, Zc + r * n, dnn_scale, p->scale, n, out))
+          return nullptr;
+        return out;
+      })) return false;
+    } else {
+      if (cert.matrix.size() != n * n) return false;
+      for (I v : cert.matrix)
+        if (v < -limit || v > limit) return false;
+      p->scale = cert.scale;
+      p->pair_cost.resize(count * count);
+      if (!p->reduce_rows(cert.poly, [&](size_t r) { return cert.matrix.data() + r * n; }))
+        return false;
+    }
     gl_loss = cert.poly - static_cast<double>(p->gl) / p->scale;
     impl = std::move(p);
     return true;

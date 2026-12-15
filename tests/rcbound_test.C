@@ -1,5 +1,6 @@
 // Independent enumeration checks for the two-level residual certificate.
 #include "rcbound.h"
+#include "dnn.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -564,10 +565,31 @@ void mixed_domains(int m)
   }
   std::printf("m=%d six permutations, exact budgets and forced witnesses passed\n", m);
 }
+
+void probe_policy()
+{
+  RCProbePolicy p{.00125, .001, true};
+  check(!p.wide(8000, 7990, p.cp_gap) && p.wide(8000, 7989, p.cp_gap), "CP threshold");
+  check(p.wide(-8000, -8011, p.cp_gap) && !p.wide(0, -.001, p.cp_gap), "signed gap");
+  check(!p.wide(1, -HUGE_VAL, 0), "disabled gate");
+  double high = -HUGE_VAL;
+  check(!p.after_gl(8000, -HUGE_VAL, high) && high == -HUGE_VAL, "no GL value");
+  auto skipped = [&](double gl, const char *reason) {
+    const char *why = p.after_gl(8000, gl, high);
+    return why && std::string(why) == reason;
+  };
+  check(skipped(7991, "gl") && high == 7991, "observe a wide GL");
+  check(!p.after_gl(8000, 7992, high), "GL threshold");
+  check(skipped(7992, "record"), "strict record");
+  check(!p.after_gl(8000, 7995, high) && skipped(7994, "record") && high == 7995,
+        "compare to high, not last");
+  check(!RCProbePolicy{}.after_gl(8000, 7980, high), "all gates off");
+}
 } // namespace
 
 int main()
 {
+  probe_policy();
   packing();
   for (I scale : {256LL, 1024LL, RCCertificate::max_scale}) exhaustive(scale);
   exhaustive(RCCertificate::max_scale, true);

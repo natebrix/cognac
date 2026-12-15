@@ -256,7 +256,7 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             assert all(0 <= int(row[f"probe{it}"]) <= probe for it in tried), row
             assert float(row["probe_cpu"]) >= 0, row
             for key, value in live.items():
-                if key.startswith(("probe", "ready", "gl", "scale", "leaves", "cpu", "best")) and key[-1].isdigit():
+                if key.startswith(("probe", "ready", "gl", "scale", "leaves", "cpu", "best", "skip")) and key[-1].isdigit():
                     assert row[key] == value, row
             assert float(row["probe_cutoff"]) >= float(nodes[row["fixes"]][6]) - 0.0001
             if "frozen_cutoff" in row:
@@ -266,7 +266,18 @@ def solve(solver, folder, costs, side, parent, child, ub, params=PARAMS, probe=0
             if tried[0] >= 100:
                 assert int(row["probe10"]) == int(row["probe50"]) == 0, row
                 assert abs(sum(float(row[f"cpu{it}"]) for it in tried) - float(row["probe_cpu"])) < 0.00001
-                active.update(f"tried{it}" for it in tried)
+                for it in tried:
+                    skip = row.get(f"skip{it}")
+                    if not skip:
+                        active.add(f"tried{it}")
+                        continue
+                    assert skip in ("cp", "gl", "record") and hit != it
+                    assert all(row[f"{k}{it}"] == "0" for k in ("ready", "probe", "leaves"))
+                    assert f"scale{it}" not in row and f"gl_loss{it}" not in row
+                    assert (float(row[f"gl{it}"]) == -float("inf")) == (skip == "cp")
+                    if skip == "cp":
+                        assert float(row[f"cpu{it}"]) == 0
+                    active.add(f"skip{it}_{skip}")
             if hit:
                 node = nodes[row["fixes"]]
                 assert iters == hit and node[7] == "C" and float(node[5]) > float(node[6]), node
@@ -595,15 +606,28 @@ def late_probes(solver, folder, costs):
         miss = solve(*args, LATE_PARAMS, probe=1, frozen=1)
         assert {"tried100", "tried250", "probe_exit"} <= miss, miss
         assert decisions() == control
+        # Both filters should be able to decline *all* live walks at this
+        # node, without changing the exit proof or suppressing later checks.
+        for gate in ("cp", "gl"):
+            policy = LATE_PARAMS.replace("[settings]", f"[settings]\ncut.rc_probe_{gate}_gap = 1e-9")
+            skips = solve(*args, policy, probe=200000, frozen=1)
+            assert {f"skip100_{gate}", f"skip250_{gate}", "witness"} <= skips, skips
+            assert decisions() == control
         hits = solve(*args, LATE_PARAMS, probe=200000, frozen=1)
         assert {"probe_witness", "frozen_then_update"} <= hits, hits
+        expected = decisions()
+        settings = ("cut.rc_probe_cp_gap = 0.1\ncut.rc_probe_gl_gap = 0.1\n"
+                    "cut.rc_probe_record = 1\ncut.rc_compact = 1")
+        gated = LATE_PARAMS.replace("[settings]", "[settings]\n" + settings)
+        assert solve(*args, gated, probe=200000, frozen=1) == hits
+        assert decisions() == expected
         exclude = solve(*args[:-1], min(costs.values()), LATE_PARAMS.replace("0.08", "0.025"), probe=200000, frozen=1)
         assert "proof100" in exclude and "probe_witness" not in exclude, exclude
         for stop in ("cut.cp_iters = 100", "cut.cp_iters = 280\ncut.giveup = 100:0"):
             gated = LATE_PARAMS.replace("cut.cp_iters = 280", stop)
             solve(*args, gated, probe=200000, frozen=1)
             assert "probe_hit" not in (folder / "rc").read_text()
-    return 12
+    return 18
 
 
 def auto_scale(solver, folder, costs):
@@ -615,6 +639,21 @@ def auto_scale(solver, folder, costs):
         )
         solve(solver, folder, costs, 1, 1, 1, min(costs.values()) + 2, params,
               probe=1, frozen=1)
+        def accounting():
+            # Compare both scales and all three paths, ignoring process and CPU fields.
+            rows = []
+            for line in (folder / "rc").read_text().splitlines():
+                w = line.split()
+                rows.append({k: v for k, v in zip(w[::2], w[1::2]) if k != "pid" and "cpu" not in k})
+            return rows
+
+        reference = accounting()
+        # Late filters should never reach the old steps 10 and 50.
+        options = "cut.rc_compact = 1\ncut.rc_probe_cp_gap = 1e-9\ncut.rc_probe_gl_gap = 1e-9"
+        packed = params.replace("[settings]", "[settings]\n" + options)
+        solve(solver, folder, costs, 1, 1, 1, min(costs.values()) + 2, packed,
+              probe=1, frozen=1)
+        assert accounting() == reference
         seen = set()
         for line in (folder / "rc").read_text().splitlines():
             fields = line.split()
@@ -631,7 +670,7 @@ def auto_scale(solver, folder, costs):
     # Fully funded searches exercise exact solutions and cutoff proofs.
     solve(solver, folder, costs, 1, 5000000, 20000, min(costs.values()) + 2, params,
           probe=200000, frozen=100000)
-    return 3
+    return 5
 
 
 def free_assignment_caps(solver, folder, costs):
@@ -678,6 +717,8 @@ def free_assignment_caps(solver, folder, costs):
     assert defaults.returncode == 0, defaults.stderr
     for key, value, ceiling in (("cut.rc_max_free", 60, 80), ("cut.rc_probe_max", 30, 80),
                                 ("cut.rc_auto_scale", 0, 1), ("cut.rc_split", 0, 1),
+                                ("cut.rc_compact", 0, 1), ("cut.rc_probe_record", 0, 1),
+                                ("cut.rc_probe_cp_gap", 0, 1), ("cut.rc_probe_gl_gap", 0, 1),
                                 ("cut.rc_child_retry", 0, 100000000), ("cut.rc_child_retry_cap", 10, 80),
                                 ("cut.rc_child_retry_pct", 25, 100), ("cut.rc_child_two_sided", 0, 1)):
         assert f"setting {key} {value} default policy" in defaults.stdout
@@ -728,7 +769,8 @@ def guided_resume(solver, folder, costs, child_only=False, late=False):
         assert f" {field} 1 " in rc.read_text()
     # A checkpoint must not silently pick up a different RC policy.
     if late:
-        adjustments = ["cut.rc_probe_late = 0"]
+        adjustments = ["cut.rc_probe_late = 0", "cut.rc_probe_cp_gap = 0.00125",
+                       "cut.rc_probe_gl_gap = 0.001", "cut.rc_probe_record = 1", "cut.rc_compact = 1"]
     elif child_only:
         adjustments = ["cut.rc_child_witness = 0", "cut.rc_child_retry = 500000",
                        "cut.rc_child_retry_cap = 0", "cut.rc_child_retry_pct = 38",

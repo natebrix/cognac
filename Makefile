@@ -106,6 +106,7 @@ continuationcheck:
 	./latest/dnncontinuation
 
 rcboundcheck: solver
-	$(MAKE) -C latest rcbound_test
+	$(MAKE) -C latest rcbound_test rcbound_packed_test
 	./latest/rcbound_test
+	./latest/rcbound_packed_test
 	$(PYTHON) tests/rcbound_integration.py

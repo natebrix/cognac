@@ -178,6 +178,59 @@ esac
         rows = list(csv.DictReader(data.splitlines()))
         self.assertEqual([r["cutoff"] for r in rows], ["10000.0", "10000.0", "", ""])
 
+    def test_policy_skips_with_and_without_attempts(self):
+        trace = self.export / "dnn.txt.gz"
+        with gzip.open(trace, "wt") as out:
+            out.write("pid 1 depth 2 fixes 0:2 1:0 | first lb 9950 | cut 1 probe_hit 0 "
+                      "skip100 cp ready100 0 probe100 0 leaves100 0 cpu100 0 gl100 -inf "
+                      "skip250 gl ready250 0 probe250 0 leaves250 0 cpu250 0.1 gl250 9970 "
+                      "skip500 record ready500 0 probe500 0 leaves500 0 cpu500 0.2 gl500 9969 "
+                      "| cutoff 10000\n")
+        self.finish(RUN, "--collected", "--push")
+        report = self.git("show", f"HEAD:{RECORD}/live.txt")
+        totals = [line.split() for line in report.splitlines() if line.startswith("total")]
+        self.assertEqual(totals, [
+            ["total", "0", "0", "0", "0", "0", "0.000000", "0.000000"],
+            ["total", "1", "1", "1", "0.300000", "0.300000"],
+        ])
+        data = self.git("show", f"HEAD:{RECORD}/live_progress.csv")
+        rows = list(csv.DictReader(data.splitlines()))
+        self.assertEqual([r["outcome"] for r in rows], ["skip_cp", "skip_gl", "skip_record"])
+        self.assertEqual([r["gl"] for r in rows], ["", "9970.0", "9969.0"])
+        self.assertEqual([r["cpu_s"] for r in rows], ["0.0", "0.1", "0.2"])
+
+        with gzip.open(trace, "at") as out:
+            out.write("pid 1 depth 1 fixes 0:2 | first lb 9950 | cut 1 probe_hit 500 "
+                      "ready100 0 probe100 0 leaves100 0 cpu100 0.4 gl100 -inf "
+                      "skip250 gl ready250 0 probe250 0 leaves250 0 cpu250 0.5 gl250 9970 "
+                      "ready500 1 probe500 12 leaves500 1 cpu500 1 gl500 9998 "
+                      "probe_updated 1 probe_cutoff 10000 | cutoff 9999\n")
+        self.finish(RUN, "--collected", "--push")
+        report = self.git("show", f"HEAD:{RECORD}/live.txt")
+        totals = [line.split() for line in report.splitlines() if line.startswith("total")]
+        self.assertEqual(totals, [
+            ["total", "2", "0", "1", "1", "12", "1.400000", "0.400000"],
+            ["total", "1", "2", "1", "0.800000", "2.200000"],
+        ])
+        data = self.git("show", f"HEAD:{RECORD}/live_progress.csv")
+        rows = list(csv.DictReader(data.splitlines()))
+        self.assertEqual([r["outcome"] for r in rows[-3:]], ["miss", "skip_gl", "exact"])
+        self.assertEqual([r["cutoff"] for r in rows[-3:]], ["10000.0"] * 3)
+
+    def test_invalid_policy_skips(self):
+        valid = "probe_hit 0 skip100 gl ready100 0 probe100 0 leaves100 0 cpu100 0.2 gl100 9"
+        for old, new in (("probe_hit 0", "probe_hit 100"), ("probe100 0", "probe100 1"),
+                         ("leaves100 0", "leaves100 1"), ("ready100 0", "ready100 1"),
+                         ("ready100 0", ""), ("skip100 gl", "skip100 other"),
+                         ("skip100 gl", "skip100 cp"), ("gl100 9", "gl100 -inf"),
+                         ("gl100 9", "gl100 nan"), ("skip100 gl", "skip250 gl")):
+            with self.subTest(old=old, new=new):
+                with gzip.open(self.export / "dnn.txt.gz", "wt") as out:
+                    out.write(f"pid 1 depth 1 fixes 0:2 | first lb 9 | cut 1 {valid.replace(old, new)} | cutoff 10\n")
+                result = self.finish(RUN, "--collected", "--push", success=False)
+                self.assertIn("DNN line 1", result.stderr)
+                self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
+
     def test_legacy_trace_and_invalid_live_fields(self):
         trace = self.export / "dnn.txt.gz"
         with gzip.open(trace, "wt") as out:
