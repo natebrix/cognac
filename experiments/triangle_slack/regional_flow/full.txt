@@ -1,0 +1,26 @@
+tai80b   S = 74..79   negative slack indicates a violation on the stored iterate only.
+Centering enforces assignment sums. None of these figures is a certified bound.
+
+Full pilot   root   3000 CP steps   matched SHA-256 409bab683510
+Max absolute defects   row 0.000169649   column 0.000191792   diag vs first 0.000247951   SS+SO vs z 0.00147786
+form                 F(Y)        z49         RHS       slack
+crossing        196846.19   0.505761   192504.72    +4341.47
+internal        197372.11   0.505761   192504.72    +4867.39
+CP diagonal     200380.48   0.505900   192502.70    +7877.77
+centered        197345.14   0.505752   192504.86    +4840.27
+
+Full pilot   6:0   1000 CP steps   matched SHA-256 f769dd057641
+Max absolute defects   row 0.00450907   column 0.0439532   diag vs first 0.000721401   SS+SO vs z 0.00423391
+form                 F(Y)        z49         RHS       slack
+crossing        196588.82   0.558844   191732.84    +4855.97
+internal        196584.64   0.558844   191732.84    +4851.79
+CP diagonal     199017.97   0.559125   191728.77    +7289.20
+centered        196958.47   0.559022   191730.26    +5228.21
+
+Full pilot   6:49   1000 CP steps   matched SHA-256 1203debc7e36
+Max absolute defects   row 0.00641232   column 0.0402524   diag vs first 0.000651482   SS+SO vs z 0.00357217
+form                 F(Y)        z49         RHS       slack
+crossing        205172.65   0.000000   199859.00    +5313.65
+internal        205118.68   0.000000   199859.00    +5259.68
+CP diagonal     207602.62   0.000000   199859.00    +7743.62
+centered        205527.78   0.000000   199859.00    +5668.78

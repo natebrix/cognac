@@ -3,7 +3,9 @@
 **December 15, [regional flow inside DNN](regional_flow/)** · The
 conditional tai80b inequality separates a fractional point surviving
 all side-0 triangles. Fixed pricing gained 6.41 million by CP step 12
-at the root. Neither 24-free restriction gained at step 1,000.
+at the root. Neither 24-free restriction gained at step 1,000. The
+[three full checkpoints](regional_flow/#full-pilot-checkpoints) all
+have positive slack, including the child with facility 49 outside.
 
 **December 15, [tai100b pilot](tai100b/)** · A lower bound on the flow
 across a six-location region raised the root QPB by 39.07 million on

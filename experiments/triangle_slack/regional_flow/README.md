@@ -1,6 +1,7 @@
 # A regional flow inequality in tai80b's DNN bound
 
-**Keep the inequality experimental.** It cuts off a fractional point
+**Set this row aside for late CP.** All three [full pilot checkpoints](#full-pilot-checkpoints)
+have positive slack across all four measurements. The row cuts off a fractional point
 that survives all the side-0 triangles. It improved the first 12 CP
 steps at the root. On the two smaller restrictions tested, the
 advantage disappeared with more iterations. No tree CPU gain has been
@@ -146,11 +147,64 @@ certificate margin. The native update alone did not recover that
 price in 1,000 steps. Timings exclude test setup. No comparison here
 measures total tree CPU.
 
-## The most useful next check
+## Full pilot checkpoints
 
-Read the **original** full Mac checkpoint and any retained children
-before running more searches. After pulling the branch, run from the
-repository root with the original pilot directories in Downloads.
+Nathan ran the [diagnostic](warm.py) on the Mac pilot states.
+[Reported output](full.txt) · [Conditional minima](flags.txt) ·
+[Recheck the arithmetic and the hash prefixes in the archives](flags.py).
+The values are in flow units.
+
+| Checkpoint | CP steps | First-row membership of 49 | Crossing slack | Internal slack | CP diagonal slack | Centered slack |
+|---|---:|---:|---:|---:|---:|---:|
+| Root | 3,000 | 0.505761 | 4,341 | 4,867 | 7,878 | 4,840 |
+| `6:0` | 1,000 | 0.558844 | 4,856 | 4,852 | 7,289 | 5,228 |
+| `6:49` | 1,000 | 0 | 5,314 | 5,260 | 7,744 | 5,669 |
+
+On the centered figures, moving from the root to `6:49` raises the
+required flow by 7,354 and the observed flow by 8,183. The stronger
+exclusion requirement leaves *more* slack. At the root the four
+measurements disagree about the size of the slack but agree about its
+sign. The child iterates have column residuals as large as 0.044, so
+these are diagnostics at the stored steps. They do not establish
+what happened earlier in the run or at an exact optimum.
+
+**The slope is already sharp.** With 49 out, the set
+$\{7,19,33,42,59,63\}$ achieves 199,859. With 49 in,
+$\{7,42,49,59,63,79\}$ achieves 185,318. Neither uses 0, so both
+extend to permutations satisfying `6:0`. The first still works at
+`6:49`. Any affine lower bound in $z_{49}$ must respect both
+attainable endpoints when both are allowed. Their interpolation is
+exactly the row tested here. On the excluded child only the endpoint at
+zero matters.
+
+**Would one more facility be enough?** For each other member of the
+minimum set (7, 42, 59, 63 and 79), enumerate the minimum flow when
+both membership bits are specified, respecting the fixed assignment
+at each child. At each value of the 49 bit, take the *larger* of the
+two conditional minima. Interpolating these two maxima at the reported
+membership of 49 bounds the RHS achievable with that second bit, even
+if the two bits' joint membership is available. This comparison assumes
+a consistent joint distribution, which need not hold exactly on an
+ADMM iterate. It applies to one extra facility at a time.
+
+The largest potential increases using centered membership are 2,519,
+5,647 and 1,505 at the three checkpoints respectively. This leaves no
+opening at the root or `6:49`. At `6:0` the optimistic ceiling
+exceeds the centered slack by 418, but falls short in the CP diagonal
+representation. The second facility's moments were not logged, so the
+centered comparison at that child remains inconclusive. The result does
+not exclude cuts using larger sets of membership variables or other
+regions. Keep the early QPB application separate and spend the next
+solver CPU on techniques with evidence of earlier cutoffs.
+
+### Rechecking the diagnostics
+
+```bash
+python3 -I experiments/triangle_slack/regional_flow/flags.py
+```
+
+To regenerate the underlying measurements, run from the repository
+root with the original pilot directories in Downloads.
 
 ```bash
 python3 -I experiments/triangle_slack/regional_flow/warm.py
@@ -165,12 +219,6 @@ large residuals. The centered diagnostic enforces those identities on
 both factors and gets +12,954. It need not preserve all other DNN
 constraints. None of these slacks is a bound. This diagnostic centering
 of the iterate is separate from centering the coefficients of a cut.
-
-Look for a violation that persists across representations late in CP,
-particularly at `6:49`. That would justify a paired continuation from
-the same state. If the row is far from tight there, prioritize other
-regions or the use of flow in early QPB. A full launch would need evidence
-of earlier cutoffs or lower total CPU.
 
 ## Reproduction
 
