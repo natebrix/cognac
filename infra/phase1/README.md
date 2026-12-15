@@ -494,7 +494,11 @@ The collector runs `aws sts get-caller-identity` with the active AWS
 credentials and the run's region. The CLI and SDK handle credential
 refresh. If your SSO session actually expires, run `aws sso login` in
 the same shell with the same profile and repeat the original command.
-Reserve `--collected` for a completed download.
+The CLI can have cached credentials while Python's SSO refresh fails.
+Full collection checks Python access during the run lookup before
+downloading records. If the verdict mentions missing traces, repeat
+the original command after sign-in. Reserve `--collected` for a completed
+download.
 
 If a traced solve ends with `UNKNOWN; collect INCOMPLETE: no readout`,
 repeat the same `finish.py` command with the original export directory.

@@ -43,14 +43,38 @@ if [ -f "$L/bucket.txt" ]; then
 else
   B=qap-coord-$ACCT-$REGION
 fi
+BKS="aws:$B?region=$REGION${QAP_AWS_ENDPOINT:+&endpoint=$QAP_AWS_ENDPOINT}"   # QAP_AWS_ENDPOINT: tests only (moto)
+# The CLI can have usable cached role credentials even after Python can no
+# longer obtain a fresh session. Use the existing run lookup as the check.
+sso_failure() {
+  case "$1" in
+    *TokenRetrievalError*'from sso'*|*UnauthorizedSSOTokenError*|*SSOTokenLoadError*)
+      echo "Python could not refresh AWS SSO for profile ${AWS_DEFAULT_PROFILE:-${AWS_PROFILE:-default}}." >&2
+      echo "Run aws sso login with the same profile, then repeat collection for $RUN." >&2
+      return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+run_lookup() {
+  local reply
+  if reply=$(python3 "$D/bk.py" "$BKS" "$@" 2>&1); then
+    # bk.py prints the value last, after any Python startup warnings.
+    printf '%s\n' "$reply" | tail -1
+  elif sso_failure "$reply"; then
+    return 1
+  else
+    echo none  # preserve the existing behavior for optional lookups
+  fi
+}
+
 if [ ! -d "$L" ]; then
-  ST=$(python3 "$D/bk.py" "aws:$B?region=$REGION" status "$RUN" 2> /dev/null || echo none)
+  ST=$(run_lookup status "$RUN")
   [ "$ST" != none ] || { echo "no run $RUN in s3://qap-coord-<account>-$REGION (QAP_REGION for another region)"; exit 1; }
   mkdir -p "$L"
   echo "$REGION" > "$L/region.txt"
   echo "run $RUN ($ST) was launched elsewhere: its records go to $L"
 fi
-BKS="aws:$B?region=$REGION${QAP_AWS_ENDPOINT:+&endpoint=$QAP_AWS_ENDPOINT}"   # QAP_AWS_ENDPOINT: tests only (moto)
 # qapctl --save can catch a backend error and exit zero with an empty
 # output. Only install a fresh readout, and show the actual error on failure.
 make_readout() {
@@ -102,6 +126,9 @@ if [[ ${2:-} == --readout-only ]]; then
   exit 0
 fi
 
+# A readout-only retry above can use the coordinator's copy via the CLI.
+# A full collect needs Python to fetch the traces. Check before downloads.
+RUN_KIND=$(run_lookup kind "$RUN")
 echo "instances of $RUN:"
 # with why a stopped one stopped (StateReason: a Spot reclaim reads Server.SpotInstanceTermination,
 # so an interruption is not taken for a hang; docs/review_nov18_runs.md, item 3)
@@ -157,14 +184,15 @@ fi
 # an estimate run's dives, for analysis (dives.jsonl.gz and units.tsv under runs/RUN/dives/): part-way too;
 # a dives run of its own (a re-dive of a paused frontier: start.sh FROM= DIVES=), its results and dives
 DV=$RUN-dives
-if [ "$(python3 "$D/bk.py" "$BKS" kind "$RUN" 2> /dev/null || echo none)" = dives ]; then
+if [ "$RUN_KIND" = dives ]; then
   DV=$RUN
   get estimate.txt && get estimate.json && { echo; echo "estimate (dives run $RUN):"; cat "$L/estimate.txt"; }
   get results_estimate.txt && { echo; cat "$L/results_estimate.txt"; }
 fi
 # a sampled run (coord/sample.py): its sample, for experiments/estimates_nov19/paired.py
 get sample.json && echo "sample: $(python3 -c "import json,sys; s=json.load(open(sys.argv[1])); print(len(s['nodes']), 'open nodes of', s['meta']['src'], 'by', s['meta']['by'])" "$L/sample.json")"
-if [ "$(python3 "$D/bk.py" "$BKS" status "$DV" 2> /dev/null || echo none)" != none ]; then
+DIVE_STATUS=$(run_lookup status "$DV")
+if [ "$DIVE_STATUS" != none ]; then
   if (cd "$D/../.." && python3 -m coord.qapctl dives-export "$DV" --backend "$BKS" --out "$L/dives") > "$L/dives.log" 2>&1; then
     echo "dives: $(tail -1 "$L/dives.log" | sed 's/^[0-9:]* //')"
   else
@@ -186,6 +214,14 @@ if [ "$RC" = 0 ]; then
 elif [ "$RC" = 2 ] && [ -f "$EXPORTS/$RUN/manifest.json" ]; then
   echo "traces: $(tail -1 "$EXPORTS.$RUN.log" | sed 's/^[0-9:]* //') (with gaps: $EXPORTS/$RUN/manifest.json)"
 else
+  # A session can also expire during export. A second Python trace
+  # download with the same credentials cannot repair it.
+  if sso_failure "$(tail -5 "$EXPORTS.$RUN.log")"; then
+    # The exporter can already have opened the gzip files. Never pair a
+    # partial download with an older success marker on the next retry.
+    echo "$(date -u +%FT%TZ) $RUN: UNKNOWN; collect INCOMPLETE: no traces node trace" | tee "$L/collect.txt"
+    exit 1
+  fi
   if ! grep -q "nothing to export" "$EXPORTS.$RUN.log"; then
     echo "traces: $(tail -1 "$EXPORTS.$RUN.log")"; MISSING+=("traces")
   fi

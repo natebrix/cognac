@@ -88,6 +88,48 @@ esac
             self.assertNotIn("COMPLETE; collect complete", self.verdict.read_text())
         return proc.stdout + proc.stderr
 
+    def test_expired_python_sso_before_download(self):
+        # CLI STS succeeds but the Python backend cannot fetch the trace.
+        (self.repo / "infra/phase1/bk.py").write_text("""
+import sys
+assert sys.argv[2:] == ["kind", "tai60b-next-base"]
+sys.exit("botocore.exceptions.TokenRetrievalError: Error when retrieving token from sso: "
+         "Token has expired and refresh failed")
+""")
+        self.verdict.write_text(INCOMPLETE.replace("no readout", "no traces node trace"))
+        before = self.verdict.read_text()
+        trace = (self.export / "dnn.txt.gz").read_bytes()
+        output = self.collect(auto=True, success=False)
+        self.assertIn("aws sso login", output)
+        self.assertIn("Python", output)
+        self.assertNotIn("123456789012", output)
+        self.assertEqual(self.verdict.read_text(), before)
+        self.assertEqual((self.export / "dnn.txt.gz").read_bytes(), trace)
+        self.assertEqual((self.repo / "calls").read_text().splitlines(), ["sts get-caller-identity"])
+
+    def test_expiry_during_export_invalidates_old_success(self):
+        self.verdict.write_text(f"previous {RUN}: COMPLETE; collect complete\n")
+        (self.repo / "infra/phase1/bk.py").write_text("""
+import sys
+print("solve" if sys.argv[2]=="kind" else "none")
+""")
+        (self.repo / "aws").write_text("""#!/bin/sh
+case "$*" in
+    *"sts get-caller-identity"*) echo 123456789012 ;;
+    *"s3 cp"*) exit 1 ;;
+esac
+""")
+        (self.repo / "coord/qapctl.py").write_text("""
+import sys
+with open("calls", "a") as log:
+    print(sys.argv[1], file=log)
+sys.exit("botocore.exceptions.UnauthorizedSSOTokenError: expired")
+""")
+        output = self.collect(auto=True, success=False)
+        self.assertIn("aws sso login", output)
+        self.assertIn("INCOMPLETE: no traces", self.verdict.read_text())
+        self.assertEqual((self.repo / "calls").read_text().splitlines(), ["export"])
+
     def test_regenerate_only(self):
         self.collect(mode="ok")
         self.assertEqual((self.repo / "calls").read_text().splitlines(), ["sts get-caller-identity", "readout"])
