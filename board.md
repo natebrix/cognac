@@ -4,6 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
+| [sko49-est-rc](runs/sko49-est-rc/readout.md) | running | **RUNNING**: 11148 of 13995 units merged | - | 2026-12-16 02:45 | - |
 | [tai60b-next-sweeps](runs/tai60b-next-sweeps/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:06 | 2026-12-15 21:39 |
 | [tai60b-next-compact](runs/tai60b-next-compact/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:04 | 2026-12-15 21:50 |
 | [tai60b-next-adaptive](runs/tai60b-next-adaptive/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:03 | 2026-12-15 22:04 |
