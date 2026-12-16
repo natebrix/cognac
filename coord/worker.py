@@ -565,6 +565,10 @@ class Worker:
                 last_run_check = now
                 if self._refresh_run().get("status") in ("finished", "stopped"):
                     return
+            if self.run.get("initial_units", 0) is None:
+                time.sleep(poll)
+                last_run_check = 0
+                continue
             if self.run.get("status") == "paused":
                 if self.follow and self.run.get("dives_run"):
                     return

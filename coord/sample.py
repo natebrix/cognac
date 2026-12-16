@@ -33,7 +33,7 @@ import random
 import subprocess
 
 from . import warm
-from .common import State, local_name, run_key, unit_key
+from .common import State, local_name, require_initialized, run_key, unit_key
 
 
 def node_key(text, n):
@@ -152,6 +152,7 @@ def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0
     s = b.get_run(src)
     if s is None:
         raise SystemExit(f"sample: no run {src}")
+    require_initialized(s)
     busy = {k: v for k, v in b.count_by_status(src).items() if k in ("leased", "done", "returned", "failed") and v}
     if s.get("status") not in ("paused", "stopped") or busy:
         raise SystemExit(f"sample: {src} is {s.get('status')} with {busy or 'nothing'} in flight: a paused run, its units back")

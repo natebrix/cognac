@@ -61,7 +61,7 @@ def _estimate(b, dives_run):
     """the dives run's estimate: its finished results, or computed now part-way"""
     from .dives import estimate_run
     d = b.get_run(dives_run)
-    if d is None:
+    if d is None or d.get("initial_units", 0) is None:
         return None, None
     if d.get("status") == "finished" or d.get("decision"):     # (stopped for the solve: as it stood then)
         txt = (b.get_bytes(run_key(dives_run, "estimate.txt")) or b"").decode()
@@ -132,6 +132,8 @@ def readout(b, run_id, now=None, dives=None):
                    f"{est['units'] - est['units_pending']} of {est['units']} dives units merged")
     elif status == "stopped":
         verdict = f"**STOPPED** part-way: {merged} of {total} units merged (qapctl stop)"
+    elif status == "initializing" or d_status == "initializing":
+        verdict = f"**INITIALIZING**: {dives_run if d_status == 'initializing' else run_id} is creating its first units"
     elif status == "paused":
         verdict = f"**PAUSED**: {merged} of {total} units merged" + \
             (f"; its estimate's dives run {dives_run} is not made yet" if dives_run else "")

@@ -81,7 +81,7 @@ if __package__ in (None, ""):
     __package__ = "coord"
 
 from coord.backend import open_backend  # noqa: E402
-from coord.common import ROOT, SOLVER, run_key, unit_key  # noqa: E402
+from coord.common import ROOT, SOLVER, require_initialized, run_key, unit_key  # noqa: E402
 from coord.coordinator import Coordinator, drop_queues, ensure_queues, init_run  # noqa: E402
 from coord.worker import Worker  # noqa: E402
 
@@ -194,6 +194,8 @@ def main(argv=None):
         return 0
     if not a.run:
         p.error("RUN is required")
+    if a.command in ("publish", "requeue-leased", "revive", "pause", "resume"):
+        require_initialized(b.get_run(a.run) or {})
 
     if a.command in ("init", "local"):
         env = dict(kv.split("=", 1) for kv in a.env)
