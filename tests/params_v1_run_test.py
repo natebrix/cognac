@@ -16,7 +16,7 @@ back and merged, and a dives run of it is run to the end, as sko49-est-261204 wa
   1. coordinator, worker, resume and dives refuse p, whose params file is of version 1;
   2. a sampled run of p as it is (not converted), under an arm of version 2 with blocks of its own (the
      translation with one more), solves its sample to the end: coord/sample.py writes the arm's block count;
-  3. qapctl params-v2 p converts p, the version-1 files kept under runs/p/params-v1/; a second call has nothing
+  3. qapctl params-v2 p --allow-legacy-state converts p, the version-1 files kept under runs/p/params-v1/; a second call has nothing
      to do;
   4. a dives run of the converted p ends with an estimate;
   5. p resumed ends with the totals of the serial solve under the translated file (nodes, fathoms, enumerated,
@@ -213,8 +213,12 @@ def main():
         for s in strata_sizes(b, "p-dives").values():
             depths[s["depth"]] = depths.get(s["depth"], 0) + 1
         plan = ",".join(f"{d}:3" for d, _ in sorted(depths.items(), key=lambda x: -x[1])[:2])
-        r = c.run(ROOT, "init", "s", "--instance", inst, "--params", arm, "--ub", str(OPT), "--lease", "4",
-                  "--sample-from", "p", "--sample", plan, "--sample-by", "p-dives", *FAST, tag="sample-init")
+        sample = ["init", "s", "--instance", inst, "--params", arm, "--ub", str(OPT), "--lease", "4",
+                  "--sample-from", "p", "--sample", plan, "--sample-by", "p-dives", *FAST]
+        r = c.run(ROOT, *sample, tag="sample-refuse")
+        if not r.returncode or "--allow-legacy-state" not in c.out("sample-refuse") or b.get_run("s"):
+            problems.append("sample accepted an unbound legacy source (sample-refuse.log)")
+        r = c.run(ROOT, *sample, "--allow-legacy-state", tag="sample-init")
         if r.returncode:
             problems.append("the sampled run of the version-1 p did not start (sample-init.log)")
         else:
@@ -226,8 +230,13 @@ def main():
                 problems.append(f"the sampled run of p: {st}, nodes by block {bd} against {totals(res)} "
                                 "(10 blocks, summing to its nodes)")
 
-        # 3. the conversion, then again
-        r = c.run(ROOT, "params-v2", "p", tag="convert")
+        # 3. Old states have no problem ID. Require explicit trust before changing anything.
+        totals_key = json.loads(b.get_bytes("runs/p/totals.json"))["totals_key"]
+        original = b.get_bytes(totals_key)
+        r = c.run(ROOT, "params-v2", "p", tag="convert-refuse")
+        if not r.returncode or "--allow-legacy-state" not in c.out("convert-refuse") or b.get_bytes(totals_key) != original:
+            problems.append("conversion accepted unbound legacy states (convert-refuse.log)")
+        r = c.run(ROOT, "params-v2", "p", "--allow-legacy-state", tag="convert")
         log = c.out("convert")
         if r.returncode or "converted" not in log:
             problems.append("qapctl params-v2 p failed (convert.log)")
@@ -238,6 +247,11 @@ def main():
         conv = b.get_run("p").get("params_v2") or {}
         if conv.get("levels") != 8 or conv.get("blocks") != 9:
             problems.append(f"the run record's params_v2 says {conv}, not 8 levels to 9 blocks")
+        from coord.common import SOLVER, solver_problem_id
+        problem = solver_problem_id(SOLVER, inst)
+        if conv.get("problem") != problem or not b.get_bytes(totals_key).splitlines()[1].endswith(
+                f" problem {problem}".encode()):
+            problems.append("wrong problem identity on conversion")
         c.run(ROOT, "params-v2", "p", tag="convert2")
         if "version 2 already" not in c.out("convert2"):
             problems.append("a second qapctl params-v2 p did not say it had nothing to do (convert2.log)")

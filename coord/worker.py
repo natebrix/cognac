@@ -383,8 +383,8 @@ class Worker:
                 self.log(f"worker {self.name} slot {slot}: heartbeat error {e!r}")
         wall = time.time() - t0
         have_out = os.path.exists(out)
-        if self.draining.is_set() and rc not in (0, 3):
-            killed = True                # died while draining (a SIGTERM to the whole tree): use the checkpoint
+        if self.draining.is_set() and rc < 0:
+            killed = True                # signalled while draining. A save error (exit 1) stays a failure.
         if rc == 0:
             outcome = "done"
         elif rc == 3 or (killed and self.draining.is_set() and have_out):
@@ -408,11 +408,16 @@ class Worker:
             return "released"
         prefix = unit_key(self.run_id, uid, f"a{attempt}")
         cpu = None
-        if have_out:
+        if have_out and outcome in ("done", "returned"):
             try:
-                cpu = State(out).times[0]
-            except Exception:
-                pass
+                state = State(out)
+                if outcome == "done" and state.nodes:
+                    raise ValueError("worker exited successfully with open nodes")
+                cpu = state.times[0]
+                del state
+            except (OSError, ValueError, IndexError, StopIteration) as e:
+                self.log(f"worker {self.name}: invalid output for unit {uid}: {e}")
+                outcome = "failed"
         result = {"uid": uid, "attempt": attempt, "worker": self.name, "slot": slot, "rc": rc,
                   "outcome": outcome, "wall": wall, "cpu": cpu, "killed": killed, "resumed_from_ckpt": resumed,
                   "host": self.host, "finished_at": time.time()}

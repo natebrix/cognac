@@ -46,8 +46,10 @@ incumbent when they start a new task, so totals can differ.
 """
 
 import argparse
+import atexit
 import collections
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -125,6 +127,13 @@ class State:
         it = iter(lines)
         self.magic = next(it)
         hdr = next(it)
+        version = int(self.magic[1])
+        if (self.magic[0] != "QAP-STATE" or not 1 <= version <= 11 or
+                len(hdr) != (8 if version == 11 else 6) or hdr[:6:2] != ["n", "levels", "strategies"]):
+            raise ValueError(f"{path}: invalid state header")
+        self.problem = hdr[7] if version == 11 else None
+        if version == 11 and (hdr[6] != "problem" or not re.fullmatch("[0-9a-f]{16}", self.problem)):
+            raise ValueError(f"{path}: missing or malformed problem identity")
         self.n, self.levels, self.strategies = int(hdr[1]), int(hdr[3]), int(hdr[5])
         inc = next(it)
         self.obj, self.found, self.perm = float(inc[1]), int(inc[2]), inc[3:]
@@ -151,7 +160,6 @@ class State:
             state_dir = os.path.dirname(os.path.abspath(path))
             warms = [Warm(" ".join(next(it)[1:]), state_dir) for _ in range(int(line[1]))]
             line = next(it)
-        version = int(self.magic[1])
         has_warm = version >= 2
         # the warm lines of versions 3-5 lack dnn_ext, the pool and the DNN state:
         # bring them to the current layout, since this file is rewritten in the
@@ -169,7 +177,19 @@ class State:
             f = next(it)
             w = int(f.pop()) if has_warm else -1
             self.nodes.append((" ".join(f), warms[w] if w >= 0 else None))
-        assert next(it)[0] == "end"
+        if next(it, None) != ["end"]:
+            raise ValueError(f"{path}: incomplete state file")
+
+    def bind_problem(self, expected, allow_legacy=False):
+        """Check before using even an empty frontier. Only explicit migration can add an ID."""
+        if self.problem is None:
+            if not allow_legacy:
+                raise ValueError("checkpoint has no problem identity. Verify its source before using --allow-legacy-state")
+            if self.settings is None:
+                raise ValueError("upgrade pre-v8 checkpoints with the serial solver first")
+            self.problem = expected
+        elif self.problem != expected:
+            raise ValueError("checkpoint belongs to a different problem or symmetry")
 
     def zero_stats(self):
         self.counters = [0, 0, 0, 0]
@@ -178,6 +198,8 @@ class State:
             self.arrays[k] = [type(x)(0) for x in v]
 
     def add_stats(self, other):
+        if self.problem != other.problem:
+            raise ValueError("cannot merge statistics from a different problem or symmetry")
         self.counters = [a + b for a, b in zip(self.counters, other.counters)]
         self.times = [a + b for a, b in zip(self.times, other.times)]
         # an array only one side has (the strong-branching arrays, absent before version 10) is kept as it is
@@ -192,13 +214,14 @@ class State:
         the file (a self-contained file for another machine)"""
         nodes = self.nodes if nodes is None else nodes
         state_dir = os.path.dirname(os.path.abspath(path))
-        # the current version when the file read had a settings record (8 and
-        # up), else 7, the last version without one: a reader of 8+ requires it
-        # version 10 only when strong branching ran (a nonzero sb_* array), 9 otherwise
-        sb_ran = self.settings is not None and any(x for k in self.SB for x in self.arrays.get(k, []))
-        magic = "QAP-STATE 10" if sb_ran else "QAP-STATE 9" if self.settings is not None else "QAP-STATE 7"
-        out = [magic,
-               f"n {self.n} levels {self.levels} strategies {self.strategies}",
+        # Splitting or zeroing the counters must never downgrade a bound state.
+        # Legacy files stay unbound until an explicit migration.
+        version = 11
+        if self.problem is None:
+            version = 10 if "sb_n_level" in self.arrays else 9 if self.settings is not None else 7
+        header = f"n {self.n} levels {self.levels} strategies {self.strategies}"
+        out = [f"QAP-STATE {version}",
+               header + (f" problem {self.problem}" if self.problem else ""),
                " ".join(["incumbent", repr(self.obj), str(self.found)] + list(self.perm)),
                f"root_bound {self.root_bound}",
                "counters " + " ".join(map(str, self.counters)),
@@ -208,7 +231,7 @@ class State:
         # the strong-branching arrays close the statistics of a version 10 file (zeros for one
         # the files read did not all have) and are not in a version 7 or 9 one
         arrays = collections.OrderedDict((k, v) for k, v in self.arrays.items() if k not in self.SB)
-        if sb_ran:
+        if version >= 10:
             for k in self.SB:
                 arrays[k] = self.arrays.get(k) or [0.0 if k in self.FLOATS else 0] * len(self.arrays["n_level"])
         for k, v in arrays.items():
@@ -235,7 +258,25 @@ class State:
 SIGNAL_GRACE = 1.0
 
 
-def solver_tables(solver, params, state, instance):
+def symmetry_flags(flags):
+    if "-s" not in flags:
+        return []
+    i = flags.index("-s")
+    return list(flags[i:i+2])
+
+
+def solver_problem_id(solver, instance, flags=()):
+    """Use the driver's own QAP reader and symmetry lookup, even for an empty resume."""
+    solver = os.path.abspath(solver)
+    r = subprocess.run([solver, "--print-problem-id", *symmetry_flags(flags), os.path.abspath(instance)],
+                       cwd=os.path.dirname(solver), capture_output=True, text=True)
+    match = re.search(r"^problem ([0-9a-f]{16})$", r.stdout, re.M)
+    if r.returncode or not match:
+        raise ValueError(f"could not identify {instance}: {r.stdout[-500:]}{r.stderr[-500:]}")
+    return match[1]
+
+
+def solver_tables(solver, params, state, instance, flags=()):
     """The per-level tables of the solver's own report for a state file with
     no open nodes (bnbdrv -r prints the statistics it read and stops): the
     level table, the strategy breakdown and the gap table, and after a DNN run
@@ -243,7 +284,8 @@ def solver_tables(solver, params, state, instance):
     solver = os.path.abspath(solver)
     try:
         # statistics only, so the policy flags the run used need not be repeated: --allow-settings-change
-        r = subprocess.run([solver, "--allow-settings-change", "-p", params, "-r", os.path.abspath(state), os.path.abspath(instance)],
+        r = subprocess.run([solver, "--allow-settings-change", "-p", params, *symmetry_flags(flags),
+                            "-r", os.path.abspath(state), os.path.abspath(instance)],
                            cwd=os.path.dirname(solver), capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -299,6 +341,8 @@ def main():
                    help="wall seconds between checkpoints (default 600)")
     p.add_argument("--resume", help="continue from a checkpoint written by --checkpoint "
                    "(skips the frontier pass)")
+    p.add_argument("--allow-legacy-state", action="store_true",
+                   help="trust a verified pre-v11 checkpoint lacking a problem identity")
     p.add_argument("--wall-limit", type=float, default=0,
                    help="after this many wall seconds, stop the workers at their next node, "
                         "write the checkpoint and exit 3 (default: none)")
@@ -348,11 +392,23 @@ def main():
         # value" line as the answer, so workers' improvements must come after it
         print(r.stdout.split("  ---- RESULTS ----")[0].rstrip(), flush=True)
     total = State(frontier)
-    best_obj, best_perm, best_found = total.obj, total.perm, total.found
     template = State(frontier)
+    if args.resume:
+        try:
+            problem = solver_problem_id(solver, inst, worker_base)
+            with open(inst) as f:
+                if total.n != int(f.read().split(None, 1)[0]):
+                    sys.exit("checkpoint was written for a different instance size")
+            for state in (total, template):
+                state.bind_problem(problem, args.allow_legacy_state)
+        except ValueError as e:
+            sys.exit(str(e))
+    best_obj, best_perm, best_found = total.obj, total.perm, total.found
     template.zero_stats()
 
     pool = collections.deque(total.nodes)
+    deferred = []                   # intentional frontier left by --extra '-d D'
+    depth_limit = int(worker_base[worker_base.index("-d") + 1]) if "-d" in worker_base else -1
     cpu_before = total.times[0] if args.resume else 0.0   # CPU spent before a --resume
     print(f"parallel: frontier at depth {args.depth} has {len(pool)} open nodes; "
           f"{args.jobs} workers", flush=True)
@@ -428,29 +484,37 @@ def main():
             if path not in live and os.path.getmtime(path) < cutoff:
                 os.remove(path)
 
+    def save_checkpoint(nodes):
+        ckpt = os.path.abspath(args.checkpoint)
+        store = None if args.checkpoint_inline else os.path.join(os.path.dirname(ckpt), "warm")
+        total.write(ckpt, nodes, link_dir=store, inline=args.checkpoint_inline)
+
     def write_checkpoint(why):
         """The state at this instant, without stopping anyone: every open node
         (the pool, then the nodes each running task was given) and the totals
         of the finished tasks. A resume redoes the in-flight tasks."""
-        open_nodes = list(pool)
+        open_nodes = list(pool) + deferred
         for v in running.values():
             open_nodes.extend(v[4])
         total.obj, total.perm, total.found = best_obj, best_perm, best_found
-        ckpt = os.path.abspath(args.checkpoint)
-        total.write(ckpt, open_nodes, link_dir=None if args.checkpoint_inline else os.path.join(os.path.dirname(ckpt), "warm"),
-                    inline=args.checkpoint_inline)
+        save_checkpoint(open_nodes)
         collect_store(open_nodes)
         print(f"parallel: checkpoint ({why}) with {len(open_nodes)} open nodes "
               f"({len(running)} tasks in flight), {total.counters[0]} nodes so far -> {args.checkpoint}",
               flush=True)
 
-    def stop_now(signum):
-        if args.checkpoint:
-            write_checkpoint(f"signal {signum}")
+    # Also runs on a failed worker or checkpoint. Never save a partially
+    # merged result on that path or leave siblings writing into the workdir.
+    @atexit.register
+    def stop_remaining():
         for v in running.values():
             v[3].kill()
         for v in running.values():
             v[3].wait()
+
+    def stop_now(signum):
+        if args.checkpoint:
+            write_checkpoint(f"signal {signum}")
         sys.exit(f"interrupted (signal {signum}); workers stopped"
                  + (f"; resume with --resume {args.checkpoint}" if args.checkpoint else ""))
 
@@ -520,6 +584,10 @@ def main():
         if rc not in (0, 3):
             sys.exit(f"worker failed (rc={rc}) on {path}; see {path}.log")
         st = State(path)
+        if rc == 0 and st.nodes:
+            if depth_limit < 0 or any(int(node.split()[1]) <= depth_limit for node, _ in st.nodes):
+                sys.exit(f"worker exited successfully with open nodes in {path}")
+            deferred.extend(st.nodes)
         total.add_stats(st)
         if st.obj < best_obj:
             best_obj, best_perm, best_found = st.obj, st.perm, st.found
@@ -537,10 +605,12 @@ def main():
 
     # 4. report in the solver's format
     total.obj, total.perm, total.found = best_obj, best_perm, best_found
-    total.write(os.path.join(work, "final.state"), [])
+    total.write(os.path.join(work, "final.state"), deferred)
     print_head(total)
     # the tables, by the solver itself from the summed statistics
-    tables = solver_tables(args.solver, args.params, os.path.join(work, "final.state"), args.instance)
+    tables = "" if deferred else solver_tables(solver, params, os.path.join(work, "final.state"), inst, worker_base)
+    if deferred:
+        print(f"parallel: depth limit left {len(deferred)} open nodes")
     if tables:
         print("\n" + tables, end="")
     session_cpu = total.times[0] - cpu_before
@@ -549,9 +619,8 @@ def main():
           + (f", {total.times[0]:.2f} s including before the resume" if cpu_before else "") + ", "
           f"best objective {best_obj:.17g}")
     if args.checkpoint:
-        # the finished search: its statistics (per-level counts and times) with
-        # no open nodes, so they survive the temporary work directory
-        total.write(os.path.abspath(args.checkpoint), [])
+        # A depth limit may leave warm states in the temporary store.
+        save_checkpoint(deferred)
         print(f"parallel: final statistics -> {args.checkpoint}")
     if not args.workdir:
         shutil.rmtree(work)
