@@ -12,14 +12,11 @@
  It is plain text, so other tools (bench/parallel.py) can split a
  state into tasks and merge the statistics of finished ones.
 
- Format (version 10, written once strong branching has chosen a line; a
- state without strong-branching counts is written as version 9, the same
- file without the sb_*_level arrays; versions 1-9, which lack the warm starts, the DNN
- counts, dnn_ext, the cut pools, the DNN state, the per-level DNN counts,
- the settings record, the @path DNN references or the strong-branching
- counts, are still read):
-   QAP-STATE 10
-   n <n> levels <stats.n> strategies <stats.m>
+ Format (version 11 always includes the strong-branching counts and
+ binds the file to the input data and symmetry. Versions 1-10 have no
+ problem identity and require --allow-legacy-state):
+   QAP-STATE 11
+   n <n> levels <stats.n> strategies <stats.m> problem <hash>
    incumbent <obj> <found> <perm[0..n-1]>
    root_bound <value>
    counters <node> <fathom> <enumerate> <fw_iter>
@@ -72,21 +69,26 @@
 #include "link1.h"
 #include "solution.h"
 #include "stats.h"
+#include <string>
+
+// Bind this run's checkpoints to the original QAP data and parsed symmetry.
+// Call after read_symmetry and before symmetrize_QAP.
+class QAP;
+std::string state_bind_problem(const QAP &q);
 
 // Write the state atomically (to file.tmp, then rename). Returns false on error.
 bool write_state(const char *file, Node *stack, QAPSolution *s,
 		 QAPStatistics *stats);
 
-// Read a state written by write_state. n must match the instance; the
+// Read a state written by write_state. The problem must match; the
 // statistics must have the same number of levels and strategies.
 // stack must be empty; on return it holds the nodes in the saved order.
 bool read_state(const char *file, int n, Node *&stack, QAPSolution *s,
-		QAPStatistics *stats);
+		QAPStatistics *stats, bool allow_settings_change, bool allow_legacy);
 
 // A warm start's DNN state as the state file's token at 16, 32 or 64 bits ("-" for none), and back
 // (a DNNWarm, freed with dnn_state_free; NULL if the token is not one). The estimator spills the
 // states of the strata past QAP_EST_WARM_KEEP with them (estimate.C).
-#include <string>
 std::string dnn_state_encode(const WarmStart *w, int bits);
 void *dnn_state_decode(const std::string &t);
 void dnn_state_free(void *p);

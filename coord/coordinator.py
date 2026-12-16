@@ -29,7 +29,7 @@ import tempfile
 import time
 
 from .common import (LANES, SOLVER, State, fmt_secs, new_unit, plan_split, read_instance, run_key,
-                     solver_tables, unit_key, verify_incumbent, write_unit_state)
+                     solver_problem_id, solver_tables, unit_key, verify_incumbent, write_unit_state)
 from . import warm
 from .backend import check_queue_name
 from .guide import build_guide, format_guide, guide_active, node_matches_guide
@@ -237,6 +237,8 @@ class Coordinator:
             raise RuntimeError(f"unit {u['uid']} merged without {key}")
         t1 = time.time()
         st = warm.rebase(State(p), self.tmp)
+        if st.nodes and u.get("outcome") != "returned":
+            raise ValueError(f"completed unit {u['uid']} still has open nodes")
         self.totals.add_stats(st)
         self.busy_wall += u.get("wall", 0.0)
         self.units_merged += 1
@@ -446,7 +448,7 @@ class Coordinator:
         for key, path in ((run_key(self.run_id, "params.par"), params), (run_key(self.run_id, "instance.dat"), inst)):
             if not os.path.exists(path) and not self.b.get_file(key, path):
                 return ""
-        return solver_tables(SOLVER, params, state_path, inst)
+        return solver_tables(SOLVER, params, state_path, inst, sol.get("flags", []))
 
     def report(self, state_path, wall):
         """the solver's RESULTS block for the merged statistics written at
@@ -658,6 +660,8 @@ def frontier_key(solver, sdir, instance, params, flags, env, ub, depth, trace):
             h.update(hashlib.sha256(f.read()).digest())
     file(solver)
     file(os.path.abspath(instance))
+    # Include implicit SYM/<name>.sym as well as an explicit -s.
+    h.update(solver_problem_id(solver, instance, flags).encode())
     for tok in flags:
         p = tok if os.path.isabs(tok) else os.path.join(sdir, tok)
         if os.path.isfile(p):
@@ -747,7 +751,9 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
         frontier, picked, by = sample_frontier(backend, sample["src"], sample.get("by"), sample["plan"],
                                                sample.get("seed", 1), sample.get("mix", 0.2), tmp, record, log=log,
                                                power=sample.get("power", 0.5),
-                                               strategies=block_count(print_settings(solver, sdir, params, flags, e)))
+                                               strategies=block_count(print_settings(solver, sdir, params, flags, e)),
+                                               problem=solver_problem_id(solver, instance, flags),
+                                               allow_legacy=sample.get("allow_legacy_state", False))
         cfg = dict(cfg, sample={"src": sample["src"], "by": by, "plan": {str(k): v for k, v in sample["plan"].items()},
                                 "seed": sample.get("seed", 1), "mix": sample.get("mix", 0.2),
                                 "power": sample.get("power", 0.5)})

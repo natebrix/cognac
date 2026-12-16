@@ -138,7 +138,7 @@ policy keys, then each block in order with its condition and resolved branch, sb
 `par.hash` stays in the dump for information and leaves the hash. A file and its faithful translation then
 hash alike, and comments are free.
 
-- State files (QAP-STATE 10) record the settings hash (`state.C:321`); `-r` refuses a different one without
+- State files record the settings hash. `-r` refuses a different one without
   `--allow-settings-change`. A version-2 build does not resume a version-1 state: it says so and names the tag.
 - The coordinator's root cache keys on the solver binary and `--print-settings` (`coord/coordinator.py`,
   around line 530): any new build misses it, so the migration costs one root per problem, as any rebuild does.
@@ -334,7 +334,8 @@ the blocks from that depth list, and plain `dnn`, without it, above.
 - A state file from before carries another hash (and its levels for blocks); `-r` refuses it with a message that
   names the tag.
 - **Runs from before it** (Dec 7, for `sko49-est-261204`'s pause). A run in the store made under version 1 is
-  resumed, dived again or sampled on main after `qapctl params-v2 RUN` (`coord/params_v1.py`): the run paused or
+  resumed, dived again or sampled on main after verifying the instance and symmetry and running
+  `qapctl params-v2 RUN --allow-legacy-state` (`coord/params_v1.py`). With the run paused or
   stopped with nothing in flight and its last merges in its saved totals, its `params.par` is replaced by the
   translation (or `--to V2.par`, which must pass the translator's check), and every state file it reads again
   (each unmerged unit's input and checkpoint, the totals) gets the version-2 file's block count, settings record

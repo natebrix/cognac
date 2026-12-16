@@ -96,10 +96,12 @@ void print_help()
        << "-r F\tresume from state file F instead of the root" << std::endl
        << "-F i:j,...\tstart at the node with these assignments fixed (depth = number of fixes)" << std::endl
        << "--print-settings\twith the other options, print the resolved settings and exit" << std::endl
+       << "--print-problem-id\tprint the checkpoint identity for this instance and symmetry and exit" << std::endl
        << "--print-blocks\twith -p, print the blocks as the settings hash covers them and exit" << std::endl
        << "--settings-table\tthe settings reference table (Markdown) and exit" << std::endl
        << "--settings-map\tthe retired environment names and their keys and exit" << std::endl
        << "--allow-settings-change\tresume (-r) although the settings differ from the state file's" << std::endl
+       << "--allow-legacy-state\tresume a pre-v11 file only if you verified its instance and symmetry" << std::endl
        << "(The params file's blocks say where the DNN bound, its cut phase and strong\n"
        << "branching run: RUNNING.md, docs/params_v2_design.md.)" << std::endl;
   cerr << "(The path to a QAPLIB input file must also be provided.)" << std::endl;
@@ -143,7 +145,8 @@ struct DriverFiles {
 
 static bool print_settings_only = false;
 static bool print_blocks_only = false;   // --print-blocks
-extern bool state_allow_settings_change;   // state.C: --allow-settings-change
+static bool print_problem_id = false;
+static bool allow_settings_change = false, allow_legacy_state = false;
 
 // Option arguments (review C5): a flag without its argument, a number that
 // does not parse, and an unknown option are errors, so that a run never
@@ -198,8 +201,18 @@ void process_command_line(int argc, char *argv[], DriverFiles *c)
       i++;
       continue;
     }
+    if (strcmp(a, "--print-problem-id") == 0) {
+      print_problem_id = true;
+      i++;
+      continue;
+    }
+    if (strcmp(a, "--allow-legacy-state") == 0) {
+      allow_legacy_state = true;
+      i++;
+      continue;
+    }
     if (strcmp(a, "--allow-settings-change") == 0) {  // -r with settings other than the file's
-      state_allow_settings_change = true;
+      allow_settings_change = true;
       i++;
       continue;
     }
@@ -514,16 +527,29 @@ int main(int argc, char *argv[])
     return -1;
   }
 
+  n = q->A->m;
+  if (!c->sym_file) set_sym_file(c->input_file, c->sym_file);
+  branch_init(n);
+  if (read_symmetry(c->sym_file, n))
+    cout << "read symmetry info from " << c->sym_file << std::endl;
+  else
+    cout << "couldn't find [" << c->sym_file << "], assuming no symmetry" << std::endl;
+  if (print_problem_id || resume_file || bnb_state_file) {
+    const std::string id = state_bind_problem(*q);
+    if (print_problem_id) {
+      cout << "problem " << id << std::endl;
+      branch_shutdown();
+      delete q;
+      return 0;
+    }
+  }
+
   set_fathom_tolerance(q);   // from the original data, before symmetrizing
   if (!symmetrize_QAP(q)) {
     cout << "WARNING: neither A nor B is symmetric; the QP bounds assume one is,"
 	 << " so results for this instance are not reliable." << std::endl;
   }
 
-  if (!c->sym_file) {
-    set_sym_file(c->input_file, c->sym_file);
-  }
-  
   const bool param_file_given = c->param_file != NULL;
   if (!c->param_file) {
     set_param_file(c->input_file, c->param_file);
@@ -531,7 +557,6 @@ int main(int argc, char *argv[])
   settings_set("par.file", c->param_file, param_file_given ? SRC_FLAG : SRC_DEFAULT);
   settings_set("par.hash", settings_hash_file(c->param_file), SRC_PAR);
   
-  n = q->A->m;
   solution = new QAPSolution(n);
 
   // The fathoming tolerance DELTA assumes the incumbent is an attained value:
@@ -567,7 +592,8 @@ int main(int argc, char *argv[])
 
   int id;
   if (resume_file) {
-    if (!read_state(resume_file, n, stack, solution, stats)) return 1;
+    if (!read_state(resume_file, n, stack, solution, stats, allow_settings_change, allow_legacy_state))
+      return 1;
     bnb_resumed = true;
     if (run_estimate) est_resume_root_bound = stats->root_bound;
     // an explicit -u below the saved incumbent wins (the default is +inf)
@@ -601,15 +627,6 @@ int main(int argc, char *argv[])
       cout << "root bound " << stats->root_bound << " (for the relative gaps of a -F run)" << std::endl;
     }
   }
-  branch_init(n);
-
-  if (read_symmetry(c->sym_file, n)) {
-    cout << "read symmetry info from " << c->sym_file  << std::endl;
-  }
-  else {
-    cout << "couldn't find [" << c->sym_file << "], assuming no symmetry"
-	 << std::endl;
-  }
   
   if(run_estimate) {
 
@@ -629,7 +646,7 @@ int main(int argc, char *argv[])
     if (bnb_state_file) {
       // with -d this is the frontier; after -t the unfinished nodes;
       // otherwise an empty stack with the final statistics
-      write_state(bnb_state_file, stack, solution, stats);
+      if (!write_state(bnb_state_file, stack, solution, stats)) return 1;
     }
     if (bnb_stopped)
       cout << "stopped at the time limit with " << list_length(stack)
