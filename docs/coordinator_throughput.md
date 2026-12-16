@@ -3,7 +3,7 @@
 On Nov 30 the coordinator of wil50-261126 merged finished units more slowly than its 263 slots
 finished them. The backlog grew all day. In the evening the coordinator crashed on the query that
 made it slow, and nobody was watching. It was found by hand at 9:33 pm Pacific, fixed (aa23a6a4,
-deployed as 2b81342a on `deploy/wil50-261126`) and relaunched by 10 pm. This note is the record:
+deployed as 2b81342a, now tagged `archive/deploy/wil50-261126`) and relaunched by 10 pm. This note is the record:
 what happened, why, what was wrong in how it was run, and what changed.
 
 Times are Pacific. The measurements are from the coordinator's log and the run's public status.

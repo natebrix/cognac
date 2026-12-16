@@ -16,7 +16,7 @@ params file: `recipes/tai50b_r9.par` and `recipes/tai50b_r12.par` (rule 12 at ev
 Both arms found 458,821,517 and proved it optimal (collect: PASS, the optimum).
 
 **Rule 12 cost 9.5% more CPU and 7.6% more nodes than rule 9.** It reproduced its laptop count (7,167 nodes
-on the M2 Pro, `cheap-branch`), whose gain (-12.7% nodes) was against a rule 9 / rule 2 solve; rule 9 below
+on the M2 Pro, tag `archive/cheap-branch`), whose gain (-12.7% nodes) was against a rule 9 / rule 2 solve; rule 9 below
 depth 6 had already taken that gain (tai50b-r9: 6,629 against 8,216).
 
 **The rule 9 arm is tai50b's best CPU so far:** 374,220 s, on exactly Nov 18's tree (6,629 nodes, the same
