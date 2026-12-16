@@ -264,11 +264,14 @@ class LocalBackend:
         """every run's record"""
         return [json.loads(r[0]) for r in self._conn().execute("SELECT doc FROM runs ORDER BY run_id")]
 
-    def update_run(self, run_id, fields):
+    def update_run(self, run_id, fields, expect=None):
         c = self._tx()
         try:
             row = c.execute("SELECT doc FROM runs WHERE run_id = ?", (run_id,)).fetchone()
             doc = json.loads(row[0])
+            if not _matches(doc, expect):
+                c.execute("ROLLBACK")
+                return None
             doc.update(fields)
             c.execute("UPDATE runs SET doc = ?, ver = ver + 1 WHERE run_id = ?", (json.dumps(doc), run_id))
             c.execute("COMMIT")
@@ -643,10 +646,12 @@ class AwsBackend:
                     out.append(json.loads(it["doc"]["S"]))
         return sorted(out, key=lambda d: d.get("run_id", ""))
 
-    def update_run(self, run_id, fields):
+    def update_run(self, run_id, fields, expect=None):
         while True:
             r = self.ddb.get_item(TableName=f"{self.name}-runs", Key={"run_id": {"S": run_id}}, ConsistentRead=True)
             doc, ver = json.loads(r["Item"]["doc"]["S"]), r["Item"]["ver"]["N"]
+            if not _matches(doc, expect):
+                return None
             doc.update(fields)
             try:
                 self.ddb.put_item(TableName=f"{self.name}-runs",

@@ -393,10 +393,11 @@ elif [ "$ST" = none ]; then
     [ -n "${QAP_SAMPLE_SEED:-}" ] && args+=(--sample-seed "$QAP_SAMPLE_SEED")
   fi
   step "init: run $RUN from $RN$([ -n "$UB" ] && echo ", incumbent $UB" || echo ", no incumbent"), $RUN_SLOTS slots: $([ -n "$SAMPLE" ] && echo "a sample of $FROM's open nodes ($SAMPLE)" || echo "the frontier pass")"
+  # A relaunch can resume the first split before init returns. Keep its optimum check.
+  bk put "runs/$RUN/recipe.sh" "$OUT/recipe.sh" || { step "cannot save the run recipe"; exit 1; }
   if ! $PY -m coord.qapctl init "$RUN" --backend "$BK" "${args[@]}" > "$OUT/init.log" 2>&1; then
     step "init FAILED (out/init.log)"; exit 1
   fi
-  bk put "runs/$RUN/recipe.sh" "$OUT/recipe.sh"
   step "init: $(grep -o 'frontier at depth .*\|a sample of .*' "$OUT/init.log" | head -1)"
 else
   bk get "runs/$RUN/recipe.sh" "$OUT/recipe.sh" || : > "$OUT/recipe.sh"
