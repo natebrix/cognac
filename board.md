@@ -4,7 +4,17 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai60b-p36](runs/tai60b-p36/readout.md) | running | **RUNNING**: 412 of 468 units merged | - | 2026-12-15 01:30 | - |
+| [tai60b-next-sweeps](runs/tai60b-next-sweeps/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:06 | 2026-12-15 21:39 |
+| [tai60b-next-compact](runs/tai60b-next-compact/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:04 | 2026-12-15 21:50 |
+| [tai60b-next-adaptive](runs/tai60b-next-adaptive/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:03 | 2026-12-15 22:04 |
+| [sko42-next-adaptive](runs/sko42-next-adaptive/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-15 18:03 | 2026-12-15 22:52 |
+| [sko42-next-off](runs/sko42-next-off/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-15 18:03 | 2026-12-15 22:37 |
+| [tai60b-next-base](runs/tai60b-next-base/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:02 | 2026-12-15 21:41 |
+| [tai60b-probe2m](runs/tai60b-probe2m/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 07:20 | 2026-12-15 10:55 |
+| [sko42-rc-probe-live](runs/sko42-rc-probe-live/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-15 07:18 | 2026-12-15 12:04 |
+| [sko42-rc-probe-both](runs/sko42-rc-probe-both/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-15 07:17 | 2026-12-15 11:50 |
+| [sko42-rc-probe-auto](runs/sko42-rc-probe-auto/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-15 07:16 | 2026-12-15 12:32 |
+| [tai60b-p36](runs/tai60b-p36/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 01:30 | 2026-12-15 04:52 |
 | [tai60b-retry](runs/tai60b-retry/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-14 16:20 | 2026-12-14 19:52 |
 | [sko42-rc-scale-auto](runs/sko42-rc-scale-auto/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-13 19:54 | 2026-12-14 00:43 |
 | [sko42-rc-scale-fixed](runs/sko42-rc-scale-fixed/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-13 19:53 | 2026-12-14 00:47 |

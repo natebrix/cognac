@@ -1,6 +1,6 @@
 # tai60b-p36
 
-**RUNNING**: 412 of 468 units merged
+**COMPLETE**: solved, best objective 608215054
 
 ## The run
 
@@ -11,14 +11,23 @@
 | incumbent | 608215055.0 |
 | slots | 260; units of 600.0 CPU s, traced |
 | created | 2026-12-15 01:30 UTC |
-| status | running |
+| finished | 2026-12-15 04:52 UTC |
 
 ## The work
 
 | | |
 |---|---|
-| wall | 1 h 26 min |
-| nodes | 410 (410 DNN, 320 DNN-fathomed) |
-| CPU | 24.4 h |
-| units | leased 56, merged 412 |
-| status written | 2026-12-15 02:57 UTC |
+| wall | 3 h 21 min |
+| nodes | 739 (739 DNN, 380 DNN-fathomed) |
+| CPU | 60.1 h |
+| units | merged 738 |
+| status written | 2026-12-15 04:52 UTC |
+
+## Results
+
+```
+Nodes: 739 / 569 / 0
+DNN bound: 739 nodes, 380 fathomed, 38487.51 s
+coordinator: 260 slots, 738 units, wall 12109.36 s, CPU 216365.99 s (x17.87), slots busy 6.7%, best objective 608215054
+Total Time: 216365.990609 seconds
+```
