@@ -246,14 +246,23 @@ def main(argv=None):
                     and dec.get("verdict") == "solve":
                 # the estimate's decision point stopped the dives for the solve (coord/dives.py): back
                 # to the source run, which the estimate-flow resumed before stopping this one
-                src = r["config"]["source_run"]
+                src, st = r["config"]["source_run"], None
                 for _ in range(720):
-                    if (b.get_run(src) or {}).get("status") == "running":
+                    st = (b.get_run(src) or {}).get("status")
+                    # finished: resumed with nothing open, the solve finished at once, between two looks
+                    # here (its tree closed while it was paused: its workers take its queued units until
+                    # their next look at it, every 10 s); waiting for running, a worker waited an hour
+                    if st in ("running", "finished", "stopped") or w.draining.is_set():
                         break
                     time.sleep(5)
                 else:
                     log(f"worker: {run} stopped for the solve, but {src} did not resume in an hour")
                     return 1
+                if w.draining.is_set():
+                    return 0
+                if st != "running":
+                    log(f"worker: {run}'s estimate decided to solve, but {src} is {st} already: nothing to go back to")
+                    return 0
                 log(f"worker: {run}'s estimate decided to solve: back to {src}")
                 run = src
                 continue
@@ -261,13 +270,27 @@ def main(argv=None):
                 return 0
             # --follow: the run paused for an estimate (qapctl estimate-flow): on to its dives run,
             # which exists once the run's units have returned and merged
+            st = None
             for _ in range(720):
                 if b.get_run(nxt) is not None:
+                    break
+                # no dives run if the paused run's tree closed while its units returned (estimate-flow
+                # finishes it), or if it was resumed or stopped meanwhile
+                st = (b.get_run(run) or {}).get("status")
+                if st != "paused" or w.draining.is_set():
                     break
                 time.sleep(5)
             else:
                 log(f"worker: {run} paused for {nxt}, which did not appear in an hour")
                 return 1
+            if b.get_run(nxt) is None:
+                if w.draining.is_set():
+                    return 0
+                if st == "running":
+                    log(f"worker: {run} resumed before {nxt} was made: back to it")
+                    continue
+                log(f"worker: {run} paused for {nxt}, but is {st} without it")
+                return 0
             log(f"worker: {run} paused for its estimate: on to {nxt}")
             run = nxt
     if a.command == "dives-export":

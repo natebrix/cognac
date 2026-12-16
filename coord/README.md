@@ -225,7 +225,11 @@ coordinator runs (`tools/tree_check.py`) and root-cache sharing.
 
   `qapctl estimate-flow RUN --solve-wall S --dive-budget T [--decide F]` does all of it in place
   of the coordinator, restartably; `worker --follow` goes from RUN to RUN-dives (and back, when the
-  decision point stops the dives for the solve: above). SRC stays paused:
+  decision point stops the dives for the solve: above). It exits instead when there is nothing to
+  follow: RUN finished or stopped before its dives run was made (its tree closed while it was paused,
+  as RUN's workers take its queued units until their next look at it, every 10 s), or the solve it
+  would go back to finished as it resumed; and on a SIGTERM while it waits (Dec 16: it waited an hour
+  for the solve to run again, deaf to SIGTERM). SRC stays paused:
   `qapctl resume` sends its queued units again and the solve goes on. The dives run has
   queues of its own, so SRC's queued messages wait in SRC's. `tests/dives_test.py [--flow]` (nug17): the estimate within 15% (1.03
   and 1.06 on the first runs), and the resumed solve's totals equal a serial run's; `--decide`

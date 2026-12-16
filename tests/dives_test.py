@@ -286,8 +286,25 @@ def decide_flow(a, dat, env, true_nodes):
                 if "**COMPLETE**: solved" not in ro or "DECIDED TO SOLVE" not in ro:
                     print("FAIL: the readout does not say the estimate decided to solve")
                     bad += 1
-                if "back to" not in open(f"{d}/w.log").read():
+                # back to the solve; or, if the solve's tree closed while it was paused (its worker takes its
+                # queued units until its next look at the run, every 10 s), the solve finished as it resumed
+                wlog = open(f"{d}/w.log").read()
+                if "decided to solve: back to" not in wlog and "nothing to go back to" not in wlog:
                     print("FAIL: the worker did not come back from the dives run")
+                    bad += 1
+                # a worker that follows the dives run once the solve has finished (as the line above's has
+                # when the tree closed during the pause) exits at once: it waited an hour for the solve to
+                # run again, and a SIGTERM did not stop it (Dec 16)
+                w2 = popen("worker", run + "-dives", "--backend", be, "--slots", "2", "--workdir", f"{d}/w2",
+                           "--follow", log=f"{d}/w2.log")
+                try:
+                    w2rc = w2.wait(timeout=60)
+                except subprocess.TimeoutExpired:
+                    w2rc = None
+                w2log = open(f"{d}/w2.log").read()
+                print(f"decide: a worker following {run}-dives after the solve finished: exit {w2rc}")
+                if w2rc != 0 or "nothing to go back to" not in w2log:
+                    print(f"FAIL: a worker following {run}-dives did not exit when {run} had finished")
                     bad += 1
         finally:
             for p in PROCS:

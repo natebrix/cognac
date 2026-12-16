@@ -241,12 +241,18 @@ done unit's merge (13 of its 15 ms), and a ceiling of about 4,000 done units a m
 `dives_test --flow` passes too, but its flow steps race with the workers, in code this change does not touch:
 a paused solve's workers take its queued units until their next look at the run, every 10 s, and nug17's
 tree has 2 to 4 s of work left at the 6 s pause, so now and then it closes during the pause. The flow then
-ends with the solve finished (no estimate), or in the decision step the worker waits an hour for its solve
-to run again, though that solve has already finished (`qapctl worker --follow` waits for `running`, and the
-solve with nothing open goes from resumed to finished between two of its looks). Here it showed on the
+ends with the solve finished (no estimate), or in the decision step the worker waited an hour for its solve
+to run again, though that solve had already finished (`qapctl worker --follow` waited for `running`, and the
+solve with nothing open goes from resumed to finished between two of its looks; since Dec 16 the worker
+exits when the solve has finished, and the decision step checks that it does). Here it showed on the
 changed coordinator only: 3 flows before the local queue's order was kept, 1 decision step after. Run
-alternately before and after this change, 16 flows and 7 decision steps all passed, with the same units
-left queued at the pause (34 to 41 in one hour, 76 to 88 in another: the machine's speed moves the margin).
+alternately before and after this change, 16 flows and 17 decision steps all passed, with the same units
+left queued at the pause (34 to 41 in one hour, 76 to 100 in another: the machine's speed moves the margin).
+The decision step has a race of its own too: twice in about 20 runs with this change (none in 9 without it,
+too few to tell apart) its last pilot dives unit merged in the same tick as the dives run's last units, so
+the run finished before a check saw the whole pilot (some dives units of nug17's small tree end in under a
+second; the test's 8 s units are there to avoid it). A dives run merges as before: no read ahead, nothing
+split, nothing of its own deleted.
 
 **Not changed, and why:**
 
