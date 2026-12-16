@@ -249,6 +249,19 @@ bool read_symmetry(const char *filename, int n)
   return true;
 }
 
+// The same lists as in a .sym file. No symmetry has the record "0 0".
+void write_symmetry(std::ostream &out)
+{
+  out << J1_dim;
+  for (int k = 0; k < J1_dim; k++) out << ' ' << J1[k] + 1;
+  out << ' ' << J_dim;
+  for (int j = 0; j < J_dim; j++) {
+    out << ' ' << J2_dim[j] << ' ' << J3_dim[j];
+    for (int k = 0; k < J2_dim[j]; k++) out << ' ' << J2[j][k] + 1;
+    for (int k = 0; k < J3_dim[j]; k++) out << ' ' << J3[j][k] + 1;
+  }
+}
+
 /*
 ============================================================
 ============================================================

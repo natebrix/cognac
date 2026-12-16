@@ -1228,7 +1228,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    list_head_insert(stack, too_deep->data);
 	    list_head_remove(too_deep);
 	  }
-	  write_state(bnb_state_file, stack, s, stats);
+	  // driver.C writes the final state once, after list_clean_up.
 	  bnb_stopped = true;
 	  break;
 	}
@@ -1241,7 +1241,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    list_head_insert(stack, t->data);
 	    moved++;
 	  }
-	  write_state(bnb_state_file, stack, s, stats);
+	  if (!write_state(bnb_state_file, stack, s, stats)) exit(1);
 	  for (; moved > 0; moved--) list_head_remove(stack);
 	  next_checkpoint = stats->total_time + bnb_checkpoint_every;
 	}

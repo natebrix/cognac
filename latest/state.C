@@ -1,18 +1,21 @@
 #include "state.h"
+#include "branch.h"
 #include "settings.h"   // settings_record(), with or without the DNN bound
 
 #include <cstdio>
+#include <cstdint>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <map>
+#include <sstream>
 #include <string>
 #include <vector>
 
 static const char *STATE_MAGIC = "QAP-STATE";
-static const int STATE_VERSION = 10;   // 1: no warm starts, 2: no DNN counts, 3: no dnn_ext on the warm starts, 4: no cut pools, 5: no DNN state, 6: no per-level DNN counts, 7: no settings record, 8: no @path DNN references, 9: no strong-branching counts (all still read)
-bool state_allow_settings_change = false;   // driver.C --allow-settings-change: a settings mismatch on -r is a warning
+static const int STATE_VERSION = 11;
+static std::string problem_id;
 // a state written before params version 2 (Dec 6, 2026) has another hash and its levels for blocks
 #define PARAMS_V1_STATE " (a state from before params version 2, Dec 6, 2026, resumes with the solver at git tag params-v1)"
 
@@ -23,9 +26,33 @@ static const char *const CUT_LEVEL_CTRS[] = {"cut_n_level", "cut_f_level"};
 // version 10: DNN strong branching by the level of the node that branched, after cut_t_level
 static const char *const SB_LEVEL_CTRS[] = {"sb_n_level", "sb_s_level", "sb_i_level"};
 
+static std::string fnv64_hex(const std::string &s)
+{
+  uint64_t h = 1469598103934665603ULL;
+  for (size_t i = 0; i < s.size(); i++) { h ^= (unsigned char)s[i]; h *= 1099511628211ULL; }
+  char b[24];
+  snprintf(b, sizeof b, "%016llx", (unsigned long long)h);
+  return b;
+}
+
+// As for the settings hash, detect accidental changes. Hash the actual
+// data read, so moving or reformatting an input file is harmless.
+std::string state_bind_problem(const QAP &q)
+{
+  std::ostringstream data;
+  data << std::setprecision(17) << q.A->m << ' ' << q.shift << '\n';
+  for (const MAT *a : {q.A, q.B, q.C}) {
+    for (unsigned i = 0; i < a->m; i++)
+      for (unsigned j = 0; j < a->n; j++) data << a->me[i][j] << ' ';
+    data << '\n';
+  }
+  write_symmetry(data);
+  problem_id = fnv64_hex(data.str());
+  return problem_id;
+}
+
 #ifdef HAVE_DNN
 #include "dnn.h"
-#include <cstdint>
 #include <unistd.h>
 #include <cstdlib>
 
@@ -178,15 +205,6 @@ static std::string absolute(const std::string &path)
   return std::string(cwd) + "/" + path;
 }
 
-static std::string fnv64_hex(const std::string &s)
-{
-  uint64_t h = 1469598103934665603ULL;
-  for (size_t i = 0; i < s.size(); i++) { h ^= (unsigned char)s[i]; h *= 1099511628211ULL; }
-  char b[24];
-  snprintf(b, sizeof b, "%016llx", (unsigned long long)h);
-  return b;
-}
-
 // the token field for the warm line of a state file at `state_path`: a
 // reference into the store, or the inline token when there is no store
 static std::string dnn_field(const WarmStart *w, const std::string &state_path)
@@ -298,6 +316,10 @@ static bool read_array(std::istream &f, const char *tag, T *a, int len)
 bool write_state(const char *file, Node *stack, QAPSolution *s,
 		 QAPStatistics *stats)
 {
+  if (problem_id.empty()) {
+    std::cerr << "write_state: missing problem identity" << std::endl;
+    return false;
+  }
   std::string tmp = std::string(file) + ".tmp";
   std::ofstream f(tmp.c_str());
   if (!f) {
@@ -307,12 +329,9 @@ bool write_state(const char *file, Node *stack, QAPSolution *s,
   f << std::setprecision(17);
 
   const int n = s->n, L = stats->n + 1, m = stats->m;
-  // version 10 only when strong branching ran: a run without it writes version 9, as before sb.*
-  bool sb_ran = false;
-  for (int i = 0; i < L; i++)
-    if (stats->sb_n_level[i] || stats->sb_s_level[i] || stats->sb_i_level[i] || stats->sb_t_level[i] != 0.0) sb_ran = true;
-  f << STATE_MAGIC << ' ' << (sb_ran ? STATE_VERSION : STATE_VERSION - 1) << '\n';
-  f << "n " << n << " levels " << stats->n << " strategies " << m << '\n';
+  f << STATE_MAGIC << ' ' << STATE_VERSION << '\n';
+  f << "n " << n << " levels " << stats->n << " strategies " << m
+    << " problem " << problem_id << '\n';
   f << "incumbent " << s->obj << ' ' << s->ifs_found;
   for (int i = 0; i < n; i++) f << ' ' << s->perm[i];
   f << '\n';
@@ -343,11 +362,9 @@ bool write_state(const char *file, Node *stack, QAPSolution *s,
     write_array(f, CUT_LEVEL_CTRS[0], stats->cut_n_level, L);
     write_array(f, CUT_LEVEL_CTRS[1], stats->cut_f_level, L);
     write_array(f, "cut_t_level", stats->cut_t_level, L);
-    if (sb_ran) {
-      QAPStatistics::ctr_type *sc[] = {stats->sb_n_level, stats->sb_s_level, stats->sb_i_level};
-      for (int k = 0; k < 3; k++) write_array(f, SB_LEVEL_CTRS[k], sc[k], L);
-      write_array(f, "sb_t_level", stats->sb_t_level, L);
-    }
+    QAPStatistics::ctr_type *sc[] = {stats->sb_n_level, stats->sb_s_level, stats->sb_i_level};
+    for (int k = 0; k < 3; k++) write_array(f, SB_LEVEL_CTRS[k], sc[k], L);
+    write_array(f, "sb_t_level", stats->sb_t_level, L);
   }
 
   // the parents' X the open nodes start from, each written once
@@ -407,7 +424,7 @@ static bool fail(const char *file, const char *what)
 }
 
 bool read_state(const char *file, int n, Node *&stack, QAPSolution *s,
-		QAPStatistics *stats)
+		QAPStatistics *stats, bool allow_settings_change, bool allow_legacy)
 {
   std::ifstream f(file);
   if (!f) return fail(file, "cannot open");
@@ -416,11 +433,20 @@ bool read_state(const char *file, int n, Node *&stack, QAPSolution *s,
   int version, fn, fL, fm;
   if (!(f >> tag >> version) || tag != STATE_MAGIC || version < 1 ||
       version > STATE_VERSION)
-    return fail(file, "not a version 1-10 state file");
+    return fail(file, "not a version 1-11 state file");
   std::string t1, t2, t3;
-  if (!(f >> t1 >> fn >> t2 >> fL >> t3 >> fm) || t1 != "n")
+  if (!(f >> t1 >> fn >> t2 >> fL >> t3 >> fm) || t1 != "n" || t2 != "levels" || t3 != "strategies")
     return fail(file, "bad header");
   if (fn != n) return fail(file, "was written for a different instance size");
+  if (version >= 11) {
+    std::string saved;
+    if (!(f >> tag >> saved) || tag != "problem") return fail(file, "missing problem identity");
+    if (saved != problem_id) return fail(file, "different problem data or symmetry");
+  } else {
+    if (!allow_legacy)
+      return fail(file, "no problem identity; verify the instance and symmetry before using --allow-legacy-state");
+    std::cerr << "read_state: [" << file << "] warning: legacy state, problem identity unverified" << std::endl;
+  }
   if (fL != stats->n || fm != stats->m)
     return fail(file, "was written with a different number of levels or blocks" PARAMS_V1_STATE);
 
@@ -442,7 +468,7 @@ bool read_state(const char *file, int n, Node *&stack, QAPSolution *s,
     rec.erase(0, rec.find_first_not_of(" \t"));
     std::string why;
     if (!settings_check_record(rec, why)) {
-      if (!state_allow_settings_change)
+      if (!allow_settings_change)
         return fail(file, (why + "; --allow-settings-change to resume anyway" PARAMS_V1_STATE).c_str());
       std::cerr << "read_state: [" << file << "] warning: " << why << " (allowed)" << std::endl;
     }

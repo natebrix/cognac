@@ -31,6 +31,16 @@ shared two queues, and another run's large units kept a run's small ones unread
 are gone, gets them when its coordinator starts, which sends its queued units to
 them (`ensure_queues`; a unit sent twice is harmless).
 
+**Legacy checkpoints.** State version 11 records the instance and effective
+symmetry restrictions. For a paused or stopped run from before params
+version 2, verify both against the original run before converting. Then use
+`python3 -m coord.qapctl params-v2 RUN --backend B --allow-legacy-state`.
+The converter uses the stored instance, its original filename and the run's
+symmetry flags. It saves the originals under `runs/RUN/params-v1/`. To sample
+a legacy source without changing it, add the same flag to `init --sample-from`.
+The flag only permits files that lack an identity. An existing identity must
+match in either case.
+
 The readout (`coord/readout.py`, Nov 19): one Markdown page per run, `runs/RUN/readout.md`, which
 the coordinator writes when the run finishes or is stopped (a dives run's finish writes its
 source's: an estimate run's readout is its estimate) and `qapctl readout RUN [--save] [--out F]`
