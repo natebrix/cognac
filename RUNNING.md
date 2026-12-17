@@ -52,6 +52,17 @@ With no flags, the solver uses:
 | Symmetry file | `./SYM/<name>.sym` | Optional. If missing, the solver prints "assuming no symmetry" and continues. |
 | Initial upper bound | none (1e100) |  The solver finds incumbents itself and prints `New objective value: …` each time it improves. |
 
+For a cold solve of nug20, nug21 or nug22, use the matching
+`PARAM/nug20_witness.par`, `PARAM/nug21_witness.par` or
+`PARAM/nug22_witness.par` from `latest/`. Each file sets the distance
+grid for that instance. After the first incumbent, the DNN cut phase
+can screen children with up to 20,000 reduced-cost visits each and
+use verified solutions to improve the incumbent.
+
+```sh
+./bnbdrv -p PARAM/nug21_witness.par ../qaplib/nug21.dat
+```
+
 Other flags (`./bnbdrv` with no arguments prints help):
 
 | Flag | Meaning |
