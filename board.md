@@ -4,7 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [sko49-est-rc](runs/sko49-est-rc/readout.md) | paused | **PART-WAY**: the estimate's dives run sko49-est-rc-dives is running, 3275 of 3305 dives units merged | PART-WAY, SLOW PENDING, SETUP-BOUND, DEEP TAIL | 2026-12-16 02:45 | - |
+| [sko49-est-rc](runs/sko49-est-rc/readout.md) | paused | **PART-WAY**: the estimate's dives run sko49-est-rc-dives is running, 3301 of 3305 dives units merged | PART-WAY, SLOW PENDING, HEAVY TAIL, SETUP-BOUND, DEEP TAIL, WIDE | 2026-12-16 02:45 | - |
 | [tai60b-next-sweeps](runs/tai60b-next-sweeps/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:06 | 2026-12-15 21:39 |
 | [tai60b-next-compact](runs/tai60b-next-compact/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:04 | 2026-12-15 21:50 |
 | [tai60b-next-adaptive](runs/tai60b-next-adaptive/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:03 | 2026-12-15 22:04 |
@@ -78,4 +78,3 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [tho40-est](runs/tho40-est/readout.md) | paused | **PART-WAY**: the estimate's dives run tho40-est-dives is running, 524 of 552 dives units merged | STALE, PART-WAY, HEAVY TAIL, FEW DIVES, SETUP-BOUND | 2026-11-18 20:08 | - |
 | [tai50b-r9](runs/tai50b-r9/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-11-18 15:58 | 2026-11-18 20:18 |
 | [tai60b-261117](runs/tai60b-261117/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-11-17 06:49 | 2026-11-18 13:11 |
-| [tai50b-261116](runs/tai50b-261116/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-11-17 00:11 | 2026-11-17 04:35 |
