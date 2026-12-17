@@ -74,6 +74,7 @@ import os
 import shlex
 import subprocess
 import sys
+import threading
 import time
 
 if __package__ in (None, ""):
@@ -246,39 +247,65 @@ def main(argv=None):
         return 0 if out is not None else 3
     if a.command == "worker":
         run = a.run
+        # one drain for every run this worker goes through (--follow): a SIGTERM or SIGINT while it waits
+        # between two runs sets it (the last Worker's handler), and it exits before going on to any run
+        stop = threading.Event()
         while True:
             w = Worker(b, run, a.slots, solver=a.solver, workdir=a.workdir, log=log,
-                       exit_when_idle=a.exit_when_idle, follow=a.follow)
+                       exit_when_idle=a.exit_when_idle, follow=a.follow, draining=stop)
             w.run_forever()
             r = b.get_run(run) or {}
             nxt = r.get("dives_run")
             dec = r.get("decision") if r.get("config", {}).get("kind") == "dives" else None
-            if a.follow and not w.draining.is_set() and r.get("status") == "stopped" and dec \
+            if a.follow and not stop.is_set() and r.get("status") == "stopped" and dec \
                     and dec.get("verdict") == "solve":
                 # the estimate's decision point stopped the dives for the solve (coord/dives.py): back
                 # to the source run, which the estimate-flow resumed before stopping this one
-                src = r["config"]["source_run"]
+                src, st = r["config"]["source_run"], None
                 for _ in range(720):
-                    if (b.get_run(src) or {}).get("status") == "running":
+                    st = (b.get_run(src) or {}).get("status")
+                    # finished: resumed with nothing open, the solve finished at once, between two looks
+                    # here (its tree closed while it was paused: its workers take its queued units until
+                    # their next look at it, every 10 s); waiting for running, a worker waited an hour
+                    if st in ("running", "finished", "stopped") or stop.is_set():
                         break
                     time.sleep(5)
                 else:
                     log(f"worker: {run} stopped for the solve, but {src} did not resume in an hour")
                     return 1
+                if stop.is_set():
+                    return 0
+                if st != "running":
+                    log(f"worker: {run}'s estimate decided to solve, but {src} is {st} already: nothing to go back to")
+                    return 0
                 log(f"worker: {run}'s estimate decided to solve: back to {src}")
                 run = src
                 continue
-            if not a.follow or w.draining.is_set() or r.get("status") != "paused" or not nxt:
+            if not a.follow or stop.is_set() or r.get("status") != "paused" or not nxt:
                 return 0
             # --follow: the run paused for an estimate (qapctl estimate-flow): on to its dives run,
             # which exists once the run's units have returned and merged
+            st = None
             for _ in range(720):
                 if b.get_run(nxt) is not None:
+                    break
+                # no dives run if the paused run's tree closed while its units returned (estimate-flow
+                # finishes it), or if it was resumed or stopped meanwhile
+                st = (b.get_run(run) or {}).get("status")
+                if st != "paused" or stop.is_set():
                     break
                 time.sleep(5)
             else:
                 log(f"worker: {run} paused for {nxt}, which did not appear in an hour")
                 return 1
+            if stop.is_set():
+                return 0                  # drained while it waited, whatever came of the run meanwhile
+            if b.get_run(nxt) is None:
+                if st == "running":
+                    log(f"worker: {run} resumed before {nxt} was made: back to it")
+                    continue
+                log(f"worker: {run} paused for {nxt}, but is {st} without it")
+                return 0
             log(f"worker: {run} paused for its estimate: on to {nxt}")
             run = nxt
     if a.command == "dives-export":
@@ -449,9 +476,11 @@ def purge_states(b, run_id, log=print):
     keys = [k for k in b.list(run_key(run_id, "units") + "/")
             if k.endswith(".state") or k.endswith("ckpt.nodes.txt") or k.endswith("ckpt.trace.txt")]
     keys += b.list(run_key(run_id, "warm") + "/")   # the parent states (coord/warm.py)
-    b.delete_many(keys)
-    log(f"run {run_id}: {len(keys)} unit state files and parent states deleted")
-    return 0
+    failed = b.delete_many(keys) or []
+    log(f"run {run_id}: {len(keys) - len(failed)} unit state files and parent states deleted"
+        + (f"; {len(failed)} not deleted (first {failed[0][0]}: {failed[0][1]}): run purge-states again"
+           if failed else ""))
+    return 1 if failed else 0
 
 
 def write_nodes(b, run_id, out, log=print):

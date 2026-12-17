@@ -70,6 +70,10 @@ COLUMNS = ("status", "attempt", "merged_seq")
 # ------------------------------------------------------------------- local
 
 class LocalBackend:
+    # its queue hands messages out in the order they were sent (receive: ORDER BY id), so the coordinator
+    # sends a split's units one after another, in their order (Coordinator._make_units)
+    ordered_queue = True
+
     def __init__(self, root):
         self.root = os.path.abspath(root)
         os.makedirs(os.path.join(self.root, "store"), exist_ok=True)
@@ -170,8 +174,14 @@ class LocalBackend:
             pass
 
     def delete_many(self, keys):
+        """the keys it could not delete, each (key, why); a missing key is no error (as S3's)"""
+        failed = []
         for k in keys:
-            self.delete(k)
+            try:
+                self.delete(k)
+            except Exception as e:
+                failed.append((k, repr(e)))
+        return failed
 
     def list(self, prefix):
         base = os.path.join(self.root, "store")
@@ -397,6 +407,9 @@ class AwsBackend:
     on the read item. Runs and counters: table <name>-runs (key run_id;
     counters as items run_id#counter#name)."""
 
+    # SQS standard queues keep no order ("best-effort ordering"): a split's units are sent side by side
+    ordered_queue = False
+
     def __init__(self, spec):
         import boto3
         u = urllib.parse.urlparse("aws://" + spec)
@@ -409,12 +422,14 @@ class AwsBackend:
         kw = {"region_name": region}
         if q.get("endpoint"):
             kw["endpoint_url"] = q["endpoint"]
-        # 64 pooled connections (botocore keeps 10): qapctl export reads with 64 threads, and past the pool's
-        # size a connection that falls idle is closed and the next read opens a new one (a TLS handshake)
+        # 64 pooled connections (botocore keeps 10): qapctl export reads with 64 threads, and the coordinator
+        # makes a split's units and fetches merged outputs with 16 (merge_threads); past the pool's size a
+        # connection that falls idle is closed and the next call opens a new one (a TLS handshake)
         from botocore.config import Config
-        self.s3 = boto3.client("s3", config=Config(max_pool_connections=64), **kw)
-        self.sqs = boto3.client("sqs", **kw)
-        self.ddb = boto3.client("dynamodb", **kw)
+        cfg = Config(max_pool_connections=64)
+        self.s3 = boto3.client("s3", config=cfg, **kw)
+        self.sqs = boto3.client("sqs", config=cfg, **kw)
+        self.ddb = boto3.client("dynamodb", config=cfg, **kw)
         self._qurl = {}
 
     # setup (also what Terraform will declare)
@@ -505,11 +520,16 @@ class AwsBackend:
 
     def delete_many(self, keys):
         """up to 1,000 keys a request (a key by key delete of tho40-a's states
-        took minutes from a laptop)"""
-        keys = list(keys)
+        took minutes from a laptop). Returns the keys it could not delete, each (key, why): a request
+        that succeeds can still fail some of its keys (AccessDenied, ...), which only its response lists"""
+        keys, failed = list(keys), []
         for i in range(0, len(keys), 1000):
-            self.s3.delete_objects(Bucket=self.bucket, Delete={
-                "Objects": [{"Key": self._key(k)} for k in keys[i:i + 1000]], "Quiet": True})
+            back = {self._key(k): k for k in keys[i:i + 1000]}
+            r = self.s3.delete_objects(Bucket=self.bucket, Delete={
+                "Objects": [{"Key": k} for k in back], "Quiet": True})
+            for e in r.get("Errors", []):
+                failed.append((back.get(e.get("Key"), e.get("Key")), f"{e.get('Code')}: {e.get('Message')}"))
+        return failed
 
     def list(self, prefix):
         out = []
