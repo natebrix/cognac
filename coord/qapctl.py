@@ -155,6 +155,8 @@ def main(argv=None):
     p.add_argument("--out", help="nodes: the file to write (.gz: gzipped); export: the directory to write "
                                  "nodes.txt.gz, dnn.txt.gz and manifest.json in (coord/export.py)")
     p.add_argument("--as", dest="as_run", help="dives: the new run's name")
+    p.add_argument("--replay-dives", metavar="ORIGINAL",
+                   help="dives: reuse first attempts and repeat interrupted units with ORIGINAL's first seeds")
     p.add_argument("--dive-b", default="0.4",
                    help="dives: b of the survivor weights exp(b x), x = shortfall / the depth's median (0: uniform); "
                         "aBETA: survivor weights exp(beta s), s the absolute shortfall (experiments/estimator_replay/dnn_law.py); "
@@ -317,7 +319,7 @@ def main(argv=None):
         if not a.as_run:
             p.error("dives: --as NEW is required")
         init_dives(b, a.run, a.as_run, dive_b=a.dive_b, budget=a.budget, log=log, sample=a.dive_sample,
-                   weights=a.dive_weights, env=dive_env(a, p))
+                   weights=a.dive_weights, env=dive_env(a, p), replay=a.replay_dives)
         return 0
     if a.command == "estimate":
         from coord.dives import estimate_run

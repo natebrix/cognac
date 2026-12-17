@@ -448,7 +448,10 @@ class Worker:
         inp, divesf, logf = (os.path.join(wd, x) for x in ("in.state", "dives.jsonl", "solver.log"))
         if not self.b.get_file(unit["in_key"], inp):
             raise RuntimeError(f"unit {uid}: no {unit['in_key']}")
-        warm.fetch(self.b, self.cfg.get("source_run", self.run_id), inp, log=self.log)
+        replay = self.cfg.get("dive", {}).get("replay")
+        missing = warm.fetch(self.b, self.cfg.get("source_run", self.run_id), inp, log=self.log)
+        if replay and missing:
+            raise RuntimeError(f"unit {uid}: replay missing {len(missing)} warm parent(s)")
         flags = list(self.sol["flags"])
         while "-F" in flags:
             k = flags.index("-F")
@@ -464,7 +467,7 @@ class Worker:
                     "QAP_EST_SAMPLE": str(self.cfg.get("dive", {}).get("sample", 1.0)),
                     "QAP_EST_SAMPLE_W": str(self.cfg.get("dive", {}).get("weights", "unif")),
                     "QAP_EST_BUDGET": str(unit["budget"]), "QAP_EST_DIVES": divesf,
-                    "QAP_EST_SEED": str(dive_seed(self.run_id, uid, attempt))})
+                    "QAP_EST_SEED": str(dive_seed(replay or self.run_id, uid))})
         # the dives run's other estimator settings (estimate-flow --dive-env: QAP_EST_MIN_DIVES,
         # QAP_EST_SAMPLE_DEPTHS, ...), the run's own, so every unit of it dives alike
         env.update({k: str(v) for k, v in self.cfg.get("dive", {}).get("env", {}).items()})
@@ -518,12 +521,13 @@ class Worker:
         outcome = None if lost else ("done" if rc == 0 and os.path.exists(divesf) else "failed")
         cpu = 0.0
         if os.path.exists(divesf):
-            for line in open(divesf):
-                try:
-                    x = json.loads(line)
-                    cpu += x.get("setup_cpu", 0.0) + x.get("cost", 0.0)
-                except ValueError:
-                    pass
+            with open(divesf) as rows:
+                for line in rows:
+                    try:
+                        x = json.loads(line)
+                        cpu += x.get("setup_cpu", 0.0) + x.get("cost", 0.0)
+                    except ValueError:
+                        pass
         prefix = unit_key(self.run_id, uid, f"a{attempt}")
         result = {"uid": uid, "attempt": attempt, "worker": self.name, "slot": slot, "rc": rc, "outcome": outcome,
                   "wall": wall, "cpu": cpu, "killed": killed, "host": self.host, "finished_at": time.time()}

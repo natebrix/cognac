@@ -69,7 +69,7 @@ cd "$R"
 # --- a spec file (--spec): its keys answer the questions; a key it does not set takes the default.
 # It is sourced (a committed file of this repository, as recipes/*.sh), and must be committed as it
 # is, so that the run's record names a file anyone can read at that commit
-SPEC_KEYS="PROBLEM RUN PARAMS ARMS ARMS_ENV FROM DIVES SAMPLE SAMPLE_BY SAMPLE_SEED INCUMBENT GUIDE DATA FLAGS UNITS VISIBILITY ESTIMATE ESTIMATE_ENV ESTIMATE_DECIDE WORKERS WORKER_TYPE WORKER_TYPES MARKET WORKER_SLOTS COORD_TYPE COORD_SLOTS HOURS DISK"
+SPEC_KEYS="PROBLEM RUN PARAMS ARMS ARMS_ENV FROM DIVES REPLAY_DIVES SAMPLE SAMPLE_BY SAMPLE_SEED INCUMBENT GUIDE DATA FLAGS UNITS VISIBILITY ESTIMATE ESTIMATE_ENV ESTIMATE_DECIDE WORKERS WORKER_TYPE WORKER_TYPES MARKET WORKER_SLOTS COORD_TYPE COORD_SLOTS HOURS DISK"
 NOASK=$YES
 SPECREL=""
 unknown_keys() {   # the keys a spec sets that start.sh does not know (a function: macOS's bash 3.2
@@ -98,6 +98,10 @@ fi
 # nodes, SAMPLE=DEPTH:COUNT,... with PARAMS or ARMS (coord/sample.py: the arms of an A/B solve the same
 # nodes, side by side; SAMPLE_BY the dives run whose estimates size them, SAMPLE_SEED the draw's seed)
 FROM=${S_FROM:-}; DIVES=${S_DIVES:-}; SAMPLE=${S_SAMPLE:-}
+if [ -n "${S_REPLAY_DIVES:-}" ]; then
+  [ -n "$DIVES" ] && [[ $S_REPLAY_DIVES =~ ^[A-Za-z0-9_-]{1,58}$ ]] \
+    || { echo "REPLAY_DIVES needs DIVES and the name of a finished estimate"; exit 2; }
+fi
 if [ -n "$FROM$DIVES$SAMPLE${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ]; then
   [ -n "$FROM" ] || { echo "$SPECREL: DIVES or SAMPLE needs FROM (the paused run)"; exit 2; }
   [[ $FROM =~ ^[A-Za-z0-9_-]{1,60}$ ]] || { echo "FROM: $FROM is not a run name"; exit 2; }
@@ -265,6 +269,9 @@ done
 if [ -n "$FROM" ]; then
   FST=$(python3 "$D/bk.py" "$BK" status "$FROM" 2> /dev/null || echo none)
   case $FST in paused|stopped) ;; *) echo "FROM: run $FROM is $FST: a paused run (its units back, queued) is needed"; exit 1 ;; esac
+  if [ -n "${S_REPLAY_DIVES:-}" ] && [ "$(python3 "$D/bk.py" "$BK" status "$S_REPLAY_DIVES")" != finished ]; then
+    echo "REPLAY_DIVES: $S_REPLAY_DIVES has to be finished"; exit 1
+  fi
   if [ -n "${S_SAMPLE_BY:-}" ] && [ "$(python3 "$D/bk.py" "$BK" kind "$S_SAMPLE_BY" 2> /dev/null || echo none)" != dives ]; then
     echo "SAMPLE_BY: $S_SAMPLE_BY is not a dives run"; exit 1
   fi
@@ -564,6 +571,7 @@ if [ "$MODE" = new ]; then
   [ -z "$DIVES" ] && note "incumbent  ${UB:-none}$UBNOTE"
   [ -n "$GUIDE" ] && note "guide      $GUIDE (path prioritized until incumbent reaches ${BEST:-target})"
   [ -n "$DIVES" ] && note "dives      run $RUN: $FROM's paused frontier dived again, $DIVES (DIVE_SECONDS[:B[:SAMPLE[:W]]])${EST_MORE:+, $EST_MORE}; $FROM is read, not changed"
+  [ -n "${S_REPLAY_DIVES:-}" ] && note "replay     keep first attempts from $S_REPLAY_DIVES and repeat interrupted units with their original seeds"
   [ -n "$SAMPLE" ] && note "sample     of $FROM's open nodes: $SAMPLE (depth:count), sized by ${S_SAMPLE_BY:-the dives run of $FROM}, seed ${S_SAMPLE_SEED:-1}; every arm the same nodes"
   note "units      $COORD"
   note "status     $VIS"
@@ -589,6 +597,7 @@ COMMON=(--region "$REGION" --limit $((HOURS * 60)) --disk "$DISK" --no-reference
 [ "$DRY" = 1 ] && COMMON+=(--dry-run)
 CENV="QAP_SLOTS=$CSLOTS"; [ -n "$EST_ENV" ] && CENV="$CENV $EST_ENV${EST_MORE:+ $EST_MORE}"   # node.sh: the coordinator's slots; an estimate's flow and settings
 [ -n "$FROM" ] && CENV="$CENV QAP_FROM=$FROM${DIVES:+ QAP_DIVES=$DIVES}${SAMPLE:+ QAP_SAMPLE=$SAMPLE}${S_SAMPLE_BY:+ QAP_SAMPLE_BY=$S_SAMPLE_BY}${S_SAMPLE_SEED:+ QAP_SAMPLE_SEED=$S_SAMPLE_SEED}${DIVES:+${EST_MORE:+ $EST_MORE}}"   # a run from a paused run
+[ -n "${S_REPLAY_DIVES:-}" ] && CENV="$CENV QAP_REPLAY_DIVES=$S_REPLAY_DIVES"
 GROUP=(--workers "$N" --worker-types "$WTYPES"); [ "$SLOTS" = "$CORES" ] || GROUP+=(--worker-slots "$SLOTS")
 [ "$MARKET" = on-demand ] && GROUP+=(--workers-on-demand)
 [ -n "$EST_ENV" ] && GROUP+=(--worker-env "$EST_ENV")
