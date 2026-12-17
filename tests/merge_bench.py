@@ -99,8 +99,10 @@ def build(d, slots, depth, inst, ub, budget):
 
 def digest(b, c):
     """what a merge leaves, independent of how it got there: the totals' counters and every unit the
-    merges made, with its open nodes"""
-    made = sorted((u["uid"], u["nodes"], u["lane"]) for u in b.units_by_status("mb", "queued"))
+    merges made, with its open nodes, its lane and the SHA-256 of its input state (the nodes themselves);
+    read after the timed merge"""
+    made = sorted((u["uid"], u["nodes"], u["lane"], hashlib.sha256(b.get_bytes(u["in_key"]) or b"").hexdigest())
+                  for u in b.units_by_status("mb", "queued"))
     h = hashlib.sha256(json.dumps([list(c.totals.counters), made]).encode()).hexdigest()[:16]
     return h, len(made)
 
@@ -109,8 +111,12 @@ def merge(d, copy_to):
     sys.path.insert(0, os.getcwd())          # the coordinator under test: the tree this is run from
     from coord.backend import open_backend
     from coord.coordinator import Coordinator
-    work = copy_to or tempfile.mkdtemp(prefix="merge-bench-")
-    shutil.rmtree(work, ignore_errors=True)
+    # the store merged is a copy, in a directory this makes: never one that exists (an existing --copy-to was
+    # deleted first, whatever it held: the input store, a checkout)
+    if copy_to and os.path.lexists(copy_to):
+        sys.exit(f"--copy-to {copy_to} exists: give a path that does not")
+    tmp = None if copy_to else tempfile.mkdtemp(prefix="merge-bench-")
+    work = copy_to or os.path.join(tmp, "store-copy")
     shutil.copytree(d, work)
     b = Slow(open_backend(f"local:{os.path.join(work, 'store')}"))
     c = Coordinator(b, "mb", log=lambda *a: None)
@@ -124,8 +130,8 @@ def merge(d, copy_to):
     print(f"merged {n} units ({waiting['done']} done, {waiting['returned']} returned) in {s:.1f} s, "
           f"{1000 * s / max(n, 1):.0f} ms a unit ({parts}); {made} units made; {sum(b.calls.values())} calls; "
           f"digest {h}")
-    if not copy_to:
-        shutil.rmtree(work, ignore_errors=True)
+    if tmp:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -208,7 +208,9 @@ and 320 done units a minute) that was about 65 s of merging a minute: the coordi
 
 - The merged units' state files are deleted 1,000 keys to a request (`delete_many`, S3's DeleteObjects,
   which `purge-states` and `unpublish` already used), and so are the parent states the cleanup deletes
-  (one cleanup of tai60b-261205 deleted 1,238 of them one at a time, in 43 s).
+  (one cleanup of tai60b-261205 deleted 1,238 of them one at a time, in 43 s). DeleteObjects answers
+  HTTP 200 even when it fails some keys, listing them in its response: `delete_many` returns them, the
+  cleanup logs them and leaves them for its next pass, and `purge-states` says so and exits 1.
 - A split's units are written side by side on 16 threads (`merge_threads` in the run's config), each
   unit's own calls in their order (state file, ledger row; then the messages, the priority unit's first).
   The existence check runs only when split.json was there already (a replay): split.json is written before
@@ -226,7 +228,8 @@ and 320 done units a minute) that was about 65 s of merging a minute: the coordi
 
 **Measured** (`tests/merge_bench.py`): the local backend with each call sleeping for its AWS round trip
 (those above), one merge round over a store of finished units, today's coordinator against the one before.
-The merges left the same totals and the same units, node for node (the same digest):
+The merges left the same totals and the same units, node for node (the same digest, which hashes the totals'
+counters and each unit made: its id, open nodes, lane and input state):
 
 | store | before | after |
 |---|---|---|
@@ -265,7 +268,8 @@ split, nothing of its own deleted.
 **The collect** has no timings in its records, so how long it takes, and where, is not known. Its estimate
 from the round trips: a finished `--trace` run's export reads every merged unit's traces from the laptop, at
 least 2 S3 reads a unit (about 105,000 for tho40-261210), each a transatlantic round trip, then the readout
-reads every unit of the ledger again. `collect.sh` now writes its time by step as the second line of
-`runs/RUN/collect.txt`. Once a large run's collect shows the export is the bulk, the next change is to make
+reads every unit of the ledger again. `collect.sh` now writes its time by step to
+`runs/RUN/collect_times.txt` (`collect.txt` stays its one-line verdict, which `research/triangle-slack`'s
+`finish.py` reads whole). Once a large run's collect shows the export is the bulk, the next change is to make
 the export on the coordinating instance at the run's end, in the region, and have the collect fetch its
 three files.

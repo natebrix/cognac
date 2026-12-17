@@ -160,9 +160,11 @@ class Coordinator:
         # the units not yet merged, each status on the status index: gc skips merged units, and reading every
         # unit of the run took a median 30 s (up to 265 s) every 10 minutes on wil50-261126 (123,000 units)
         units = [u for s in UNMERGED for u in self.b.units_by_status(self.run_id, s)]
-        kept, deleted = warm.gc(self.b, self.run_id, units)
-        if deleted:
-            self.log(f"coordinator: parent states: {deleted} deleted, {kept} kept")
+        kept, deleted, failed = warm.gc(self.b, self.run_id, units)
+        if deleted or failed:
+            self.log(f"coordinator: parent states: {deleted} deleted, {kept} kept"
+                     + (f", {len(failed)} not deleted, for the next cleanup (first {failed[0][0]}: {failed[0][1]})"
+                        if failed else ""))
 
     def _crash_point(self, where):
         """tests only (tests/coord_test.py, crash_*): QAP_COORD_CRASH=WHERE:N exits

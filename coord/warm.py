@@ -103,7 +103,8 @@ def gc(b, run_id, units, now=None, margin=300):
     """delete the parents nothing can need: kept are those a unit not yet merged
     starts from or its last uploaded checkpoint names, and those written since
     the oldest attempt still running or waiting to be merged began (its output
-    may name them), less a margin. Returns (kept, deleted)."""
+    may name them), less a margin. Returns (kept, deleted, failed): failed, the
+    deletes that failed, each (key, why); those parents stay, for the next gc."""
     now = now or time.time()
     live, since = set(), now
     for u in units:
@@ -121,5 +122,5 @@ def gc(b, run_id, units, now=None, margin=300):
             gone.append(key)
     # 1,000 keys a request (S3's DeleteObjects): one key a request was a round trip each, and a cleanup of
     # tai60b-261205 deleted 1,238 that way in 43 s (docs/coordinator_throughput.md, Dec 15)
-    b.delete_many(gone)
-    return kept, len(gone)
+    failed = b.delete_many(gone) or []
+    return kept, len(gone) - len(failed), failed

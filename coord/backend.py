@@ -174,8 +174,14 @@ class LocalBackend:
             pass
 
     def delete_many(self, keys):
+        """the keys it could not delete, each (key, why); a missing key is no error (as S3's)"""
+        failed = []
         for k in keys:
-            self.delete(k)
+            try:
+                self.delete(k)
+            except Exception as e:
+                failed.append((k, repr(e)))
+        return failed
 
     def list(self, prefix):
         base = os.path.join(self.root, "store")
@@ -511,11 +517,16 @@ class AwsBackend:
 
     def delete_many(self, keys):
         """up to 1,000 keys a request (a key by key delete of tho40-a's states
-        took minutes from a laptop)"""
-        keys = list(keys)
+        took minutes from a laptop). Returns the keys it could not delete, each (key, why): a request
+        that succeeds can still fail some of its keys (AccessDenied, ...), which only its response lists"""
+        keys, failed = list(keys), []
         for i in range(0, len(keys), 1000):
-            self.s3.delete_objects(Bucket=self.bucket, Delete={
-                "Objects": [{"Key": self._key(k)} for k in keys[i:i + 1000]], "Quiet": True})
+            back = {self._key(k): k for k in keys[i:i + 1000]}
+            r = self.s3.delete_objects(Bucket=self.bucket, Delete={
+                "Objects": [{"Key": k} for k in back], "Quiet": True})
+            for e in r.get("Errors", []):
+                failed.append((back.get(e.get("Key"), e.get("Key")), f"{e.get('Code')}: {e.get('Message')}"))
+        return failed
 
     def list(self, prefix):
         out = []

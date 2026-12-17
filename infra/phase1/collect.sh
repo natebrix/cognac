@@ -9,8 +9,9 @@
 # goes to runs/RUN/ (each host's out/ under hosts/HOST/). Safe to run at any time.
 # It ends with the run's readout (runs/RUN/readout.md, coord/readout.py: where the run stands and what
 # it found) and a one-line verdict on the collect itself, also in runs/RUN/collect.txt: complete, or
-# what is missing (docs/review_nov18_runs.md, item 4: a missing trace said only in passing). Its second
-# line is the collect's time by step, the evidence for making it faster (docs/coordinator_throughput.md, Dec 15).
+# what is missing (docs/review_nov18_runs.md, item 4: a missing trace said only in passing). That file
+# stays the one line (research/triangle-slack's finish.py reads it whole); the collect's time by step, the
+# evidence for making it faster (docs/coordinator_throughput.md, Dec 15), is runs/RUN/collect_times.txt.
 set -euo pipefail
 D=$(cd "$(dirname "$0")" && pwd)
 MISSING=()   # what this collect could not fetch, for the verdict
@@ -213,6 +214,6 @@ VERDICT=$(sed -n '3p' "$L/readout.md" 2> /dev/null | sed 's/\*\*//g; s/:.*//')
 if [ ${#MISSING[@]} -eq 0 ]; then C="collect complete"; else C="collect INCOMPLETE: no ${MISSING[*]}"; fi
 # the time by step, the steps of a second or more
 PARTS=$(printf '%s\n' ${TIMES[@]+"${TIMES[@]}"} | awk '$NF >= 1 { n = $NF; $NF = ""; sub(/ $/, ""); printf "%s%s %d s", (k++ ? ", " : ""), $0, n }')
+echo "collect took $SECONDS s${PARTS:+: $PARTS}" | tee "$L/collect_times.txt"
 echo
-{ echo "$(date -u +%FT%TZ) $RUN: $VERDICT; $C"
-  echo "collect took $SECONDS s${PARTS:+: $PARTS}"; } | tee "$L/collect.txt"
+echo "$(date -u +%FT%TZ) $RUN: $VERDICT; $C" | tee "$L/collect.txt"
