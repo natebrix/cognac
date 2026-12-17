@@ -1,0 +1,4 @@
+2026-12-16T09:23:44Z start: run sko49-est-rc, role worker, host i-08de7675bcd6c3a24
+2026-12-16T09:23:44Z machine: instance_type c7a.12xlarge az eu-north-1b lifecycle spot host i-08de7675bcd6c3a24 physical_cores 48 slots 48 run_slots 295 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 92 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-16T09:24:18Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.1 
+2026-12-16T09:24:44Z build ok: 335c554e 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f48d9200000) 

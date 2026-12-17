@@ -1,0 +1,11 @@
+2026-12-16T02:45:32Z start: run sko49-est-rc, role worker, host i-02c4e16f1dab40968
+2026-12-16T02:45:33Z machine: instance_type r7a.12xlarge az eu-north-1a lifecycle spot host i-02c4e16f1dab40968 physical_cores 48 slots 48 run_slots 295 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 369 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-16T02:46:06Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.1 
+2026-12-16T02:46:32Z build ok: 335c554e 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f252ac00000) 
+2026-12-16T02:54:05Z gates: bruteforce pass 55s resume pass 11s parallel pass 16s regression pass 6s dnncheck pass 58s coord pass 307s 
+2026-12-16T02:54:06Z worker: 48 slots on run sko49-est-rc (running), following it to sko49-est-rc-dives
+2026-12-16T15:49:29Z worker exited (1) before the run finished; restart 1 of 5
+2026-12-16T16:49:43Z worker exited (1) before the run finished; restart 2 of 5
+2026-12-17T15:56:40Z worker: run sko49-est-rc finished (2824 units)
+2026-12-17T15:56:40Z end (exit 0)
+2026-12-17T15:56:41Z left the worker group qap-sko49-est-rc

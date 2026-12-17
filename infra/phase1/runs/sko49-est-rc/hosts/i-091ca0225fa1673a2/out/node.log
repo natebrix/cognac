@@ -1,0 +1,8 @@
+2026-12-16T09:49:53Z start: run sko49-est-rc, role worker, host i-091ca0225fa1673a2
+2026-12-16T09:49:54Z machine: instance_type c7a.12xlarge az eu-north-1c lifecycle spot host i-091ca0225fa1673a2 physical_cores 48 slots 48 run_slots 295 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 92 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-16T09:50:29Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.1 
+2026-12-16T09:50:54Z build ok: 335c554e 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f8c02000000) 
+2026-12-16T09:58:26Z gates: bruteforce pass 54s resume pass 11s parallel pass 16s regression pass 6s dnncheck pass 58s coord pass 306s 
+2026-12-16T09:58:27Z worker: 48 slots on run sko49-est-rc (running), following it to sko49-est-rc-dives
+2026-12-16T16:04:55Z worker exited (1) before the run finished; restart 1 of 5
+2026-12-16T16:45:20Z Spot interruption notice {"action":"terminate","time":"2026-12-16T16:47:16Z"}: draining the worker

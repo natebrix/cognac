@@ -1,0 +1,691 @@
+{
+ "root_bound": 21003.228658647007,
+ "done": {
+  "nodes": 238428.0,
+  "cpu": 10504216.293105032
+ },
+ "rest": {
+  "nodes": 4514607.559644117,
+  "cpu": 108679470.4891979,
+  "nodes_5_95": [
+   2081883.1144801837,
+   8237791.537890501
+  ],
+  "cpu_5_95": [
+   52968267.80618317,
+   194780277.73676908
+  ]
+ },
+ "total": {
+  "nodes": 4753035.559644117,
+  "cpu": 119183686.78230293,
+  "nodes_5_95": [
+   2320311.1144801835,
+   8476219.537890501
+  ],
+  "cpu_5_95": [
+   63472484.099288195,
+   205284494.02987412
+  ]
+ },
+ "strata": 9443,
+ "with_survivors": 389,
+ "dived": 389,
+ "dives": 779,
+ "strata_with_survivors_not_dived": 0,
+ "deepest_dive": 9,
+ "estimator_cpu": 4239449.547253011,
+ "by_depth": {
+  "0": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 11379.125635,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 10.0,
+   "rest_locs": 0.0,
+   "done_elim": 0.0,
+   "rest_elim": 0.0
+  },
+  "1": {
+   "done_nodes": 10.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 64058.95767,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 315.0,
+   "rest_locs": 0.0,
+   "done_elim": 0.0,
+   "rest_elim": 0.0
+  },
+  "2": {
+   "done_nodes": 310.0,
+   "rest_nodes": 5.0,
+   "done_cpu": 801351.908576,
+   "rest_cpu": 13599.58173,
+   "done_fathom": 5.0,
+   "rest_fathom": 0.0,
+   "done_locs": 13474.0,
+   "rest_locs": 235.0,
+   "done_elim": 107.0,
+   "rest_elim": 4.0
+  },
+  "3": {
+   "done_nodes": 9477.0,
+   "rest_nodes": 3194.121100066654,
+   "done_cpu": 2360862.6088200007,
+   "rest_cpu": 1069344.0563291667,
+   "done_fathom": 5256.0,
+   "rest_fathom": 697.6666666666662,
+   "done_locs": 192343.0,
+   "rest_locs": 114556.90393760047,
+   "done_elim": 13108.0,
+   "rest_elim": 3960.465698474999
+  },
+  "4": {
+   "done_nodes": 145406.0,
+   "rest_nodes": 142670.52770822722,
+   "done_cpu": 5511535.8860810315,
+   "rest_cpu": 10278769.34842966,
+   "done_fathom": 142703.0,
+   "rest_fathom": 128202.77640773357,
+   "done_locs": 121425.0,
+   "rest_locs": 650880.8085224997,
+   "done_elim": 23193.0,
+   "rest_elim": 69540.43982543166
+  },
+  "5": {
+   "done_nodes": 78072.0,
+   "rest_nodes": 598324.1757303965,
+   "done_cpu": 1644787.2558829992,
+   "rest_cpu": 18631157.533470333,
+   "done_fathom": 77836.0,
+   "rest_fathom": 576008.9021639337,
+   "done_locs": 10384.0,
+   "rest_locs": 981872.037109286,
+   "done_elim": 2860.0,
+   "rest_elim": 135191.23436820792
+  },
+  "6": {
+   "done_nodes": 4655.0,
+   "rest_nodes": 848064.8348947068,
+   "done_cpu": 96710.90146300007,
+   "rest_cpu": 20810384.41502568,
+   "done_fathom": 4635.0,
+   "rest_fathom": 821686.2920897807,
+   "done_locs": 860.0,
+   "rest_locs": 1134277.3395248204,
+   "done_elim": 289.0,
+   "rest_elim": 243632.87934785866
+  },
+  "7": {
+   "done_nodes": 301.0,
+   "rest_nodes": 881104.3836364466,
+   "done_cpu": 7725.66064,
+   "rest_cpu": 16417041.28915327,
+   "done_fathom": 295.0,
+   "rest_fathom": 855039.0276008799,
+   "done_locs": 252.0,
+   "rest_locs": 1094744.9550124335,
+   "done_elim": 86.0,
+   "rest_elim": 80772.64765739335
+  },
+  "8": {
+   "done_nodes": 113.0,
+   "rest_nodes": 1013858.1763327401,
+   "done_cpu": 3277.4998159999996,
+   "rest_cpu": 24543676.507175867,
+   "done_fathom": 110.0,
+   "rest_fathom": 985854.4652994067,
+   "done_locs": 123.0,
+   "rest_locs": 1148152.1450333335,
+   "done_elim": 65.0,
+   "rest_elim": 120765.80483333333
+  },
+  "9": {
+   "done_nodes": 34.0,
+   "rest_nodes": 1027386.3400000001,
+   "done_cpu": 830.8483060000001,
+   "rest_cpu": 16915497.743,
+   "done_fathom": 32.0,
+   "rest_fathom": 1027386.3400000001,
+   "done_locs": 80.0,
+   "rest_locs": 0.0,
+   "done_elim": 66.0,
+   "rest_elim": 0.0
+  },
+  "10": {
+   "done_nodes": 13.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 473.36330899999996,
+   "rest_cpu": 0.0,
+   "done_fathom": 12.0,
+   "rest_fathom": 0.0,
+   "done_locs": 39.0,
+   "rest_locs": 0.0,
+   "done_elim": 38.0,
+   "rest_elim": 0.0
+  },
+  "11": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 122.285865,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 38.0,
+   "rest_locs": 0.0,
+   "done_elim": 37.0,
+   "rest_elim": 0.0
+  },
+  "12": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 99.633112,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 37.0,
+   "rest_locs": 0.0,
+   "done_elim": 36.0,
+   "rest_elim": 0.0
+  },
+  "13": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 76.986002,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 36.0,
+   "rest_locs": 0.0,
+   "done_elim": 35.0,
+   "rest_elim": 0.0
+  },
+  "14": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 66.635169,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 35.0,
+   "rest_locs": 0.0,
+   "done_elim": 34.0,
+   "rest_elim": 0.0
+  },
+  "15": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 94.530755,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 34.0,
+   "rest_locs": 0.0,
+   "done_elim": 33.0,
+   "rest_elim": 0.0
+  },
+  "16": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 58.690115,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 33.0,
+   "rest_locs": 0.0,
+   "done_elim": 32.0,
+   "rest_elim": 0.0
+  },
+  "17": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 57.188934,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 32.0,
+   "rest_locs": 0.0,
+   "done_elim": 31.0,
+   "rest_elim": 0.0
+  },
+  "18": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 133.234331,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 31.0,
+   "rest_locs": 0.0,
+   "done_elim": 30.0,
+   "rest_elim": 0.0
+  },
+  "19": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 50.738187,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 30.0,
+   "rest_locs": 0.0,
+   "done_elim": 29.0,
+   "rest_elim": 0.0
+  },
+  "20": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 70.954728,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 29.0,
+   "rest_locs": 0.0,
+   "done_elim": 28.0,
+   "rest_elim": 0.0
+  },
+  "21": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 56.688903,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 28.0,
+   "rest_locs": 0.0,
+   "done_elim": 27.0,
+   "rest_elim": 0.0
+  },
+  "22": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 24.789749,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 27.0,
+   "rest_locs": 0.0,
+   "done_elim": 26.0,
+   "rest_elim": 0.0
+  },
+  "23": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 32.222579,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 26.0,
+   "rest_locs": 0.0,
+   "done_elim": 25.0,
+   "rest_elim": 0.0
+  },
+  "24": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 27.073214,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 25.0,
+   "rest_locs": 0.0,
+   "done_elim": 24.0,
+   "rest_elim": 0.0
+  },
+  "25": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 21.078694,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 24.0,
+   "rest_locs": 0.0,
+   "done_elim": 23.0,
+   "rest_elim": 0.0
+  },
+  "26": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 17.792373,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 23.0,
+   "rest_locs": 0.0,
+   "done_elim": 22.0,
+   "rest_elim": 0.0
+  },
+  "27": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 13.652987,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 22.0,
+   "rest_locs": 0.0,
+   "done_elim": 21.0,
+   "rest_elim": 0.0
+  },
+  "28": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 9.785359,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 21.0,
+   "rest_locs": 0.0,
+   "done_elim": 20.0,
+   "rest_elim": 0.0
+  },
+  "29": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 7.494524,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 20.0,
+   "rest_locs": 0.0,
+   "done_elim": 19.0,
+   "rest_elim": 0.0
+  },
+  "30": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 7.655483,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 19.0,
+   "rest_locs": 0.0,
+   "done_elim": 18.0,
+   "rest_elim": 0.0
+  },
+  "31": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 5.69859,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 18.0,
+   "rest_locs": 0.0,
+   "done_elim": 17.0,
+   "rest_elim": 0.0
+  },
+  "32": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 4.366597,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 17.0,
+   "rest_locs": 0.0,
+   "done_elim": 16.0,
+   "rest_elim": 0.0
+  },
+  "33": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 3.125717,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 16.0,
+   "rest_locs": 0.0,
+   "done_elim": 15.0,
+   "rest_elim": 0.0
+  },
+  "34": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 2.250428,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 15.0,
+   "rest_locs": 0.0,
+   "done_elim": 14.0,
+   "rest_elim": 0.0
+  },
+  "35": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 1.430592,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 14.0,
+   "rest_locs": 0.0,
+   "done_elim": 13.0,
+   "rest_elim": 0.0
+  },
+  "36": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 1.017274,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 13.0,
+   "rest_locs": 0.0,
+   "done_elim": 12.0,
+   "rest_elim": 0.0
+  },
+  "37": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.724659,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 12.0,
+   "rest_locs": 0.0,
+   "done_elim": 11.0,
+   "rest_elim": 0.0
+  },
+  "38": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.510179,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 11.0,
+   "rest_locs": 0.0,
+   "done_elim": 10.0,
+   "rest_elim": 0.0
+  },
+  "39": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.335045,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 10.0,
+   "rest_locs": 0.0,
+   "done_elim": 9.0,
+   "rest_elim": 0.0
+  },
+  "40": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.218505,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 9.0,
+   "rest_locs": 0.0,
+   "done_elim": 8.0,
+   "rest_elim": 0.0
+  },
+  "41": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.142644,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 8.0,
+   "rest_locs": 0.0,
+   "done_elim": 7.0,
+   "rest_elim": 0.0
+  },
+  "42": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.091778,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 7.0,
+   "rest_locs": 0.0,
+   "done_elim": 6.0,
+   "rest_elim": 0.0
+  },
+  "43": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.058008,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 6.0,
+   "rest_locs": 0.0,
+   "done_elim": 5.0,
+   "rest_elim": 0.0
+  },
+  "44": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.035547,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 5.0,
+   "rest_locs": 0.0,
+   "done_elim": 4.0,
+   "rest_elim": 0.0
+  },
+  "45": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.025184,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 4.0,
+   "rest_locs": 0.0,
+   "done_elim": 3.0,
+   "rest_elim": 0.0
+  },
+  "46": {
+   "done_nodes": 1.0,
+   "rest_nodes": 0.0,
+   "done_cpu": 0.0,
+   "rest_cpu": 0.0,
+   "done_fathom": 0.0,
+   "rest_fathom": 0.0,
+   "done_locs": 0.0,
+   "rest_locs": 0.0,
+   "done_elim": 0.0,
+   "rest_elim": 0.0
+  }
+ },
+ "source_run": "sko49-est-rc",
+ "open_nodes": 61100,
+ "open_sampled": 9443,
+ "units": 3305,
+ "units_pending": 0,
+ "slow_pending": 0,
+ "merged_wall_p90": 3069.172615289688,
+ "imputed": {
+  "nodes": 0.0,
+  "cpu": 0.0,
+  "open": 0,
+  "unmatched_open": 0,
+  "unmatched_by_depth": {}
+ },
+ "jackknife_nodes": 1876913.397549381,
+ "jackknife_cpu": 42484241.531878516,
+ "diag": {
+  "top1_nodes": 0.32447041069400806,
+  "top10_nodes": 0.649974669462665,
+  "top1_cpu": 0.32105935073360015,
+  "top10_cpu": 0.6113490781800462,
+  "dived_strata": 389,
+  "one_dive_strata": 0,
+  "continuation": {
+   "3": [
+    10,
+    10
+   ],
+   "4": [
+    360,
+    358
+   ],
+   "5": [
+    767,
+    500
+   ],
+   "6": [
+    510,
+    112
+   ],
+   "7": [
+    112,
+    18
+   ],
+   "8": [
+    18,
+    2
+   ],
+   "9": [
+    2,
+    0
+   ]
+  },
+  "deepest_well_sampled": 7,
+  "continuation_there": 0.16071428571428573,
+  "mass_depth": 9,
+  "setup_cpu": 3157809.092539011,
+  "dive_cpu": 1081640.4547139993
+ },
+ "flags": [
+  "HEAVY TAIL: the 10 largest dives make 65% of the rest's nodes and 61% of its CPU (the largest 32%, 32%): more dives where they come from",
+  "SETUP-BOUND: bounding the sampled open nodes took 877.2 CPU h, the dives 300.5 CPU h (sample fewer, or by depth: QAP_EST_SAMPLE_DEPTHS)",
+  "DEEP TAIL: 16% of the dives at depth 7 went deeper, where few dives reached: the deep levels are thinly sampled",
+  "WIDE: the jackknife over units gives a standard error of 39% of the rest's CPU"
+ ],
+ "estimator": {
+  "merged": 3305,
+  "merged_cpu": 4239449.547253002
+ },
+ "pilot": {
+  "units": 331,
+  "merged": 331,
+  "cpu": 394994.9600199999,
+  "rest_cpu": 59721195.86113095,
+  "rest_nodes": 2364464.826199746
+ },
+ "decision": {
+  "frac": 0.0,
+  "verdict": "done",
+  "projected_cpu": 4239449.547253002,
+  "rest_cpu": 108679470.4891979,
+  "share": 0.03900874312480552,
+  "units": 3305,
+  "at": 1797522988.3876805
+ },
+ "text": "the estimate's cost: 1,177.6 CPU h of estimator CPU, 4% of the estimated rest of the tree (30,188.7 CPU h)\nHEAVY TAIL: the 10 largest dives make 65% of the rest's nodes and 61% of its CPU (the largest 32%, 32%): more dives where they come from\nSETUP-BOUND: bounding the sampled open nodes took 877.2 CPU h, the dives 300.5 CPU h (sample fewer, or by depth: QAP_EST_SAMPLE_DEPTHS)\nDEEP TAIL: 16% of the dives at depth 7 went deeper, where few dives reached: the deep levels are thinly sampled\nWIDE: the jackknife over units gives a standard error of 39% of the rest's CPU\ndone so far: 238,428 nodes, 2,917.8 CPU h\nestimated rest: 4,514,608 nodes (5-95%: 2,081,883 to 8,237,792), 30,188.7 CPU h (14,713.4 CPU h to 54,105.6 CPU h)\nestimated tree: 4,753,036 nodes (5-95%: 2,320,311 to 8,476,220), 33,106.6 CPU h (17,631.2 CPU h to 57,023.5 CPU h)\n9443 open nodes (389 with children that branch), 779 dives in 389 of them, deepest dive node at depth 9; estimator 1,177.6 CPU h\n9,443 of the 61,100 open nodes sampled (each weighted 1/pi)\njackknife over units: standard error 1,876,913 nodes, 11,801.2 CPU h\nthe largest dive makes 32% of the rest's CPU, the 10 largest 61%; 0 of 389 dived open nodes got one dive; estimator CPU: setup 877.2 CPU h, dives 300.5 CPU h\ndives going deeper, by depth (reached, went on): 3: 10/10, 4: 360/358, 5: 767/500, 6: 510/112, 7: 112/18, 8: 18/2, 9: 2/0\n\n| depth | nodes done | nodes estimated, rest | CPU h done | CPU h estimated, rest |\n|---|---|---|---|---|\n| 0 | 1 | 0 | 3.16 | 0.00 |\n| 1 | 10 | 0 | 17.79 | 0.00 |\n| 2 | 310 | 5 | 222.60 | 3.78 |\n| 3 | 9,477 | 3,194 | 655.80 | 297.04 |\n| 4 | 145,406 | 142,671 | 1,530.98 | 2,855.21 |\n| 5 | 78,072 | 598,324 | 456.89 | 5,175.32 |\n| 6 | 4,655 | 848,065 | 26.86 | 5,780.66 |\n| 7 | 301 | 881,104 | 2.15 | 4,560.29 |\n| 8 | 113 | 1,013,858 | 0.91 | 6,817.69 |\n| 9 | 34 | 1,027,386 | 0.23 | 4,698.75 |\n| 10 | 13 | 0 | 0.13 | 0.00 |\n| 11 | 1 | 0 | 0.03 | 0.00 |\n| 12 | 1 | 0 | 0.03 | 0.00 |\n| 13 | 1 | 0 | 0.02 | 0.00 |\n| 14 | 1 | 0 | 0.02 | 0.00 |\n| 15 | 1 | 0 | 0.03 | 0.00 |\n| 16 | 1 | 0 | 0.02 | 0.00 |\n| 17 | 1 | 0 | 0.02 | 0.00 |\n| 18 | 1 | 0 | 0.04 | 0.00 |\n| 19 | 1 | 0 | 0.01 | 0.00 |\n| 20 | 1 | 0 | 0.02 | 0.00 |\n| 21 | 1 | 0 | 0.02 | 0.00 |\n| 22 | 1 | 0 | 0.01 | 0.00 |\n| 23 | 1 | 0 | 0.01 | 0.00 |\n| 24 | 1 | 0 | 0.01 | 0.00 |\n| 25 | 1 | 0 | 0.01 | 0.00 |\n| 26 | 1 | 0 | 0.00 | 0.00 |\n| 27 | 1 | 0 | 0.00 | 0.00 |\n| 28 | 1 | 0 | 0.00 | 0.00 |\n| 29 | 1 | 0 | 0.00 | 0.00 |\n| 30 | 1 | 0 | 0.00 | 0.00 |\n| 31 | 1 | 0 | 0.00 | 0.00 |\n| 32 | 1 | 0 | 0.00 | 0.00 |\n| 33 | 1 | 0 | 0.00 | 0.00 |\n| 34 | 1 | 0 | 0.00 | 0.00 |\n| 35 | 1 | 0 | 0.00 | 0.00 |\n| 36 | 1 | 0 | 0.00 | 0.00 |\n| 37 | 1 | 0 | 0.00 | 0.00 |\n| 38 | 1 | 0 | 0.00 | 0.00 |\n| 39 | 1 | 0 | 0.00 | 0.00 |\n| 40 | 1 | 0 | 0.00 | 0.00 |\n| 41 | 1 | 0 | 0.00 | 0.00 |\n| 42 | 1 | 0 | 0.00 | 0.00 |\n| 43 | 1 | 0 | 0.00 | 0.00 |\n| 44 | 1 | 0 | 0.00 | 0.00 |\n| 45 | 1 | 0 | 0.00 | 0.00 |\n| 46 | 1 | 0 | 0.00 | 0.00 |\n\n(nodes at depth 46 are in the solve's own part; the dives reached depth 9)",
+ "results": "ESTIMATE: the tree of sko49-est-rc as sko49-est-rc-dives estimates it: its solve so far (238,428 nodes, 10,504,216 CPU s) plus the estimated rest (4,514,608 nodes, 5-95% 2,081,883 to 8,237,792; 108,679,470 CPU s, 52,968,268 to 194,780,278); written 2026-12-17 15:56 UTC\n\n  ---- RESULTS ----\n\n    Total Time: 119183686.782303 seconds \n         Nodes: 4753036 / 4625759 / 0\n    root bound: 21003.2\n\nlevel    nodes\t%fathom\t%c.elim\t    time\n 0           1\t0.0000\t0.0000\t11379.13\n 1          10\t0.0000\t0.0000\t64058.96\n 2         315\t0.0159\t0.0081\t814951.49\n 3       12671\t0.4699\t0.0556\t3430206.67\n 4      288077\t0.9404\t0.1201\t15790305.23\n 5      676396\t0.9667\t0.1391\t20275944.79\n 6      852720\t0.9690\t0.2149\t20907095.32\n 7      881405\t0.9704\t0.0738\t16424766.95\n 8     1013971\t0.9724\t0.1052\t24546954.01\n 9     1027420\t1.0000\t0.8250\t16916328.59\n10          13\t0.9231\t0.9744\t  473.36\n11           1\t0.0000\t0.9737\t  122.29\n12           1\t0.0000\t0.9730\t   99.63\n13           1\t0.0000\t0.9722\t   76.99\n14           1\t0.0000\t0.9714\t   66.64\n15           1\t0.0000\t0.9706\t   94.53\n16           1\t0.0000\t0.9697\t   58.69\n17           1\t0.0000\t0.9688\t   57.19\n18           1\t0.0000\t0.9677\t  133.23\n19           1\t0.0000\t0.9667\t   50.74\n20           1\t0.0000\t0.9655\t   70.95\n21           1\t0.0000\t0.9643\t   56.69\n22           1\t0.0000\t0.9630\t   24.79\n23           1\t0.0000\t0.9615\t   32.22\n24           1\t0.0000\t0.9600\t   27.07\n25           1\t0.0000\t0.9583\t   21.08\n26           1\t0.0000\t0.9565\t   17.79\n27           1\t0.0000\t0.9545\t   13.65\n28           1\t0.0000\t0.9524\t    9.79\n29           1\t0.0000\t0.9500\t    7.49\n30           1\t0.0000\t0.9474\t    7.66\n31           1\t0.0000\t0.9444\t    5.70\n32           1\t0.0000\t0.9412\t    4.37\n33           1\t0.0000\t0.9375\t    3.13\n34           1\t0.0000\t0.9333\t    2.25\n35           1\t0.0000\t0.9286\t    1.43\n36           1\t0.0000\t0.9231\t    1.02\n37           1\t0.0000\t0.9167\t    0.72\n38           1\t0.0000\t0.9091\t    0.51\n39           1\t0.0000\t0.9000\t    0.34\n40           1\t0.0000\t0.8889\t    0.22\n41           1\t0.0000\t0.8750\t    0.14\n42           1\t0.0000\t0.8571\t    0.09\n43           1\t0.0000\t0.8333\t    0.06\n44           1\t0.0000\t0.8000\t    0.04\n45           1\t0.0000\t0.7500\t    0.03\n46           1\t0.0000\tN/A\t    0.00"
+}
