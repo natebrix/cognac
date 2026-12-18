@@ -2,14 +2,14 @@
 
 A second estimate of sko49-est-rc: its paused frontier dived again (its own readout has its first).
 
-**PART-WAY**: the estimate's dives run sko49-est-rc-replay is running, 3118 of 3305 dives units merged
+**PART-WAY**: the estimate's dives run sko49-est-rc-replay is running, 3234 of 3305 dives units merged
 
-- PART-WAY: 187 of 3305 dives units not merged; their open nodes are imputed, depth by depth, from the merged units' (14% of the rest's CPU)
-- SLOW PENDING: 48 pending units have run longer than 90% of the merged ones took (9343 s): a unit runs long when its open nodes branch, so these likely hold the large subtrees, and the imputation stands in for them with small ones: read the estimate as a floor until they merge
-- HEAVY TAIL: the 10 largest dives make 67% of the rest's nodes and 61% of its CPU (the largest 44%, 42%): more dives where they come from
-- SETUP-BOUND: bounding the sampled open nodes took 671.8 CPU h, the dives 188.4 CPU h (sample fewer, or by depth: QAP_EST_SAMPLE_DEPTHS)
-- DEEP TAIL: 15% of the dives at depth 7 went deeper, where few dives reached: the deep levels are thinly sampled
-- WIDE: the jackknife over units gives a standard error of 58% of the rest's CPU
+- PART-WAY: 71 of 3305 dives units not merged; their open nodes are imputed, depth by depth, from the merged units' (6% of the rest's CPU)
+- SLOW PENDING: 36 pending units have run longer than 90% of the merged ones took (12514 s): a unit runs long when its open nodes branch, so these likely hold the large subtrees, and the imputation stands in for them with small ones: read the estimate as a floor until they merge
+- HEAVY TAIL: the 10 largest dives make 67% of the rest's nodes and 60% of its CPU (the largest 44%, 41%): more dives where they come from
+- SETUP-BOUND: bounding the sampled open nodes took 872.4 CPU h, the dives 265.9 CPU h (sample fewer, or by depth: QAP_EST_SAMPLE_DEPTHS)
+- DEEP TAIL: 13% of the dives at depth 7 went deeper, where few dives reached: the deep levels are thinly sampled
+- WIDE: the jackknife over units gives a standard error of 51% of the rest's CPU
 
 ## The run
 
@@ -36,20 +36,20 @@ A second estimate of sko49-est-rc: its paused frontier dived again (its own read
 ## The estimate
 
 ```
-PART-WAY: 187 of 3305 dives units not merged; their open nodes are imputed, depth by depth, from the merged units' (14% of the rest's CPU)
-SLOW PENDING: 48 pending units have run longer than 90% of the merged ones took (9343 s): a unit runs long when its open nodes branch, so these likely hold the large subtrees, and the imputation stands in for them with small ones: read the estimate as a floor until they merge
-HEAVY TAIL: the 10 largest dives make 67% of the rest's nodes and 61% of its CPU (the largest 44%, 42%): more dives where they come from
-SETUP-BOUND: bounding the sampled open nodes took 671.8 CPU h, the dives 188.4 CPU h (sample fewer, or by depth: QAP_EST_SAMPLE_DEPTHS)
-DEEP TAIL: 15% of the dives at depth 7 went deeper, where few dives reached: the deep levels are thinly sampled
-WIDE: the jackknife over units gives a standard error of 58% of the rest's CPU
+PART-WAY: 71 of 3305 dives units not merged; their open nodes are imputed, depth by depth, from the merged units' (6% of the rest's CPU)
+SLOW PENDING: 36 pending units have run longer than 90% of the merged ones took (12514 s): a unit runs long when its open nodes branch, so these likely hold the large subtrees, and the imputation stands in for them with small ones: read the estimate as a floor until they merge
+HEAVY TAIL: the 10 largest dives make 67% of the rest's nodes and 60% of its CPU (the largest 44%, 41%): more dives where they come from
+SETUP-BOUND: bounding the sampled open nodes took 872.4 CPU h, the dives 265.9 CPU h (sample fewer, or by depth: QAP_EST_SAMPLE_DEPTHS)
+DEEP TAIL: 13% of the dives at depth 7 went deeper, where few dives reached: the deep levels are thinly sampled
+WIDE: the jackknife over units gives a standard error of 51% of the rest's CPU
 done so far: 238,428 nodes, 2,917.8 CPU h
-estimated rest: 3,323,106 nodes (5-95%: 1,253,909 to 7,848,242), 23,240.7 CPU h (9,978.0 CPU h to 52,516.9 CPU h)
-estimated tree: 3,561,534 nodes (5-95%: 1,492,337 to 8,086,670), 26,158.5 CPU h (12,895.8 CPU h to 55,434.8 CPU h)
-8917 open nodes (275 with children that branch), 551 dives in 275 of them, deepest dive node at depth 9; estimator 860.2 CPU h
-8,917 of the 57,803 open nodes sampled (each weighted 1/pi)
-jackknife over units: standard error 2,138,257 nodes, 13,524.9 CPU h
-the largest dive makes 42% of the rest's CPU, the 10 largest 61%; 0 of 275 dived open nodes got one dive; estimator CPU: setup 671.8 CPU h, dives 188.4 CPU h
-dives going deeper, by depth (reached, went on): 3: 2/2, 4: 286/286, 5: 543/302, 6: 310/47, 7: 47/7, 8: 7/1, 9: 1/0
+estimated rest: 3,323,202 nodes (5-95%: 1,299,869 to 7,427,144), 23,850.0 CPU h (10,963.4 CPU h to 51,408.0 CPU h)
+estimated tree: 3,561,630 nodes (5-95%: 1,538,297 to 7,665,572), 26,767.8 CPU h (13,881.2 CPU h to 54,325.8 CPU h)
+9365 open nodes (391 with children that branch), 783 dives in 391 of them, deepest dive node at depth 9; estimator 1,138.3 CPU h
+9,365 of the 59,760 open nodes sampled (each weighted 1/pi)
+jackknife over units: standard error 1,944,429 nodes, 12,270.8 CPU h
+the largest dive makes 41% of the rest's CPU, the 10 largest 60%; 0 of 391 dived open nodes got one dive; estimator CPU: setup 872.4 CPU h, dives 265.9 CPU h
+dives going deeper, by depth (reached, went on): 3: 6/6, 4: 430/430, 5: 775/402, 6: 410/62, 7: 62/8, 8: 8/1, 9: 1/0
 
 
 (nodes at depth 46 are in the solve's own part; the dives reached depth 9)
@@ -59,13 +59,13 @@ dives going deeper, by depth (reached, went on): 3: 2/2, 4: 286/286, 5: 543/302,
 |---|---|---|---|---|
 | 0 | 1 | 0 | 3.16 | 0.00 |
 | 1 | 10 | 0 | 17.79 | 0.00 |
-| 2 | 310 | 1 | 222.60 | 0.14 |
-| 3 | 9,477 | 2,740 | 655.80 | 257.79 |
-| 4 | 145,406 | 124,300 | 1,530.98 | 2,231.25 |
-| 5 | 78,072 | 358,560 | 456.89 | 2,835.16 |
-| 6 | 4,655 | 363,588 | 26.86 | 2,565.50 |
-| 7 | 301 | 298,657 | 2.15 | 1,959.81 |
-| 8 | 113 | 817,080 | 0.91 | 5,821.12 |
+| 2 | 310 | 3 | 222.60 | 0.45 |
+| 3 | 9,477 | 3,441 | 655.80 | 332.18 |
+| 4 | 145,406 | 156,710 | 1,530.98 | 3,109.63 |
+| 5 | 78,072 | 526,738 | 456.89 | 3,925.77 |
+| 6 | 4,655 | 405,014 | 26.86 | 2,809.91 |
+| 7 | 301 | 308,776 | 2.15 | 2,012.63 |
+| 8 | 113 | 819,242 | 0.91 | 5,832.68 |
 | 9 | 34 | 889,556 | 0.23 | 4,297.66 |
 | 10 | 13 | 0 | 0.13 | 0.00 |
 | 11 | 1 | 0 | 0.03 | 0.00 |
