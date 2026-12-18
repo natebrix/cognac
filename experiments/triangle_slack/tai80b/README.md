@@ -13,8 +13,10 @@ suggests testing whether one certificate can help bound both nodes. The
 [paired baseline](nearby.md#optional-paired-baseline-on-the-original-mac)
 replays just those two grandchildren with the unchanged Mac build.
 
-The [column 7 versus row 6 replay](c7.md) compares six assignments per
-line and can reuse the wide root and three of the seven child timings.
+**Keep row 6.** In the [column 7 versus row 6 replay](c7.md), both
+samples kept all 474 grandchildren. The immediate CPU estimate was 3.33%
+higher for c7. One heavily weighted pair accounts for the apparent
+improvement in its mean bound.
 
 ## Full pilot on the Mac
 
