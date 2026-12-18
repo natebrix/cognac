@@ -13,6 +13,9 @@ suggests testing whether one certificate can help bound both nodes. The
 [paired baseline](nearby.md#optional-paired-baseline-on-the-original-mac)
 replays just those two grandchildren with the unchanged Mac build.
 
+The [column 7 versus row 6 replay](c7.md) compares six assignments per
+line and can reuse the wide root and three of the seven child timings.
+
 ## Full pilot on the Mac
 
 | Node, zero-based | CP steps | Final lower bound | Solver CPU s | Of which RC s | Children kept |
