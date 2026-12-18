@@ -1,5 +1,8 @@
 # tai80b reduced-cost pilot, December 13–14
 
+**[Grouped branching experiments](grouped/README.md)** compare warm group
+proofs with ordinary children and test whether the state helps survivors.
+
 **The [largest marginal on row 6](cp_lines.md#root-diagnostic),
 `6:49`, kept all 79 children on row 9.** Its 13.68 million gap was
 the largest among the [seven depth-one replays](peak.txt). The

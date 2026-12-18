@@ -1,0 +1,94 @@
+tai60b-next-base, node CPU 58.744 h
+c sizes 2 3 4 6 8 8 12 17
+  44:45,43:58,1:33,6:59 c31, 39 kids, protected 14..25
+    14..25: {'C': 9, 'B': 3} CPU 7936.4 s
+    26..42: {'D': 12} CPU 696.0 s
+    45..47: {'D': 3} CPU 239.1 s
+    48..51: {'D': 3, 'C': 1} CPU 904.2 s
+    52..59: {'D': 8} CPU 590.5 s
+  44:58,43:45,1:33,6:59 c31, 39 kids, protected 14..25
+    14..25: {'C': 9, 'B': 3} CPU 7712.8 s
+    26..42: {'D': 12} CPU 733.3 s
+    45..47: {'D': 3} CPU 249.0 s
+    48..51: {'D': 3, 'C': 1} CPU 937.8 s
+    52..59: {'D': 8} CPU 649.1 s
+  44:45,43:58,1:33,6:59,22:31,12:0 c26, 20 kids, protected 45..47
+    26..42: {'D': 10, 'C': 7} CPU 4049.3 s
+    45..47: {'D': 2, 'B': 1} CPU 821.9 s
+  44:58,43:45,1:33,6:59,22:31,12:0,11:36 c26, 22 kids, protected 45..47
+    14..25: {'D': 2} CPU 55.1 s
+    26..42: {'D': 10, 'C': 7} CPU 3659.4 s
+    45..47: {'D': 2, 'C': 1} CPU 742.8 s
+  44:58,43:45,1:33,6:24,7:19,0:32,10:39,11:59,3:35,8:29,4:23,13:36,12:0,9:55,36:53,5:57,2:49,34:40 c10, 27 kids, protected 14..25
+    14..25: {'D': 12} CPU 90.6 s
+    26..42: {'D': 6, 'C': 2} CPU 288.9 s
+    45..47: {'D': 3} CPU 35.2 s
+    48..51: {'D': 4} CPU 20.1 s
+  15 parents, 178 retained, D CPU 1.577 h, C/D CPU 8.045 h
+  groups: 29 packets covering 178
+    D qualifying packets 10, kids 67 vs random 18.5, CPU h 0.933 vs random 0.139, CPU s/attempt 115.8
+    CD qualifying packets 17, kids 124 vs random 91.7, CPU h 4.239 vs random 3.986, CPU s/attempt 526.2
+  complement: 5 packets covering 105
+    D qualifying packets 0, kids 0 vs random 2.8, CPU h 0.000 vs random 0.006, CPU s/attempt 0.0
+    CD qualifying packets 5, kids 105 vs random 37.8, CPU h 3.641 vs random 1.367, CPU s/attempt 2621.4
+r sizes 1 2 2 3 6 7 16 23
+  51 parents, 456 retained, D CPU 3.795 h, C/D CPU 16.864 h
+  groups: 67 packets covering 394
+    D qualifying packets 12, kids 99 vs random 71.1, CPU h 1.126 vs random 0.827, CPU s/attempt 60.5
+    CD qualifying packets 25, kids 152 vs random 140.7, CPU h 3.916 vs random 5.024, CPU s/attempt 210.4
+  complement: 23 packets covering 245
+    D qualifying packets 0, kids 0 vs random 12.5, CPU h 0.000 vs random 0.125, CPU s/attempt 0.0
+    CD qualifying packets 11, kids 74 vs random 58.0, CPU h 4.234 vs random 3.732, CPU s/attempt 662.8
+tai60b-next-sweeps, node CPU 58.247 h
+c sizes 2 3 4 6 8 8 12 17
+  15 parents, 159 retained, D CPU 1.387 h, C/D CPU 7.741 h
+  groups: 28 packets covering 159
+    D qualifying packets 10, kids 67 vs random 17.5, CPU h 0.957 vs random 0.127, CPU s/attempt 123.1
+    CD qualifying packets 16, kids 106 vs random 86.4, CPU h 3.269 vs random 3.825, CPU s/attempt 420.3
+  complement: 4 packets covering 88
+    D qualifying packets 0, kids 0 vs random 2.8, CPU h 0.000 vs random 0.007, CPU s/attempt 0.0
+    CD qualifying packets 4, kids 88 vs random 36.3, CPU h 2.688 vs random 1.342, CPU s/attempt 2419.2
+r sizes 1 2 2 3 6 7 16 23
+  51 parents, 441 retained, D CPU 3.589 h, C/D CPU 16.582 h
+  groups: 65 packets covering 379
+    D qualifying packets 11, kids 94 vs random 69.8, CPU h 1.081 vs random 0.825, CPU s/attempt 59.9
+    CD qualifying packets 22, kids 140 vs random 130.3, CPU h 3.446 vs random 4.455, CPU s/attempt 190.9
+  complement: 22 packets covering 228
+    D qualifying packets 0, kids 0 vs random 12.3, CPU h 0.000 vs random 0.126, CPU s/attempt 0.0
+    CD qualifying packets 10, kids 68 vs random 52.7, CPU h 3.980 vs random 3.386, CPU s/attempt 651.3
+tai60b-frozen, node CPU 80.848 h
+c sizes 2 3 4 6 8 8 12 17
+  38 parents, 321 retained, D CPU 2.097 h, C/D CPU 18.440 h
+  groups: 62 packets covering 316
+    D qualifying packets 22, kids 105 vs random 40.1, CPU h 1.014 vs random 0.229, CPU s/attempt 58.9
+    CD qualifying packets 42, kids 208 vs random 173.5, CPU h 9.408 vs random 9.259, CPU s/attempt 546.3
+  complement: 15 packets covering 150
+    D qualifying packets 6, kids 14 vs random 11.1, CPU h 0.094 vs random 0.046, CPU s/attempt 22.5
+    CD qualifying packets 14, kids 147 vs random 79.3, CPU h 5.426 vs random 2.857, CPU s/attempt 1302.3
+r sizes 1 2 2 3 6 7 16 23
+  70 parents, 648 retained, D CPU 5.576 h, C/D CPU 29.566 h
+  groups: 100 packets covering 556
+    D qualifying packets 23, kids 125 vs random 86.0, CPU h 1.273 vs random 0.999, CPU s/attempt 45.8
+    CD qualifying packets 43, kids 233 vs random 223.0, CPU h 8.805 vs random 11.283, CPU s/attempt 317.0
+  complement: 34 packets covering 392
+    D qualifying packets 1, kids 2 vs random 13.7, CPU h 0.036 vs random 0.145, CPU s/attempt 3.8
+    CD qualifying packets 12, kids 124 vs random 115.5, CPU h 8.542 vs random 9.330, CPU s/attempt 904.5
+tai50b-261211-cp, node CPU 91.024 h
+c sizes 3 3 4 4 5 6 10 15
+  47 parents, 1575 retained, D CPU 5.821 h, C/D CPU 10.232 h
+  groups: 258 packets covering 1570
+    D qualifying packets 202, kids 1233 vs random 968.0, CPU h 4.112 vs random 3.949, CPU s/attempt 57.4
+    CD qualifying packets 222, kids 1343 vs random 1220.5, CPU h 7.263 vs random 8.340, CPU s/attempt 101.3
+  complement: 42 packets covering 1282
+    D qualifying packets 20, kids 631 vs random 165.2, CPU h 2.063 vs random 0.763, CPU s/attempt 176.8
+    CD qualifying packets 28, kids 885 vs random 527.4, CPU h 3.499 vs random 3.904, CPU s/attempt 299.9
+r sizes 1 2 2 4 6 10 12 13
+  89 parents, 3545 retained, D CPU 24.978 h, C/D CPU 49.651 h
+  groups: 547 packets covering 3440
+    D qualifying packets 397, kids 2224 vs random 1991.9, CPU h 12.850 vs random 12.637, CPU s/attempt 84.6
+    CD qualifying packets 473, kids 2848 vs random 2810.9, CPU h 31.413 vs random 36.680, CPU s/attempt 206.7
+  complement: 86 packets covering 2810
+    D qualifying packets 31, kids 1061 vs random 307.8, CPU h 5.355 vs random 1.840, CPU s/attempt 224.2
+    CD qualifying packets 52, kids 1795 vs random 1286.8, CPU h 14.884 vs random 14.928, CPU s/attempt 623.0
+tai80b c min mean 6:7, protecting 7 values, reference 74:7 protected: False
+tai80b r min mean 6:49, protecting 37 values, reference 6:0 protected: True
