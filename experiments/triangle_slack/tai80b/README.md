@@ -1,7 +1,8 @@
 # tai80b reduced-cost pilot, December 13–14
 
-**[Grouped branching experiments](grouped/README.md)** compare warm group
-proofs with ordinary children and test whether the state helps survivors.
+**[Grouped branching](grouped/replay.md)** recovered 11.3% of the root
+gap for a 20-row group on column 25, with no assignments proved. On a
+tighter tai40b root the same machinery proved four children together.
 
 **The [largest marginal on row 6](cp_lines.md#root-diagnostic),
 `6:49`, kept all 79 children on row 9.** Its 13.68 million gap was

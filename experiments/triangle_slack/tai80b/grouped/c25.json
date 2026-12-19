@@ -1,0 +1,67 @@
+{
+  "plan": {
+    "code": "77e13d7a2be102e5bce2c6164a329ec8672793b6243ab9a08347cc197fc7395c",
+    "column": 25,
+    "cutoff": 818415043.05,
+    "groups": {
+      "geo": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42
+      ],
+      "mass": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        11,
+        12,
+        29,
+        45,
+        63,
+        64,
+        67,
+        71,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79
+      ]
+    },
+    "iterations": 200,
+    "revision": "b50b6aad880860f97ee15fbe44139088661f36be",
+    "state": "902406265c4ba418628741603b1c52b0d5ba42f199aba9f925cf456353ecef9e",
+    "warm": "409bab683510b0e8bc911905eff8ed6ea855f61399ff9a4ead3dd294477b3534"
+  },
+  "records": {
+    "geo": {
+      "output": "symmetrized B (objective values are unchanged)\nmember geo 3 25 803839361.8727963\nmember geo 4 25 803855227.11821401\nmember geo 5 25 803831142.75893342\nmember geo 6 25 803864356.17449296\nmember geo 7 25 803846956.04717839\nmember geo 8 25 803849445.48209071\nmember geo 9 25 803841741.28318512\nmember geo 10 25 803839847.21666384\nmember geo 11 25 803863648.12991333\nmember geo 12 25 803834026.93911779\nmember geo 33 25 803819312.92313433\nmember geo 34 25 803823259.39140797\nmember geo 35 25 803819312.92313433\nmember geo 36 25 803831010.78689885\nmember geo 37 25 803827485.96585\nmember geo 38 25 803840385.79479408\nmember geo 39 25 803838820.7579087\nmember geo 40 25 803828845.59062791\nmember geo 41 25 803830004.50799322\nmember geo 42 25 803850185.75090468\ngroup geo 25 20 200 803819312.92313433 0 11669 370.636348\n",
+      "wall_s": 374.51126449997537
+    },
+    "mass": {
+      "output": "symmetrized B (objective values are unchanged)\nmember mass 3 25 802376009.58689356\nmember mass 4 25 802372697.21427548\nmember mass 5 25 802377014.26071429\nmember mass 6 25 802378043.7953068\nmember mass 7 25 802372262.05102038\nmember mass 9 25 802377763.19017875\nmember mass 11 25 802375889.30697143\nmember mass 12 25 802374585.9334842\nmember mass 29 25 802362826.87139261\nmember mass 45 25 802362826.87139261\nmember mass 63 25 802379577.71870267\nmember mass 64 25 802370655.79814196\nmember mass 67 25 802374355.03727126\nmember mass 71 25 802370284.34733188\nmember mass 74 25 802377564.61411357\nmember mass 75 25 802386587.46552575\nmember mass 76 25 802381211.85357678\nmember mass 77 25 802376535.49277556\nmember mass 78 25 802368408.29867887\nmember mass 79 25 802401212.62697554\ngroup mass 25 20 200 802362826.87139261 0 11669 386.78943099999998\n",
+      "wall_s": 388.7780327920336
+    }
+  }
+}

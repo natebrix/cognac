@@ -5,7 +5,9 @@ On tai30b column 19, a single proof replaced 20 children and saved 35.0%
 of immediate child CPU on that line. The same column left 145 grandchildren,
 versus 58 on Cognac's chosen row. That difference matters more than a
 count of assignments removed. Keep the existing branch choice on tai80b
-while testing whether a group can actually close there.
+where [neither c25 group pruned anything](replay.md). In a tighter
+tai40b replay, a geographic packet saved 19.34 CPU seconds on four
+children of the existing branch row.
 
 ## What is being bounded?
 
@@ -156,7 +158,7 @@ looks unattractive. Keep the original child starts for now.
   The last scan uses a reference-seeded pool, so it is a way of finding
   a promising test case only. The small-root rule needs no known solution.
 
-### Optional paired probe on the original Mac
+### Replaying the pair on the original Mac
 
 Keep the wide pilot and the c7 lab in place. The first command checks
 the original saved root and warm hashes and compiles in a separate
@@ -178,14 +180,8 @@ checks its external warm file too. It builds the solver objects at
 arms under `~/dev/tai80b-groups`. Rerun the same command after an
 interruption. The summary is printed and the requests, state hashes,
 member bounds, CPU and wall times are in `results.json` there.
-A 10-step smoke test from a different, short Linux root cost 92.5 CPU s.
-The actual wide Mac test has not been run here.
-
-The first question is whether a group or even a member clears the
-cutoff. If both miss by millions, keep r6 and spend the next effort
-on smaller gaps deeper in the tree. If the group closes, measure full
-child costs and the surviving frontier on the same line before deciding
-whether to change the branch choice.
+The [completed pair and follow-up](replay.md) compare CPU, bound gains
+and member closures. No repeat is required to read the records.
 
 ## Reproducing the small study
 
