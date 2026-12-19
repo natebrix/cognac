@@ -4,8 +4,8 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai60b-geo-on](runs/tai60b-geo-on/readout.md) | running | **RUNNING**: 556 of 571 units merged | - | 2026-12-19 06:17 | - |
-| [tai60b-geo-base](runs/tai60b-geo-base/readout.md) | running | **RUNNING**: 564 of 574 units merged | - | 2026-12-19 06:16 | - |
+| [tai60b-geo-on](runs/tai60b-geo-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:17 | 2026-12-19 09:56 |
+| [tai60b-geo-base](runs/tai60b-geo-base/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:16 | 2026-12-19 09:57 |
 | [sko49-est-rc-replay](runs/sko49-est-rc-replay/readout.md) | finished | **COMPLETE**: the estimate (sko49-est-rc-replay finished) | HEAVY TAIL, SETUP-BOUND, WIDE | 2026-12-17 18:00 | 2026-12-19 00:48 |
 | [sko49-est-rc](runs/sko49-est-rc/readout.md) | paused | **COMPLETE**: the estimate (sko49-est-rc-dives finished) | HEAVY TAIL, SETUP-BOUND, DEEP TAIL, WIDE | 2026-12-16 02:45 | - |
 | [tai60b-next-sweeps](runs/tai60b-next-sweeps/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:06 | 2026-12-15 21:39 |
