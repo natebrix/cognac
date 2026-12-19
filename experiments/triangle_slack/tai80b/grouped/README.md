@@ -14,6 +14,11 @@ each kept 33 children after RC. One geographic packet per node closed 18
 children. The three calls saved 18.21% of immediate CPU across the 99
 children. The follow-up also examines where broad lines occur on tai60b.
 
+**[Which line should get the packet?](policy/README.md)** The experimental
+screen kept Rule 9's choice intact and saved 136.67 CPU seconds on the
+96 immediate children of three more tai35b columns. On two row wins,
+the competing column suggested a smaller packet on the winning row itself.
+
 ## What is being bounded?
 
 For a column j and a set of rows S, the branch is the disjunction
