@@ -19,6 +19,11 @@ screen kept Rule 9's choice intact and saved 136.67 CPU seconds on the
 96 immediate children of three more tai35b columns. On two row wins,
 the competing column suggested a smaller packet on the winning row itself.
 
+[One rule for both axes](policy/README.md#one-rule-for-rows-and-columns)
+saved 8.71% of CPU through depth four in a fixed-tree tai35b replay.
+The new depth-four proofs also closed on c34. An equal-size control
+saved slightly more CPU there.
+
 ## What is being bounded?
 
 For a column j and a set of rows S, the branch is the disjunction

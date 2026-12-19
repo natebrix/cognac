@@ -8,6 +8,67 @@ the rest of the row together saved another 10.26 CPU seconds in a
 separate offline comparison. All of these nodes belong to one closely
 related family. We have no whole-solve estimate from this experiment.
 
+## One rule for rows and columns
+
+**In a fixed-tree replay of all 368 tai35b nodes through depth four,
+the two screens together saved 274.94 of 3,157.28 CPU seconds (8.71%).**
+The test keeps every original branch choice. It reuses the first
+panels below and adds a new level. The result covers this prefix with
+a fixed cutoff, a short cut phase and the original root settings.
+It gives no estimate of whole-solve speedup.
+
+[The selector](complements.py) needs one warm proof at most after RC.
+Clip negative diagonal entries to zero and total the mass of the
+survivors on the chosen line.
+
+1. If one cell has at least 90% of that mass, protect it on either axis.
+2. Otherwise, on a column, protect the distance component containing
+   at least 90%, if one exists. Components use the original locations
+   and the same 10% distance threshold as below.
+3. If there is positive mass and at least two children outside the
+   protected set, test all of them together. Skip if there is no such
+   set. A miss leaves the line intact.
+
+We simplified the rule after the replay. Originally the geographic
+case used all free cells for its denominator and required four outside
+survivors. The simplified rule chose exactly the same sets on all 43
+lines with at least three survivors. Only 12 triggered a proof. This
+does not establish equivalence on other trees.
+
+| Parent depth | Chosen line | Packet | Hits / calls | Removed | Child CPU s displaced | Proof CPU s | Net CPU s |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 1 | r18 | Cell complement | 2/2 | 8 | 22.60 | 13.29 | 9.31 |
+| 2 | c5 | Geographic | 6/6 | 107 | 287.78 | 22.15 | 265.63 |
+| 2 | c5 | Equal-size control | 3/6 | 53 | 159.68 | 78.63 | 81.05 |
+| 4 | c34 | Geographic | 4/4 | 69 | 85.38 | 3.96 | 81.42 |
+| 4 | c34 | Equal-size control | 4/4 | 69 | 96.39 | 9.07 | 87.32 |
+
+The control tests the same number of lowest-mass individual cells.
+Each control is an alternative to the geographic proof. On c5 the
+difference came mainly from avoiding three expensive misses. On c34
+the geographic proofs took only ten iterations each, while the
+controls needed 31–41. The controls still saved more CPU because they
+covered costlier children. The four c34 parents share the same two pairs
+of assignments in different orders. They test transfer to another
+branching line within one family. No column met the single-cell threshold.
+
+The 8.71% calculation charges proof calls on parents at depths 0–3
+against children at depths 1–4, with root work included in the denominator.
+The 205 children generated at depth four are unchanged. To evaluate
+the depth-four packets separately, we ran the 84 depth-five children
+in the union of the two selections. We give no credit for other children
+or their descendants. Every child credited to a proof closed independently
+in DNN or the cut phase.
+
+The archived [records](complements.json.gz) include every ordinary node
+trace used here, line diagonals, surviving labels and raw group and member
+results. The [probe](../group_probe.C) uses the outgoing 32-bit state,
+fixed parent cuts and a 200-step limit. Only the whole-group bound above
+283315445.05 counts. Each child is timed once. We charge CPU inside each
+bound, including misses, excluding checkpoint I/O and Python selection.
+Independent processes shared the host. Timings vary with load and differ
+from the earlier in-tree calls below.
+
 ## Where the rule fits
 
 [Rule 9](../../../../../latest/branch.C#L1596-L1607) in this configuration
@@ -97,9 +158,9 @@ two masks offline with [group_probe](../group_probe.C) on the saved
 These are alternative proofs of the same exclusions. Count only one.
 This exploratory row test used all three or five siblings after seeing
 the column results. It has a different minimum width from the column
-test. A useful next test is to protect one dominant cell on either
-orientation and charge every attempt, including misses. Showing a
-column bonus pays would require measuring the change in descendant CPU.
+test. The combined replay above applies this idea to both orientations.
+Measuring the effect of a column preference would also require
+accounting for the change in descendant CPU.
 
 ## A check on tai60b
 
@@ -125,6 +186,7 @@ Recomputing the numerical bounds requires the scratch build.
 ```bash
 d="$PWD/experiments/triangle_slack/tai80b/grouped"
 python3 -IB "$d/policy/check.py"
+python3 -IB "$d/policy/complements.py"
 python3 -IB "$d/policy/opportunities.py" | diff -u "$d/policy/opportunities.txt" -
 ```
 
@@ -159,4 +221,15 @@ QAP_DNN_WARM_DIR="$PWD/n35/warm" ./base -p 35.par -u 283315446 -d 0 \
   -o n35/root.state qaplib/tai35b.dat > root.log 2>&1
 python3 -IB "$d/policy/records.py" > replay.json.gz
 python3 -IB "$d/policy/check.py" replay.json.gz
+```
+
+For the combined replay, use the same clean scratch setup through
+`cp latest/bnbdrv base` above. Leave the baseline executable in
+`latest/`. With the same working directory and variables, run
+
+```bash
+mkdir -p n35/warm
+QAP_DNN_WARM_DIR="$PWD/n35/warm" QAP_NODE_TRACE="$PWD/n35/trace" \
+  ./base -p 35.par -u 283315446 -d 0 -o n35/root.state qaplib/tai35b.dat > root.log 2>&1
+python3 -IB "$d/policy/complements.py" --run combined.json.gz
 ```
