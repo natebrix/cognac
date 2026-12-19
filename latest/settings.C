@@ -28,6 +28,7 @@ static Setting TABLE[] = {
   POLICY("dnn.maxgap", NULL, 'd', "1", 0, INF, "the DNN bound only at nodes whose own relative gap (inc - QPB)/(inc - root QPB) is at most this"),
   POLICY("dnn.giveup", NULL, 'i', "0", 0, 100000000, "give up on a hopeless node after this many iterations (0: never)"),
   POLICY("dnn.warm", NULL, 'i', "0", 0, 1, "1: a child's ADMM starts from its parent's final state"),
+  POLICY("dnn.packet_geo", NULL, 'i', "0", 0, 1, "1 enables warm complement proofs after RC for a dominant cell or location component. Requires dnn.warm = 1 and pool.on = 1."),
   POLICY("dnn.giveup_warm", "QAP_DNN_GIVEUP_WARM", 'i', "0", 0, 100000000, "a warm-started node gives up after this many iterations instead of dnn.giveup (0: the same floor; the cut phase is unaffected)"),
   POLICY("dnn.ext", "QAP_DNN_EXT", 'i', "20", 0, 1000, "below the deepest depth at which a block lists the DNN bound, a child of a DNN miss keeps it for this many levels, with [settings]' DNN values"),
   POLICY("dnn.gamma1", "QAP_DNN_GAMMA1", 'd', "1.0", 0, 2, "Peaceman-Rachford first dual step (0: none)"),

@@ -64,6 +64,8 @@ def sub(text, old, new):
 SB = "\n[sb s]\nsb.k = 3\n"
 # (name, file text, a piece of the solver's message, whether the model must refuse it too)
 ERRORS = [
+    ("geographic screen needs cuts", sub(BASE, "dnn.warm = 1", "dnn.warm = 1\ndnn.packet_geo = 1"), "pool.on", True),
+    ("geographic screen needs warm state", sub(BASE, "dnn.warm = 1", "dnn.packet_geo = 1"), "dnn.warm", True),
     ("version 1", "0\n-1\n1\n 4\n 100\n 50\n 25\n 1\n 30\n 5\n", "params-v1", True),
     ("outside a section", "dnn.warm = 1\n" + BASE, "outside one", True),
     ("bad header", sub(BASE, "[block rest]", "[block]"), "needs a name", True),
@@ -163,6 +165,7 @@ def check_hash(solver, tmp):
     full = sub(BASE, "bounds = q, dnn", "bounds = q, d") + "\n[dnn d]\ncut.zone = 0.01\n"
     h0 = settings_hash(solver, full, tmp)
     same = {
+        "geo explicitly off": full.replace("dnn.warm = 1", "dnn.warm = 1\ndnn.packet_geo = 0"),
         "a comment": "# a comment\n" + full.replace("[block rest]", "# another\n[block rest]"),
         "block names": full.replace("[block top]", "[block upper]").replace("[block rest]", "[block other]"),
         "section names": full.replace("[qpb q]", "[qpb qq]").replace("bounds = q", "bounds = qq")
@@ -183,6 +186,10 @@ def check_hash(solver, tmp):
     for what, text in differ.items():
         if settings_hash(solver, text, tmp) == h0:
             bad.append(f"the hash stays the same when {what} changes")
+    pooled = sub(BASE, "dnn.warm = 1", "dnn.warm = 1\npool.on = 1")
+    geo = sub(pooled, "pool.on = 1", "pool.on = 1\ndnn.packet_geo = 1")
+    if settings_hash(solver, pooled, tmp) == settings_hash(solver, geo, tmp):
+        bad.append("geo screening left the hash unchanged")
     qpb_only = BASE.replace("bounds = q, dnn", "bounds = q")
     if settings_hash(solver, qpb_only, tmp) != settings_hash(solver, qpb_only.replace("dnn.warm = 1\n", "dnn.warm = 1\ndnn.gamma = 0.9\n"), tmp):
         bad.append("a [settings] DNN key changes the hash of a file without the DNN bound")
@@ -209,7 +216,8 @@ def model_canonical(m):
     out = []
 
     def values(d):
-        return " ".join(f"{k}={canon_value(v) if canon_value(v) != '' else chr(34) * 2}" for k, v in sorted(d.items()))
+        return " ".join(f"{k}={canon_value(v) if canon_value(v) != '' else chr(34) * 2}" for k, v in sorted(d.items())
+                        if k != "dnn.packet_geo" or v)
     for _, c, v in m.blocks:
         cond = "*" if c is None else f"{c[0]}:{2147483647 if c[1] == pv.INF else c[1]} {num(c[2])}:{num(c[3])}"
         rule = f"rule {v['rule']}"

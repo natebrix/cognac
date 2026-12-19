@@ -533,6 +533,9 @@ class V2Model:
         if any(v['sb'] is not None for _, _, v in self.blocks) and not default('dnn.warm'):
             raise V2Error(f'{where}: strong branching needs dnn.warm = 1')
         self.ext_dnn = {k: default(k) for k in keys_of('dnn')}
+        if not (default('dnn.warm') and default('pool.on')) and (self.ext_dnn['dnn.packet_geo'] or any(
+                v['dnn'] and v['dnn']['dnn.packet_geo'] for _, _, v in self.blocks)):
+            raise V2Error(f'{where}: dnn.packet_geo needs dnn.warm = 1 and pool.on = 1')
         self.run = {k: default(k) for k in keys_of('run') if k != 'par.hash'}
         self._unreachable()
 

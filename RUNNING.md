@@ -180,6 +180,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `dnn.maxgap` | `[settings]` or `[dnn]` | number | `1` | 0..inf | policy | the DNN bound only at nodes whose own relative gap (inc - QPB)/(inc - root QPB) is at most this |
 | `dnn.giveup` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | give up on a hopeless node after this many iterations (0: never) |
 | `dnn.warm` | `[settings]` | integer | `0` | 0..1 | policy | 1: a child's ADMM starts from its parent's final state |
+| `dnn.packet_geo` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1 enables warm complement proofs after RC for a dominant cell or location component. Requires dnn.warm = 1 and pool.on = 1. |
 | `dnn.giveup_warm` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | a warm-started node gives up after this many iterations instead of dnn.giveup (0: the same floor; the cut phase is unaffected) |
 | `dnn.ext` | `[settings]` | integer | `20` | 0..1000 | policy | below the deepest depth at which a block lists the DNN bound, a child of a DNN miss keeps it for this many levels, with [settings]' DNN values |
 | `dnn.gamma1` | `[settings]` or `[dnn]` | number | `1.0` | 0..2 | policy | Peaceman-Rachford first dual step (0: none) |
@@ -1161,6 +1162,30 @@ depth d always has n-d children, so only the number of misses can change.
 More QPB lookahead is not a lever. Branching on the DNN marginals is: rule 8
 in every block (`nug_deep_xbar_all.par`) cut nug30's depth-3 misses from 85
 to 59 and its CPU by 16% (above), though it lost on nug28.
+
+### Geographic packets
+
+Set `dnn.packet_geo = 1` in `[settings]` or a named `[dnn]` section.
+It defaults to off and needs `dnn.warm = 1` and `pool.on = 1` in
+`[settings]`. The branching rule still chooses the row or column.
+After the cut phase and child RC screening, the solver considers the
+surviving children on that line. It uses the nonnegative part of the
+outgoing DNN diagonal as mass.
+
+* On either axis, set aside a single assignment if it carries at least
+  90% of the surviving mass.
+* Otherwise, on a column, set aside one connected component if it
+  carries at least 90%. Use the original locations, including fixed
+  ones, and connect pairs at distance at most 10% of the diameter.
+  This step requires symmetric, nonnegative off-diagonal distances in A.
+
+Skip the test for zero mass, no qualifying set, fewer than two children
+outside it, or a missing warm state or cut pool. Otherwise test all
+outside children together in one warm DNN solve with the parent's cuts
+held fixed and a 200-iteration limit. Only a certified bound above the
+cutoff removes children. A miss leaves every child in its original order.
+Each attempt adds a `| geo cell` or `| geo region` section to the node's
+`QAP_DNN_TRACE` record. Its CPU time is included in node CPU.
 
 ### DNN strong branching (strong, sb.*)
 

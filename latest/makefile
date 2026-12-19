@@ -20,7 +20,7 @@ CFLAGS = $(CF) -std=gnu++17 -Wno-register -MMD -MP
 # The DNN bound (dnn.C; bnbdrv -x) needs LAPACK, found as described at
 # the dnntest target below. Build without it: make DNN=0.
 DNN ?= 1
-DNN_CORE = dnn.o dnncut.o amx_gemm.o rcbound.o
+DNN_CORE = geo.o dnn.o dnncut.o amx_gemm.o rcbound.o
 ifeq ($(DNN),1)
 CFLAGS += -DHAVE_DNN
 DNN_OBJ = $(DNN_CORE)

@@ -73,6 +73,18 @@ class FinishTest(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result
 
+    def test_geo_summary(self):
+        with gzip.open(self.export / "dnn.txt.gz", "wt") as out:
+            for i, removed in enumerate((0, 4)):
+                out.write(f"pid 9 depth 1 fixes 0:{i} | first lb 1 | cut 0 | cutoff 9 "
+                          f"| geo region line c2 tested 4 removed {removed} iters 10 "
+                          f"lb {6+removed} target 9 cpu 1.5 ids 1 2 3 4\n")
+        result = self.finish(RUN, "--collected", "--push")
+        self.assertIn("2 attempts, 4 children removed, 3.000 CPU s", result.stdout)
+        saved = self.git("show", f"HEAD:{RECORD}/geo.txt")
+        self.assertIn("depth 1 fixes 0:1 | region line c2", saved)
+        self.assertNotIn("pid 9", saved)
+
     def test_collect_checks_active_session_not_sso_cache(self):
         # Run the real collector against a CLI stub. Stop at the first EC2
         # read, before it needs the backend, a network or any AWS credentials.

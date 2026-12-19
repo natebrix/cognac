@@ -141,6 +141,7 @@ static bool guide_matches(const QAPAssignment &a, const Guide &g, int n)
 #include "dnn.h"
 #include "dnncut.h"
 #include "rcbound.h"
+#include "geo.h"
 #include <unistd.h>
 static void free_dnn_warm(void *p) { delete (DNNWarm *)p; }
 #endif
@@ -1706,6 +1707,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       const int dnn_ext_in = node.warm ? node.warm->dnn_ext : 0;
 #ifdef HAVE_DNN
       NodeRC rc;
+      FILE *geo_trace = nullptr;
       int rc_child_visits = 0;
       bool rc_child_witness = false;
       // the node's DNN values: its block's, or [settings]' under dnn.ext
@@ -1999,8 +2001,9 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	        fprintf(tf, " | hist");
 	        for (const auto &h : cr_trace.hist) fprintf(tf, " %d:%.4f", h.first, h.second);
 	      }
-	      fprintf(tf, "\n");
-	      fclose(tf);
+	      // Include any packet proof in this node's one DNN trace record.
+	      if (db->v.i("dnn.packet_geo")) geo_trace = tf;
+	      else { fputc('\n', tf); fclose(tf); }
 	    }
 	  }
 	  if (save && !dnn_fathomed && save->m == m && dnn_warm) dnn_keep = save;
@@ -2093,6 +2096,11 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  }
 	}
 	rc.screen(node, kid, kids, loc_kept, m, rc_child_visits, rc_child_witness, q, s);
+	if (db && kids >= 3 && std::isfinite(cut_lb) && db->v.i("dnn.packet_geo")) {
+	  DNNParams gp;
+	  dnn_solver_params(*db, gp);
+	  geo_screen(q->A, *qr, node, warm, kid, kids, loc_kept, s->getObjective() - DELTA, gp, geo_trace);
+	}
 	if (rc.child_updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	  guide_return = true;
 #endif
@@ -2225,6 +2233,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 		   stats->ier_start_time, strat, row, line, kids);
       }
 #ifdef HAVE_DNN
+      if (geo_trace) { fputc('\n', geo_trace); fclose(geo_trace); }
       rc.trace(node, m);
       if (dnn_keep) free_dnn_warm(dnn_keep);   // not handed to children
 #endif

@@ -106,6 +106,7 @@ continuationcheck:
 	./latest/dnncontinuation
 
 rcboundcheck: solver
+	$(PYTHON) tests/geo_test.py
 	$(MAKE) -C latest rcbound_test rcbound_packed_test
 	./latest/rcbound_test
 	./latest/rcbound_packed_test

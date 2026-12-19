@@ -2,6 +2,7 @@
 """Collect and check a completed Phase 1 solve. Only --push commits and pushes."""
 
 import argparse
+import gzip
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,29 @@ def run_name(value):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", value):
         raise argparse.ArgumentTypeError("expected a Phase 1 run name")
     return value
+
+
+def geo_report(path):
+    """Keep only the packet section and the node key from a traced solve."""
+    attempts = []
+    removed = 0
+    cpu = 0.
+    with gzip.open(path, 'rt') as trace:
+        for line in trace:
+            prefix, sep, packet = line.partition(' | geo ')
+            if not sep:
+                continue
+            packet = packet.partition(' | ')[0].strip()
+            fields = packet.split(' ids ')[0].split()[1:]
+            stats = dict(zip(fields[::2], fields[1::2]))
+            removed += int(stats['removed'])
+            cpu += float(stats['cpu'])
+            attempts.append(prefix.split(' | ')[0].split(' depth ')[-1] + ' | ' + packet)
+    if not attempts:
+        return ''
+    return (f'Warm packets, {len(attempts)} attempts, {removed} children removed, '
+            f'{cpu:.3f} CPU s included in node CPU\n' +
+            ''.join('depth ' + row + '\n' for row in attempts))
 
 
 def check(folder, collected):
@@ -46,6 +70,10 @@ def check(folder, collected):
         if (info.get("run") != run or info.get("status") != "finished" or
                 info.get("units_without_nodes") != 0 or info.get("dnn_missing") != 0):
             sys.exit(f"Wrong run, unfinished export or missing traces. See {manifest}.")
+        geo = geo_report(export / "dnn.txt.gz")
+        if geo:
+            summaries[folder / "geo.txt"] = geo
+            print(geo.splitlines()[0], flush=True)
         reports = ROOT / "experiments/admm_loop/early_rc"
         for name, report in (("frozen.txt", reports / "validation/gap_report.py"),
                              ("live.txt", reports / "late/live_report.py")):

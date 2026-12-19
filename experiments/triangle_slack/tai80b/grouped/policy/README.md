@@ -69,6 +69,41 @@ bound, including misses, excluding checkpoint I/O and Python selection.
 Independent processes shared the host. Timings vary with load and differ
 from the earlier in-tree calls below.
 
+## Production option and tai60b comparison
+
+The [solver](../../../../../latest/geo.C) implements the simplified rule
+above. On the twelve tai35b attempts in the replay it removed the same
+184 children. The [earlier patch](screen.patch) below records the
+exploratory column rule.
+
+The [paired launch](../../../../../infra/phase1/specs/tai60b-geo.spec)
+runs two fresh whole solves. The control uses
+[tai60b_probe2m.par](../../../../../infra/phase1/recipes/tai60b_probe2m.par),
+which [previously took 56.37 CPU h](../../../../../infra/phase1/runs/tai60b-probe2m/compare.txt).
+The other arm adds only `dnn.packet_geo = 1`. Both start at 608215055
+without a guide and must find 608215054. Each gets two 48-vCPU Spot
+workers and four coordinator slots for up to 12 hours.
+
+Launch from the repository root.
+
+```bash
+infra/phase1/start.sh --spec infra/phase1/specs/tai60b-geo.spec
+```
+
+After both finish, collect the control first.
+
+```bash
+infra/phase1/finish.py tai60b-geo-base --push &&
+infra/phase1/finish.py tai60b-geo-on --against tai60b-geo-base --push
+```
+
+Require both optimum checks and complete trees and exports. Compare total
+CPU seconds in the two new `compare.txt` files, with wall time secondary.
+If there were attempts, `geo.txt` in the treatment run lists each packet,
+its proof CPU and children removed. A single pair measures the combined
+rule. The trace distinguishes cell and region calls, but cannot tell us
+how much time the removed subtrees would have taken.
+
 ## Where the rule fits
 
 [Rule 9](../../../../../latest/branch.C#L1596-L1607) in this configuration
