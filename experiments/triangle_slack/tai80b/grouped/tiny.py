@@ -29,15 +29,35 @@ def main():
         subprocess.run(['latest/bnbdrv', '-p', '8.par', '-u', str(u), '-d', '0',
                         '-o', 'n8/root.state', 'tiny.dat'], env=env, stdout=log,
                        stderr=subprocess.STDOUT, check=True)
+    state = d / 'root.state'
+    for depth in range(3):
+        if depth:
+            child = d / f'depth{depth}.state'
+            with (d / 'log').open('a') as log:
+                subprocess.run(['latest/bnbdrv', '-p', '8.par', '-d', str(depth),
+                                '-r', state, '-o', child, 'tiny.dat'], env=env, stdout=log,
+                               stderr=subprocess.STDOUT, check=True)
+            state = child
+        warm, = (x for x in state.read_text().splitlines() if x.startswith('warm '))
+        fixed = list(map(int, warm.split()[2:n+2]))
+        rows = [i for i, j in enumerate(fixed) if j < 0]
+        cols = [j for j in range(n) if j not in fixed]
+        assert len(rows) == len(cols) == n-depth
+        feasible = np.all((np.array(fixed) == -1) | (v == fixed), axis=1)
+        check(state, rows, cols, v[feasible], val[feasible], u-.95, rng, env)
+
+
+def check(state, rows, cols, v, val, cutoff, rng, env):
     cells = set()
     requests = []
-    for j in range(n):
-        for k in range(1, n+1):
-            ids = sorted(rng.choice(n, k, replace=False))
-            tag = f'{j}-{k}'
-            cells.update((tag, i, j) for i in ids)
-            requests.append(' '.join(map(str, [tag, j, 10, 0, *ids])))
-    res = subprocess.check_output(['./group_probe', 'tiny.dat', 'n8/root.state', str(u-.95)],
+    for row, lines, members in [(False, cols, rows), (True, rows, cols)]:
+        for j in lines:
+            for k in range(1, len(members)+1):
+                ids = sorted(rng.choice(members, k, replace=False))
+                tag = ('row-' if row else 'col-') + f'{j}-{k}'
+                cells.update((tag, j, i) if row else (tag, i, j) for i in ids)
+                requests.append(' '.join(map(str, [tag, j, 10, 0, *ids])))
+    res = subprocess.check_output(['./group_probe', 'tiny.dat', state, str(cutoff)],
                                   input='\n'.join(requests)+'\n', text=True, env=env)
     total = len(cells)
     closed = 0
@@ -47,9 +67,9 @@ def main():
             cells.remove((tag, int(i), int(j)))
             exact = val[v[:, int(i)] == int(j)].min()
             assert float(lb) <= exact, (i, j, lb, exact)
-            closed += float(lb) > u-.95
+            closed += float(lb) > cutoff
     assert not cells
-    print('PASS', len(requests), 'groups', total, 'bounds tested', closed, 'above cutoff')
+    print('PASS', state, len(requests), 'groups', total, 'bounds tested', closed, 'above cutoff')
 
 
 if __name__ == '__main__':

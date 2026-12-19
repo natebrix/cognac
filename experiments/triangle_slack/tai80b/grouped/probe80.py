@@ -1,9 +1,9 @@
 """Two bounded DNN probes from the existing tai80b Mac pilot. No tree updates."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import runpy
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,7 +17,14 @@ from design import diag
 
 PILOT = runpy.run_path(str(HERE.parent / "tai80b-c7.py"))
 REV = "b50b6aad880860f97ee15fbe44139088661f36be"
+# Keep the original pair reproducible, including any cached arm on the Mac.
+PROBE = "3f099b475dddee43b196c5d7c3c546fd7c34d6e6"
 CUTOFF = 818415043.05
+
+
+def probe_file(name):
+    path = (HERE / name).relative_to(ROOT)
+    return subprocess.check_output(["git", "show", f"{PROBE}:{path}"], cwd=ROOT)
 
 
 def build(directory):
@@ -25,7 +32,7 @@ def build(directory):
     code = subprocess.check_output(["git", "archive", REV, "latest", "qaplib/tai80b.dat"], cwd=ROOT)
     subprocess.run(["tar", "-xf", "-", "-C", directory], input=code, check=True)
     for name in ("group_probe.C", "group.mk"):
-        shutil.copyfile(HERE / name, directory / name)
+        (directory / name).write_bytes(probe_file(name))
     with (directory / "build.log").open("w") as log:
         proc = subprocess.run(["make", "-C", "latest", "-j3", "-f", "../group.mk", "group_probe"],
                        cwd=directory, env=PILOT["env"](), stdout=log, stderr=subprocess.STDOUT)
@@ -64,7 +71,7 @@ def main():
     geo = list(range(3,13)) + list(range(33,43))
     mass = sorted(sorted(range(80), key=lambda i: (y[i,25], i))[:20])
     plan = {"revision": REV, "state": root["frontier_sha256"], "warm": root["warm_sha256"],
-            "code": PILOT["digest"](HERE / "group_probe.C"), "column": 25, "iterations": 200,
+            "code": sha256(probe_file("group_probe.C")).hexdigest(), "column": 25, "iterations": 200,
             "cutoff": CUTOFF, "groups": {"geo": geo, "mass": mass}}
     lab = args.lab.resolve()
     lab.mkdir(parents=True, exist_ok=True)

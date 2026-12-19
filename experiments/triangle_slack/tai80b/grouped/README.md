@@ -9,6 +9,11 @@ where [neither c25 group pruned anything](replay.md). In a tighter
 tai40b replay, a geographic packet saved 19.34 CPU seconds on four
 children of the existing branch row.
 
+**[Below the root](below.md)**, three related depth-two nodes on tai35b
+each kept 33 children after RC. One geographic packet per node closed 18
+children. The three calls saved 18.21% of immediate CPU across the 99
+children. The follow-up also examines where broad lines occur on tai60b.
+
 ## What is being bounded?
 
 For a column j and a set of rows S, the branch is the disjunction
@@ -176,7 +181,7 @@ caffeinate -i python3 -I "$p" --run
 
 Default input is `~/dev/tai80b-c7/root/root.state`. The launcher
 checks its external warm file too. It builds the solver objects at
-`b50b6aad`, never resumes the pilot as a search, and caches completed
+`b50b6aad` and the original root diagnostic at `3f099b47`. It caches completed
 arms under `~/dev/tai80b-groups`. Rerun the same command after an
 interruption. The summary is printed and the requests, state hashes,
 member bounds, CPU and wall times are in `results.json` there.
@@ -194,9 +199,10 @@ notes give their own reproduction commands.
 
 To rerun the native diagnostic, work in a fresh directory. Use the same
 BLAS for both builds. Linux here used single-threaded OpenBLAS. The
-optional synthetic test needs NumPy. It checks 288 member bounds in
-64 masks against exact constrained minima over all 40,320 permutations
-of a seeded size-eight instance. All passed, including 249 above cutoff.
+optional synthetic test needs NumPy. It checks 1,220 member bounds in
+298 row and column masks at depths zero through two against exact
+constrained minima over the 40,320 permutations of one seeded size-eight
+instance. All passed, including 1,049 above cutoff.
 This exercises numerical certificates on one example.
 
 ```bash

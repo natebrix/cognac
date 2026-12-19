@@ -77,7 +77,6 @@ def wide_root():
     """Compare the matched Mac masks. Only the hashes and records travel here."""
     import gzip
     import json
-    from hashlib import sha256
     from itertools import islice
 
     with ZipFile(HERE.parent / "full.zip") as z:
@@ -86,7 +85,8 @@ def wide_root():
     plan = data["plan"]
     assert plan["warm"] == root["warm_sha256"] and plan["state"] == root["frontier_sha256"]
     assert plan["revision"] == "b50b6aad880860f97ee15fbe44139088661f36be"
-    assert plan["code"] == sha256((HERE / "group_probe.C").read_bytes()).hexdigest()
+    # Source used by the Mac replay at 3f099b47, before non-root support.
+    assert plan["code"] == "77e13d7a2be102e5bce2c6164a329ec8672793b6243ab9a08347cc197fc7395c"
     base, cutoff = map(float, root["node"].split()[5:7])
     assert plan["column"] == 25 and plan["iterations"] == 200 and cutoff == plan["cutoff"]
     assert plan["groups"]["geo"] == list(range(3, 13)) + list(range(33, 43))
