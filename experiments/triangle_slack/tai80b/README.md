@@ -24,6 +24,60 @@ samples kept all 474 grandchildren. The immediate CPU estimate was 3.33%
 higher for c7. One heavily weighted pair accounts for the apparent
 improvement in its mean bound.
 
+## A day on AWS, tai80b-frontier
+
+**How much of the first level actually branches?** Nine of ten selected
+row-6 children kept all 79 grandchildren in earlier replays. Selection
+favored hard cases. Our first target is every child of the actual root
+decision. Count children closed, remaining gaps and grandchildren generated.
+The second target is to observe how quickly the grandchildren close and
+where the first geographic packets fire. Report coverage by parent, since
+the most expensive nodes can be missing at the deadline.
+
+This is a [bounded solve](../../../infra/phase1/specs/tai80b-frontier.spec)
+with a resumable frontier. The [recipe](../../../infra/phase1/recipes/tai80b_frontier.par)
+keeps the pilot's 3,000-step CP ceiling, unrestricted root, Rule 9,
+32-bit warm shipping and 138 comb7 regions. It extends the tai60b
+geographic recipe to 80 free assignments, including 2M live probes,
+selective child RC retries and the existing packet rule. No line is forced.
+Start at 818415044 with no guide. No solver or coordinator changes.
+
+From the repository root, launch once.
+
+```bash
+infra/phase1/start.sh --spec infra/phase1/specs/tai80b-frontier.spec
+```
+
+The 14 hours include boot, gates and the serial root. The on-demand
+r7a.2xlarge coordinator does that work alone. Budget several hours for
+the root. Four r7a.12xlarge Spot workers start only after initialization,
+with 24 solver slots each, plus two coordinating slots. This reserves
+16 GiB per worker slot against 8.83 GiB measured on a short warm child.
+Depth one has queue priority. The 600 s unit budget is checked between
+nodes, so individual nodes can take hours.
+
+The launcher shows current Spot pricing before confirmation. At constant
+prices the nominal full window is 56 worker instance-hours plus 14
+coordinator hours, before storage and requests. Boot time, reclaims,
+capacity and prices vary. The timer schedules coordinator shutdown and
+worker group scale-down. Status is private, so the email monitor can
+report startup and boot issues but cannot track ordinary solve progress.
+The launch record on the branch is public.
+
+After the window, collect the partial export and summarize it locally.
+
+```bash
+infra/phase1/collect.sh tai80b-frontier &&
+python3 -IB experiments/triangle_slack/tai80b/frontier.py
+```
+
+The ledger can still say `running` after the fleet has shut down. Look at
+the instance list and group capacity in the collection output. Unfinished
+nodes may repeat on resumption. The report counts only the root and merged
+units. Their CPU excludes interrupted work and cannot be used as the AWS
+bill or a whole-tree estimate. Keep the exported traces for analysis.
+Use `finish.py` only for a completed solve.
+
 ## Full pilot on the Mac
 
 | Node, zero-based | CP steps | Final lower bound | Solver CPU s | Of which RC s | Children kept |
