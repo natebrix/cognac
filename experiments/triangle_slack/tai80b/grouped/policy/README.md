@@ -8,6 +8,9 @@ the rest of the row together saved another 10.26 CPU seconds in a
 separate offline comparison. All of these nodes belong to one closely
 related family. We have no whole-solve estimate from this experiment.
 
+[The tai60b whole solves](#tai60b-whole-solves) tied on CPU. The two
+geographic proofs both closed, but only two columns offered a split.
+
 ## One rule for rows and columns
 
 **In a fixed-tree replay of all 368 tai35b nodes through depth four,
@@ -69,40 +72,70 @@ bound, including misses, excluding checkpoint I/O and Python selection.
 Independent processes shared the host. Timings vary with load and differ
 from the earlier in-tree calls below.
 
-## Production option and tai60b comparison
+## Production option
 
 The [solver](../../../../../latest/geo.C) implements the simplified rule
 above. On the twelve tai35b attempts in the replay it removed the same
 184 children. The [earlier patch](screen.patch) below records the
 exploratory column rule.
 
-The [paired launch](../../../../../infra/phase1/specs/tai60b-geo.spec)
-runs two fresh whole solves. The control uses
-[tai60b_probe2m.par](../../../../../infra/phase1/recipes/tai60b_probe2m.par),
-which [previously took 56.37 CPU h](../../../../../infra/phase1/runs/tai60b-probe2m/compare.txt).
-The other arm adds only `dnn.packet_geo = 1`. Both start at 608215055
-without a guide and must find 608215054. Each gets two 48-vCPU Spot
-workers and four coordinator slots for up to 12 hours.
+## tai60b whole solves
 
-Launch from the repository root.
+**CPU tied.** The [paired launch](../../../../../infra/phase1/specs/tai60b-geo.spec)
+used commit `0631fb59`, 100 slots per arm, an initial incumbent of
+608215055 and no guide. The control used
+[tai60b_probe2m.par](../../../../../infra/phase1/recipes/tai60b_probe2m.par).
+The only change was `dnn.packet_geo = 1`. Both trees passed the structural
+check and both returned the same permutation, worth 608215054.
+
+| Run | CPU s | Wall s | Nodes | DNN closures | Cut closures |
+|---|---:|---:|---:|---:|---:|
+| [Control](../../../../../infra/phase1/runs/tai60b-geo-base/compare.txt) | 209,225.9 | 13,209.2 | 740 | 380 | 189 |
+| [Packets](../../../../../infra/phase1/runs/tai60b-geo-on/compare.txt) | 209,214.1 | 13,133.8 | 724 | 365 | 189 |
+
+We matched each [attempt](../../../../../infra/phase1/runs/tai60b-geo-on/geo.txt)
+by parent fixes, branch line and child ID. The two depth-four parents
+had 1:33 and 6:59 in common and exchanged the assignments of rows 43
+and 44. Both kept 31 of 39 children on c31 after excluding rows 52–59.
+All sixteen excluded children closed individually in the control's
+first DNN solve. The single-cell attempt on r12 hit the iteration cap.
+
+| Parent | Iterations | Removed | Control CPU displaced, s | Packet CPU, s |
+|---|---:|---:|---:|---:|
+| c31, 43:45 and 44:58 | 91 | 8 | 640.691 | 67.081 |
+| c31, 43:58 and 44:45 | 90 | 8 | 647.744 | 68.818 |
+| r12, depth 12 | 200 | 0 | 0 | 68.196 |
+
+The matched work less all three attempts comes to **1,084.34 CPU s**
+(0.52% of control). This estimates the local saving. Total CPU already
+includes the packet work. Of 723 common paths, 664 outside the attempts
+had identical trace fields except time. These alone cost 987.38 s more
+in the packet run. Outside the two packets the control alone visited
+one extra leaf at depth 15, and the packet run alone visited one at
+depth 20. All 170 parents that branched in both runs chose the same line.
+
+**Coverage limited the gain.** Only two of 52 control columns had survivors
+in multiple components at 10% of the diameter, and both were hits. Lowering
+the 90% mass threshold alone cannot add more geographic attempts on these
+lines. The earlier [archived tree analysis](#a-check-on-tai60b) also found
+two opportunities.
+
+For a targeted replay, consider a 5% distance threshold only where the
+10% rule leaves one component. On the two wide c26 lines at depths 6
+and 7, setting aside rows 45–47 would leave 17 and 19 children costing
+3,956.97 and 3,699.52 control CPU s. Seven children in each set needed
+cuts. These are retrospective candidates. The traces give neither
+the mass on those three rows nor a certificate for either union.
+
+Recheck the saved runs from the repository root.
 
 ```bash
-infra/phase1/start.sh --spec infra/phase1/specs/tai60b-geo.spec
+python3 -I tools/tree_check.py infra/phase1/runs/tai60b-geo-{base,on}/nodes.txt.gz
+python3 -IB experiments/triangle_slack/tai80b/grouped/policy/whole.py
 ```
 
-After both finish, collect the control first.
-
-```bash
-infra/phase1/finish.py tai60b-geo-base --push &&
-infra/phase1/finish.py tai60b-geo-on --against tai60b-geo-base --push
-```
-
-Require both optimum checks and complete trees and exports. Compare total
-CPU seconds in the two new `compare.txt` files, with wall time secondary.
-If there were attempts, `geo.txt` in the treatment run lists each packet,
-its proof CPU and children removed. A single pair measures the combined
-rule. The trace distinguishes cell and region calls, but cannot tell us
-how much time the removed subtrees would have taken.
+The [launch and collection commands](https://github.com/natebrix/cognac/blob/0631fb5930e6e5562f8dbbf9710085f927bf8401/experiments/triangle_slack/tai80b/grouped/policy/README.md#production-option-and-tai60b-comparison)
+use the original run names. Give any repeat a fresh run name.
 
 ## Where the rule fits
 
