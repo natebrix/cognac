@@ -4,6 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
+| [tai80b-frontier](runs/tai80b-frontier/readout.md) | running | **RUNNING**: 6 of 80 units merged | - | 2026-12-20 00:28 | - |
 | [tai60b-geo-on](runs/tai60b-geo-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:17 | 2026-12-19 09:56 |
 | [tai60b-geo-base](runs/tai60b-geo-base/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:16 | 2026-12-19 09:57 |
 | [sko49-est-rc-replay](runs/sko49-est-rc-replay/readout.md) | finished | **COMPLETE**: the estimate (sko49-est-rc-replay finished) | HEAVY TAIL, SETUP-BOUND, WIDE | 2026-12-17 18:00 | 2026-12-19 00:48 |
@@ -66,13 +67,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [sko42-est-261121b](runs/sko42-est-261121b/readout.md) | paused | **COMPLETE**: the estimate (sko42-est-261121b-dives finished) | - | 2026-11-21 04:50 | - |
 | [sko42-261120b](runs/sko42-261120b/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-11-20 14:47 | 2026-11-20 19:24 |
 | [sko42-261120](runs/sko42-261120/readout.md) | stopped | **STOPPED** part-way: 7205 of 8331 units merged (qapctl stop) | - | 2026-11-20 01:13 | 2026-11-20 14:02 |
-| [tho40-tune-261119-z03](runs/tho40-tune-261119-z03/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of tho40-est2-261119 asked (depth:count 3:50,4:100) to the end under tho40c_z03.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-19 19:32 | 2026-11-20 01:20 |
-| [tho40-tune-261119-cross5](runs/tho40-tune-261119-cross5/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of tho40-est2-261119 asked (depth:count 3:50,4:100) to the end under tho40c_cross5.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-19 19:31 | 2026-11-20 00:14 |
-| [tho40-tune-261119-xbar4](runs/tho40-tune-261119-xbar4/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of tho40-est2-261119 asked (depth:count 3:50,4:100) to the end under tho40c_xbar4.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-19 19:30 | 2026-11-19 23:07 |
 | [tho40-tune-261119-base](runs/tho40-tune-261119-base/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of tho40-est2-261119 asked (depth:count 3:50,4:100) to the end under tho40c.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-19 19:30 | 2026-11-20 01:44 |
-| [tho40-est3-261119](runs/tho40-est3-261119/readout.md) | finished | **COMPLETE**: the estimate (tho40-est3-261119 finished) | HEAVY TAIL, SETUP-BOUND | 2026-11-19 19:23 | 2026-11-19 23:40 |
 | [tai50b-est-261119](runs/tai50b-est-261119/readout.md) | paused | **COMPLETE**: the estimate (tai50b-est-261119-dives finished) | HEAVY TAIL, FEW DIVES, SETUP-BOUND, WIDE | 2026-11-19 03:37 | - |
 | [tho40-est2-261119](runs/tho40-est2-261119/readout.md) | paused | **COMPLETE**: the estimate (tho40-est2-261119-dives finished) | - | 2026-11-19 02:26 | - |
-| [sko42-z25-261118](runs/sko42-z25-261118/readout.md) | stopped | **STOPPED** part-way: 149 of 404 units merged (qapctl stop) | - | 2026-11-18 21:38 | 2026-11-18 22:02 |
-| [sko42-z10-261118](runs/sko42-z10-261118/readout.md) | stopped | **STOPPED** part-way: 187 of 590 units merged (qapctl stop) | - | 2026-11-18 21:35 | 2026-11-18 22:04 |
 | [tho40-est](runs/tho40-est/readout.md) | paused | **PART-WAY**: the estimate's dives run tho40-est-dives is running, 524 of 552 dives units merged | STALE, PART-WAY, HEAVY TAIL, FEW DIVES, SETUP-BOUND | 2026-11-18 20:08 | - |
