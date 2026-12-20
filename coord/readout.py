@@ -114,7 +114,7 @@ def readout(b, run_id, now=None, dives=None):
     decided = run.get("estimate_decision")     # the estimate's decision point stopped the dives for the solve
     smp = cfg.get("sample")
     if status == "finished" and smp and smp.get("follow"):
-        verdict = (f"**COMPLETE** measured {smp['count']} depth-two nodes on overlapping row alternatives "
+        verdict = (f"**COMPLETE**\n\nThis survey measured {smp['count']} depth-two nodes on overlapping row alternatives "
                    f"from {smp['src']} and up to {smp['follow']} children each. Diagnostic only.")
     elif status == "finished" and smp and smp.get("level"):
         verdict = (f"**COMPLETE**: measured {smp['count']} nodes at depth {smp['level']} "

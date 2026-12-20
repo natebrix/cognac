@@ -111,6 +111,8 @@ def exercise(tmp):
             assert c.merge_ready() == n
         assert b.count_by_status(run) == {'merged': 3 * len(expected)}
         assert c.loop(max_wall=2, poll=.01)
+        # collect.sh reads the third line as a machine-readable verdict.
+        assert ctl('readout', run).splitlines()[2] == '**COMPLETE**'
         ctl('export', run, '--out', tmp / run / 'export')
         with gzip.open(tmp / run / 'export/nodes.txt.gz', 'rt') as f:
             rows = [line.split() for line in f]
