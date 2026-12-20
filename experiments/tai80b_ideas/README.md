@@ -8,7 +8,7 @@ folder has its own README with the tables, the commands and what is certified.
 
 | Folder | Idea | Verdict |
 |---|---|---|
-| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead.** Count rows on the existing regions close 62% of tai35b's root gap, certified |
+| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap and 58% of tai40b's, certified, and halve the tai35b tree level by level |
 | `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
 | `swapcuts/` | Cuts that say "no exchange improves the optimum" | Useful off the optimal path (6 of 6 nodes fathomed); limited on tai80b by real local optima |
 | `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
@@ -61,8 +61,44 @@ Certified, tai35b root (converged, gap 0.89%; triangles exhausted: none violated
 | + count rows, support 4 to 6 | +743,651 | |
 | exact coarse QAP inequality, priced | +221,298 | +464,630 (subsumed by the rows) |
 
-tai40b (root not converged): +543,262 at +1,500 steps. tai30b (no gap): nothing. Cost: 18% more
-CPU on tai35b. Not yet known: tai80b itself, behaviour at depth, node counts.
+tai40b (root not converged): +543,262 at +1,500 steps. tai30b (no gap): nothing.
+
+### In the solver (`coarsecuts/hyper.patch`, applied to `latest/` on this branch)
+
+One setting, `cut.hyper = K:S` (unset: today's solver, identical to the digit on tai12b, tai15b,
+nug15, nug16b, nug17 and nug18, in two separate builds). A pool row is now `(region, k, members, signs)`;
+the four triangles are its three-member cases and are written to state files as before. A child
+keeps a row whose member it fixes (k less the member's sign if it went inside the region).
+Validity: 300 random instances at n = 8 against enumeration, no bound above its node's optimum;
+the same test with the right-hand side lowered by one fails on 38 of 40.
+
+Roots from scratch through `bnbdrv`, certified, equal steps, `cut.hyper = 300:6`:
+
+| root | steps | rows off | rows on | gain | of the root gap |
+|---|---:|---:|---:|---:|---:|
+| tai35b | 6,000 | 280,789,962 | 282,450,105 | +1,660,143 | 65.7% |
+| tai40b | 3,000 | 635,055,622 | 636,322,848 | +1,267,226 | 57.7% |
+
+The arm with the rows passes the other arm's final bound at step 1,640 on both. Cost per step:
++7% on tai35b, +0.2% on tai40b; estimated under 2% at n = 80.
+
+The tree below the tai35b root (production recipe, children's phases capped at 400 steps):
+
+| | rows off | rows on |
+|---|---:|---:|
+| nodes at depths 1 to 5 | 871 | 393 |
+| DNN CPU s at depths 1 to 5 | 3,062 | 1,234 |
+| open at depth 6 | 300 | 60 |
+| whole tree | stopped (unknown) | 985 nodes, optimum proved, 2,492 s |
+
+The gain travels in the pool: the four hard depth-one children start 1.35M higher on average in
+their first solve, and children that inherit the rows without separating any do as well as
+children that separate (400 steps). With 250-step phases everywhere (the small study's recipe)
+the rows gain nothing: tai25b 262 against 255 nodes, tai30b 849 against 959 at equal CPU. So the
+rows belong in long phases (the root, the first levels) and in the pool below them.
+
+Not known: tai80b itself (one root, about two hours on a fast machine, is the next test), any
+n >= 50, tuning of K and S.
 
 ## Swap cuts (`swapcuts/`), and their limit on tai80b (`lead/stable.cpp`)
 
@@ -96,5 +132,5 @@ A real factor per level, not orders of magnitude, and it multiplies with a bette
 - `lead/stable.cpp`: the search above. `lead/perm_check.py PERMS`: rescoring, improving exchanges
   and the 2-exchange descent of its witnesses.
 
-Nothing in `latest/` was changed by these studies; the two solver patches are being written in
-private copies (`swapcuts/swaprows.patch`, `coarsecuts/hyper.patch`, when they exist).
+`latest/` carries the count rows (`coarsecuts/hyper.patch`, above). The swap rows are still a
+patch against the solver before the count rows (`swapcuts/swaprows.patch`, in progress).

@@ -40,7 +40,7 @@ est.xbar_mix = 0.3
 # (dnn.retry = 1), as in the bound lab's tai solves and the level-by-level rehearsal.
 # tai50b_size: the cluster-region cut phase at every DNN miss, CP form, pools inherited
 pool.on = 1
-cut.regions = /home/user/cognac/infra/phase1/recipes/tai50b.regions
+cut.regions = /home/user/cognac/experiments/bound_lab/regions/regions/tai50b.comb.txt
 cut.side = 0
 cut.cp = 100:1000
 cut.warmy = 1

@@ -19,8 +19,13 @@ DATA = ROOT / "qaplib/tai80b.dat"
 UB = 818415044
 
 
-def recipe(short, control):
+def recipe(short, control, hyper=None):
     text = (HERE / "pilot.par").read_text()
+    if hyper:
+        # Rows on four or more members of a region (cut.hyper, RUNNING.md).
+        if "cut.cp = 100:1000\n" not in text:
+            raise ValueError("Missing cut.cp")
+        text = text.replace("cut.cp = 100:1000\n", f"cut.cp = 100:1000\ncut.hyper = {hyper}\n")
     if short:
         # Force a first-solve give-up as soon as a 50-step gap comparison
         # is available. Leave room for one early check on the warm child.
@@ -101,11 +106,11 @@ def record(folder, case):
     return info
 
 
-def run(folder, case, solver, short, control):
+def run(folder, case, solver, short, control, hyper=None):
     if score("tai80b") != UB - 1:
         raise ValueError("Unexpected reference objective")
     par = folder / ("short.par" if short else "pilot.par")
-    text = recipe(short, control)
+    text = recipe(short, control, hyper)
     if case == "root":
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "warm").mkdir()
@@ -150,5 +155,6 @@ if __name__ == "__main__":
     p.add_argument("--solver", type=Path, default=ROOT / "latest/bnbdrv")
     p.add_argument("--full", action="store_true", help="use full budgets, potentially many hours")
     p.add_argument("--control", action="store_true", help="retain the 60-free limit")
+    p.add_argument("--hyper", metavar="K:S", help="set cut.hyper, e.g. 300:6 (default: unset)")
     a = p.parse_args()
-    run(a.folder.resolve(), a.case, a.solver.resolve(), not a.full, a.control)
+    run(a.folder.resolve(), a.case, a.solver.resolve(), not a.full, a.control, a.hyper)

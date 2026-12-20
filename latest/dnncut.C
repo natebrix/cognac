@@ -1,6 +1,7 @@
 // dnncut.C: the cut phase on top of the DNN bound (see dnncut.h): regional
-// Boolean triangle cuts projected inside the ADMM's Y-step (CP-ADMM), and a
-// parent's pool of them handed to its children.
+// rows (the Boolean triangles and, with cut.hyper, their relatives on more
+// members) projected inside the ADMM's Y-step (CP-ADMM), and a parent's pool
+// of them handed to its children.
 #include "dnncut.h"
 #include <cstdio>
 #include <cstdlib>
@@ -26,13 +27,66 @@ DNNCutParams::DNNCutParams()
   cp_extrap = 0; cp_extrap_gamma = 1.0; cp_extrap_guard = 30; cp_extrap_mode = 2;
   cp_wc_gap = 0; cp_wc_deficit = 0;
   ho_n0 = ho_a = ho_b = 0; ho_phi = 1.5; ho_w = 0; ho_p = 2; ho_kappa = 0;
+  hyp_k = 0; hyp_max = 6; other_at = NULL;
 }
 
 namespace {
 
-// a regional triangle in region s on the free elements a < b < c of the other
-// side (local indices): type 0/1/2 = apex a/b/c, 3 = the sum inequality
-struct Cut { int type, a, b, c, s; double mu; };
+// A regional row: for the 0/1 memberships z of the other side's free elements in
+// region s, a signed set b (sgn = +-1 on mem, local indices, ascending) and an
+// integer k,
+//   (b.z - k)(b.z - k - 1) >= 0,
+// b.z being an integer (a hypermetric inequality of the membership vector).
+// Halved, in the moments p_i = E z_i and W_ij = E z_i z_j:
+//   sum_i c_i p_i - sum_{i<j} b_i b_j W_ij <= k (k + 1) / 2,   c_i = k (b_i = +1), -(k + 1) (b_i = -1).
+// b and -b with -k - 1 give the same row: sgn[0] = +1 (canonical). With P the
+// positive and N the negative members, Y >= 0 implies the row (a nonnegative
+// combination of 1, z_i or 1 - z_i, and their pair products) unless
+// -|N| < k < |P| - 1 (nontrivial); three members then leave exactly the four
+// Boolean triangles (tri_cut), fewer none. A pool's Cut is canonical and nontrivial.
+struct Cut { int s, k; std::vector<int> mem; std::vector<signed char> sgn; double mu; };
+
+// the Boolean triangle on a < b < c: type 0/1/2 = apex a/b/c (W_xy + W_xz - W_yz <= p_x),
+// 3 = the sum inequality (p_a + p_b + p_c - W_ab - W_ac - W_bc <= 1)
+Cut tri_cut(int type, int a, int b, int c, int s, double mu)
+{
+  static const signed char sg[4][3] = {{1, -1, -1}, {1, -1, 1}, {1, 1, -1}, {1, 1, 1}};
+  static const int kk[4] = {-1, 0, 0, 1};
+  return {s, kk[type], {a, b, c}, {sg[type][0], sg[type][1], sg[type][2]}, mu};
+}
+
+// the triangle type of a row of three members, else -1
+int tri_type(const Cut &t)
+{
+  if (t.mem.size() != 3) return -1;
+  for (int type = 0; type < 4; type++) {
+    const Cut u = tri_cut(type, 0, 1, 2, 0, 0);
+    if (u.k == t.k && u.sgn == t.sgn) return type;
+  }
+  return -1;
+}
+
+// sgn[0] = +1; false for a row that says nothing (fewer than three members, or k outside
+// -|N| < k < |P| - 1)
+bool canonical(Cut &t)
+{
+  if (t.mem.size() < 3 || t.sgn.size() != t.mem.size()) return false;
+  if (t.sgn[0] < 0) { for (signed char &v : t.sgn) v = (signed char)-v; t.k = -t.k - 1; }
+  int np = 0;
+  for (signed char v : t.sgn) np += v > 0;
+  const int nn = (int)t.sgn.size() - np;
+  return -nn < t.k && t.k < np - 1;
+}
+
+// what a row costs a permutation's objective at most, per unit of mu: the entries of its
+// term that a permutation reads (one diagonal a member, two halves a pair) and its constant
+double cut_weight(const Cut &t)
+{
+  const double n = (double)t.mem.size();
+  double w = 0.5 * fabs((double)t.k * (t.k + 1)) + 0.5 * n * (n - 1);
+  for (signed char v : t.sgn) w += v > 0 ? fabs((double)t.k) : fabs((double)(t.k + 1));
+  return w;
+}
 
 struct Region { std::string name; std::vector<int> loc; };   // local indices on `side`
 
@@ -79,10 +133,13 @@ void aggregate_all(const std::vector<Region> &regions, const std::vector<double>
 // the constant of a cut lin(Y) <= rhs, moved into the shift as mu * rhs
 double cut_rhs(const Cut &t)
 {
-  return t.type == 3 ? 1.0 : 0.0;
+  return (double)(t.k * (t.k + 1) / 2);
 }
 
-double rviolation(const Cut &t, const std::vector<double> &p, const std::vector<double> &W, int m)
+// a triangle as the separation enumerates it (tri_cut gives its row)
+struct Tri { int type, a, b, c, s; };
+
+double rviolation(const Tri &t, const std::vector<double> &p, const std::vector<double> &W, int m)
 {
   auto w = [&](int i, int j) { return W[(size_t)i * m + j]; };
   const int i = t.a, j = t.b, k = t.c;
@@ -112,14 +169,12 @@ double add_rcut(const Cut &t, const Region &S, std::vector<double> &L, const Lif
       L[r * n1 + r] += v; abs_ += fabs(v);
     }
   };
-  const int i = t.a, j = t.b, k = t.c;
-  if (t.type < 3) {
-    const int apex = t.type == 0 ? i : (t.type == 1 ? j : k);
-    const int o1 = t.type == 0 ? j : i, o2 = t.type == 2 ? j : k;
-    pair(apex, o1, mu); pair(apex, o2, mu); pair(o1, o2, -mu); lin(apex, -mu);
-  } else {
-    lin(i, mu); lin(j, mu); lin(k, mu);
-    pair(i, j, -mu); pair(i, k, -mu); pair(j, k, -mu);
+  // every entry of L receives one addition per row, so the order of the terms is free
+  const int n = (int)t.mem.size();
+  for (int x = 0; x < n; x++) {
+    const double c = t.sgn[x] > 0 ? (double)t.k : -(double)(t.k + 1);
+    if (c != 0) lin(t.mem[x], mu * c);
+    for (int y = x + 1; y < n; y++) pair(t.mem[x], t.mem[y], t.sgn[x] * t.sgn[y] > 0 ? -mu : mu);
   }
   return abs_;
 }
@@ -171,9 +226,15 @@ int assemble(const std::vector<Cut> &cuts, const std::vector<Region> &regions, c
 
 // a parent's pool remapped to this node (dnncut.h, DNNPool): regions to the
 // node's free region-side elements, matched to `regions` or appended (empty or
-// full ones dropped with their cuts); a triangle with a fixed member dropped, as
-// is a cut of another type (the box cuts, type 8, of the cut rounds removed on
-// Dec 3, 2026). Appends to cuts and returns the number kept.
+// full ones dropped with their cuts). A row's member that the node has fixed
+// leaves the row: with cp.other_at, k <- k - b_i when it was fixed inside the
+// parent's region (z_i = 1) and unchanged when outside (z_i = 0); without
+// other_at the row is dropped. A row left with fewer than three members or a
+// trivial k is dropped (a triangle with a fixed member always is), as is a cut
+// of an unknown type (the box cuts, type 8, of the cut rounds removed on Dec 3,
+// 2026). Rows that become equal (two regions with the same free part, or a row
+// reduced to another) stay separate rows, as equal triangles always have.
+// Appends to cuts and returns the number kept.
 int remap_pool(const DNNPool &in, const std::vector<int> &free_orig, int n_orig, const DNNCutParams &cp,
                std::vector<Region> &regions, std::vector<Cut> &cuts, int &dropped)
 {
@@ -198,13 +259,30 @@ int remap_pool(const DNNPool &in, const std::vector<int> &free_orig, int n_orig,
   dropped = 0;
   for (const DNNPoolCut &c : in.cuts) {
     if (c.region < 0 || c.region >= (int)rmap.size() || rmap[c.region] < 0 || !(c.mu > 0)) { dropped++; continue; }
+    // the row in original indices
+    Cut row;
+    if (c.type >= 0 && c.type <= 3 && c.mem.size() == 3) row = tri_cut(c.type, c.mem[0], c.mem[1], c.mem[2], 0, c.mu);
+    else if (c.type == DNN_POOL_ROW && c.mem.size() >= 3) {
+      row.k = c.b; row.mu = c.mu;
+      for (int x : c.mem) { row.mem.push_back(x < 0 ? -x - 1 : x); row.sgn.push_back(x < 0 ? -1 : 1); }
+    } else { dropped++; continue; }
     bool ok = true;
-    for (int x : c.mem) ok = ok && x >= 0 && x < n_orig;
-    if (!ok || !(c.type >= 0 && c.type <= 3 && c.mem.size() == 3)) { dropped++; continue; }
-    const int a = olocal[c.mem[0]], b = olocal[c.mem[1]], d = olocal[c.mem[2]];
-    if (a < 0 || b < 0 || d < 0 || !(a < b && b < d)) { dropped++; continue; }
-    cuts.push_back({c.type, a, b, d, rmap[c.region], c.mu});
+    for (int x : row.mem) ok = ok && x >= 0 && x < n_orig;
+    Cut out;
+    out.s = rmap[c.region]; out.k = row.k; out.mu = c.mu;
+    for (size_t x = 0; ok && x < row.mem.size(); x++) {
+      const int l = olocal[row.mem[x]];
+      if (l >= 0) { out.mem.push_back(l); out.sgn.push_back(row.sgn[x]); continue; }
+      // fixed since the pool was written: inside the parent's region or outside it
+      const int at = cp.other_at && row.mem[x] < (int)cp.other_at->size() ? (*cp.other_at)[row.mem[x]] : -1;
+      if (at < 0) { ok = false; break; }
+      const std::vector<int> &S = in.regions[c.region];
+      if (std::find(S.begin(), S.end(), at) != S.end()) out.k -= row.sgn[x];
+    }
+    for (size_t x = 1; ok && x < out.mem.size(); x++) ok = out.mem[x - 1] < out.mem[x];
+    if (!ok || !canonical(out)) { dropped++; continue; }
     kept++;
+    cuts.push_back(out);
   }
   return kept;
 }
@@ -226,8 +304,15 @@ void export_pool(const std::vector<Cut> &cuts, const std::vector<Region> &region
       out.regions.push_back(r);
     }
     DNNPoolCut pc;
-    pc.type = c.type; pc.region = rid[c.s]; pc.mu = c.mu; pc.b = 0;
-    pc.mem = {other_orig[c.a], other_orig[c.b], other_orig[c.c]};
+    pc.region = rid[c.s]; pc.mu = c.mu;
+    pc.type = tri_type(c);
+    if (pc.type >= 0) {   // a triangle keeps the form it has always had in state files
+      pc.b = 0;
+      for (int x : c.mem) pc.mem.push_back(other_orig[x]);
+    } else {
+      pc.type = DNN_POOL_ROW; pc.b = c.k;
+      for (size_t x = 0; x < c.mem.size(); x++) pc.mem.push_back(c.sgn[x] > 0 ? other_orig[c.mem[x]] : -other_orig[c.mem[x]] - 1);
+    }
     out.cuts.push_back(pc);
   }
 }
@@ -322,24 +407,18 @@ static std::vector<Region> cut_regions(const DNNCutParams &cp, const std::vector
 struct CPTerm { int i, j; double c; };          // j < 0: c p_i; else i < j: c W_ij
 struct CPCut { int s, t0, t1, src; double h, g2, absrow; };   // terms [t0, t1); src: index in the pool
 
-// the terms and right-hand side of a regional cut (the sign convention of
-// add_rcut and cut_rhs), pairs normalised to i < j and merged
+// the terms and right-hand side of a regional row (the sign convention of
+// add_rcut and cut_rhs), ordered by (i, j) with a member's p term first
 void cp_cut_terms(const Cut &t, std::vector<CPTerm> &out, double &h)
 {
-  std::map<std::pair<int, int>, double> acc;
-  auto lin = [&](int i, double v) { acc[{i, -1}] += v; };
-  auto pair = [&](int i, int j, double v) { acc[{std::min(i, j), std::max(i, j)}] += v; };
-  const int i = t.a, j = t.b, k = t.c;
-  if (t.type < 3) {
-    const int apex = t.type == 0 ? i : (t.type == 1 ? j : k);
-    const int o1 = t.type == 0 ? j : i, o2 = t.type == 2 ? j : k;
-    pair(apex, o1, 1); pair(apex, o2, 1); pair(o1, o2, -1); lin(apex, -1);
-  } else {
-    lin(i, 1); lin(j, 1); lin(k, 1); pair(i, j, -1); pair(i, k, -1); pair(j, k, -1);
+  out.clear();
+  const int n = (int)t.mem.size();
+  for (int x = 0; x < n; x++) {
+    const double c = t.sgn[x] > 0 ? (double)t.k : -(double)(t.k + 1);
+    if (c != 0) out.push_back({t.mem[x], -1, c});
+    for (int y = x + 1; y < n; y++) out.push_back({t.mem[x], t.mem[y], t.sgn[x] * t.sgn[y] > 0 ? -1.0 : 1.0});
   }
   h = cut_rhs(t);
-  out.clear();
-  for (auto &e : acc) if (e.second != 0) out.push_back({e.first.first, e.first.second, e.second});
 }
 
 class CutProjector : public DNNYCuts {
@@ -354,7 +433,7 @@ public:
   // violation, appended with nu = 0
   int sep_every = 0, sep_k = 0;
   std::vector<Cut> pool;           // the cuts (CPCut::src indexes it)
-  std::set<std::vector<int>> keys; // the pool's triangles
+  std::set<std::vector<int>> keys; // the pool's rows
   int n_sep = 0, last_found = 0, last_added = 0, n_added = 0;
   double last_maxv = 0, t_sep = 0;
   // the stall rule per check (dnn_cut_cp): after stall_window iterations, stop when
@@ -393,7 +472,13 @@ public:
   int n_p = 0, n_h = 0;
   static double tcpu() { timespec ts; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts); return ts.tv_sec + 1e-9 * ts.tv_nsec; }
 
-  static std::vector<int> cut_key(const Cut &c) { return {c.type, c.a, c.b, c.c, c.s}; }
+  static std::vector<int> cut_key(const Cut &c)
+  {
+    std::vector<int> v = {c.s, c.k};
+    v.insert(v.end(), c.mem.begin(), c.mem.end());
+    v.insert(v.end(), c.sgn.begin(), c.sgn.end());
+    return v;
+  }
 
   // the cut pool[ci] into the projector (terms, ||G||^2, magnitudes); false when it
   // has no terms
@@ -756,14 +841,108 @@ public:
     if (separating) separate(Pag, Wag);
   }
 
+  // The rows of four or more members (cut.hyper = K:S), on the same moments: per region, the
+  // elements with 0.02 < p < 0.98 (the others change b.p by nearly an integer and the variance
+  // by nearly nothing, and on an iterate, whose Cov is not exactly PSD, only collect noise),
+  // Cov_ij = W_ij - p_i p_j, and E (b.z - k)(b.z - k - 1) = b'Cov b - f (1 - f) at k = floor(b.p),
+  // f = b.p - k. hyp_starts greedy descents per region from a random signed set of 3 to 6
+  // members, by single changes of b_i among -1, 0, +1 within hyp_max members. Kept: 4 to
+  // hyp_max members, nontrivial k, the halved row violated by more than 1e-4 (the triangles'
+  // threshold); the hyp_k most violated ones not in the pool are appended with nu = 0.
+  // Reproducible: one std::mt19937 per (separation, region), seeded with
+  // 12345 + 7919 n_sep + s and read only through % (no distribution object, no global state),
+  // and ties in the ranking broken by the row itself: the rows are a function of the moments.
+  int hyp_k = 0, hyp_max = 6, hyp_starts = 40;
+  int hyp_rows = 0, last_hyp_found = 0, last_hyp_added = 0;
+  double last_hyp_maxv = 0;
+  void separate_hyper(const std::vector<double> &Pm, const std::vector<double> &Wm)
+  {
+    const size_t mm = (size_t)m * m;
+    std::vector<std::pair<double, std::vector<int>>> found;   // (E, the row's key)
+    std::vector<int> amb, b;
+    std::vector<double> C, Cb, pa;
+    for (int s = 0; s < R; s++) {
+      const double *p = &Pm[(size_t)s * m], *W = &Wm[s * mm];
+      amb.clear();
+      for (int i = 0; i < m; i++) if (p[i] > 0.02 && p[i] < 0.98) amb.push_back(i);
+      const int na = (int)amb.size();
+      if (na < 4) continue;
+      C.assign((size_t)na * na, 0.0); pa.resize(na);
+      for (int x = 0; x < na; x++) {
+        const int i = amb[x];
+        pa[x] = p[i];
+        C[(size_t)x * na + x] = p[i] - p[i] * p[i];
+        for (int y = x + 1; y < na; y++)
+          C[(size_t)x * na + y] = C[(size_t)y * na + x] = W[(size_t)i * m + amb[y]] - p[i] * p[amb[y]];   // amb ascends: i < j
+      }
+      auto val = [](double bq, double sum) { const double f = sum - floor(sum); return bq - f * (1 - f); };
+      std::mt19937 rng(12345u + 7919u * (unsigned)n_sep + (unsigned)s);
+      b.resize(na); Cb.resize(na);
+      for (int st = 0; st < hyp_starts; st++) {
+        std::fill(b.begin(), b.end(), 0);
+        const int sz = std::min(hyp_max, 3 + (int)(rng() % 4));
+        for (int t = 0; t < sz; t++) {
+          const int sign = (rng() & 1) ? 1 : -1;   // drawn before the member, in every compiler
+          b[rng() % (unsigned)na] = sign;
+        }
+        double cur, sum;
+        int nz;
+        for (;;) {
+          double bq = 0;
+          sum = 0; nz = 0;
+          for (int x = 0; x < na; x++) {
+            double v = 0;
+            for (int y = 0; y < na; y++) if (b[y]) v += C[(size_t)x * na + y] * b[y];
+            Cb[x] = v; bq += b[x] * v; sum += b[x] * pa[x]; nz += b[x] != 0;
+          }
+          cur = val(bq, sum);
+          double best = cur - 1e-12;
+          int bi = -1, bd = 0;
+          for (int x = 0; x < na; x++)
+            for (int d = -1; d <= 1; d += 2) {
+              if (abs(b[x] + d) > 1 || (!b[x] && nz >= hyp_max)) continue;
+              const double q = val(bq + 2 * d * Cb[x] + C[(size_t)x * na + x], sum + d * pa[x]);
+              if (q < best) { best = q; bi = x; bd = d; }
+            }
+          if (bi < 0) break;
+          b[bi] += bd;
+        }
+        if (nz < 4 || nz > hyp_max || !(cur < -2e-4)) continue;
+        Cut t;
+        t.s = s; t.k = (int)floor(sum); t.mu = 0;
+        for (int x = 0; x < na; x++) if (b[x]) { t.mem.push_back(amb[x]); t.sgn.push_back((signed char)b[x]); }
+        if (!canonical(t)) continue;
+        found.push_back({cur, cut_key(t)});
+      }
+    }
+    std::sort(found.begin(), found.end());
+    found.erase(std::unique(found.begin(), found.end()), found.end());
+    int added = 0;
+    for (const auto &f : found) {
+      if (added >= hyp_k) break;
+      if (keys.count(f.second)) continue;
+      const size_t n = (f.second.size() - 2) / 2;
+      Cut t;
+      t.s = f.second[0]; t.k = f.second[1]; t.mu = 0;
+      t.mem.assign(f.second.begin() + 2, f.second.begin() + 2 + n);
+      for (size_t x = 0; x < n; x++) t.sgn.push_back((signed char)f.second[2 + n + x]);
+      pool.push_back(t);
+      if (add_cut((int)pool.size() - 1)) added++;
+      else pool.pop_back();
+    }
+    hyp_rows += added; last_hyp_added = added; last_hyp_found = (int)found.size();
+    last_hyp_maxv = found.empty() ? 0.0 : -0.5 * found[0].first;
+  }
+
   // separation on the moments (Pm, Wm) of a Y-step's output: the regional triangles
   // (types 0-3 on i < j < k of every region, violation above 1e-4, ranked by violation),
-  // the sep_k most violated ones not in the pool appended with nu = 0
+  // the sep_k most violated ones not in the pool appended with nu = 0; then, with
+  // cut.hyper, the rows of more members (separate_hyper)
   void separate(const std::vector<double> &Pm, const std::vector<double> &Wm)
   {
     const double t0 = tcpu();
     const size_t mm = (size_t)m * m;
-    std::vector<std::pair<double, Cut>> found;
+    std::vector<std::pair<double, Tri>> found;
     std::vector<double> p(m), W(mm);
     double vmax = 0;
     for (int s = 0; s < R; s++) {
@@ -773,7 +952,7 @@ public:
         for (int j = i + 1; j < m; j++)
           for (int k = j + 1; k < m; k++)
             for (int type = 0; type < 4; type++) {
-              Cut t = {type, i, j, k, s, 0.0};
+              const Tri t = {type, i, j, k, s};
               const double v = rviolation(t, p, W, m);
               vmax = std::max(vmax, v);
               if (v > 1e-4) found.push_back({v, t});
@@ -784,16 +963,18 @@ public:
     // partial sort of up to ~1M candidates instead of a full one
     const size_t want = std::min(found.size(), std::max<size_t>(1, (size_t)sep_k + cuts.size()));
     std::partial_sort(found.begin(), found.begin() + want, found.end(),
-                      [](const std::pair<double, Cut> &u, const std::pair<double, Cut> &w) { return u.first > w.first; });
+                      [](const std::pair<double, Tri> &u, const std::pair<double, Tri> &w) { return u.first > w.first; });
     int added = 0;
     for (size_t q = 0; q < want; q++) {
-      auto &f = found[q];
+      const Tri &f = found[q].second;
       if (added >= sep_k) break;
-      if (keys.count(cut_key(f.second))) continue;
-      pool.push_back(f.second);
+      const Cut t = tri_cut(f.type, f.a, f.b, f.c, f.s, 0.0);
+      if (keys.count(cut_key(t))) continue;
+      pool.push_back(t);
       if (add_cut((int)pool.size() - 1)) added++;
       else pool.pop_back();
     }
+    if (hyp_k > 0 && hyp_max >= 4) separate_hyper(Pm, Wm);
     n_sep++; n_added += added; last_added = added; last_found = (int)found.size(); last_maxv = vmax;
     t_sep += tcpu() - t0;
   }
@@ -970,6 +1151,11 @@ public:
       snprintf(buf, sizeof buf, " | pool %zu sep %d (last: violated %d max %.4f added %d; total added %d) sep %.1f s",
                cuts.size(), n_sep, last_found, last_maxv, last_added, n_added, t_sep);
       s += buf;
+      if (hyp_k > 0) {
+        snprintf(buf, sizeof buf, " | hyper rows %d (last: found %d max %.4f added %d)", hyp_rows, last_hyp_found,
+                 last_hyp_maxv, last_hyp_added);
+        s += buf;
+      }
     }
     return s;
   }
@@ -1034,7 +1220,7 @@ bool dnn_pool_decode(const std::string &s, DNNPool &p)
 DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
                          const DNNParams &par, const std::vector<int> &free_orig, int n_orig,
                          const DNNCutParams &cp, const DNNWarm *start, DNNWarm *save,
-                         int *kept, int *dropped)
+                         int *kept, int *dropped, int *kept_rows)
 {
   const int m = A->m, n1 = m * m + 1;
   const Lift lift = {m, cp.side};
@@ -1045,6 +1231,7 @@ DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
     nk = remap_pool(*cp.pool_in, free_orig, n_orig, cp, regions, cuts, nd);
   if (kept) *kept = nk;
   if (dropped) *dropped = nd;
+  if (kept_rows) { *kept_rows = 0; for (const Cut &c : cuts) *kept_rows += c.mem.size() > 3; }
   std::vector<double> L;
   DNNParams p = par;
   FrozenRC frozen;
@@ -1065,8 +1252,9 @@ DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
       // diagonals, three symmetric pairs (two halves each), and one
       // constant. Each entry is a sum of at most k terms. Bound the
       // assembly error by 7 gamma_(k+2) sum(mu), rounded up generously.
+      // A row of more members weighs cut_weight in place of a triangle's 7.
       long double sum = 0;
-      for (const Cut &c : cuts) sum += c.mu;
+      for (const Cut &c : cuts) sum += c.mu * std::max(1.0L, (long double)cut_weight(c) / 7);
       const double err = 16 * DBL_EPSILON * (cuts.size() + 2.0) * sum;
       if (std::isfinite(err) && std::isfinite(hsum)) {
         frozen = {cp.rc_frozen_nodes, shift, hsum, err};
@@ -1107,7 +1295,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   DNNCutResult out;
   out.first_lb = first_lb; out.best_lb = first_lb; out.status = -1;
   out.rounds = 0; out.iterations = 0; out.cpu = 0; out.active = 0; out.stalled = 0; out.gaveup = 0;
-  out.nregions = 0;
+  out.nregions = 0; out.hyp_rows = out.hyp_active = -1;
   // the phase starts from the first solve's state (dnn_bound always saves it)
   if ((cp.side != 0 && cp.side != 1) || !warm || warm->m != m || warm->Y.size() != nn || warm->Z.size() != nn ||
       !(warm->scale > 0)) {
@@ -1130,6 +1318,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   out.nregions = (int)regions.size();
   CutProjector pj(m, regions, cuts, cp.side);
   pj.sweeps = std::max(1, cp.cp_sweeps); pj.passes = std::max(1, cp.cp_passes);
+  pj.hyp_k = std::max(0, cp.hyp_k); pj.hyp_max = cp.hyp_max;
   {
     const int R = (int)regions.size();
     std::vector<double> Pm((size_t)R * m, 0.0), Wm((size_t)R * mm, 0.0);
@@ -1203,6 +1392,11 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   out.status = out.best_lb > cutoff ? DNN_FATHOMED : res.status;
   out.hist = pj.best_hist;
   for (double v : pj.nu) out.active += v > 0;
+  if (pj.hyp_k > 0) {
+    out.hyp_rows = out.hyp_active = 0;
+    for (size_t t = 0; t < pj.cuts.size(); t++)
+      if (pj.pool[pj.cuts[t].src].mem.size() > 3) { out.hyp_rows++; out.hyp_active += pj.nu[t] > 0; }
+  }
   if (cp.pool_out && cp.other_orig && out.status != DNN_FATHOMED) {
     // the children's pool: the cuts with nu > 0 at the final mu_D = scale beta nu, handed
     // on with the final state; a phase that did not inherit hands on a pool only when
@@ -1233,5 +1427,8 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
     printf("cp phase  lb %.4f (first %.4f)  status %s  iters %d  separations %d  pool %zu  active %d  stalled %d  gaveup %d  cpu %.1f\n",
            out.best_lb, first_lb, dnn_status_name(out.status), out.iterations, out.rounds, pj.cuts.size(), out.active,
            out.stalled, out.gaveup, out.cpu);
+  if (cp.verbose && pj.hyp_k > 0)
+    printf("cp phase  rows of four or more members: %d separated, %d in the pool, %d active\n", pj.hyp_rows, out.hyp_rows,
+           out.hyp_active);
   return out;
 }

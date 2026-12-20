@@ -8,7 +8,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 mkdir -p $W; cd $W
 strip() { sed -E 's/cpu [0-9.e+-]+/cpu X/g; s/cpcpu [0-9.]+/cpcpu X/g; s/[0-9.]+ s\b/X s/g; /^ *[0-9]+ +[0-9]+\t/s/\t *[0-9.]+$/\tT/' "$1" |   # (the per-level tables end in a time)
    grep -v -i -E 'time|seconds|host|^Date|cpu|per second|elapsed' |
-  grep -v -E '^settings [0-9]+ hash|^setting cut.swap 0 default|^setting QAP_(DNN|NODE)_TRACE'; }   # the registry's new key; file names
+  grep -v -E '^settings [0-9]+ hash|^setting cut.swap(_eff)? [0-9.]+ default|^setting QAP_(DNN|NODE)_TRACE'; }   # the registry's new key; file names
 for t in tai12b:39464925:1 tai15b:51765268:1 nug15:1150:2 nug16b:1240:2; do
   IFS=: read n opt d <<< "$t"
   grep -v "^dnn.dscale" $S/$n.par | sed "s#/home/user/qap/#$R/#g" > $n.par   # (dnn.dscale: a key retired on Dec 3)

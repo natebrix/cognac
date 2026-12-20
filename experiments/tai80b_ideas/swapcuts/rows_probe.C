@@ -8,7 +8,8 @@
 // FIRST   iterations of the node's first (pooled) solve; CP: of its cut phase (0: none)
 // K       cut.swap at this node (0: the triangles only); KA: at its ancestors (default 0), which
 //         are bounded at the tree's own budgets (dnn.giveup, cut.cp_iters) and cached per KA
-// ROWS_VERBOSE=1 prints the solves' check lines, the projector's trace among them.
+// ROWS_VERBOSE=1 prints the solves' check lines, the projector's trace among them. ROWS_EFF=E
+// replaces the params file's cut.swap_eff.
 //
 // Each node starts from its parent's final Y, Z and cut pool (dnn_pool_bound, then dnn_cut_cp).
 // Only certified values are reported. With K or KA > 0 a value bounds the cost of the global
@@ -199,6 +200,7 @@ struct Probe {
             cp.pool_out = &pool_out;
             cp.other_orig = &other_orig;
             cp.swap = swap_ptr; cp.swap_k = K; cp.pool_check = 20;
+            cp.swap_eff = getenv("ROWS_EFF") ? atof(getenv("ROWS_EFF")) : db.v.d("cut.swap_eff");
             DNNWarm wc(out.warm);
             DNNCutResult cr = dnn_cut_cp(qr.A, qr.B, qr.C, qr.shift, cutoff, dp, free_orig, n, cp, &wc, r.lb, r.primal);
             check(cr.status != DNN_ERROR, "Cut phase failed");

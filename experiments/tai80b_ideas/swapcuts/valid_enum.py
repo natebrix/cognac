@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Interchange rows (cut.swap) against full enumeration on small instances.
 
-  python3 valid_enum.py --solver /path/to/patched/bnbdrv [--count 30] [--sizes 7-8] [--rc]
+  python3 valid_enum.py --solver /path/to/patched/bnbdrv [--count 30] [--sizes 7-8] [--rc] [--eff E]
 
 The rows are optimality cuts, so a priced bound may exceed a node's own minimum; what must hold:
 
@@ -87,10 +87,11 @@ def pairs(key):
     return () if key == "-" else tuple(tuple(map(int, x.split(":"))) for x in key.split(","))
 
 
-def run(solver, folder, costs, ub, side, cp, swap, rc):
+def run(solver, folder, costs, ub, side, cp, swap, rc, eff=None):
     opt = min(costs.values())
     par = folder / "run.par"
-    par.write_text(PARAMS.format(side=side, cp=cp, swap=swap, extra=RC if rc else ""))
+    extra = (RC if rc else "") + (f"cut.swap_eff = {eff}\n" if eff is not None else "")
+    par.write_text(PARAMS.format(side=side, cp=cp, swap=swap, extra=extra))
     trace, dnn, rct = folder / "nodes", folder / "dnn", folder / "rc"
     for f in (trace, dnn, rct):
         f.write_text("")
@@ -155,6 +156,7 @@ def main():
     ap.add_argument("--swap", type=int, default=50)
     ap.add_argument("--cp", type=int, default=40)
     ap.add_argument("--rc", action="store_true")
+    ap.add_argument("--eff", type=float, help="cut.swap_eff (default: the solver's, 0.01)")
     ap.add_argument("--families", nargs="+", default=["grid", "ties", "asymB", "linear", "cluster", "diag"])
     args = ap.parse_args()
     solver = Path(args.solver).resolve()
@@ -174,7 +176,7 @@ def main():
                     opt = min(costs.values())
                     for ub in (opt + 1, None):
                         side = (k + (ub is None)) % 2
-                        err, stats = run(solver, folder, costs, ub, side, args.cp, args.swap, args.rc)
+                        err, stats = run(solver, folder, costs, ub, side, args.cp, args.swap, args.rc, args.eff)
                         fam["runs"] += 1
                         for key, v in stats.items():
                             fam[key] += v

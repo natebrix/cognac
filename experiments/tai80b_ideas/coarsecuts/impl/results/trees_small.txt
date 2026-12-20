@@ -1,0 +1,9 @@
+# tree.sh: full trees with the small study's recipe (experiments/triangle_slack/tai80b/grouped/small.zip, NN.par; 250-step phases), off and cut.hyper = 300:6
+n25.off      nodes    278  B    24 D   231 C     1 Q     5 E    1 P   16 | first solves: iters     5306 cpu     32.2 pooled   255 | phases    25 iters     6220 cpu     41.1 | rows4+ separated      0 active      0 inherited       0 | total 75.5882 s, objective 344355646
+n25.on       nodes    277  B    24 D   226 C     1 Q     3 E    1 P   22 | first solves: iters     5349 cpu     33.3 pooled   250 | phases    25 iters     6150 cpu     46.4 | rows4+ separated  14609 active  10756 inherited   85851 | total 82.3217 s, objective 344355646
+n30.off      nodes    849  B   110 D   630 C    44 Q    64 E    1 P    0 | first solves: iters    23685 cpu    254.4 pooled   781 | phases   154 iters    31570 cpu    265.5 | rows4+ separated      0 active      0 inherited       0 | total 533.076 s, objective 637117113
+n30.on       nodes    959  B   141 D   647 C    40 Q   129 E    2 P    0 | first solves: iters    25937 cpu    264.7 pooled   823 | phases   181 iters    38674 cpu    255.3 | rows4+ separated  49212 active  26343 inherited  244993 | total 533.124 s, objective 637117113
+tai25b off:  Total Time: 75.5882 seconds   Nodes: 262 / 253 / 1  root: cut 1 best 340393198.8871
+tai25b on:  Total Time: 82.3217 seconds   Nodes: 255 / 252 / 1  root: cut 1 best 341019052.8741
+tai30b off:  Total Time: 533.076 seconds   Nodes: 849 / 738 / 1  root: cut 1 best 625259045.5486
+tai30b on:  Total Time: 533.124 seconds   Nodes: 959 / 816 / 2  root: cut 1 best 625527131.1794
