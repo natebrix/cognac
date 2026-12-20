@@ -1,0 +1,100 @@
+# tai80b: five ideas tested in one day (Dec 20, 2026)
+
+Question: after the depth-two survey (5,457 nodes, 37% branch again, about 143,000 nodes at depth
+three), what would change tai80b by orders of magnitude, and can it be built cleanly?
+
+Five studies ran side by side on small instances (tai25b to tai40b) and on tai80b's data. Each
+folder has its own README with the tables, the commands and what is certified.
+
+| Folder | Idea | Verdict |
+|---|---|---|
+| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead.** Count rows on the existing regions close 62% of tai35b's root gap, certified |
+| `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
+| `swapcuts/` | Cuts that say "no exchange improves the optimum" | Useful off the optimal path (6 of 6 nodes fathomed); limited on tai80b by real local optima |
+| `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
+| `pairs/` | Binary branching (pair together or apart, membership bits) | Dead |
+| `lead/` | Two small tools of the coordinating session | `ydiag.py`, `stable.cpp` (below) |
+
+## What the tree has to do (`landscape/`, data only)
+
+A membership is the map facility -> cluster of its location (7 clusters on tai80b). Memberships
+that hold a permutation within x of 818,415,043, counted by witnesses (lower bounds on the counts):
+
+| within | tai80b | tai60b | tai50b |
+|---|---:|---:|---:|
+| 0.25% | 129 | 68 | 3 |
+| 0.5% | 2.5e3 | 8.4e2 | 31 |
+| 1% | 3.9e5 | 5.9e4 | 288 |
+| 2.01% (tai80b's root gap) | **1.2e9** | 1.7e7 | 1.7e4 |
+| its own root gap | **1.2e9** | **7.0e2** (0.48%) | 4.7e2 (1.15%) |
+
+tai60b took 331,149 nodes and 3,597 core hours with 700 memberships inside its gap. At tai60b's
+relative gap tai80b has 1,484: twice as many, not a million times. The count on tai80b falls by
+about 2.6 for each 1M of root bound. **The six orders of magnitude are the root gap.** A root
+bound near 814.3M (gap 0.5%; today 801.96M) puts tai80b in tai60b's regime; nothing else measured
+here moves the count by more than a small factor per level.
+
+Two more facts from the same data:
+
+- With the membership fixed, the inter-cluster cost (96% of the total) is linear in the
+  arrangement inside the clusters to R^2 = 0.9974. What is left is seven small QAPs with linear
+  terms (sizes 3, 10, 20, 10, 21, 10, 6), coupled at about 0.1M.
+- Real 2-exchange local optima sit very close to the best known permutation
+  (`lead/perm_check.py`: 0.019%, 0.062%, 0.070%, 0.13%, 0.19% above, 24 to 42 locations
+  different, most with no facility in another cluster). No argument from exchanges removes those.
+
+## The lead: count rows on the regional membership moments (`coarsecuts/`)
+
+For one region S and facilities with signs b in {-1, 0, 1}, the number b.z of them inside S
+(z the 0/1 membership) is an integer, so `(b.z - k)(b.z - k - 1) >= 0` for every integer k. With
+three facilities these are the four triangle types the solver has; with four or more they are new
+(the clique and cut inequalities of the Boolean quadric polytope, the hypermetric family). They
+are rows on the same moments (p_i, W_ij) of the same regions and go through `CutProjector`
+unchanged; separation is a local search on each region's covariance.
+
+Certified, tai35b root (converged, gap 0.89%; triangles exhausted: none violated above 1e-3):
+
+| arm, steps after the saved root | +1,500 | +4,500 |
+|---|---:|---:|
+| control (production cut phase continued) | 280,874,252 | 280,963,277 |
+| + count rows, support >= 4 | +778,944 | **+1,555,897 = 62% of the root gap**, still rising |
+| + count rows, support 4 to 6 | +743,651 | |
+| exact coarse QAP inequality, priced | +221,298 | +464,630 (subsumed by the rows) |
+
+tai40b (root not converged): +543,262 at +1,500 steps. tai30b (no gap): nothing. Cost: 18% more
+CPU on tai35b. Not yet known: tai80b itself, behaviour at depth, node counts.
+
+## Swap cuts (`swapcuts/`), and their limit on tai80b (`lead/stable.cpp`)
+
+For a fixed assignment r:a and a free cell (s,b), "if b sits at s, exchanging it with a must not
+help" is linear in Y and holds at every global optimum. Priced, these rows fathom all six
+off-path depth-one nodes that the standard tree branches on tai25b, tai30b and tai35b (certified).
+They do nothing at a root or on the optimal path.
+
+`stable.cpp` asks what such rows leave inside the row-6 children of tai80b: the cheapest
+permutation found with facility a at location 6 that no exchange with location 6 improves
+(`lead/stable6.txt`; witnesses from simulated annealing, so upper bounds). Of the 70 children the
+survey branched, 18 hold such a permutation inside the child's own gap: swap rows cannot close
+those at that gap. For 52 no witness was found inside the gap, which proves nothing (the search
+is weak). So at depth one the rows can remove at most three quarters of the branching children.
+A real factor per level, not orders of magnitude, and it multiplies with a better bound.
+
+## Order of work
+
+1. Count rows in the solver (separator, one general row in the pool, inheritance). Test: the
+   tai80b root with the rows on, against the same root without.
+2. Swap rows as a second row kind in `CutProjector` (multipliers from the projection, no search).
+3. Shaving with a mask the node keeps (`membership/`): cheap once the gap is near 0.5%, where a
+   facility has 1.65 clusters within the gap instead of 4.6.
+4. Later, if the end game needs it: the separable bound for nodes whose membership is decided, and
+   facial reduction on a mask (dimension 1,034 against 6,242 at full membership).
+
+## Lead tools
+
+- `lead/ydiag.py INSTANCE.dat SOLUTION.sln STATE.dnn`: membership shares, cost by cluster pair and
+  by flow size of a saved iterate against the reference permutation (numpy only).
+- `lead/stable.cpp`: the search above. `lead/perm_check.py PERMS`: rescoring, improving exchanges
+  and the 2-exchange descent of its witnesses.
+
+Nothing in `latest/` was changed by these studies; the two solver patches are being written in
+private copies (`swapcuts/swaprows.patch`, `coarsecuts/hyper.patch`, when they exist).

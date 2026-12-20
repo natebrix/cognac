@@ -1,0 +1,101 @@
+--- a/latest/dnn.h	2026-12-20 16:05:18.088724962 +0000
++++ b/latest/dnn.h	2026-12-20 16:19:56.724506822 +0000
+@@ -127,6 +127,12 @@
+ struct RCCertificate;
+ class RCBound;
+ 
++// EXPERIMENT (tai80b_ideas/pairs): hard zeros on entries of Y. cols[r] lists the lifted
++// columns c (1 + k m + l) with Y[r][c] = 0 in every solution of the node, for lifted row
++// r = 1 + i m + j; the caller keeps it symmetric. The Y-step zeroes them and the
++// Gilmore-Lawler certificate prices them out of row r's inner assignment problem.
++struct DNNEntryMask { std::vector<std::vector<int>> cols; };
++
+ // Scheduling only. Neither gap nor a GL record is a pruning test.
+ // Compare against the same entry cutoff throughout a CP solve.
+ struct RCProbePolicy {
+@@ -249,6 +255,7 @@
+                        // columns at zero and the certificate excludes them, so
+                        // the bound is for the node with these assignments
+                        // forbidden. NULL: none (default)
++  const DNNEntryMask *ymask = nullptr;  // EXPERIMENT: see DNNEntryMask
+   int warm_primal;     // opt-in same-node Y/Z restart (0). Requires matching finite
+                        // start->Y and Z; Z is rescaled to the new objective scale.
+                        // Caller guarantees same node/indexing. This does not restore
+--- a/latest/dnn.C	2026-12-20 16:05:18.088724962 +0000
++++ b/latest/dnn.C	2026-12-20 16:19:56.725443783 +0000
+@@ -373,6 +373,7 @@
+ */
+ struct Work {
+   const unsigned char *elim = NULL;   // eliminated assignments (DNNParams::elim)
++  const DNNEntryMask *ymask = NULL;   // EXPERIMENT: entry zeros (DNNParams::ymask)
+   std::vector<int> elim_idx;          // their lifted indices 1 + i m + j
+   std::vector<double> red;   // certify: reduced costs of the outer LAP (child bounds)
+   bool want_red = false;
+@@ -1205,7 +1206,7 @@
+     // the LAP solutions whenever a feasible alternative exists, and is counted
+     // in absM like any other entry, so the margin stays rigorous.
+     double pen = 0;
+-    if (w.elim) {
++    if (w.elim || w.ymask) {
+       // P = 4 (m+1) (max|L| + scale max|Zm|) >= 4 (m+1) max|M| (review E7, Nov 9):
+       // max|L| is known once per objective (w.maxL_cert, the cut term's bound
+       // added under CP-ADMM), so only Zm is read here, a plain max pass in
+@@ -1232,6 +1233,13 @@
+             }
+             kk++;
+           }
++          if (w.ymask)   // entry zeros of row (ij): no solution of the node uses the pair
++            for (int cidx : w.ymask->cols[r]) {
++              const int k = (cidx - 1) / m, l = (cidx - 1) % m;
++              if (cidx < 1 || k == i || l == j) continue;
++              sub[(k - (k > i)) * (m - 1) + (l - (l > j))] += pen;
++              absM += pen;
++            }
+           long double inner = 0;
+           if (m > 1)
+             inner = exact ? w.hung.solve(m - 1, sub, m - 1)
+@@ -1676,6 +1684,9 @@
+   Work w;
+   w.alloc(m);
+   w.elim = par.elim;
++  w.ymask = par.ymask;
++  if (par.ymask && (par.poly != DNN_POLY_GL || par.ycuts || par.prototype_cert ||
++                    (int)par.ymask->cols.size() != m * m + 1)) return res;
+   if (par.elim)
+     for (int a = 0; a < m * m; a++) if (par.elim[a]) w.elim_idx.push_back(1 + a);
+   if (par.eig_mode == DNN_EIG_SINGLE) w.alloc_single();
+@@ -1962,6 +1973,7 @@
+           for (int a : w.elim_idx) yn[a] = 0;
+         }
+       }
++      if (w.ymask) for (int a : w.ymask->cols[r]) yn[a] = 0;
+       update_row(r, yn, vr, yr, zr);
+     }
+     res.iterations = it;
+@@ -2217,7 +2229,7 @@
+     // the current pair costs already rule out every improving permutation.
+     // Try only after ordinary exits, on the current (not rolled back) state.
+     if (par.rc_probe_nodes > 0 && it < par.max_iter &&
+-        yc && !ex_revert && !w.want_red && !par.elim && !par.L_add && !par.prototype_cert &&
++        yc && !ex_revert && !w.want_red && !par.elim && !par.ymask && !par.L_add && !par.prototype_cert &&
+         m <= RCBound::max_free && std::isfinite(cutoff) && par.time_limit <= 0) {
+       for (size_t slot = 0; slot < rc_steps.size(); ++slot) {
+         if (rc_steps[slot] != it || (slot >= 2) != par.rc_probe_late) continue;
+@@ -2320,7 +2332,7 @@
+   // The inherited cuts are already in L. A fresh check must use their
+   // constant once, and the original shift for integer leaf evaluation.
+   if (par.frozen_rc && par.frozen_rc->visits > 0 && warm_call && par.warm_primal &&
+-      par.L_add && !yc && !par.elim && !par.prototype_cert && !w.want_red &&
++      par.L_add && !yc && !par.elim && !par.ymask && !par.prototype_cert && !w.want_red &&
+       m <= RCBound::max_free && par.time_limit <= 0 && std::isfinite(cutoff) &&
+       res.iterations > 0 && status != DNN_ERROR && status != DNN_FATHOMED && best <= cutoff) {
+     const FrozenRC &f = *par.frozen_rc;
+@@ -2357,7 +2369,7 @@
+       status = DNN_FATHOMED;
+     }
+   }
+-  if (par.rc_out && yc && m <= RCBound::max_free && !par.elim && !par.L_add && !par.prototype_cert &&
++  if (par.rc_out && yc && m <= RCBound::max_free && !par.elim && !par.ymask && !par.L_add && !par.prototype_cert &&
+       status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
+     const double t = thread_cpu();
+     try {

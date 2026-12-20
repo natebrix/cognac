@@ -1,0 +1,18 @@
+on-path node [(18, 7)] opt 344355646
+  side 0 cuts [[11, 18], [18, 19]] mu [0.5 0.5] f'(pi*)-opt -73510470 lb'-opt -163227922 fathomed 0
+  side 1 cuts [[5, 7], [7, 21], [7, 8]] mu [1. 4. 1.] f'(pi*)-opt -366296906 lb'-opt -908229557 fathomed 0
+  side 0 cuts [[13, 18], [14, 18]] mu [0.5 4. ] f'(pi*)-opt -446728867 lb'-opt -1180358419 fathomed 0
+  side 1 cuts [[7, 13], [7, 20], [7, 19]] mu [4.  0.5 1. ] f'(pi*)-opt -265722534 lb'-opt -627123252 fathomed 0
+  side 0 cuts [[10, 18]] mu [4.] f'(pi*)-opt -701867448 lb'-opt -1043755509 fathomed 0
+  side 1 cuts [[7, 10]] mu [1.] f'(pi*)-opt -56563245 lb'-opt -146252337 fathomed 0
+  side 0 cuts [[6, 18], [11, 18], [4, 18]] mu [0.5 1.  1. ] f'(pi*)-opt -291086116 lb'-opt -625237681 fathomed 0
+  side 1 cuts [[2, 7], [7, 24]] mu [4.  0.5] f'(pi*)-opt -860740864 lb'-opt -885962755 fathomed 0
+largest lb' - opt on the optimal node: -146252337.12444872
+node 18:1 side 0 (15 18) mu 2: certified lb' 344363193 fathomed 1; local-search min f' in node 350113129 (>= lb': True), min f in node 345333156, cutoff 344355646.05
+node 18:1 side 1 (1 7) mu 1: certified lb' 343882614 fathomed 0; local-search min f' in node 350893191 (>= lb': True), min f in node 349151346, cutoff 344355646.05
+tai30b 22:12 onpath False: base 636824495, 43 rows priced (max mu 0.427), lb' 637584527 fathomed 1 cutoff 637117113.05
+  local-search minimum of the priced objective in the node: 651933562  (>= lb': True; above the cutoff: True)
+tai30b 22:6 onpath True: base 635672188, 34 rows priced (max mu 0.4), lb' 559260238 fathomed 0 cutoff 637117113.05
+  f'(pi*) - opt = 0.0; lb' - opt = -77856875.2
+tai25b 18:7 onpath True: base 343236085, 1 rows priced (max mu 0.4), lb' 343242362 fathomed 0 cutoff 344355646.05
+  f'(pi*) - opt = 0.0; lb' - opt = -1113284.3

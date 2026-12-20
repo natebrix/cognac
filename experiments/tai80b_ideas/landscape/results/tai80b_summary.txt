@@ -1,0 +1,101 @@
+== tai80b: n=80, reference 818415043, 7 clusters of sizes [3, 10, 20, 10, 21, 10, 6], root gap 2.0105% = 16,454,234
+
+Exhaustive enumeration around the reference (within-cluster 2-swap descent for each signature):
+  thresholds (% of reference): 0.05 0.1 0.25 0.5 1 2 gap=2.0105
+  Hamming 2:     2,607 signatures, smallest excess    495,747 (0.061%), within: 0 2 40 121 439 1079 1082
+  Hamming 3:    89,456 signatures, smallest excess    455,278 (0.056%), within: 0 3 12 106 1381 10215 10359
+  Hamming 4: 5,729,706 signatures, smallest excess    533,683 (0.065%), within: 0 1 38 1130 17380 214583 218374
+
+Per-decision (facility a forced into cluster k): 480 decisions; the tabu search beat the Hamming<=4 enumeration on 365, lost on 72
+  215 census permutations within 0.5% tightened 88 entries
+  smallest excess 211,628 (0.026%), median 8,324,721, largest 47,015,959
+  excess <= own root gap                400 of 480   (83%)
+  excess <= 2.01% (16.5M on tai80b)     400 of 480   (83%)
+  excess <= 0.61% (5M)                  145 of 480   (30%)
+  excess <= 0.122% (1M)                  37 of 480   (8%)
+  excess <= 0.024% (0.2M)                 0 of 480   (0%)
+  facilities with at least one alternative cluster within: own: 80, 2.01%: 80, 0.61%: 62, 0.122%: 26, 0.024%: 0
+
+The 100 heaviest flow pairs (B[a,b]+B[b,a]), status flipped: 65 are together in the reference (forced apart), 35 apart (forced together)
+  excess <= own root gap               together->apart  65 of 65, apart->together  34 of 35
+  excess <= 2.01% (16.5M on tai80b)    together->apart  65 of 65, apart->together  34 of 35
+  excess <= 0.61% (5M)                 together->apart  55 of 65, apart->together  30 of 35
+  excess <= 0.122% (1M)                together->apart  16 of 65, apart->together  11 of 35
+  excess <= 0.024% (0.2M)              together->apart   0 of 65, apart->together   0 of 35
+  smallest excess: split a pair 211,628, join a pair 211,628; medians 2,316,195 / 2,019,625
+
+Census: signatures visited by the constrained tabu searches (polished within clusters): 382 recorded
+  within      signatures   Hamming from the reference min / median / max   Hamming >= 20   >= 40
+     0.05%           2     3 /   3 /   4                            0        0
+      0.1%           5     2 /   3 /   4                            0        0
+     0.25%          38     2 /   2 /   6                            0        0
+      0.5%          86     2 /   3 /   9                            0        0
+      1.0%         187     2 /   3 /   9                            0        0
+      2.0%         342     2 /   4 /  16                            0        0
+  root gap         344     2 /   4 /  16                            0        0
+  five nearest: 257,295 (Hamming 3), 357,776 (Hamming 4), 495,747 (Hamming 2), 655,230 (Hamming 3), 792,478 (Hamming 2)
+
+Census: signatures of the random walk within 1% and of the ILS runs from random permutations (within-cluster descent only): 119,830 recorded
+  within      signatures   Hamming from the reference min / median / max   Hamming >= 20   >= 40
+     0.05%           7     2 /   6 /  10                            0        0
+      0.1%          15     2 /   5 /  10                            0        0
+     0.25%         129     2 /   8 /  16                            0        0
+      0.5%         475     2 /   9 /  20                            1        0
+      1.0%       4,253     2 /  11 /  71                          293      242
+      2.0%      70,476     2 /  13 /  75                        6,096    4,162
+  root gap      71,430     2 /  13 /  75                        6,171    4,206
+  five nearest: 211,628 (Hamming 6), 248,133 (Hamming 10), 257,295 (Hamming 3), 325,706 (Hamming 2), 334,693 (Hamming 9)
+  ILS global run 0: 150000 iterations, 143504 accepted, best 826245041 excess 0.9567% hamming 70, 243.1 s, 114784 signatures recorded
+  ILS global run 1: 150000 iterations, 146082 accepted, best 824276863 excess 0.7162% hamming 58, 300.7 s, 116271 signatures recorded
+  ILS global run 2: 150000 iterations, 144741 accepted, best 831627475 excess 1.6144% hamming 55, 356.0 s, 116889 signatures recorded
+  ILS global run 3: 150000 iterations, 147109 accepted, best 833133139 excess 1.7984% hamming 51, 406.7 s, 117527 signatures recorded
+  ILS global run 4: 150000 iterations, 147861 accepted, best 818415043 excess 0.0000% hamming 0, 461.3 s, 118379 signatures recorded
+  ILS global run 5: 150000 iterations, 143045 accepted, best 828567765 excess 1.2405% hamming 65, 514.9 s, 119830 signatures recorded
+
+Signatures made of k disjoint single swaps, each swap within G on its own (importance sampling; an estimate of a lower bound):
+  COMPOSE G 16454234 (2.0105%): 1090 atoms (single swaps within G)
+      k=2   Hamming  4: 1.7e+05 +- 1.3e+03   (within G: 10070 of 15000 samples)
+      k=3   Hamming  6: 6.33e+06 +- 9.5e+04   (within G: 10476 of 15000 samples)
+      k=4   Hamming  8: 7.07e+07 +- 2.4e+06   (within G: 10006 of 15000 samples)
+      k=5   Hamming 10: 3.44e+08 +- 3.8e+07   (within G: 9104 of 15000 samples)
+      k=6   Hamming 12: 4.74e+08 +- 1.1e+08   (within G: 7159 of 15000 samples)
+      k=7   Hamming 14: 2.93e+08 +- 9e+07   (within G: 4479 of 15000 samples)
+      k=8   Hamming 16: 2.29e+07 +- 9.7e+06   (within G: 1555 of 15000 samples)
+      k=9   Hamming 18: 4.74e+04 +- 2.2e+04   (within G: 135 of 15000 samples)
+      k=10  Hamming 20: 1.72 +- 1.1   (within G: 5 of 15000 samples)
+      k=11  Hamming 22: 0 +- 0   (within G: 0 of 15000 samples)
+    total 1.212e+09 +- 1.5e+08
+  COMPOSE G 8184150 (1.0000%): 439 atoms (single swaps within G)
+      k=2   Hamming  4: 1.56e+04 +- 1.7e+02   (within G: 9962 of 15000 samples)
+      k=3   Hamming  6: 1.06e+05 +- 4.3e+03   (within G: 9566 of 15000 samples)
+      k=4   Hamming  8: 1.92e+05 +- 2e+04   (within G: 7296 of 15000 samples)
+      k=5   Hamming 10: 6.98e+04 +- 1.7e+04   (within G: 4054 of 15000 samples)
+      k=6   Hamming 12: 3.3e+03 +- 2.9e+03   (within G: 1043 of 15000 samples)
+      k=7   Hamming 14: 0.21 +- 0.12   (within G: 6 of 15000 samples)
+      k=8   Hamming 16: 0 +- 0   (within G: 0 of 15000 samples)
+    total 3.875e+05 +- 2.7e+04
+  COMPOSE G 4092075 (0.5000%): 121 atoms (single swaps within G)
+      k=2   Hamming  4: 956 +- 12   (within G: 9430 of 15000 samples)
+      k=3   Hamming  6: 722 +- 49   (within G: 5031 of 15000 samples)
+      k=4   Hamming  8: 725 +- 6.3e+02   (within G: 933 of 15000 samples)
+      k=5   Hamming 10: 0 +- 0   (within G: 0 of 15000 samples)
+    total 2524 +- 6.3e+02
+  COMPOSE G 3901384 (0.4767%): 115 atoms (single swaps within G)
+      k=2   Hamming  4: 789 +- 11   (within G: 9273 of 15000 samples)
+      k=3   Hamming  6: 536 +- 41   (within G: 4550 of 15000 samples)
+      k=4   Hamming  8: 43.8 +- 17   (within G: 827 of 15000 samples)
+      k=5   Hamming 10: 0 +- 0   (within G: 0 of 15000 samples)
+    total 1484 +- 45
+  COMPOSE G 2046037 (0.2500%): 40 atoms (single swaps within G)
+      k=2   Hamming  4: 21.9 +- 1.2   (within G: 6404 of 15000 samples)
+      k=3   Hamming  6: 2.04 +- 1.2   (within G: 22 of 15000 samples)
+      k=4   Hamming  8: 0 +- 0   (within G: 0 of 15000 samples)
+    total 63.9 +- 1.7
+  GLOBAL start 0 best 846961713 excess 3.4880% hamming 53
+  GLOBAL start 1 best 856459888 excess 4.6486% hamming 57
+  GLOBAL start 2 best 872152281 excess 6.5660% hamming 62
+  GLOBAL start 3 best 860709403 excess 5.1678% hamming 64
+  GLOBAL start 4 best 863617352 excess 5.5232% hamming 64
+  GLOBAL start 5 best 879192449 excess 7.4262% hamming 63
+  global: 464.3 s, 382 signatures recorded (threshold 2.500%)
+  nothing below the reference 818415043

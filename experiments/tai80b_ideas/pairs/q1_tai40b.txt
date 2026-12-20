@@ -1,0 +1,12 @@
+tai40b: cutoff 637250948.05, root bound 636181854 (gap 0.168%), continued 200 steps on the frozen pool 636224324; lb0 636224324, gap 1026624
+| kind | split | moment | gain yes | gain no | optimum on | min | product | nodes | CPU s |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|
+| cP | facilities 12,21 same side of clusters | 0.4654 | 0.172 | -0.010 | yes | -0.010 | -0.0018 | inf | 79.3 |
+| cP | facilities 20,29 same side of clusters | 0.5371 | 0.039 | 0.326 | yes | 0.039 | 0.0126 | 839 | 74.3 |
+| cM | facility 32 in set 1 (7 loc) | 0.6432 | 0.011 | 0.816 | yes | 0.011 | 0.0094 | 581 | 69.0 |
+| cM | facility 20 in set 3 (12 loc) | 0.6319 | 0.048 | 0.371 | yes | 0.048 | 0.0177 | 367 | 62.9 |
+cP: best min gain 0.039 (product 0.0126, nodes 839); median min gain 0.039; median gain of the side with the optimum 0.172, without 0.326
+cM: best min gain 0.048 (product 0.0177, nodes 367); median min gain 0.048; median gain of the side with the optimum 0.048, without 0.816
+A: line of 40 children: 37 close, 3 survive; survivor gains min -0.352 quartile -0.352 median 0.058 upper quartile 0.129; nodes inf; CPU s 488.2
+   survivors (location:facility gain, * holds the optimum): 23:2 0.06 23:13 0.13 23:31 -0.35*
+   closed children: iterations median 70, max 149

@@ -1,0 +1,63 @@
+tai60b: 4 clusters, sizes [14, 36, 2, 8]; BKS 608215054; root gap 2919432.0
+top 300 flow pairs: 177 in one cluster in the BKS, carrying 68% of their flow
+
+membership bits, top 20 facilities by flow degree: witness excess of "outside its BKS cluster"
+  facility 54 degree     78432 cluster 1 excess     20418364 =  6.99 gaps
+  facility 12 degree     63205 cluster 1 excess      8669382 =  2.97 gaps
+  facility 13 degree     60884 cluster 1 excess      8867220 =  3.04 gaps
+  facility  2 degree     59063 cluster 1 excess     20042018 =  6.87 gaps
+  facility 43 degree     58449 cluster 1 excess      8263396 =  2.83 gaps
+  facility 50 degree     58060 cluster 1 excess     22470172 =  7.70 gaps
+  facility 59 degree     57116 cluster 0 excess      9064564 =  3.10 gaps
+  facility 47 degree     56285 cluster 1 excess     15353864 =  5.26 gaps
+  facility 10 degree     55689 cluster 1 excess     11385660 =  3.90 gaps
+  facility 17 degree     55105 cluster 1 excess     12864548 =  4.41 gaps
+  facility 41 degree     54161 cluster 1 excess     25262082 =  8.65 gaps
+  facility 37 degree     54145 cluster 1 excess     19462111 =  6.67 gaps
+  facility 18 degree     53635 cluster 1 excess     19032053 =  6.52 gaps
+  facility 26 degree     52313 cluster 1 excess      4981145 =  1.71 gaps
+  facility  7 degree     51967 cluster 1 excess     18937902 =  6.49 gaps
+  facility  0 degree     51903 cluster 0 excess     28806661 =  9.87 gaps
+  facility  5 degree     50848 cluster 1 excess     19163767 =  6.56 gaps
+  facility 21 degree     50814 cluster 1 excess     12128729 =  4.15 gaps
+  facility 22 degree     50229 cluster 1 excess     10347353 =  3.54 gaps
+  facility 33 degree     49253 cluster 0 excess      4786174 =  1.64 gaps
+  below one root gap: 0 of 20; median 4.83 gaps
+
+pairs, top 20 by flow: witness excess of the relation opposite to the BKS
+  pair 11,25 flow     9413 BKS same excess      8982230 =  3.08 gaps
+  pair 35,59 flow     8986 BKS same excess      9064564 =  3.10 gaps
+  pair  2, 4 flow     8910 BKS same excess      6869357 =  2.35 gaps
+  pair 54,56 flow     8648 BKS same excess      5737579 =  1.97 gaps
+  pair 15,31 flow     8595 BKS apart excess      2338256 =  0.80 gaps
+  pair  9,48 flow     7830 BKS same excess      3839567 =  1.32 gaps
+  pair 17,18 flow     7796 BKS same excess     12864548 =  4.41 gaps
+  pair 18,43 flow     7701 BKS same excess      8263396 =  2.83 gaps
+  pair 36,59 flow     7659 BKS same excess      9064564 =  3.10 gaps
+  pair  2,54 flow     7641 BKS same excess     20042018 =  6.87 gaps
+  pair  7,50 flow     7616 BKS same excess     18913365 =  6.48 gaps
+  pair 37,50 flow     7592 BKS same excess     19462111 =  6.67 gaps
+  pair 21,25 flow     7565 BKS same excess      8982230 =  3.08 gaps
+  pair 52,54 flow     7534 BKS apart excess      8715733 =  2.99 gaps
+  pair 30,56 flow     7531 BKS same excess      3128176 =  1.07 gaps
+  pair  0,36 flow     7524 BKS same excess     20115383 =  6.89 gaps
+  pair  2,13 flow     7477 BKS same excess      8867220 =  3.04 gaps
+  pair  8,46 flow     7409 BKS same excess     10580282 =  3.62 gaps
+  pair  0,55 flow     7394 BKS same excess     17185386 =  5.89 gaps
+  pair 44,52 flow     7370 BKS same excess      8320681 =  2.85 gaps
+  below one root gap: 1 of 20; median 3.08 gaps
+
+all 180 moves of one facility to another cluster: 5 have a witness within one root gap, 0 within half; cheapest 0.801 gaps, median 4.74
+60 random pairs of those moves, both enforced: 46 have a witness within one root gap; joint excess / sum of the two: median 0.54
+
+single assignments: 1003 of 3600 have a witness within one root gap; per location min 4 median 19 max 24; per facility min 2 median 16 max 36
+fewest: location 43 (4), facility 45 (2); next facilities 45:2 15:8 28:8 44:8 52:8
+if the root gap were this fraction of today's: children within it on the best location, on the best facility, and cluster moves within it
+  1.00 (gap 0.48%):  4  2   5 of 180
+  0.75 (gap 0.36%):  2  2   0 of 180
+  0.50 (gap 0.24%):  2  2   0 of 180
+  0.35 (gap 0.17%):  2  2   0 of 180
+  0.25 (gap 0.12%):  2  2   0 of 180
+  0.15 (gap 0.07%):  1  1   0 of 180
+  0.10 (gap 0.05%):  1  1   0 of 180
+  0.05 (gap 0.02%):  1  1   0 of 180

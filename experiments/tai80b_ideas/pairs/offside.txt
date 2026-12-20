@@ -1,0 +1,84 @@
+tai80b: 7 clusters, sizes [3, 10, 20, 10, 21, 10, 6]; BKS 818415043; root gap 16455043
+top 300 flow pairs: 132 in one cluster in the BKS, carrying 49% of their flow
+
+membership bits, top 30 facilities by flow degree: witness excess of "outside its BKS cluster"
+  facility 23 degree     99923 cluster 4 excess      2262004 =  0.14 gaps
+  facility 16 degree     89631 cluster 3 excess      1964660 =  0.12 gaps
+  facility  1 degree     86027 cluster 4 excess      3649916 =  0.22 gaps
+  facility  4 degree     81651 cluster 2 excess      3733171 =  0.23 gaps
+  facility  6 degree     77827 cluster 4 excess      3780679 =  0.23 gaps
+  facility 48 degree     77693 cluster 4 excess      2492416 =  0.15 gaps
+  facility 47 degree     77521 cluster 2 excess      5625026 =  0.34 gaps
+  facility 62 degree     77356 cluster 4 excess       533683 =  0.03 gaps
+  facility 27 degree     77232 cluster 4 excess      1054712 =  0.06 gaps
+  facility 75 degree     75065 cluster 5 excess      6532049 =  0.40 gaps
+  facility 14 degree     73222 cluster 2 excess       533683 =  0.03 gaps
+  facility 32 degree     72622 cluster 3 excess      3573848 =  0.22 gaps
+  facility  9 degree     72205 cluster 4 excess       495747 =  0.03 gaps
+  facility 13 degree     71482 cluster 3 excess      2502187 =  0.15 gaps
+  facility 22 degree     71470 cluster 2 excess      5718058 =  0.35 gaps
+  facility 21 degree     70255 cluster 2 excess      6641035 =  0.40 gaps
+  facility  8 degree     69594 cluster 4 excess      3107449 =  0.19 gaps
+  facility 77 degree     69248 cluster 5 excess      1583763 =  0.10 gaps
+  facility 61 degree     67733 cluster 5 excess      4956587 =  0.30 gaps
+  facility 39 degree     67159 cluster 2 excess       339158 =  0.02 gaps
+  facility 52 degree     66917 cluster 4 excess      2918002 =  0.18 gaps
+  facility 28 degree     66541 cluster 3 excess      2536156 =  0.15 gaps
+  facility 60 degree     66371 cluster 2 excess      6911656 =  0.42 gaps
+  facility 12 degree     64247 cluster 1 excess      2739394 =  0.17 gaps
+  facility 15 degree     63985 cluster 2 excess      4592211 =  0.28 gaps
+  facility 31 degree     63603 cluster 4 excess      3065234 =  0.19 gaps
+  facility 79 degree     63577 cluster 6 excess      4475024 =  0.27 gaps
+  facility 65 degree     63138 cluster 2 excess      4495382 =  0.27 gaps
+  facility 40 degree     61035 cluster 4 excess      1728553 =  0.11 gaps
+  facility 50 degree     60733 cluster 2 excess       533683 =  0.03 gaps
+  below one root gap: 30 of 30; median 0.18 gaps
+
+pairs, top 30 by flow: witness excess of the relation opposite to the BKS
+  pair  3,50 flow    11178 BKS apart excess      4374439 =  0.27 gaps
+  pair  8,48 flow    10979 BKS same excess      2492416 =  0.15 gaps
+  pair 32,66 flow    10805 BKS same excess      2097783 =  0.13 gaps
+  pair 29,45 flow    10684 BKS same excess      1142557 =  0.07 gaps
+  pair 24,54 flow     9794 BKS same excess      1182866 =  0.07 gaps
+  pair 27,39 flow     9754 BKS apart excess      3009112 =  0.18 gaps
+  pair 42,79 flow     9653 BKS same excess      4475024 =  0.27 gaps
+  pair 14,50 flow     9172 BKS same excess      1378876 =  0.08 gaps
+  pair  7,63 flow     8555 BKS same excess      5941957 =  0.36 gaps
+  pair 39,75 flow     8412 BKS apart excess      5650891 =  0.34 gaps
+  pair  9,22 flow     8327 BKS apart excess      2497059 =  0.15 gaps
+  pair 38,75 flow     8155 BKS same excess      6570601 =  0.40 gaps
+  pair 12,33 flow     8149 BKS same excess      2739394 =  0.17 gaps
+  pair 36,54 flow     8075 BKS apart excess      1685868 =  0.10 gaps
+  pair 60,78 flow     7998 BKS same excess      4388655 =  0.27 gaps
+  pair 26,66 flow     7991 BKS same excess      1883144 =  0.11 gaps
+  pair 22,72 flow     7966 BKS same excess      2640111 =  0.16 gaps
+  pair 27,66 flow     7953 BKS apart excess      2097783 =  0.13 gaps
+  pair  2, 9 flow     7947 BKS apart excess       495747 =  0.03 gaps
+  pair 12,51 flow     7916 BKS same excess      2739394 =  0.17 gaps
+  pair  4,40 flow     7892 BKS apart excess      3043264 =  0.18 gaps
+  pair  9,14 flow     7888 BKS apart excess       533683 =  0.03 gaps
+  pair 20,36 flow     7814 BKS same excess      1944892 =  0.12 gaps
+  pair 75,77 flow     7810 BKS same excess      1372721 =  0.08 gaps
+  pair 15,48 flow     7797 BKS apart excess      4505603 =  0.27 gaps
+  pair 46,48 flow     7787 BKS same excess      1366495 =  0.08 gaps
+  pair 23,40 flow     7783 BKS same excess      1728553 =  0.11 gaps
+  pair 35,60 flow     7781 BKS same excess      2840896 =  0.17 gaps
+  pair  4,21 flow     7719 BKS same excess      3733171 =  0.23 gaps
+  pair 13,46 flow     7688 BKS apart excess      2671353 =  0.16 gaps
+  below one root gap: 30 of 30; median 0.16 gaps
+
+all 480 moves of one facility to another cluster: 395 have a witness within one root gap, 228 within half; cheapest 0.028 gaps, median 0.54
+59 random pairs of those moves, both enforced: 42 have a witness within one root gap; joint excess / sum of the two: median 0.93
+
+single assignments: 5336 of 6400 have a witness within one root gap; per location min 42 median 73 max 78; per facility min 26 median 70 max 80
+fewest: location 11 (42), facility 7 (26); next facilities 25:29 79:30 30:31 23:35 51:41
+location 6 (the row branched at the root): 43 of 80 children with a witness within the gap
+if the root gap were this fraction of today's: children within it on the best location, on the best facility, and cluster moves within it
+  1.00 (gap 2.01%): 42 26 395 of 480
+  0.75 (gap 1.51%): 29 12 328 of 480
+  0.50 (gap 1.01%): 18  6 228 of 480
+  0.35 (gap 0.70%): 14  6 158 of 480
+  0.25 (gap 0.50%):  9  6 107 of 480
+  0.15 (gap 0.30%):  7  6  57 of 480
+  0.10 (gap 0.20%):  7  6  36 of 480
+  0.05 (gap 0.10%):  4  2  12 of 480
