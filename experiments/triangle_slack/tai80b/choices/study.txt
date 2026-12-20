@@ -1,0 +1,57 @@
+Line winners on the fixed slates. Asterisks mark a switch at L=32.
+fix      used    R9     L16   L32   L64   R9 margin %
+root     r6     r6     r6    r6    r6      0.00344
+6:69     r75    r11    r11   r11   r11     0.03390
+6:25     r9     r11    r11   r11   r11     0.06539
+6:22     r9     r11    r11   r11   r11     0.05745
+6:60     r9     r11    r11   r11   r11     0.06521
+6:78     r75    r11    r11   r11   r11     0.06510
+6:2      r75    r11    r11   r11   r11     0.05028
+6:43     r9     r11    r11   r11   r11     0.05420
+6:20     r75    r11    r11   r9    r9      0.02989 *
+6:36     r75    r11    r11   r11   r11     0.04155
+6:0      r11    r11    r11   r11   r11     0.03926
+6:42     r9     r11    r11   r11   r9      0.04966
+6:56     r75    r11    r11   r11   r9      0.02670
+
+Row 11 minus the recorded row, child QPB bounds in millions.
+Higher favors row 11. Hardest ten selected separately on each line.
+fix      used    mean     lowest    mean of lowest ten
+6:69     r75    +1.885    +2.404    +1.760
+6:25     r9     +0.455    +0.253    +0.080
+6:22     r9     +0.416    +0.287    -0.082
+6:60     r9     +0.433    +0.207    +0.077
+6:78     r75    +2.343    -0.129    +0.924
+6:2      r75    +2.143    +1.724    +1.436
+6:43     r9     +0.362    -0.361    -0.004
+6:20     r75    +2.035    -0.395    -0.106
+6:36     r75    +2.480    +1.673    +1.335
+6:42     r9     +0.348    +0.186    -0.201
+6:56     r75    +2.384    +0.742    +0.876
+
+r6 child lookahead difficulty vs exit gap, Spearman 0.883
+QPB to CP exit gap, fit on r6 only. Paired Mac data, millions.
+r6 weighted predicted 8.454 observed 10.789   equal-weight predicted 8.751 observed 10.804
+c7 weighted predicted 11.700 observed 9.309   equal-weight predicted 11.339 observed 10.033
+
+All 55 full-width parents by root lookahead difficulty, hardest first
+parents    d2 nodes   estimated d2 CPU h   estimated d3 nodes
+     18        1422               2291.7              59334.0
+     19        1501               2189.5              54427.0
+     18        1422               1503.9              27596.0
+
+Fresh draw, 270 nodes. Leave out one parent at a time.
+Predictor             DNN MAE M   rho kids   rho CPU   pairs   CP pairs
+Pairs compare a branching sibling to a closed one. All 140, both reached CP 75.
+parent                    2.406      0.490     0.544    70.0       37.5
+parent + gain             1.686      0.777     0.861   131.0       66.0
+parent + gain + next      1.697      0.774     0.860   132.0       67.0
+first DNN                 0.000      0.882     0.911   138.0       73.0
+Omit one entire chosen row from training. First DNN MAE, millions.
+r11   60   parent 2.665   parent + gain 1.829
+r75   94   parent 2.165   parent + gain 1.422
+r9   116   parent 2.545   parent + gain 1.794
+First DNN shortfall, millions. Descriptive bands only.
+(0,4]    57 draws     5 branched     103 children
+(4,6]    38 draws    25 branched    1469 children
+(6,inf]    76 draws    76 branched    5800 children
