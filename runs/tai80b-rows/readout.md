@@ -1,6 +1,6 @@
 # tai80b-rows
 
-**RUNNING**: 109 of 316 units merged
+**RUNNING**: 610 of 624 units merged
 
 ## The run
 
@@ -17,8 +17,8 @@
 
 | | |
 |---|---|
-| wall | 1 h 06 min |
-| nodes | 109 (109 DNN, 72 DNN-fathomed) |
-| CPU | 30.9 h |
-| units | leased 194, merged 109, queued 13 |
-| status written | 2026-12-20 19:02 UTC |
+| wall | 5 h 08 min |
+| nodes | 609 (609 DNN, 294 DNN-fathomed) |
+| CPU | 575.5 h |
+| units | leased 14, merged 610 |
+| status written | 2026-12-20 23:05 UTC |

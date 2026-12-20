@@ -4,7 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai80b-rows](runs/tai80b-rows/readout.md) | running | **RUNNING**: 109 of 316 units merged | - | 2026-12-20 17:56 | - |
+| [tai80b-rows](runs/tai80b-rows/readout.md) | running | **RUNNING**: 610 of 624 units merged | - | 2026-12-20 17:56 | - |
 | [tai80b-depth2](runs/tai80b-depth2/readout.md) | finished | **COMPLETE**: measured 270 nodes at depth 2 from tai80b-frontier. Descendants remain outside this sample. | - | 2026-12-20 06:15 | 2026-12-20 09:38 |
 | [tai80b-frontier](runs/tai80b-frontier/readout.md) | running | **RUNNING**: 425 of 3175 units merged | STALE | 2026-12-20 00:28 | - |
 | [tai60b-geo-on](runs/tai60b-geo-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:17 | 2026-12-19 09:56 |
@@ -67,7 +67,6 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [tho40-261122](runs/tho40-261122/readout.md) | finished | **COMPLETE**: solved, best objective 240516 | - | 2026-11-22 20:13 | 2026-11-23 23:47 |
 | [sko42-est2-261122](runs/sko42-est2-261122/readout.md) | finished | **COMPLETE**: the estimate (sko42-est2-261122 finished) | HEAVY TAIL, WIDE | 2026-11-22 05:38 | 2026-11-22 06:54 |
 | [sko42-est-261121b](runs/sko42-est-261121b/readout.md) | paused | **COMPLETE**: the estimate (sko42-est-261121b-dives finished) | - | 2026-11-21 04:50 | - |
-| [sko42-261120b](runs/sko42-261120b/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-11-20 14:47 | 2026-11-20 19:24 |
 | [tai50b-est-261119](runs/tai50b-est-261119/readout.md) | paused | **COMPLETE**: the estimate (tai50b-est-261119-dives finished) | HEAVY TAIL, FEW DIVES, SETUP-BOUND, WIDE | 2026-11-19 03:37 | - |
 | [tho40-est2-261119](runs/tho40-est2-261119/readout.md) | paused | **COMPLETE**: the estimate (tho40-est2-261119-dives finished) | - | 2026-11-19 02:26 | - |
 | [tho40-est](runs/tho40-est/readout.md) | paused | **PART-WAY**: the estimate's dives run tho40-est-dives is running, 524 of 552 dives units merged | STALE, PART-WAY, HEAVY TAIL, FEW DIVES, SETUP-BOUND | 2026-11-18 20:08 | - |
