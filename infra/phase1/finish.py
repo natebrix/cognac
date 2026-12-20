@@ -106,7 +106,7 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def publish(folder, summaries):
+def publish(folder, summaries, *, sample_files=None):
     branch = git("symbolic-ref", "--short", "HEAD")
     path = folder.relative_to(ROOT)
     ref = f"refs/heads/{branch}"
@@ -122,8 +122,11 @@ def publish(folder, summaries):
     # exports and any personal files in the run directory out of the commit.
     names = ("collect.txt", "compare.txt", "incumbent.json", "nodes.txt.gz",
              "readout.md", "region.txt", "results.txt", "status.json")
-    records = [folder / name for name in names if (folder / name).is_file()]
-    records.extend(f for f in folder.glob("hosts/*/out/*") if f.is_file())
+    if sample_files is None:
+        records = [folder / name for name in names if (folder / name).is_file()]
+        records.extend(f for f in folder.glob("hosts/*/out/*") if f.is_file())
+    else:
+        records = [folder / name for name in sample_files]
     records.extend(summaries)
     bucket = folder / "bucket.txt"
     account = re.search(rb"qap-coord-(\d{12})-", bucket.read_bytes()) if bucket.exists() else None

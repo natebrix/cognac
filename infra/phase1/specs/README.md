@@ -22,10 +22,11 @@ A key it leaves out takes `start.sh`'s default, as Enter would.
 | `VISIBILITY` | `public` or `private` | `public` |
 | `ESTIMATE` | `SOLVE_HOURS:DIVE_SECONDS[:B[:SAMPLE[:unif\|qpb]]]`, or `none` for a solve. B: `aBETA` survivor dives weighted exp(BETA s), s a survivor's DNN shortfall (0.03 on the grid instances); `kQ` Knuth's dives, g^Q of the QPB gap; a number b, survivor dives weighted exp(b s / the depth's median) | `none` |
 | `ESTIMATE_ENV` | more estimator settings for every dives unit, `QAP_EST_X=V` separated by spaces: `QAP_EST_MIN_DIVES=5` (dives every branched open node gets whatever the budget), `QAP_EST_SAMPLE_DEPTHS=3:1,4:0.2,5:0.03` (the sampling rate by depth), `QAP_EST_DNN_TRACE=1` (the worker keeps the DNN trace of every node the estimator bounds; `collect.sh` puts it in `runs/RUN/dives/dnn.txt.gz`). Each must be a setting the solver registers (`latest/settings.C`; `start.sh` checks): the coordinating instance exports them and its gates run the solver with them | none |
-| `FROM` | a paused run (its units back, queued) this run starts from, with `DIVES` or `SAMPLE`: its states and parents are read, never changed, so it can still be resumed | none |
+| `FROM` | The source of a `DIVES` or `SAMPLE` run. Normally paused with its units back in the queue. The single-level sample below can also use a timed-out fleet's saved inputs. The source remains unchanged. | none |
 | `DIVES` | with `FROM`: this run is a dives run of FROM's paused frontier, `DIVE_SECONDS[:B[:SAMPLE[:unif\|qpb]]]` as in `ESTIMATE` (no solve phase: a second estimate of the same open nodes, e.g. with the estimator fixed; FROM's params and incumbent, so no `PARAMS`, `ARMS` or `INCUMBENT`; `ESTIMATE_ENV` for the estimator's settings). Its readout is its own | none |
 | `SAMPLE` | with `FROM`: this run starts from a sample of FROM's open nodes, `DEPTH:COUNT,...`, drawn in proportion to the square root of their subtrees' estimates in a dives run of FROM, and solves them to the end under `PARAMS` or each arm of `ARMS` (`coord/sample.py`: every arm the same nodes; `experiments/estimates_nov19/paired.py` compares them). The data file, flags and incumbent must be FROM's | none |
-| `SAMPLE_BY`, `SAMPLE_SEED` | with `SAMPLE`: the dives run whose estimates size the nodes; the draw's seed | FROM's own dives run; 1 |
+| `SAMPLE=level:D:K` | At depth D draw up to K remaining children uniformly per parent with `SAMPLE_SEED`. Bound each sampled node once and record its immediate branching outcome. Use `VISIBILITY=private`, traced units and the source recipe. Omit `ARMS` and `SAMPLE_BY`. | none |
+| `SAMPLE_BY`, `SAMPLE_SEED` | The dives run for the size-weighted sample and the draw's seed for either type of sample. | FROM's own dives run, seed 1 |
 | `ARMS_ENV` | with `ARMS`: an arm's own solver environment, `NAME:K=V` items separated by spaces (an experiment setting no params file holds, e.g. `cross5:DNN_ADMM_WARM_BETA=0.1:30:0.36:1`) | none |
 | `ESTIMATE_DECIDE` | the estimate's decision point (`coord/README.md`): when its pilot says the dives would cost over this share of the rest of the tree, they stop and the solve goes on to the end; `off`: the dives always run to the end | `0.15` |
 | `WORKERS` | the worker group's size | 1 |
@@ -37,8 +38,14 @@ A key it leaves out takes `start.sh`'s default, as Enter would.
 Before a spec launches anything: `start.sh --spec F --dry-run --yes` prints every AWS call it would
 make. `collect.sh RUN` (or `RUN-ARM`) then shows the run, and its readout once it is done.
 
+For a single-level sample, wait until the source coordinator and all workers have shut down
+and the worker group wants zero instances. The ledger can still say `running` with outstanding
+leases. Leave the source idle while the sample is initialized. No manual pause, requeue or
+dives run is needed. A completed sample reports outcomes at the chosen level only.
+
 | spec | what |
 |---|---|
+| [tai80b-depth2.spec](tai80b-depth2.spec) | Up to four remaining grandchildren per branching root child from `tai80b-frontier`, 146 slots, ten hours at most. |
 | `nug30-smoke.spec` | the first run on worker groups: nug30 (about 1,300 CPU s) on one worker; checks the group's start, the worker joining, the group's 0 at the end |
 | `nug30.spec` | nug30 from 6,126 (the best known + 2) under today's `nug30.par` on one worker, traced and public: the solver paper's Table tab:nug30 (Dec 5) |
 | `tai50b-est.spec` | an estimate of tai50b under its current recipe (rule 9 at the bottom), whose tree is known: tai50b-r9's 6,629 nodes and 117 core-hours |

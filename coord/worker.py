@@ -254,7 +254,10 @@ class Worker:
         resumed = self.b.get_file(ckpt_key, inp)
         if not resumed and not self.b.get_file(unit["in_key"], inp):
             raise RuntimeError(f"unit {uid}: no {unit['in_key']}")
-        warm.fetch(self.b, self.run_id, inp, log=self.log)   # the parents its nodes start from
+        level = self.cfg.get("sample", {}).get("level")
+        missing = warm.fetch(self.b, self.run_id, inp, log=self.log)
+        if level and (missing or unit["by_depth"] != {str(level): 1}):
+            raise RuntimeError(f"unit {uid}: level sample requires one warm node at depth {level}")
         if trace and resumed:
             # the trace up to that checkpoint (it may run past it: it goes up first)
             want = traced_nodes(inp)
@@ -277,6 +280,8 @@ class Worker:
             k = flags.index("-F")
             del flags[k:k + 2]
         cmd = [self.solver, "-p", self.params] + flags
+        if level:
+            cmd += ["-d", str(level)]
         ub = min(x for x in (self.sol.get("ub"), inc.get("obj")) if x is not None) \
             if (self.sol.get("ub") is not None or inc.get("obj") is not None) else None
         if ub is not None and ub < 1e99:
@@ -341,7 +346,7 @@ class Worker:
                                       expect={"status": "leased", "attempt": attempt}) is None:
                     proc.kill()                 # the lease is gone: someone else runs it
                     killed = True
-                elif now - last_ckpt >= self.cfg.get("ckpt_upload_s", 300) and os.path.exists(out):
+                elif not level and now - last_ckpt >= self.cfg.get("ckpt_upload_s", 300) and os.path.exists(out):
                     # the solver's -k checkpoint, for a later attempt to resume from
                     m = os.stat(out).st_mtime_ns
                     if m != ckpt_mtime:
@@ -395,6 +400,10 @@ class Worker:
             outcome = "failed"
         if outcome in ("done", "returned") and not have_out:
             outcome = "failed"
+        if level and outcome in ("done", "returned"):
+            # An interrupted attempt may have returned its unprocessed input.
+            # Only a measured node completes this single-node unit.
+            outcome = "done" if traced_nodes(out) == 1 and os.path.exists(nodesf) else "failed"
         if outcome != "done" and os.path.exists(progf) and os.stat(progf).st_mtime_ns != prog_mtime:
             try:                          # the solves since the last upload, for the next attempt
                 self.b.put_file(prog_key, progf)
@@ -418,7 +427,8 @@ class Worker:
                   "host": self.host, "finished_at": time.time()}
         # results before the ledger: the store is the truth
         if have_out and outcome in ("done", "returned"):
-            warm.push(self.b, self.run_id, out, self._pushed, log=self.log)
+            if not level:   # a one-level sample never needs its descendants' warm states
+                warm.push(self.b, self.run_id, out, self._pushed, log=self.log)
             self.b.put_file(prefix + "/out.state", out)
         self.b.put_file(prefix + "/solver.log", logf)
         if os.path.exists(tracef):

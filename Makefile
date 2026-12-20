@@ -43,6 +43,7 @@ parallel: solver
 # are importable (else it is skipped)
 coord: solver
 	$(PYTHON) tests/coord_test.py
+	$(PYTHON) tests/level_sample_test.py
 
 # guided search order (coord/guide.py, QAP_GUIDE_FILE, prio lane)
 guide: solver

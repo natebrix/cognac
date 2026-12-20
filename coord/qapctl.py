@@ -118,7 +118,8 @@ def main(argv=None):
                         "prioritized via the prio lane and QAP_GUIDE_FILE until the incumbent reaches its objective")
     p.add_argument("--frontier-depth", type=int, default=0)
     p.add_argument("--sample-from", metavar="SRC", help="init: a sampled run of the paused run SRC's open nodes")
-    p.add_argument("--sample", metavar="D:N,...", help="init --sample-from: how many open nodes at each depth")
+    p.add_argument("--sample", metavar="D:N,...|level:D:K", help="init --sample-from: subtree counts by depth, "
+                   "or level:D:K for at most K remaining children per parent, measuring only depth D")
     p.add_argument("--sample-by", metavar="DIVES_RUN", help="init --sample-from: the dives run whose estimates size "
                                                              "the nodes (default SRC's own)")
     p.add_argument("--sample-seed", type=int, default=1)
@@ -199,8 +200,17 @@ def main(argv=None):
             from coord.sample import parse_plan
             if not a.sample:
                 p.error("--sample-from needs --sample D:N,...")
-            sample = {"src": a.sample_from, "by": a.sample_by, "plan": parse_plan(a.sample),
-                      "seed": a.sample_seed, "mix": a.sample_mix, "power": a.sample_power}
+            if a.sample.startswith("level:"):
+                fields = a.sample.split(":")[1:]
+                if len(fields) != 2 or not all(x.isdecimal() and int(x) > 0 for x in fields) or a.sample_by:
+                    p.error("expected level:DEPTH:COUNT with positive integers, without --sample-by")
+                sample = {"src": a.sample_from, "level": int(fields[0]), "per_parent": int(fields[1]),
+                          "seed": a.sample_seed}
+            else:
+                sample = {"src": a.sample_from, "by": a.sample_by, "plan": parse_plan(a.sample),
+                          "seed": a.sample_seed, "mix": a.sample_mix, "power": a.sample_power}
+        elif a.sample:
+            p.error("--sample requires --sample-from")
         init_run(b, a.run, a.instance, a.params, shlex.split(a.extra), env, a.ub, cfg_from(a),
                  a.solver, a.frontier_depth, log=log, visibility=a.visibility, sample=sample,
                  guide_sln=a.guide)

@@ -204,5 +204,5 @@ def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0
     return frontier, picked, dv
 
 
-def save_sample(b, run_id, picked, meta):
-    b.put_bytes(run_key(run_id, "sample.json"), json.dumps({"meta": meta, "nodes": picked}, indent=1).encode())
+def save_sample(b, run_id, picked, meta, summary=None):
+    b.put_bytes(run_key(run_id, "sample.json"), json.dumps({"meta": meta, "nodes": picked, **(summary or {})}, indent=1).encode())

@@ -240,9 +240,13 @@ class Coordinator:
         self.totals.add_stats(st)
         self.busy_wall += u.get("wall", 0.0)
         self.units_merged += 1
-        self._candidate(st, u["uid"])
+        level = self.cfg.get("sample", {}).get("level")
+        if not level:
+            self._candidate(st, u["uid"])
         t2 = time.time()
-        if u.get("outcome") == "returned" and st.nodes:
+        # A level measurement records the fanout in the trace. Never schedule
+        # descendants or change the fixed cutoff for the other observations.
+        if not level and u.get("outcome") == "returned" and st.nodes:
             self._make_units(st.nodes, parent=u["uid"])
         if prof:
             prof["fetch"] += t1 - t0
@@ -272,7 +276,10 @@ class Coordinator:
                     if node_matches_guide(node, guide, n):
                         prio_idx = i
                         break
-            if prio_idx is not None:
+            if self.cfg.get("sample", {}).get("level"):
+                sizes, prio_k = [1] * len(nodes), None
+                pdoc = {"sizes": sizes}
+            elif prio_idx is not None:
                 # keep contiguous slices so siblings stay together and split.json replays identically
                 sizes = [len(c) for c in plan_split(nodes[:prio_idx], self.totals, self.cfg, queued)]
                 prio_k = len(sizes)
@@ -516,6 +523,8 @@ class Coordinator:
             report = dives_report(estimate_run(self.b, self.run_id, log=lambda *_: None))
         else:
             report = self.report(p, wall)
+            if self.cfg.get("sample", {}).get("level"):
+                report = "SINGLE-LEVEL SAMPLE ONLY. Descendants were not solved.\n" + report
         self.b.put_bytes(run_key(self.run_id, "results.txt"), (report + "\n").encode())
         self.run = self.b.update_run(self.run_id, {"status": "finished", "finished_at": now, "wall_s": wall})
         try:
@@ -724,6 +733,7 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
     sdir = os.path.dirname(os.path.abspath(solver))
     frontier = os.path.join(tmp, "frontier.state")
     picked = None
+    summary = {}
     if sample:
         # a sampled run: the same problem as its source (its data and flags), its own params
         from .sample import sample_frontier, save_sample, settings_record
@@ -743,14 +753,24 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
         e = dict(os.environ)
         e.update(env)
         record = settings_record(solver, sdir, params, flags, e)
-        from .params_v1 import block_count, print_settings
-        frontier, picked, by = sample_frontier(backend, sample["src"], sample.get("by"), sample["plan"],
-                                               sample.get("seed", 1), sample.get("mix", 0.2), tmp, record, log=log,
-                                               power=sample.get("power", 0.5),
-                                               strategies=block_count(print_settings(solver, sdir, params, flags, e)))
-        cfg = dict(cfg, sample={"src": sample["src"], "by": by, "plan": {str(k): v for k, v in sample["plan"].items()},
-                                "seed": sample.get("seed", 1), "mix": sample.get("mix", 0.2),
-                                "power": sample.get("power", 0.5)})
+        if sample.get("level"):
+            from .level import level_frontier
+            if not cfg.get("trace") or visibility != "private":
+                raise SystemExit("level sample requires --trace --visibility private")
+            if src.get("guide") or env != src["solver"].get("env", {}):
+                raise SystemExit("level sample requires a guide-free source and unchanged environment")
+            frontier, picked, summary = level_frontier(backend, sample["src"], sample["level"],
+                                                       sample["per_parent"], sample["seed"], tmp, record, log=log)
+            cfg = dict(cfg, sample=dict(sample, by="parent", count=len(picked)))
+        else:
+            from .params_v1 import block_count, print_settings
+            frontier, picked, by = sample_frontier(backend, sample["src"], sample.get("by"), sample["plan"],
+                                                   sample.get("seed", 1), sample.get("mix", 0.2), tmp, record, log=log,
+                                                   power=sample.get("power", 0.5),
+                                                   strategies=block_count(print_settings(solver, sdir, params, flags, e)))
+            cfg = dict(cfg, sample={"src": sample["src"], "by": by, "plan": {str(k): v for k, v in sample["plan"].items()},
+                                    "seed": sample.get("seed", 1), "mix": sample.get("mix", 0.2),
+                                    "power": sample.get("power", 0.5)})
         frontier_depth = None
     else:
         _frontier_pass(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
@@ -758,7 +778,7 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
     _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
                         frontier, log, visibility, guide=guide)
     if picked is not None:
-        save_sample(backend, run_id, picked, cfg["sample"])
+        save_sample(backend, run_id, picked, cfg["sample"], summary)
     c = Coordinator(backend, run_id, log=log)
     st = State(frontier)
     n = c._make_units(warm.rebase(st, c.tmp).nodes, parent=None)

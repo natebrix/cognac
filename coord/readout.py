@@ -113,7 +113,10 @@ def readout(b, run_id, now=None, dives=None):
     merged = counts.get("merged", 0)
     decided = run.get("estimate_decision")     # the estimate's decision point stopped the dives for the solve
     smp = cfg.get("sample")
-    if status == "finished" and smp:
+    if status == "finished" and smp and smp.get("level"):
+        verdict = (f"**COMPLETE**: measured {smp['count']} nodes at depth {smp['level']} "
+                   f"from {smp['src']}. Descendants remain outside this sample.")
+    elif status == "finished" and smp:
         verdict = (f"**COMPLETE**: the sample solved, {sum(smp['plan'].values())} open nodes of {smp['src']} asked "
                    f"(depth:count {','.join(f'{d}:{n}' for d, n in sorted(smp['plan'].items()))}) to the end under "
                    f"{sol.get('params', '?')}: not a solve of the problem (coord/sample.py; "

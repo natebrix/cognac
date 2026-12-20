@@ -434,6 +434,10 @@ if [ -n "$DIVES" ]; then   # a dives run of FROM: its results are the estimate
   exit 0
 fi
 step "finished: $(grep -E 'Nodes:|best objective' "$OUT/results.txt" | tr -s ' ' | tr '\n' ' ')"
+if [[ $SAMPLE == level:* ]]; then
+  step "measured one level from $FROM. The source run remains separate."
+  exit 0
+fi
 if [ -n "$SAMPLE" ]; then   # a sampled run's results are its sampled subtrees', not a solve of the problem
   step "a sampled run of $FROM's open nodes: no acceptance check (compare the arms: experiments/estimates_nov19/paired.py)"
   exit 0

@@ -1,4 +1,63 @@
-# tai80b reduced-cost pilot, December 13–14
+# tai80b reduced-cost experiments
+
+## Depth 2, December 19–20
+
+The 04:54 UTC snapshot of `tai80b-frontier` had finished the root and
+all 80 children. All 360 grandchildren in the merged traces had closed.
+They came from only 11 of the 70 branching parents. None came from the
+22 parents with a gap above ten million. The next question is how many
+of the 5,457 grandchildren generate depth-3 nodes, especially there.
+
+After the source fleet shuts down (scheduled around 9:49 PM Pacific on
+December 19), run this from the repository root.
+
+```bash
+aws sso login &&
+infra/phase1/start.sh --spec infra/phase1/specs/tai80b-depth2.spec
+```
+
+The [spec](../../../infra/phase1/specs/tai80b-depth2.spec) keeps the
+same recipe, cutoff 818415044 and no guide. Six Spot workers use 288
+vCPUs and 144 solver slots. The on-demand coordinator adds two slots.
+The ten-hour limit includes setup. The launcher checks the source fleet
+and its desired capacity because the ledger can still say running after
+a timeout. Leave the source untouched during initialization.
+
+The [sampler](../../../coord/level.py) counts all merged depth-2 results
+exactly. It reconciles each parent's generated children with these records
+and every unmerged input, including outstanding leases. A partial attempt
+can repeat. Missing inputs, missing selected warm states or a changed
+incumbent stop initialization. The new run gets independent copies of the
+selected parent states and its own queues. It contributes no work to the
+original proof.
+
+Per parent, draw up to four remaining children uniformly without replacement
+from sorted paths, seeding Python's random generator with `20261220:<parent>`.
+Submit one draw per parent before second draws, largest parent gap first
+within each pass. Each unit measures one decision through branching and
+records how many children survive. No depth-3 child is scheduled.
+
+Collect and publish the checked sample with the following command.
+
+```bash
+aws sso login &&
+python3 -I experiments/triangle_slack/tai80b/depth2.py --collect --push
+```
+
+Omit `--push` for a progress report. Use `--collected --push` after a
+successful collect to publish without AWS. The five records are the
+draw with known outcomes, export manifest, node and DNN traces and
+`depth2.txt`. Reproduce from a published run with
+`python3 -I experiments/triangle_slack/tai80b/depth2.py infra/phase1/runs/tai80b-depth2`.
+
+The [report](depth2.py) withholds estimates until every draw merges. It
+adds the known results to each remaining sibling count times its sample
+mean, reporting depth-2 node CPU, branching frequency and depth-3 fanout.
+Sampling errors use the within-parent sample variance and the finite
+population correction. Four observations per parent can miss rare branches.
+The run cannot estimate the cost of the subtrees below these children.
+
+## Pilot, December 13–14
 
 **[Grouped branching](grouped/replay.md)** recovered 11.3% of the root
 gap for a 20-row group on column 25, with no assignments proved. On a
