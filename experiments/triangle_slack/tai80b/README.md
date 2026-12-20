@@ -2,12 +2,17 @@
 
 ## Branching studies, December 20
 
+The [row comparison](choices/rows.md) reuses the two saved parent states
+at `6:20` and `6:36`. One private run measures the complete depth-two
+partitions and samples depth three. The [warm-start controls](choices/inheritance/)
+test two initializations and cheap predictors of difficult children.
+
 The [depth-2 run](../../../infra/phase1/runs/tai80b-depth2/depth2.txt)
 finished with all 270 warm draws and 433 previously known decisions.
 The estimate for the level is 6,277 CPU hours and 142,912 generated
 children. The [branching experiments](choices/README.md) compare
 exponential QPB scoring, sampled warm DNN probes and the effect of
-changing the order of two fixes. All changes are confined to experiments.
+changing the order of two fixes. The solver and its production recipe are unchanged.
 
 ## Depth 2, December 19–20
 

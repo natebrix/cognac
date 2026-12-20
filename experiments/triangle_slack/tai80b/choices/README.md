@@ -133,19 +133,18 @@ were identical. This is a finite-iteration effect on one pair. The
 small controls gave no consistent improvement, and neither these rows
 nor the measured saving can be transferred to tai80b by label.
 
-## Next comparison
+## [Paired row comparison](rows.md)
 
-Test row 11 against the incumbent row 75 at `6:36` and `6:20` as
+The [run design](rows.md) compares row 11 against the incumbent row 75 at `6:36` and `6:20` as
 a diagnostic. At the first, row 11 raises mean child QPB by 2.480M and
 the mean of the ten lowest bounds by 1.335M. At the second it raises the
-mean by 2.035M but lowers the weakest ten by 0.106M. The latter also
-gives Rule 11's sole disagreement, row 9, a useful third alternative.
+mean by 2.035M but lowers the weakest ten by 0.106M. At the latter parent, Rule 11 chose row 9. We leave it out to keep the same two alternatives on both parents.
 
-Use the same incoming warm state and cutoff for competing lines at each
-parent. Include selection and node CPU, track generated grandchildren,
-and sample the descendants of survivors before ranking the lines on
-cost. Charge early eliminations zero further work. These targeted cases
-would test a mechanism. A general candidate policy would need a way to
+Both rows inherit identical states and cutoffs at each parent. With the
+parent already solved we can isolate downstream CPU. The run excludes
+the cost and effects of selection and screening at depth one. It records
+the [warm-state predictors](inheritance/README.md) for both rows.
+These targeted cases test a mechanism. A general candidate policy would need a way to
 nominate the challenger using only information available at the parent.
 
 ## Check the stored results

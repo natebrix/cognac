@@ -112,10 +112,15 @@ if [ -n "$FROM$DIVES$SAMPLE${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ]; then
       || { echo "$SPECREL: a dives run takes FROM's params and incumbent: no PARAMS, ARMS, INCUMBENT or SAMPLE_*"; exit 2; }
     [[ $DIVES =~ ^[0-9]+(:[ka]?[0-9.]+(:[0-9.]+(:(unif|qpb))?)?)?$ ]] || { echo "DIVES: DIVE_SECONDS[:B[:SAMPLE[:unif|qpb]]]"; exit 2; }
   else
-    if [[ $SAMPLE == level:* ]]; then
-      [[ $SAMPLE =~ ^level:[1-9][0-9]*:[1-9][0-9]*$ ]] || { echo "SAMPLE: level:DEPTH:PER_PARENT"; exit 2; }
-      [ -z "${S_SAMPLE_BY:-}${S_ARMS:-}${S_ARMS_ENV:-}" ] || { echo "A single-level sample takes no SAMPLE_BY or ARMS"; exit 2; }
-      [ "${S_VISIBILITY:-}" = private ] || { echo "A single-level sample needs VISIBILITY=private"; exit 2; }
+    if [[ $SAMPLE == level:* || $SAMPLE == rows:* ]]; then
+      if [[ $SAMPLE == rows:* ]]; then
+        [[ $SAMPLE =~ ^rows:[0-9]+:[0-9]+(,[0-9]+)*:[0-9]+(,[0-9]+)+:[1-9][0-9]*$ ]] || { echo "SAMPLE needs rows:FIRST:COLUMNS:ROWS:FOLLOW"; exit 2; }
+        python3 -B -c 'import sys; from coord.row_sample import design; design(sys.argv[1], sys.argv[2], 1)' "$SAMPLE" "$FROM"
+      else
+        [[ $SAMPLE =~ ^level:[1-9][0-9]*:[1-9][0-9]*$ ]] || { echo "SAMPLE: level:DEPTH:PER_PARENT"; exit 2; }
+      fi
+      [ -z "${S_SAMPLE_BY:-}${S_ARMS:-}${S_ARMS_ENV:-}" ] || { echo "A depth survey takes no SAMPLE_BY or ARMS"; exit 2; }
+      [ "${S_VISIBILITY:-}" = private ] || { echo "A depth survey needs VISIBILITY=private"; exit 2; }
       LEVEL_SAMPLE=1
     else
       [[ $SAMPLE =~ ^[0-9]+:[0-9]+(,[0-9]+:[0-9]+)*$ ]] || { echo "SAMPLE: DEPTH:COUNT,... (e.g. 3:150,4:150)"; exit 2; }
@@ -500,7 +505,7 @@ if yesno "Change the other settings (data file, solver flags, disk, units, publi
     ask EXTRA "Solver flags (paths relative to latest/; none for no flags)" "${EXTRA:-none}"; [ "$EXTRA" = none ] && EXTRA=""
     ask COORD "Unit sizing (qapctl init)" "$COORD"
     if [ "$LEVEL_SAMPLE" = 1 ] && [[ " $COORD " != *" --trace "* ]]; then
-      echo "A single-level sample needs --trace in UNITS"; exit 2
+      echo "A depth survey needs --trace in UNITS"; exit 2
     fi
     ask VIS "Public or private status" "$VIS"
     # an estimate run (docs/estimates_plan.md): the solve for SOLVE_HOURS of its wall time, then
@@ -598,7 +603,10 @@ if [ "$MODE" = new ]; then
   [ -n "$GUIDE" ] && note "guide      $GUIDE (path prioritized until incumbent reaches ${BEST:-target})"
   [ -n "$DIVES" ] && note "dives      run $RUN: $FROM's paused frontier dived again, $DIVES (DIVE_SECONDS[:B[:SAMPLE[:W]]])${EST_MORE:+, $EST_MORE}; $FROM is read, not changed"
   [ -n "${S_REPLAY_DIVES:-}" ] && note "replay     keep first attempts from $S_REPLAY_DIVES and repeat interrupted units with their original seeds"
-  if [ "$LEVEL_SAMPLE" = 1 ]; then
+  if [[ $SAMPLE == rows:* ]]; then
+    IFS=: read -r _ FIRST COLUMNS_DRAW ROWS_DRAW FOLLOW <<< "$SAMPLE"
+    note "sample     $FROM read only, rows $ROWS_DRAW under $FIRST:{$COLUMNS_DRAW}, all depth 2, up to $FOLLOW per survivor at depth 3, seed ${S_SAMPLE_SEED:-1}"
+  elif [ "$LEVEL_SAMPLE" = 1 ]; then
     IFS=: read -r _ DEPTH PER_PARENT <<< "$SAMPLE"
     note "sample     $FROM read only, depth $DEPTH only, up to $PER_PARENT remaining nodes per parent, seed ${S_SAMPLE_SEED:-1}"
   elif [ -n "$SAMPLE" ]; then

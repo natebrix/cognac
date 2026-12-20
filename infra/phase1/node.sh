@@ -434,6 +434,10 @@ if [ -n "$DIVES" ]; then   # a dives run of FROM: its results are the estimate
   exit 0
 fi
 step "finished: $(grep -E 'Nodes:|best objective' "$OUT/results.txt" | tr -s ' ' | tr '\n' ' ')"
+if [[ $SAMPLE == rows:* ]]; then
+  step "measured competing rows and sampled descendants. The source run remains separate."
+  exit 0
+fi
 if [[ $SAMPLE == level:* ]]; then
   step "measured one level from $FROM. The source run remains separate."
   exit 0
