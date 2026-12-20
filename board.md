@@ -4,7 +4,8 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai80b-frontier](runs/tai80b-frontier/readout.md) | running | **RUNNING**: 6 of 80 units merged | - | 2026-12-20 00:28 | - |
+| [tai80b-depth2](runs/tai80b-depth2/readout.md) | running | **RUNNING**: 123 of 270 units merged | - | 2026-12-20 06:15 | - |
+| [tai80b-frontier](runs/tai80b-frontier/readout.md) | running | **RUNNING**: 425 of 3175 units merged | STALE | 2026-12-20 00:28 | - |
 | [tai60b-geo-on](runs/tai60b-geo-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:17 | 2026-12-19 09:56 |
 | [tai60b-geo-base](runs/tai60b-geo-base/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:16 | 2026-12-19 09:57 |
 | [sko49-est-rc-replay](runs/sko49-est-rc-replay/readout.md) | finished | **COMPLETE**: the estimate (sko49-est-rc-replay finished) | HEAVY TAIL, SETUP-BOUND, WIDE | 2026-12-17 18:00 | 2026-12-19 00:48 |
@@ -67,7 +68,6 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [sko42-est-261121b](runs/sko42-est-261121b/readout.md) | paused | **COMPLETE**: the estimate (sko42-est-261121b-dives finished) | - | 2026-11-21 04:50 | - |
 | [sko42-261120b](runs/sko42-261120b/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-11-20 14:47 | 2026-11-20 19:24 |
 | [sko42-261120](runs/sko42-261120/readout.md) | stopped | **STOPPED** part-way: 7205 of 8331 units merged (qapctl stop) | - | 2026-11-20 01:13 | 2026-11-20 14:02 |
-| [tho40-tune-261119-base](runs/tho40-tune-261119-base/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of tho40-est2-261119 asked (depth:count 3:50,4:100) to the end under tho40c.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-19 19:30 | 2026-11-20 01:44 |
 | [tai50b-est-261119](runs/tai50b-est-261119/readout.md) | paused | **COMPLETE**: the estimate (tai50b-est-261119-dives finished) | HEAVY TAIL, FEW DIVES, SETUP-BOUND, WIDE | 2026-11-19 03:37 | - |
 | [tho40-est2-261119](runs/tho40-est2-261119/readout.md) | paused | **COMPLETE**: the estimate (tho40-est2-261119-dives finished) | - | 2026-11-19 02:26 | - |
 | [tho40-est](runs/tho40-est/readout.md) | paused | **PART-WAY**: the estimate's dives run tho40-est-dives is running, 524 of 552 dives units merged | STALE, PART-WAY, HEAVY TAIL, FEW DIVES, SETUP-BOUND | 2026-11-18 20:08 | - |

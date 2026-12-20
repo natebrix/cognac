@@ -1,6 +1,8 @@
 # tai80b-frontier
 
-**RUNNING**: 6 of 80 units merged
+**RUNNING**: 425 of 3175 units merged
+
+- STALE: the coordinator last wrote its status 78 minutes ago (an interrupted coordinator? collect.sh shows the instances and why they stopped)
 
 ## The run
 
@@ -17,8 +19,8 @@
 
 | | |
 |---|---|
-| wall | 1 h 08 min |
-| nodes | 7 (7 DNN, 2 DNN-fathomed) |
-| CPU | 11.7 h |
-| units | leased 74, merged 6 |
-| status written | 2026-12-20 01:39 UTC |
+| wall | 5 h 18 min |
+| nodes | 514 (514 DNN, 344 DNN-fathomed) |
+| CPU | 346.8 h |
+| units | leased 98, merged 425, queued 2652 |
+| status written | 2026-12-20 05:48 UTC |
