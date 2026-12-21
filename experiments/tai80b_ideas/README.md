@@ -257,8 +257,9 @@ both and runs up to nug18:
   `rviolation` switch); the separator's constants (40 starts, 0.02/0.98, -2e-4) unnamed; one
   thing called `cut.hyper`, `hyp_*`, `kept4` and "rows of four or more members"; `hpass` no
   longer the exact Hildreth step its comment describes when both kinds are present (convergence
-  only); no test under `tests/` for either setting; no cap on the memory of swap rows (about
-  50 KB a row at n = 80).
+  only, now said in the code); no cap on the memory of swap rows (about 50 KB a row at n = 80).
+- **Test added:** `make rows` (`tests/rows_test.py`, nug18, two minutes): the hash cases, both
+  kinds set with the pool check on, and a depth-two state resumed with the rows set and unset.
 
 ## Order of work
 
