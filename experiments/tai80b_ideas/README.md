@@ -176,6 +176,17 @@ different choice at one level moves it more than the bound does: tai40b's wide t
 three branching nodes at depths 4 to 9 where the other has one, and fewer at depths 11 and 12.
 Where the tree is wide the search pays (tai50b's first level, 16 to 8 branching children, below).
 
+Not on a grid instance (sko42, Dec 21; `coarsecuts/impl/results/levels_sko42.txt`). The run
+recipe `sko42_d2r10_sb_early_r12.par` without strong branching, root and its 42 children, with
+and without `cut.hyper = 10000:6:1000`: all 42 children branch in both arms. The root has no cut
+phase (its gap 3.16% is outside `cut.zone`). At the children the plain arm finds a violated
+triangle at 5 of 39 and runs a phase there (+19 to +23 on a gap of about 300, no row active at
+the end); the count-row arm finds a few rows at each (686 over 39 phases, 17 active), so the
+phase runs at 34, gains the same +15 to +22, and agrees with the plain arm to 0.006 on the 5
+children both ran. The gain is the phase's 470 extra steps, not the rows, and the level's CPU
+triples (1,350 to 4,123 s). On the grid family (sko49 with it) the moments of the 6 x 7 regions
+violate almost no count row: this lever is the tai*b family's.
+
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
 root with `10000:6:5000`, to set beside the 16 branching children of `300:6` and the 24 without
@@ -263,7 +274,11 @@ permutations. Three doses, three answers (+70 thousand, +502 thousand, +1.43M at
 extrapolation from the smaller roots (a tenth of the gap) was a statement about a search of 40
 descents and a cap of 300, and is withdrawn. Where the rows level at n = 80 is not known.
 Running when this was written: 3,000 steps with 1,000 descents and at most 10,000 rows a round,
-then 3,000 steps of the control.
+then 3,000 steps of the control. That arm so far (certified, every 100 steps): 804,806,283 at
+step 1,000 (+2,452,781 over the control's 802,353,502, against +1,431,151 for 200 descents and
+3,000 rows), 805,439,257 at 1,200, 805,894,636 at 1,500 (gap 1.53%); the last 300 steps add
+455 thousand, the 300 before them 902 thousand, so it is slowing but not level. A step costs
+what the control's does (14.3 minutes per 100 on one core).
 
 Not known: a tree at n >= 50 past its first level.
 
