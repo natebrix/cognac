@@ -160,6 +160,22 @@ Two more roots with `10000:6:5000`:
   jobs). The same CPU spent on steps gives more (the 6,000-step line above): regions are not the
   next lever.
 
+Whole trees with `10000:6:5000` (the production-recipe trees of the sections below, the roots
+and every level with the wide search; `coarsecuts/impl/results/levels_tai35b.txt`,
+`levels_tai40b.txt`); both prove the optimum:
+
+| | root, `300:6` | root, wide | tree nodes, `300:6` | tree nodes, wide | DNN CPU s, `300:6` | wide |
+|---|---:|---:|---:|---:|---:|---:|
+| tai35b (6,000-step root) | 282,450,105 | 282,662,437 (74% of the gap) | 984 | 865 | 1,733 | 1,544 |
+| tai40b (3,000-step root) | 636,322,848 | 636,555,027 (68%) | 1,125 | 1,259 | 3,103 | 4,017 |
+
+On these two the wide search does not pay in the tree: tai35b gains 12%, tai40b loses 12% in
+nodes and 29% in CPU. Both trees are nearly one path with either setting (one to three nodes
+branch per level), so their size is the path's length times the children per level and a
+different choice at one level moves it more than the bound does: tai40b's wide tree has two or
+three branching nodes at depths 4 to 9 where the other has one, and fewer at depths 11 and 12.
+Where the tree is wide the search pays (tai50b's first level, 16 to 8 branching children, below).
+
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
 root with `10000:6:5000`, to set beside the 16 branching children of `300:6` and the 24 without

@@ -114,3 +114,43 @@ n40.both     depth 35: nodes    1  B   1 D    0 C   0 Q   0 E  0 P  0 | first so
 n40.both     depth 36: nodes    1  B   1 D    0 C   0 Q   0 E  0 P  0 | first solves    210 it     0.0 s | phases   1:    400 it     0.0 s | inherited rows of 4+       6
 n40.both     depth 37: nodes    1  B   0 D    0 C   0 Q   0 E  1 P  0 | first solves      0 it     0.0 s | phases   0:      0 it     0.0 s | inherited rows of 4+       0
 n40.both     total: nodes 759, DNN iterations 54118, DNN CPU 2500 s
+# Dec 21, the wide search (cut.hyper = 10000:6:5000 at the root and below; treew.sh in the session's work folder: root.sh, then level.sh a level at a time)
+# root: tai40b on exit 0 depth 0 fixes | cut 1 best 636555027.3904 rounds 31 iters 3000 cpu 693.73 status iter_limit cp 1 active 7208 stalled 0 gaveup 0 hyper 61755 active 5261 | cutoff 637250948.0500 fathomed 0 pool_out 285490 |
+n40.w        depth  1: nodes   40  B   1 D   39 C   0 Q   0 E  0 P  0 | first solves   3098 it   646.3 s | phases   1:    400 it    69.7 s | inherited rows of 4+  202973
+n40.w        depth  2: nodes   39  B   1 D   38 C   0 Q   0 E  0 P  0 | first solves   1681 it   232.0 s | phases   1:    400 it    62.2 s | inherited rows of 4+  205038
+n40.w        depth  3: nodes   38  B   1 D   37 C   0 Q   0 E  0 P  0 | first solves   1658 it   182.3 s | phases   1:    400 it    64.4 s | inherited rows of 4+  165243
+n40.w        depth  4: nodes   37  B   2 D   35 C   0 Q   0 E  0 P  0 | first solves   1709 it   179.1 s | phases   2:    800 it   118.4 s | inherited rows of 4+  147972
+n40.w        depth  5: nodes   72  B   3 D   69 C   0 Q   0 E  0 P  0 | first solves   2780 it   226.4 s | phases   3:   1200 it   135.8 s | inherited rows of 4+  261528
+n40.w        depth  6: nodes  105  B   3 D  102 C   0 Q   0 E  0 P  0 | first solves   3248 it   215.2 s | phases   3:   1200 it   124.6 s | inherited rows of 4+  340969
+n40.w        depth  7: nodes  102  B   3 D   99 C   0 Q   0 E  0 P  0 | first solves   4327 it   281.4 s | phases   3:   1200 it   140.0 s | inherited rows of 4+  308753
+n40.w        depth  8: nodes   99  B   3 D   96 C   0 Q   0 E  0 P  0 | first solves   3273 it   178.2 s | phases   3:   1200 it   115.2 s | inherited rows of 4+  280063
+n40.w        depth  9: nodes   96  B   3 D   93 C   0 Q   0 E  0 P  0 | first solves   3163 it   153.8 s | phases   3:   1200 it    99.6 s | inherited rows of 4+  252840
+n40.w        depth 10: nodes   93  B   2 D   91 C   0 Q   0 E  0 P  0 | first solves   2658 it   110.6 s | phases   2:    800 it    57.4 s | inherited rows of 4+  224655
+n40.w        depth 11: nodes   58  B   1 D   57 C   0 Q   0 E  0 P  0 | first solves   2547 it    90.4 s | phases   1:    400 it    28.5 s | inherited rows of 4+  129228
+n40.w        depth 12: nodes   27  B   2 D   25 C   0 Q   0 E  0 P  0 | first solves    919 it    31.1 s | phases   2:    800 it    41.8 s | inherited rows of 4+   56309
+n40.w        depth 13: nodes   41  B   2 D   36 C   0 Q   3 E  0 P  0 | first solves   1833 it    78.8 s | phases   2:    800 it    23.0 s | inherited rows of 4+   54180
+n40.w        depth 14: nodes   54  B   2 D   52 C   0 Q   0 E  0 P  0 | first solves   2345 it    46.2 s | phases   2:    800 it    24.4 s | inherited rows of 4+   67987
+n40.w        depth 15: nodes   50  B   2 D   46 C   0 Q   2 E  0 P  0 | first solves   1522 it    24.9 s | phases   2:    800 it    22.2 s | inherited rows of 4+   54612
+n40.w        depth 16: nodes   50  B   2 D   48 C   0 Q   0 E  0 P  0 | first solves   2328 it    38.2 s | phases   2:    800 it    19.4 s | inherited rows of 4+   50370
+n40.w        depth 17: nodes   48  B   2 D   46 C   0 Q   0 E  0 P  0 | first solves   1826 it    29.0 s | phases   2:    800 it    22.1 s | inherited rows of 4+   42867
+n40.w        depth 18: nodes   40  B   2 D   37 C   0 Q   1 E  0 P  0 | first solves   1314 it    17.3 s | phases   2:    800 it    16.1 s | inherited rows of 4+   31345
+n40.w        depth 19: nodes   35  B   1 D   34 C   0 Q   0 E  0 P  0 | first solves   1527 it    12.6 s | phases   1:    400 it     8.4 s | inherited rows of 4+   24664
+n40.w        depth 20: nodes   14  B   1 D   13 C   0 Q   0 E  0 P  0 | first solves    564 it     4.5 s | phases   1:    400 it     7.0 s | inherited rows of 4+    8357
+n40.w        depth 21: nodes   13  B   1 D   12 C   0 Q   0 E  0 P  0 | first solves    641 it     4.0 s | phases   1:    400 it     5.1 s | inherited rows of 4+    6511
+n40.w        depth 22: nodes   15  B   1 D   13 C   0 Q   1 E  0 P  0 | first solves    596 it     3.8 s | phases   1:    400 it     5.4 s | inherited rows of 4+    6076
+n40.w        depth 23: nodes   12  B   1 D   11 C   0 Q   0 E  0 P  0 | first solves    450 it     1.6 s | phases   1:    400 it     3.1 s | inherited rows of 4+    4640
+n40.w        depth 24: nodes   15  B   1 D   12 C   0 Q   2 E  0 P  0 | first solves    699 it     2.2 s | phases   1:    400 it     2.4 s | inherited rows of 4+    3781
+n40.w        depth 25: nodes   10  B   1 D    8 C   0 Q   1 E  0 P  0 | first solves    444 it     1.0 s | phases   1:    400 it     1.7 s | inherited rows of 4+    2257
+n40.w        depth 26: nodes    8  B   1 D    5 C   0 Q   2 E  0 P  0 | first solves    310 it     0.5 s | phases   1:    400 it     1.2 s | inherited rows of 4+    1195
+n40.w        depth 27: nodes    6  B   1 D    5 C   0 Q   0 E  0 P  0 | first solves    480 it     0.6 s | phases   1:    400 it     0.9 s | inherited rows of 4+     999
+n40.w        depth 28: nodes    7  B   1 D    5 C   1 Q   0 E  0 P  0 | first solves    728 it     0.7 s | phases   2:    430 it     0.7 s | inherited rows of 4+     800
+n40.w        depth 29: nodes    6  B   1 D    4 C   1 Q   0 E  0 P  0 | first solves    722 it     0.5 s | phases   2:    420 it     0.6 s | inherited rows of 4+     432
+n40.w        depth 30: nodes    5  B   3 D    1 C   1 Q   0 E  0 P  0 | first solves    910 it     0.5 s | phases   4:   1320 it     1.1 s | inherited rows of 4+     246
+n40.w        depth 31: nodes   10  B   2 D    6 C   0 Q   2 E  0 P  0 | first solves    715 it     0.2 s | phases   2:    800 it     0.4 s | inherited rows of 4+     267
+n40.w        depth 32: nodes    4  B   1 D    2 C   1 Q   0 E  0 P  0 | first solves    522 it     0.1 s | phases   2:    470 it     0.1 s | inherited rows of 4+      92
+n40.w        depth 33: nodes    3  B   2 D    1 C   0 Q   0 E  0 P  0 | first solves    490 it     0.1 s | phases   2:    800 it     0.2 s | inherited rows of 4+      57
+n40.w        depth 34: nodes    4  B   1 D    1 C   0 Q   2 E  0 P  0 | first solves    230 it     0.0 s | phases   1:    400 it     0.1 s | inherited rows of 4+      29
+n40.w        depth 35: nodes    1  B   1 D    0 C   0 Q   0 E  0 P  0 | first solves    210 it     0.0 s | phases   1:    400 it     0.0 s | inherited rows of 4+      11
+n40.w        depth 36: nodes    1  B   1 D    0 C   0 Q   0 E  0 P  0 | first solves    210 it     0.0 s | phases   1:    400 it     0.0 s | inherited rows of 4+       6
+n40.w        depth 37: nodes    1  B   0 D    0 C   0 Q   0 E  1 P  0 | first solves      0 it     0.0 s | phases   0:      0 it     0.0 s | inherited rows of 4+       0
+n40.w        total: nodes 1259, DNN iterations 76517, DNN CPU 4017 s
