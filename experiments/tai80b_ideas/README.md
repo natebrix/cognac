@@ -185,7 +185,23 @@ goes at depth eight. So the two kinds do different work and their gains multiply
 rows shrink every subtree, the swap rows remove the twin images. (With neither, the same tree had
 871 nodes through depth five and 300 open at depth six when it was stopped.)
 
-Not run: a tree at n >= 40; a recipe with the reduced-cost keys on a real instance; tai30b and
+tai40b, the same recipe below its 3,000-step roots, three arms side by side
+(`coarsecuts/impl/results/levels_tai40b.txt`); all prove the optimum:
+
+| | no rows | count rows | count and swap rows |
+|---|---:|---:|---:|
+| nodes, whole tree | 1,436 | 1,125 | 759 |
+| DNN iterations | 94,400 | 75,008 | 54,118 |
+| DNN CPU s | 4,515 | 3,103 | 2,500 |
+| nodes at depth two | 117 | 39 | 39 |
+
+A factor of 1.9 in nodes and 1.8 in CPU, less than on tai35b, and for a plain reason: tai40b's
+tree is nearly one path already (two or three nodes branch per level with no rows), and a path of
+40 levels with every child bounded is about 700 nodes. With both kinds one node branches at each
+of the first fifteen levels: the tree is at that floor. So tai40b confirms that the rows work in
+the solver at n = 40 and says little about a tree that is far from a path, which is tai80b's.
+
+Not run: a tree at n >= 50; a recipe with the reduced-cost keys on a real instance; tai30b and
 tai35b small-recipe trees on the rebased build (tai25b's is identical).
 
 ## Order of work
