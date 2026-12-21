@@ -3,6 +3,7 @@
 //
 //   cont DAT ROOT.state CUTOFF REGIONS STEPS MODE [HYP_K [PRICE]]
 //   (environment: CONT_SAVE_Y=file dumps the final Y; CONT_HYP_MAX=s keeps the hypermetric supports <= s)
+//   (CONT_HYP_STARTS=N: the row search from N starts a region, default 40; CONT_SEP_EVERY=N: separate every N steps, default 100)
 //
 // MODE 0: the production phase continued (regional triangles, 1000 separated every 100 steps).
 // MODE 1: the same plus hypermetric rows (b.z - k)(b.z - k - 1) >= 0, b in {-1,0,1}^m with
@@ -30,6 +31,7 @@ static void check(bool ok, const char *why) { if (!ok) throw std::runtime_error(
 
 struct Hyper : CutProjector {
   int hyp_k = 0, hyp_added = 0, hyp_max = 1 << 30;   // hyp_max: largest support separated (CONT_HYP_MAX)
+  int hyp_starts = 40;                               // descents a region (CONT_HYP_STARTS)
   double hyp_worst = 0;
   std::set<vector<int>> hkeys;
   std::mt19937 rng{12345};
@@ -125,7 +127,7 @@ struct Hyper : CutProjector {
     CutProjector::project(X, Y, beta, elim, it);
     if (hyp_k > 0 && sep_every > 0 && it % sep_every == 0) {
       vector<std::pair<double, vector<int>>> found;
-      for (int s = 0; s < R; s++) search(s, 40, found);
+      for (int s = 0; s < R; s++) search(s, hyp_starts, found);
       std::sort(found.begin(), found.end());
       int added = 0;
       hyp_worst = found.empty() ? 0 : found[0].first;
@@ -241,6 +243,8 @@ int main(int argc, char **argv)
     pj.sep_every = 100; pj.sep_k = 1000;
     pj.hyp_k = mode == 1 ? (argc > 7 ? atoi(argv[7]) : 300) : 0;
     if (const char *hm = getenv("CONT_HYP_MAX")) pj.hyp_max = atoi(hm);
+    if (const char *hs = getenv("CONT_HYP_STARTS")) pj.hyp_starts = atoi(hs);
+    if (const char *se = getenv("CONT_SEP_EVERY")) pj.sep_every = atoi(se);
     pj.trace_hist = true; pj.stall_first = -HUGE_VAL;
     par.ycuts = &pj; par.max_iter = steps; par.cut_round = 1; par.warm_primal = 1;
     DNNWarm save;
