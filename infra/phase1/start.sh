@@ -114,7 +114,7 @@ if [ -n "$FROM$DIVES$SAMPLE${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ]; then
   else
     if [[ $SAMPLE == level:* || $SAMPLE == rows:* ]]; then
       if [[ $SAMPLE == rows:* ]]; then
-        [[ $SAMPLE =~ ^rows:[0-9]+:[0-9]+(,[0-9]+)*:[0-9]+(,[0-9]+)+:[1-9][0-9]*$ ]] || { echo "SAMPLE needs rows:FIRST:COLUMNS:ROWS:FOLLOW"; exit 2; }
+        [[ $SAMPLE =~ ^rows:[0-9]+:[0-9]+(,[0-9]+)*:[0-9rc.,]+:[1-9][0-9]*$ ]] || { echo "SAMPLE needs rows:FIRST:COLUMNS:RIVALS:FOLLOW"; exit 2; }
         python3 -B -c 'import sys; from coord.row_sample import design; design(sys.argv[1], sys.argv[2], 1)' "$SAMPLE" "$FROM"
       else
         [[ $SAMPLE =~ ^level:[1-9][0-9]*:[1-9][0-9]*$ ]] || { echo "SAMPLE: level:DEPTH:PER_PARENT"; exit 2; }
@@ -605,7 +605,7 @@ if [ "$MODE" = new ]; then
   [ -n "${S_REPLAY_DIVES:-}" ] && note "replay     keep first attempts from $S_REPLAY_DIVES and repeat interrupted units with their original seeds"
   if [[ $SAMPLE == rows:* ]]; then
     IFS=: read -r _ FIRST COLUMNS_DRAW ROWS_DRAW FOLLOW <<< "$SAMPLE"
-    note "sample     $FROM read only, rows $ROWS_DRAW under $FIRST:{$COLUMNS_DRAW}, all depth 2, up to $FOLLOW per survivor at depth 3, seed ${S_SAMPLE_SEED:-1}"
+    note "sample     $FROM read only, lines $ROWS_DRAW under $FIRST:{$COLUMNS_DRAW}, all depth 2, up to $FOLLOW per survivor at depth 3, seed ${S_SAMPLE_SEED:-1}"
   elif [ "$LEVEL_SAMPLE" = 1 ]; then
     IFS=: read -r _ DEPTH PER_PARENT <<< "$SAMPLE"
     note "sample     $FROM read only, depth $DEPTH only, up to $PER_PARENT remaining nodes per parent, seed ${S_SAMPLE_SEED:-1}"

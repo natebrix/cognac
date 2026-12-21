@@ -1,4 +1,4 @@
-"""Exercise two overlapping row partitions and a sampled next level on a local ledger."""
+"""Exercise overlapping row and column partitions and a sampled next level on a local ledger."""
 from base64 import b64decode
 from collections import Counter
 import gzip
@@ -63,9 +63,11 @@ def exercise(tmp):
     before = snapshot()
     spec = 'rows:5:0,5:1,0:2'
     sample = [*opts, '--sample-from', 'src', '--sample-seed', '20261220', '--sample']
-    # Duplicating a line or omitting the original row invalidates the comparison.
-    for i, bad in enumerate(('rows:5:0,5:0,0:2', 'rows:5:0,5:1,3:2')):
-        ctl('init', f'bad{i}', *sample, bad, reject=True)
+    # Duplicate or fixed lines, absent parents, and misidentified stock rows are invalid.
+    for i, rivals in enumerate(('0,0', '1,3', 'r0.c2', 'r0.c2,r0.r1,r0.r1', 'r0.c0,r0.r1',
+                               'r0.r5,r0.r1', 'r0.c2.c2,r0.r1', 'r1.r0,r0.r1', 'r0.c2,r0.c7',
+                               'r0.c2,r0', 'r0.c2,r0.z3', 'r0.c02,r0.c1')):
+        ctl('init', f'bad{i}', *sample, f'rows:5:0,5:{rivals}:2', reject=True)
         assert b.get_run(f'bad{i}') is None
 
     expected = {f'5:{col},{row}:{j}' for col in (0, 5) for row in (1, 0)
@@ -74,6 +76,7 @@ def exercise(tmp):
         ctl('init', run, *sample, spec)
         assert b.count_by_status(run) == {'queued': len(expected)}
     draw = json.loads(b.get_bytes('runs/draw/sample.json'))
+    assert draw['meta']['rows'] == [1, 0] and 'lines' not in draw['meta']
     assert draw == json.loads(b.get_bytes('runs/repeat/sample.json'))
     assert {x['key'] for x in draw['nodes']} == expected
     assert {p['key']: p['line'] for p in draw['parents']} == {'5:0': 'r0', '5:5': 'r0'}
@@ -103,7 +106,7 @@ def exercise(tmp):
         assert b.get_bytes('runs/draw/warm/' + p['warm']) == before[2]['runs/src/warm/' + p['warm']]
     assert snapshot() == before
 
-    def run_panel(run):
+    def run_panel(run, expected):
         c = Coordinator(b, run, log=lambda s: None)
         w = Worker(b, run, 1, workdir=str(tmp / run))
         for depth, n in ((2, len(expected)), (3, 2 * len(expected))):
@@ -144,8 +147,22 @@ def exercise(tmp):
         assert children == wanted
         return children
 
-    first = run_panel('draw')
-    assert first == run_panel('repeat')
+    first = run_panel('draw', expected)
+    assert first == run_panel('repeat', expected)
+
+    # An intersection is the same ordered assignment with the same state and
+    # sample seed. Expect exactly one solve and one shared pair of follow-ups.
+    ctl('init', 'mixed', *sample, 'rows:5:0,5:r0.r1.c2,r0.c1:2')
+    mixed = json.loads(b.get_bytes('runs/mixed/sample.json'))
+    assert mixed['meta']['lines'] == {'5:0': ['r0', 'r1', 'c2'], '5:5': ['r0', 'c1']}
+    assert 'rows' not in mixed['meta'] and mixed['parents'] == draw['parents']
+    cells = ({f'5:0,{i}:{j}' for i in range(7) if i != 5 for j in range(1, 7) if i in (0, 1) or j == 2}
+             | {f'5:5,{i}:{j}' for i in range(7) for j in range(7) if i != 5 and j != 5 and (i == 0 or j == 1)})
+    assert len(mixed['nodes']) == len(cells) == 27
+    assert {x['key'] for x in mixed['nodes']} == cells
+    assert b.count_by_status('mixed') == {'queued': len(cells)}
+    second = run_panel('mixed', cells)
+    assert second & first == {k for k in first if k.rsplit(',', 1)[0] in cells}
     assert snapshot() == before
 
     # Advancing one source sibling makes this parent ineligible for a new draw.
@@ -159,4 +176,4 @@ if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as d:
         tempfile.tempdir = d
         exercise(Path(d))
-    print('PASS row sample: unchanged source, 24 warm decisions and 48 reproducible follow-ups')
+    print('PASS row sample: unchanged source, legacy and mixed lines, shared intersections and reproducible follow-ups')

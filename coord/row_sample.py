@@ -1,12 +1,13 @@
-"""Compare complete row partitions of a frozen parent, followed by one sampled level.
+"""Compare complete row or column partitions of frozen parents, followed by one sampled level.
 
-A diagnostic only. Every free location is considered even if a new parent
+A diagnostic only. Every free assignment is considered even if a new parent
 screen would have removed it. Never put these overlapping arms into a solve.
 """
 from base64 import b64decode
 from hashlib import sha256
 import math
 import os
+import re
 import struct
 
 from . import warm
@@ -15,17 +16,31 @@ from .sample import node_key
 
 
 def design(spec, src, seed):
+    """A common list of rows, or one dotted list of lines per parent, recorded row first."""
     try:
-        _, row, columns, rivals, count = spec.split(":")
+        kind, row, columns, rivals, count = spec.split(":")
         first, follow = int(row), int(count)
         cols = list(map(int, columns.split(",")))
-        rows = list(map(int, rivals.split(",")))
-        if (min(first, *cols, *rows) < 0 or first in rows or len(set(cols)) != len(cols)
-                or len(set(rows)) != len(rows) or len(rows) < 2 or follow < 1):
+        if kind != "rows" or min(first, *cols) < 0 or len(set(cols)) != len(cols) or follow < 1:
             raise ValueError
+        parents = [f"{first}:{c}" for c in cols]
+        if rivals.startswith("r"):
+            groups = [group.split(".") for group in rivals.split(",")]
+            if len(groups) != len(cols):
+                raise ValueError
+            for col, lines in zip(cols, groups):
+                if (len(lines) < 2 or len(set(lines)) != len(lines) or not lines[0].startswith("r")
+                        or f"r{first}" in lines or f"c{col}" in lines
+                        or not all(re.fullmatch(r"[rc](0|[1-9][0-9]*)", line) for line in lines)):
+                    raise ValueError
+            return dict(src=src, level=2, parents=parents, lines=dict(zip(parents, groups)), follow=follow, seed=seed)
+        rows = list(map(int, rivals.split(",")))
+        if min(rows) < 0 or first in rows or len(set(rows)) != len(rows) or len(rows) < 2:
+            raise ValueError
+        return dict(src=src, level=2, parents=parents, rows=rows, follow=follow, seed=seed)
     except ValueError:
-        raise SystemExit("expected rows:FIRST_ROW:COLUMNS:ROWS:FOLLOW with distinct rows and positive FOLLOW")
-    return dict(src=src, level=2, parents=[f"{first}:{c}" for c in cols], rows=rows, follow=follow, seed=seed)
+        raise SystemExit("expected rows:FIRST_ROW:COLUMNS:RIVALS:FOLLOW with positive FOLLOW and distinct free "
+                         "rows or a line list per parent, e.g. rows:6:20,36:r75.r11.c49,r9.r75.c7:2")
 
 
 def _signals(parent, m, path, picked):
@@ -65,8 +80,15 @@ def frontier(b, plan, traces, pending, filename, tmp, log):
         if not paths or not entry or entry[7] != "B" or entry[9][:1] != "r":
             raise SystemExit(f"rows: need a pending row partition under {parent}")
         old = int(entry[9][1:])
-        if old not in plan["rows"]:
-            raise SystemExit(f"rows: the rival list omits the recorded row under {parent}")
+        if "lines" in plan:
+            lines = plan["lines"][parent]
+            if lines[0] != entry[9]:
+                raise SystemExit(f"rows: expected the recorded row {entry[9]} first under {parent}")
+        else:
+            lines = [f"r{i}" for i in plan["rows"]]
+            if entry[9] not in lines:
+                raise SystemExit(f"rows: the rival list omits the recorded row under {parent}")
+        largest = max(first, col, *(int(line[1:]) for line in lines))
         # All siblings must inherit the same bound, X, pool, DNN state and root bound.
         # An individual child's QPB prediction and history do not transfer to its rival.
         common = None
@@ -75,7 +97,7 @@ def frontier(b, plan, traces, pending, filename, tmp, log):
         for uid in sorted(set(paths.values())):
             st = State(filename(uid))
             n = st.n
-            if (max(first, col, *plan["rows"]) >= n or int(entry[10]) != n - 1 or len(paths) != n - 1
+            if (largest >= n or int(entry[10]) != n - 1 or len(paths) != n - 1
                     or (parents and (st.n, st.root_bound) != (template.n, template.root_bound))):
                 raise SystemExit(f"rows: need all {n-1} original siblings pending at {parent}, same root")
             p = ["-1"] * n
@@ -103,24 +125,27 @@ def frontier(b, plan, traces, pending, filename, tmp, log):
         parents.append(dict(key=parent, uid=anchor, warm=os.path.basename(start.ref), bound=float(bound),
                             line=entry[9], max_prediction=max_prediction,
                             state_sha256=sha256(start.line(tmp).encode()).hexdigest()))
-        # Both rows start from precisely the same bound. No child-specific
-        # prediction is borrowed, even for the original row.
-        for row in plan["rows"]:
-            line = []
-            for j in range(n):
-                if j == col:
+        # All lines inherit the same bound. Never borrow a prediction for a different child.
+        for line in lines:
+            index = int(line[1:])
+            arm = []
+            for i in range(n):
+                row, location = (index, i) if line[0] == "r" else (i, index)
+                if row == first or location == col:
                     continue
                 child = p.copy()
-                child[row] = str(j)
+                child[row] = str(location)
                 hist = [str(first), str(row)] + ["-1"] * (n-2)
                 text = " ".join(["node", "2", bound, bound, "2", *child, *hist])
-                line.append((text, start))
-            arms.append(line)
+                arm.append((text, start))
+            arms.append(arm)
 
     # Interleave the arms, with a reproducible shuffle of the locations.
     batches = list(zip(*arms))
     batches.sort(key=lambda group: sha256(f"{plan['seed']}:{group[0][0]}".encode()).digest())
-    nodes = [x for group in batches for x in group]
+    # A row and a column share one ordered path and warm state. Run it once,
+    # including its follow-ups, retaining the original interleaving.
+    nodes = list({text: w for group in batches for text, w in group}.items())
     picked = [dict(key=node_key(t, template.n), depth=2, pi=1, w=1) for t, _ in nodes]
     template.zero_stats()
     path = os.path.join(tmp, "frontier.state")
@@ -135,7 +160,7 @@ def frontier(b, plan, traces, pending, filename, tmp, log):
 
 def followups(st, plan):
     """Uniform draws without replacement by seeded hash of each ordered path.
-    Independent across parents and arms, stable across merge replays.
+    Independent across distinct paths, shared at intersections, stable across merge replays.
     """
     if any(node_depth(node) != plan["level"] + 1 or not node[1] or not node[1].ref for node in st.nodes):
         raise RuntimeError("rows: invalid follow-up depth or missing warm state")

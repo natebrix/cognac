@@ -527,7 +527,7 @@ class Coordinator:
         else:
             report = self.report(p, wall)
             if self.cfg.get("sample", {}).get("follow"):
-                report = "ROW COMPARISON ONLY. Overlapping alternatives, sampled descendants.\n" + report
+                report = "LINE COMPARISON ONLY. Overlapping alternatives, sampled descendants.\n" + report
             elif self.cfg.get("sample", {}).get("level"):
                 report = "SINGLE-LEVEL SAMPLE ONLY. Descendants were not solved.\n" + report
         self.b.put_bytes(run_key(self.run_id, "results.txt"), (report + "\n").encode())
@@ -764,7 +764,7 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
                 raise SystemExit("level sample requires --trace --visibility private")
             if src.get("guide") or env != src["solver"].get("env", {}):
                 raise SystemExit("level sample requires a guide-free source and unchanged environment")
-            row_plan = sample if sample.get("rows") else None
+            row_plan = sample if sample.get("rows") or sample.get("lines") else None
             if row_plan and flags:
                 raise SystemExit("rows: use an unrestricted source without extra flags")
             frontier, picked, summary = level_frontier(backend, sample["src"], sample["level"],
