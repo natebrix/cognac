@@ -251,6 +251,17 @@ rows still work on most of them, and that the gain per level is a factor below t
 The first 17 and 22 children at depth two (count rows, both kinds) all end but one, 36 of them at
 their first solve.
 
+Depth two of the count-row arm, run again from its depth-one state for 6.5 hours (Dec 21, not
+finished: 467 of 784 nodes, 9 of its 16 parents whole): of 441 children of those nine parents, 25
+branch (5.7%, against 32% at depth one), all under three parents (31:17 11, 31:42 8, 31:43 4,
+31:32 2); five parents end at this level. The 25 leave a gap of 13.2M summed, 0.53M each on
+average (0.76M at depth one). The arm without rows was killed for memory at 130 of its 1,176
+nodes: its first two parents, which the count-row arm never branched, cost 98 nodes and 2,305 s
+to end. If the other seven parents are like these nine, about 25 x 16 / 9 = 44 nodes branch at
+depth two, against 16 at depth one: the count-row tree widens by a factor near 3 a level here,
+not by the 16 that depth one's fraction would give. The comparison with the other arm at this
+depth was not obtained (`coarsecuts/impl/results/levels_tai50b.txt`).
+
 Not run: a tree at n >= 50 past its first level (about 80 s a node here; a job for the
 coordinator); a recipe with the reduced-cost keys on a real instance. (The four small-recipe trees
 of the table above, tai30b and tai35b with and without swap rows, were run again on this branch's

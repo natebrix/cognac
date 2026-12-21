@@ -14,3 +14,19 @@ n50.both     total: nodes 72, DNN iterations 19441, DNN CPU 9291 s
 # on    16 branch, gap left: sum 12230639, mean 764415, largest 1664728; 31:0 31:2 31:4 31:5 31:7 31:11 31:15 31:16 31:17 31:24 31:29 31:32 31:37 31:40 31:42 31:43
 # both  13 branch, gap left: sum 10606823, mean 815909, largest 1474292; 31:0 31:4 31:5 31:7 31:15 31:16 31:17 31:29 31:32 31:37 31:40 31:42 31:43
 # both: 59 swap rows in 24 phases, 56 priced, in 12 phases.
+# Depth two again, Dec 21 (tree50d2.sh: each arm from its d1.state, beside a 7 GB tai80b solve, marked to be killed first for memory).
+# off: killed for memory at 130 of 1,176 nodes (B 9); its first two parents, 31:47 and 31:46: 98 children, none branches, 2,305 s. The count-row arm did not branch either parent.
+# on: stopped at its budget of 6.5 hours, 467 of 784 nodes, 9 of 16 parents whole (levels_summary.py, parents by hand):
+n50.on       depth  2: nodes  467  B  25 D  436 C   6 Q   0 E  0 P  0 | first solves  39771 it 17596.5 s | phases  31:  11671 it  5338.1 s | inherited rows of 4+  954849 | UNFINISHED level
+# parent children B  gap left  cpu s
+# 31:43   49  4    463,369  5,155
+# 31:42   49  8  4,058,417  4,192
+# 31:40   49  0          0  2,326
+# 31:37   49  0          0    849
+# 31:32   49  2  1,905,271  1,397
+# 31:29   49  0          0  1,017
+# 31:24   49  0          0    926
+# 31:17   49 11  6,807,365  4,606
+# 31:16   49  0          0  1,712
+# 31:15   26 of 49, B 0 (unfinished); 31:11 31:7 31:5 31:4 31:2 31:0 not started
+# nine whole parents: 441 children, 25 branch (5.7%), gap left 13,234,422 (mean 529,377, largest 1,046,022), 22,180 s
