@@ -8,7 +8,7 @@ folder has its own README with the tables, the commands and what is certified.
 
 | Folder | Idea | Verdict |
 |---|---|---|
-| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. Those shares are a weak separator's: with 125 times the search tai50b's share at 3,000 steps goes from 20% to 40%, at the same CPU. On tai80b's own root, 1,000 more steps: +70 thousand over the control with 300 rows a round, +502 thousand with 1,000, +1.43M with 3,000 and five times the search (803,784,653), rising 6 times as fast as the control at the end |
+| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. Those shares are a weak separator's: with 125 times the search tai50b's share at 3,000 steps goes from 20% to 40%, at the same CPU. **tai80b from scratch (the Mac, `300:6`, 3,000 steps): 803,901,282 against 801,860,630, +2.04M, 804,051,282 after the reduced-cost step.** On tai80b's own plain root, 1,000 more steps: +70 thousand over the control with 300 rows a round, +502 thousand with 1,000, +1.43M with 3,000 and five times the search (803,784,653), rising 6 times as fast as the control at the end |
 | `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
 | `swapcuts/` | Cuts that say "no exchange improves the optimum" | **In the solver, off by default.** Halve the tai35b tree at the small recipe (5,573 to 2,614 nodes); limited on tai80b by real local optima |
 | `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
@@ -150,6 +150,33 @@ The same holds on tai80b, where the cap of 300 did bind (next section): every nu
 tai80b made from them is too low by an unknown factor. Running when this was written: tai50b's
 6,000-step root and first level with `10000:6:5000`, to set beside the 16 branching children
 of `300:6` and the 24 without rows.
+
+### tai80b from scratch (Nathan's Mac, Dec 21): +2.04M at 3,000 steps with `300:6`
+
+The full pilot's root with `--hyper 300:6`, against the same recipe without count rows on the same
+machine (`experiments/triangle_slack/tai80b`, "Full pilot on the Mac"; the first solves are
+identical, 766,115,002.6947 at 370 iterations; `coarsecuts/impl/results/mac_tai80b_hyper300.txt`):
+
+| step | no count rows | `300:6` | ahead by |
+|---:|---:|---:|---:|
+| 500 | 793,339,194 | 794,100,568 | +761,374 |
+| 1,000 | 798,236,425 | 799,313,052 | +1,076,627 |
+| 2,000 | 801,007,786 | 802,675,439 | +1,667,652 |
+| 3,000 | 801,860,630 | **803,901,282** | **+2,040,651** |
+| after the reduced-cost step | 801,960,631 | **804,051,282** | +2,090,651 |
+
+- 12.3% of the root gap (16.55M to 14.51M before the reduced-cost step; 1.755% of the best known
+  value after it), at the control's CPU (6,319 against 6,482 s in the phase), 4.7 GB.
+- 7,565 count rows in 31 separations (244 each, under a cap of 300 with 40 descents), 3,893 active.
+- The gap between the arms grows to the end: the last 500 steps add 539 thousand against 360.
+- This is the weak setting. The session's guess before the result ("about level with the plain
+  root") was wrong: it was read off the continuation below, where the rows are added to an iterate
+  that has already run 3,000 steps without them and gain 70 thousand in 1,000 steps at the same
+  setting. From scratch the rows work from step 250. The continuation arms are a comparison of
+  doses, not a measure of what a dose is worth from scratch.
+- A state written with `cut.hyper` set by a build between `4b00721b` and `2991373d` (Dec 20,
+  5:28 PM to Dec 21, 12:46 AM Pacific) hashes the unset `cut.swap` keys too: the current solver
+  refuses it without `--allow-settings-change`. Children of such a root: keep that build's binary.
 
 ### tai80b itself: 1,000 more steps from the 3,000-step root
 
