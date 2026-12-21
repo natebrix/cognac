@@ -6,6 +6,10 @@ favored row 11. The [downstream comparison](rows.md) found that row 11
 generated fewer children at both parents but left much more cutting-plane
 work at depth three.
 
+[When to pay for a second look](shortlist.md) compares how often
+different shortlists retain the cheapest measured line, estimates
+probe cost by parent gap and replays early stopping on tai80b.
+
 All indices are zero-based. `r11` means row 11. Rule 11 is a scoring
 algorithm that can choose any candidate row or column.
 
@@ -152,6 +156,7 @@ python3 -IB sampled/replay.py | diff -u sampled/replay.txt -
 python3 -IB warm/live.py
 python3 -IB order/order.py
 python3 -IB row_cost.py
+python3 -IB shortlist.py
 ```
 
 To regenerate `scores.gz`, run `python3 -IB replay.py` with the usual
