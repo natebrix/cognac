@@ -201,8 +201,33 @@ tree is nearly one path already (two or three nodes branch per level with no row
 of the first fifteen levels: the tree is at that floor. So tai40b confirms that the rows work in
 the solver at n = 40 and says little about a tree that is far from a path, which is tai80b's.
 
-Not run: a tree at n >= 50; a recipe with the reduced-cost keys on a real instance; tai30b and
-tai35b small-recipe trees on the rebased build (tai25b's is identical).
+tai50b is not a path, and its tree is out of reach here (6,629 to 8,216 nodes and over 100 core
+hours in the AWS runs, `docs/strong_branching_findings.md`, `docs/estimates_plan.md`), so only its
+first level was run: the same recipe below the two 6,000-step roots, three arms
+(`coarsecuts/impl/results/levels_tai50b.txt`):
+
+| depth one, 50 children | no rows | count rows | count and swap rows |
+|---|---:|---:|---:|
+| root bound | 455,451,615 | 456,513,610 | 456,513,610 |
+| children that branch | 24 | 16 | 13 |
+| gap they leave, summed | 27.9M | 12.2M | 10.6M |
+| largest gap left | 2.47M | 1.66M | 1.47M |
+| DNN iterations | 19,035 | 16,288 | 15,518 |
+| DNN CPU s | 9,296 | 7,937 | 7,513 |
+
+The three sets of branching children are nested. Count rows remove a third of them and more than
+half of the gap they leave; swap rows remove three more (59 rows in 24 phases, 56 priced). This is
+one level, not a tree: what it shows is that on an instance where half the children branch, the
+rows still work on most of them, and that the gain per level is a factor below two, as on tai40b.
+The first 17 and 22 children at depth two (count rows, both kinds) all end but one, 36 of them at
+their first solve.
+
+Not run: a tree at n >= 50 past its first level (about 80 s a node here; a job for the
+coordinator); a recipe with the reduced-cost keys on a real instance; tai30b and tai35b
+small-recipe trees on the rebased build (tai25b's is identical). A line of the node trace does not
+say whether swap rows priced its bound: an exact mark has to follow the bound a child inherits,
+so it belongs in the node's state, not only in the trace; until then the run's settings record
+(`cut.swap`) is the mark.
 
 ## Order of work
 

@@ -1,0 +1,16 @@
+# level.sh: the tai50b production-recipe tree below the two 6,000-step roots (off 455,451,615, on 456,513,610), children's phases capped at 400 steps; incumbent 458,821,518.
+# off: no rows of 4+ members, no swap rows; on: cut.hyper = 300:6; both: and cut.swap = 50. Branch build, three arms side by side (and beside a tai80b solve for the first 90 minutes).
+# Stopped by hand after depth one (depth two: about 600 to 1,200 nodes an arm at about 80 s each). The depth-two lines are the first children only.
+n50.off      depth  1: nodes   50  B  24 D   16 C  10 Q   0 E  0 P  0 | first solves   7282 it  3312.1 s | phases  34:  11753 it  5984.3 s | inherited rows of 4+       0
+n50.off      total: nodes 50, DNN iterations 19035, DNN CPU 9296 s
+n50.on       depth  1: nodes   50  B  16 D   26 C   8 Q   0 E  0 P  0 | first solves   7703 it  3550.0 s | phases  24:   8585 it  4387.5 s | inherited rows of 4+  140358
+n50.on       depth  2: nodes   17  B   0 D   16 C   1 Q   0 E  0 P  0 | first solves   2625 it  1149.3 s | phases   1:    356 it   168.7 s | inherited rows of 4+   35741 | UNFINISHED level
+n50.on       total: nodes 67, DNN iterations 19269, DNN CPU 9256 s
+n50.both     depth  1: nodes   50  B  13 D   26 C  11 Q   0 E  0 P  0 | first solves   7703 it  3544.3 s | phases  24:   7815 it  3969.2 s | inherited rows of 4+  140358
+n50.both     depth  2: nodes   22  B   1 D   20 C   1 Q   0 E  0 P  0 | first solves   3167 it  1430.4 s | phases   2:    756 it   346.9 s | inherited rows of 4+   46251 | UNFINISHED level
+n50.both     total: nodes 72, DNN iterations 19441, DNN CPU 9291 s
+# depth one, the children that branch and the gap they leave (incumbent - their bound):
+# off   24 branch, gap left: sum 27949854, mean 1164577, largest 2470111; 31:0 31:2 31:4 31:5 31:7 31:9 31:11 31:12 31:15 31:16 31:17 31:19 31:24 31:28 31:29 31:32 31:34 31:36 31:37 31:40 31:42 31:43 31:46 31:47
+# on    16 branch, gap left: sum 12230639, mean 764415, largest 1664728; 31:0 31:2 31:4 31:5 31:7 31:11 31:15 31:16 31:17 31:24 31:29 31:32 31:37 31:40 31:42 31:43
+# both  13 branch, gap left: sum 10606823, mean 815909, largest 1474292; 31:0 31:4 31:5 31:7 31:15 31:16 31:17 31:29 31:32 31:37 31:40 31:42 31:43
+# both: 59 swap rows in 24 phases, 56 priced, in 12 phases.
