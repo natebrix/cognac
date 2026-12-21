@@ -182,7 +182,7 @@ and without `cut.hyper = 10000:6:1000`: all 42 children branch in both arms. The
 phase (its gap 3.16% is outside `cut.zone`). At the children the plain arm finds a violated
 triangle at 5 of 39 and runs a phase there (+19 to +23 on a gap of about 300, no row active at
 the end); the count-row arm finds a few rows at each (686 over 39 phases, 17 active), so the
-phase runs at 34, gains the same +15 to +22, and agrees with the plain arm to 0.006 on the 5
+phase runs at 34, gains the same +16 to +23, and agrees with the plain arm to 0.006 on the 5
 children both ran. The gain is the phase's 470 extra steps, not the rows, and the level's CPU
 triples (1,350 to 4,123 s). On the grid family (sko49 with it) the moments of the 6 x 7 regions
 violate almost no count row: this lever is the tai*b family's.
