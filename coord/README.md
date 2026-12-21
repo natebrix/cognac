@@ -202,6 +202,29 @@ coordinator runs (`tools/tree_check.py`) and root-cache sharing.
   start from it; the run's parents when it finishes. `qapctl stop` gives a run
   up, `qapctl purge-states` deletes a stopped or finished run's state files.
 
+- **Retaining a solve for later checks.** While the solve is paused, wait
+  until all units are queued or merged and stop the old coordinator. From a
+  checkout with retention support, run
+
+  ```sh
+  python3 -m coord.qapctl retain-states RUN --backend B
+  ```
+
+  This marks just that solve in the ledger. It leaves the queue, pause and
+  solver settings alone. Start a coordinator with retention support, check
+  for `"retain_states": true` in a fresh `qapctl status` report, then resume
+  normally when ready. Use that build for every restart and for cleanup.
+  Older tools ignore this marker.
+
+  The coordinator keeps existing and future unit inputs, outputs, latest
+  checkpoints and warm parents through merges and finish. Budget for the
+  growing store. Earlier deletions, overwritten checkpoint versions and
+  missing inputs cannot be recovered this way. Verify a separate backup and
+  restore the inputs with their referenced parents before any cleanup.
+  A retained run requires an explicit `purge-states --include-retained`
+  after it finishes or is stopped. The marker survives a purge as a record
+  of the retention policy.
+
 - **Estimate runs** (`coord/dives.py`; `docs/estimates_plan.md`). An estimate is the start
   of a solve. The solve runs for a wall-clock budget, then `qapctl pause` (or `estimate-flow`)
   pauses it, and its units return their open nodes. Then `qapctl dives SRC --as NEW` makes a

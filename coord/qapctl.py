@@ -33,7 +33,9 @@ files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
         units' messages. Terminate its instances apart: infra/phase1/cleanup.sh)
   python3 -m coord.qapctl unpublish RUN --backend B   (a finished or stopped run that should not be
         listed: out of the catalog, its public files deleted, marked private; its record stays)
-  python3 -m coord.qapctl purge-states RUN --backend B   (a stopped or finished run: delete its
+  python3 -m coord.qapctl retain-states RUN --backend B   (a paused, drained solve: keep remaining
+        unit files and warm parents through resume and finish, without releasing the queue)
+  python3 -m coord.qapctl purge-states RUN --backend B [--include-retained]   (a stopped or finished run: delete its
         unit state files, the bulk of its store; ledger, totals, results, logs, traces stay)
   python3 -m coord.qapctl results RUN --backend B   (a paused or stopped solve: its RESULTS block as
         far as it went, results.txt's format, to runs/RUN/results_partial.txt and stdout; the estimate
@@ -102,10 +104,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["init", "coordinator", "worker", "status", "pause", "resume", "local",
                                        "aws-setup", "requeue-leased", "revive", "publish", "unpublish", "nodes", "export", "stop",
-                                       "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results",
+                                       "retain-states", "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results",
                                        "params-v2"])
     p.add_argument("run", nargs="?")
     p.add_argument("--backend", required=True)
+    p.add_argument("--include-retained", action="store_true",
+                   help="purge-states: explicitly delete states protected by retain-states")
     p.add_argument("--instance")
     p.add_argument("--params", default="PARAM/default.par", help="relative to latest/")
     p.add_argument("--extra", default="", help="solver flags, e.g. '-s SYM/nug20.sym -F 19:7'")
@@ -181,6 +185,8 @@ def main(argv=None):
     p.add_argument("--exit-when-idle", type=float)
     p.add_argument("--max-wall", type=float)
     a = p.parse_args(argv)
+    if a.include_retained and a.command != "purge-states":
+        p.error("--include-retained is only for purge-states")
     b = open_backend(a.backend)
 
     if a.command == "aws-setup":
@@ -330,8 +336,10 @@ def main(argv=None):
         return export_run(b, a.run, a.out, log=log)
     if a.command == "stop":
         return stop_run(b, a.run, log=log)
+    if a.command == "retain-states":
+        return retain_states(b, a.run, log=log)
     if a.command == "purge-states":
-        return purge_states(b, a.run, log=log)
+        return purge_states(b, a.run, log=log, include_retained=a.include_retained)
     if a.command == "results":
         return partial_results(b, a.run, log=log)
     if a.command == "requeue-leased":
@@ -426,7 +434,27 @@ def partial_results(b, run_id, log=print):
     return 0
 
 
-def purge_states(b, run_id, log=print):
+def retain_states(b, run_id, log=print):
+    """Keep the remaining state files of one solve, before resuming it."""
+    run = b.get_run(run_id)
+    if not run or run.get("status") != "paused" or run["config"].get("kind") == "dives":
+        log(f"run {run_id}: retain-states requires a paused solve")
+        return 1
+    counts = b.count_by_status(run_id)
+    if not counts.get("queued") or any(n for s, n in counts.items() if s not in ("queued", "merged")):
+        log(f"run {run_id}: expected queued work and all other units merged, got {counts}")
+        return 1
+    # A separate run field survives restarts without replacing config or being copied to dives.
+    b.update_run(run_id, {"retain_states": True})
+    saved = b.get_run(run_id)
+    if not saved.get("retain_states") or saved.get("status") != "paused":
+        log(f"run {run_id}: could not confirm retention on a paused solve")
+        return 1
+    log(f"run {run_id}: retention enabled for unit and parent states, still paused")
+    return 0
+
+
+def purge_states(b, run_id, log=print, include_retained=False):
     """delete a stopped or finished run's unit state files (in.state, each
     attempt's out.state, checkpoints) and parent states (warm/): the bulk of
     its store, which nothing reads once the run is over. The ledger, the
@@ -434,6 +462,9 @@ def purge_states(b, run_id, log=print):
     run = b.get_run(run_id)
     if run is None or run.get("status") not in ("stopped", "finished"):
         log(f"run {run_id} is {run and run.get('status')}: purge-states is for a stopped or finished run")
+        return 1
+    if run.get("retain_states") and not include_retained:
+        log(f"run {run_id}: retained states protected, use --include-retained to delete them")
         return 1
     keys = [k for k in b.list(run_key(run_id, "units") + "/")
             if k.endswith(".state") or k.endswith("ckpt.nodes.txt") or k.endswith("ckpt.trace.txt")]
