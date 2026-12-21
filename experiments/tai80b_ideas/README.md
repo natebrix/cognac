@@ -442,12 +442,31 @@ depth was not obtained (`coarsecuts/impl/results/levels_tai50b.txt`).
 
 Depth two under the wide search, whole (Dec 21, `10000:6:5000`, 7.6 hours beside two other jobs):
 the 8 parents have 392 children and **6 branch** (1.5%), against 8 at depth one, so this tree
-narrows where the `300:6` tree widened by 3. 385 end at their first solve and one in a cut phase;
+narrows where the `300:6` tree widened by 3 (the recorded baseline has 12 here: next paragraph). 385 end at their first solve and one in a cut phase;
 five parents end at this level, among them 31:43, 31:42 and 31:17, which gave 23 of the `300:6`
 arm's 25 branching children. The six are facilities 31 and 33 on two of the sites 0, 7 and 32, in
 every order (the same three sites for both). They leave
 2.87M of gap summed (4.58M at depth one), 0.65M at most. DNN CPU: 15,679 s for the level, 40 s a
 node, against 49 s a node in the `300:6` arm's unfinished level.
+
+Depth three, whole, and the comparison that matters: the recorded baseline tree
+(`tai50b-261211-base`, `tai50b.par`, the same 6,000-step root 455,451,615; 6,633 nodes, 109 CPU h),
+whose children run phases of up to 2,400 steps where the arms here stop at 400. The local arm
+without rows (24 branching children at depth one) is therefore not the production tree, which has 10.
+
+| by depth, nodes / branching | 1 | 2 | 3 | nodes to depth 3 | node CPU s, depths 1 to 3 |
+|---|---:|---:|---:|---:|---:|
+| baseline on record | 50 / 10 | 490 / 12 | 576 / 6 | 1,116 | 124,436 |
+| wide search, here | 50 / 8 | 392 / 6 | 288 / 6 | 730 | 28,156 |
+
+Both trees arrive at the same six nodes at depth three: facilities 31, 33 and 32 on sites 0, 7 and
+32 in every order. The gap those six leave is 4.21M in the baseline and **1.74M** with the rows
+(0.49M at most), at about 250 CPU s a node against 1,300. So through depth three the rows give a
+third fewer nodes and a quarter of the CPU, and the baseline's other 5,517 nodes all lie under
+these six, where the comparison is still to come (the baseline has 17, 14, 11, 10 branching nodes
+at depths 4 to 7). The levels from four on were running when this was written. With reduced-cost
+screening of children the recorded tree is 924 nodes and 47.5 CPU h (`tai50b-rc-rc`); no arm here
+has those keys.
 
 Not run: a tree at n >= 50 past its first level (about 80 s a node here; a job for the
 coordinator); a recipe with the reduced-cost keys on a real instance. (The four small-recipe trees
