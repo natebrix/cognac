@@ -1,0 +1,24 @@
+symmetrized B (objective values are unchanged)
+=== qaplib/tai35b.dat (n=35, K=3, opt=283315445, check=283315445.0) ===
+  OPT breakdown: total=  283315445.0 | inter=  244115587.0 ( 86.2%) [mean=  251277748.6 ( 88.7%), var= -7162161.6 ( -2.5%)] | intra= 39199858.0 ( 13.8%) [mean= 64096447.1 ( 22.6%), var=-24896589.1 ( -8.8%)]
+
+  [Uncut DNN] iters=300 cpu=37.27s lb=266082907.0 (gap=17232538.0) primal=256442461.8 (duality=-9640445.2)
+  (verify <L,Y>=256442461.8 vs primal=256442461.8, diff=-0.000)
+  Uncut Y        total=  256442461.8 (gap=26872983.2) | inter_mean=  218383932.2 (+32893816.4, 122.4%) | inter_var= -3333341.7 (-3828819.9, -14.2%) | intra_mean= 69189244.9 (-5092797.8, -19.0%) | intra_var=-27797373.7 (+2900784.6,  10.8%)
+    SUMMARY GAP: COARSE(inter_mean+intra_mean)=+27801018.6 (103.5%) vs FINE(inter_var+intra_var)= -928035.3 ( -3.5%)
+                 INTER(all)=+29064996.5 (108.2%) vs INTRA(all)=-2192013.3 ( -8.2%)
+  [Uncut Y marginals] mean H_tot=3.139 | H_cluster=0.661 (60.1% of ln K=1.10, eff_K=1.94) | H_intra=2.479
+    max_a z_{a,j} mean=0.642 (>=0.90: 1/35, >=0.50: 34/35) | sln-cluster mass mean=0.620 | argmax==sln: 28/35
+    sln C0 (sz=18): mean H_cl=0.654, mean max_z=0.655, mean z_sln=0.647
+    sln C1 (sz= 2): mean H_cl=0.471, mean max_z=0.803, mean z_sln=0.803
+    sln C2 (sz=15): mean H_cl=0.694, mean max_z=0.604, mean z_sln=0.564
+
+  [CP-ADMM 1000 iters] actual_iters=1000 cpu=146.67s active=2212 lb=279396979.9 (lb_gap=3918465.1) primal=<L,Y>=280171512.5 (primal_gap=3143932.5, cert_gap=774532.5)
+  CP-ADMM Y      total=  280171512.5 (gap= 3143932.5) | inter_mean=  248193155.4 (+3084593.2,  98.1%) | inter_var= -5787454.8 (-1374706.8, -43.7%) | intra_mean= 65070595.2 (-974148.1, -31.0%) | intra_var=-27304783.4 (+2408194.3,  76.6%)
+    SUMMARY GAP: COARSE(inter_mean+intra_mean)=+2110445.0 ( 67.1%) vs FINE(inter_var+intra_var)=+1033487.5 ( 32.9%)
+                 INTER(all)=+1709886.4 ( 54.4%) vs INTRA(all)=+1434046.1 ( 45.6%)
+  [CP-ADMM Y marginals] mean H_tot=2.697 | H_cluster=0.405 (36.9% of ln K=1.10, eff_K=1.50) | H_intra=2.291
+    max_a z_{a,j} mean=0.855 (>=0.90: 14/35, >=0.50: 35/35) | sln-cluster mass mean=0.839 | argmax==sln: 34/35
+    sln C0 (sz=18): mean H_cl=0.399, mean max_z=0.858, mean z_sln=0.858
+    sln C1 (sz= 2): mean H_cl=0.447, mean max_z=0.807, mean z_sln=0.807
+    sln C2 (sz=15): mean H_cl=0.407, mean max_z=0.859, mean z_sln=0.821

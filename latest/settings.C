@@ -34,6 +34,7 @@ static Setting TABLE[] = {
   POLICY("dnn.gamma1", "QAP_DNN_GAMMA1", 'd', "1.0", 0, 2, "Peaceman-Rachford first dual step (0: none)"),
   POLICY("dnn.gamma", "QAP_DNN_GAMMA", 'd', "1.0", 0, 2, "ADMM dual step length"),
   POLICY("dnn.cheb", "QAP_DNN_CHEB", 'i', "3", 1, 12, "Chebyshev filter degree of the subspace eigensolver"),
+  POLICY("dnn.cheb_adapt", NULL, 'i', "0", 0, 2, "adaptive Chebyshev filter degree: 0 fixed dnn.cheb, 1 drop to 2 after 10 steps, 2 drop to 1 after 10 steps (keeps dnn.cheb after refresh/grow)"),
   POLICY("dnn.tight_lam", "QAP_DNN_TIGHT_LAM", 'i', "2", 0, 10, "the filter's upper end lam_hi from this many Lanczos steps (0: off)"),
   POLICY("dnn.gap_ratio", "QAP_DNN_GAP_RATIO", 'd', "0", 0, INF, "gap-ratio give-up rule in place of the extrapolation (0: off)"),
   POLICY("dnn.gu_zone", "QAP_DNN_GU_ZONE", 'd', "0.003", 0, 1,
@@ -56,6 +57,11 @@ static Setting TABLE[] = {
   POLICY("cut.grid", "QAP_DNN_CUT_GRID", 's', "", 0, 0, "R:C grid whose prefixes are the regions (unset: prefixes of the free elements)"),
   POLICY("cut.regions", "QAP_DNN_CUT_REGIONS", 's', "", 0, 0, "file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes)"),
   POLICY("cut.regions.hash", NULL, 's', "", 0, 0, "FNV-1a of the cut.regions file's bytes (set by bnbdrv; a resume with another file fails the -r check)"),
+  POLICY("cut.clusters", NULL, 's', "", 0, 0, "disjoint cluster partition for cross-cluster cuts: file path (one cluster per line, original indices of cut.side) or auto:K (UPGMA clustering into K clusters)"),
+  POLICY("cut.clusters.hash", NULL, 's', "", 0, 0, "FNV-1a of the cut.clusters file's bytes (set by bnbdrv; a resume with another file fails the -r check)"),
+  POLICY("cut.cc", NULL, 's', "", 0, 0, "K_TRI:K_PENT: separate up to K_TRI mixed cross-cluster triangles and K_PENT cross-cluster 5-point hypermetrics per round on cut.clusters (unset: off)"),
+  POLICY("cut.pent", NULL, 'i', "0", 0, 1000000, "up to this many single-region 5-point pentagonal/K5 hypermetrics separated per round on cut.regions (0: off)"),
+  POLICY("cut.warm_basis", NULL, 'i', "0", 0, 1, "1: carry the first DNN solve's subspace basis Xs into the cut phase (skips the cold refresh at CP iter 1)"),
   POLICY("cut.rounds", "QAP_DNN_CUT_ROUNDS", 'i', "12", 1, 1000, "R: with cut.iters I and cut.freeze F, the phase's iteration limit R x I + F when cut.cp_iters is 0"),
   POLICY("cut.iters", "QAP_DNN_CUT_ITERS", 'i', "300", 1, 1000000, "I: see cut.rounds and cut.stall"),
   POLICY("cut.k", "QAP_DNN_CUT_K", 'i', "1000", 0, 1000000, "triangle cuts separated on the first solve's Y before the phase starts"),
@@ -129,6 +135,7 @@ static Setting TABLE[] = {
   ENVVAR("QAP_SB_PROGRESS", 's', "", 0, 0, SET_RUN, "DNN strong branching: append every child solve to this file and reuse the ones already in it (a node whose process stopped mid-way repeats only what is missing)"),
   ENVVAR("QAP_DNN_WARM_DIR", 's', "", 0, 0, SET_RUN, "parent-state store: write each parent's DNN state to this directory and reference it from state files (unset: inline)"),
   ENVVAR("QAP_GUIDE_FILE", 's', "", 0, 0, SET_RUN, "guided search order: file holding a target objective and 0-based permutation images; while the incumbent is above the target, a child compatible with an image is pushed last (popped next), and a unit with -o returns once it reaches the target"),
+  ENVVAR("QAP_BLAS_THREADS", 'i', "1", 1, 64, SET_RUN, "BLAS threads per solver process (default 1; >1 only for uncontended critical-path solves)"),
   ENVVAR("QAP_ALLOW_UNKNOWN", 'i', "0", 0, 1, SET_RUN, "1: warn about unknown or retired solver environment variables and continue"),
   {"par.file", NULL, NULL, 's', "", 0, 0, SET_RUN, "-p: the params file"},
   // ---- diagnostics (environment)
@@ -146,7 +153,7 @@ static Setting TABLE[] = {
 #undef ENVVAR
 static const int NTABLE = (int)(sizeof TABLE / sizeof TABLE[0]);
 
-static const char *PREFIXES[] = {"QAP_DNN_", "QAP_EST_", "QAP_XBAR_", "QAP_NODE_", "QAP_RC_", "QAP_SB_", "QAP_GUIDE_", "DNN_", NULL};
+static const char *PREFIXES[] = {"QAP_DNN_", "QAP_EST_", "QAP_XBAR_", "QAP_NODE_", "QAP_RC_", "QAP_SB_", "QAP_GUIDE_", "QAP_BLAS_", "DNN_", NULL};
 static const char *CLASS_NAMES[] = {"policy", "experiment", "run", "diagnostic"};
 static const char *SOURCE_NAMES[] = {"default", "env", "flag", "par"};
 
@@ -404,7 +411,8 @@ void settings_override_default(const char *name, const std::string &value)
 // down (state formats, the pool's structure, the cut geometry, the warm chain), or the estimator's
 // (docs/params_v2_design.md, "Run-wide and per-node keys"). tools/params_v1_to_v2.py has the same list.
 static const char *RUN_WIDE[] = {"ship.bits", "dnn.warm", "dnn.ext", "pool.on", "dnn.amx", "cut.grid", "cut.side",
-                                 "cut.regions", "cut.regions.hash", "dnn.warm_y", "est.xbar", "est.xbar_mix", "par.hash",
+                                 "cut.regions", "cut.regions.hash", "cut.clusters", "cut.clusters.hash",
+                                 "dnn.warm_y", "est.xbar", "est.xbar_mix", "par.hash",
                                  "par.file", NULL};
 
 SettingScope settings_scope(const Setting &s)
@@ -445,7 +453,7 @@ static std::string par_key_why(const std::string &key, Setting *&s)
 {
   s = find(key.c_str());
   if (s && s->key && strcmp(s->key, "par.file") != 0 && strcmp(s->key, "par.hash") != 0 &&
-      strcmp(s->key, "cut.regions.hash") != 0)
+      strcmp(s->key, "cut.regions.hash") != 0 && strcmp(s->key, "cut.clusters.hash") != 0)
     return "";
   if (const char *r = retired_note(key)) return "the key " + key + " was retired: " + r;
   return "unknown key " + key + " (bnbdrv --print-settings lists the keys)";

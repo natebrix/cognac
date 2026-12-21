@@ -674,6 +674,7 @@ static void dnn_solver_params(const DNNBlock &db, DNNParams &dp)
   dp.gamma1 = v.d("dnn.gamma1");
   dp.gamma = v.d("dnn.gamma");
   dp.cheb_degree = (int)v.i("dnn.cheb");
+  dp.cheb_adapt = (int)v.i("dnn.cheb_adapt");
   dp.tight_lam = (int)v.i("dnn.tight_lam");
   dp.beta = v.d("dnn.beta");
   dp.refresh = (int)v.i("dnn.refresh");
@@ -751,6 +752,16 @@ static void dnn_cut_params(const DNNBlock &db, DNNCutParams &cp)
   cp.cp_wc_deficit = v.d("cut.cp_wc_deficit");
   if (const char *x = v.s("cut.cp_extrap"); *x)
     sscanf(x, "%d:%lf:%d:%d", &cp.cp_extrap, &cp.cp_extrap_gamma, &cp.cp_extrap_guard, &cp.cp_extrap_mode);
+  if (const char *x = v.s("cut.cc"); *x) {
+    int kt = 0, kp = 0;
+    if (sscanf(x, "%d:%d", &kt, &kp) != 2 || kt < 0 || kp < 0) {
+      std::cerr << where << "cut.cc: expected K_TRI:K_PENT with non-negative integers, got '" << x << "'" << std::endl;
+      exit(2);
+    }
+    cp.cc_tri = kt; cp.cc_pent = kp;
+  }
+  cp.reg_pent = (int)v.i("cut.pent");
+  cp.warm_basis = v.i("cut.warm_basis") ? 1 : 0;
 }
 
 void dnn_check_blocks(const BNBParameters *params, int nblock)
@@ -1799,6 +1810,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  const bool rc_enabled = DELTA > 0 && m <= db->v.i("cut.rc_max_free");
 	  dp.rc_compact = rc_enabled && db->v.i("cut.rc_compact") != 0;
 	  dp.rc_auto_scale = rc_enabled && db->v.i("cut.rc_auto_scale") != 0;
+	  dp.save_basis = (cut_zone > 0 && save && db->v.i("cut.warm_basis") != 0) ? 1 : 0;
 	  DNNResult r;
 	  if (have_pool) {
 	    DNNCutParams pc;
@@ -1857,9 +1869,20 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	                                << " against the inherited " << node.bound << "; cold " << r.lb << std::endl;
 	  }
 	  dp.warm_primal = 0;   // the cut phase below sets its own
+	  dp.save_basis = 0;
+	  // Release the child warm start and parent's DNN state before dnn_cut_cp (saves ~1.2 GiB at m = 79).
+	  start = DNNWarm();
+	  node.set_warm(NULL);
+	  const bool xbar_rule = param->rule == BRANCH_DNN_XBAR || param->rule == BRANCH_XBAR_LOOKAHEAD ||
+	    param->rule == BRANCH_SIZE_XBAR_LOOKAHEAD || param->rule == BRANCH_HYBRID_LA;
+	  const bool ycov_rule = param->rule == BRANCH_HYBRID_LA;
+	  const bool xbar_sb = param->sb != NULL;   // strong branching shortlists by them
+	  const bool ycov_sb = xbar_sb && (param->sb->shortlist == 2 || param->sb->shortlist == 3);
 	  DNNWarm *cut_state = NULL;   // the cut phase's state for the children (QAP_DNN_POOL)
 	  DNNCutResult cr_trace;
 	  bool cut_ran = false;
+	  bool cut_inplace = false;
+	  std::vector<double> first_xbar, first_ycov_r, first_ycov_c;
 	  dnn_ran = true;
 	  dnn_lb = r.lb;
 	  stats->anotherDNN(node.depth, r.status == DNN_FATHOMED, r.status == DNN_HOPELESS,
@@ -1893,6 +1916,31 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	        return out;
 	      }();
 	      cp.regions = region_sets;
+	    }
+	    // cut.clusters = FILE or auto:K: disjoint cluster partition on cut.side
+	    {
+	      static const std::pair<int, std::vector<std::vector<int>>> cluster_cfg = [] {
+	        std::pair<int, std::vector<std::vector<int>>> out = {0, {}};
+	        const char *e = setting_s("cut.clusters");
+	        if (!*e) return out;
+	        if (strncmp(e, "auto:", 5) == 0) {
+	          out.first = atoi(e + 5);
+	          return out;
+	        }
+	        FILE *f = fopen(e, "r");
+	        if (!f) { std::cerr << "cut.clusters: cannot read " << e << std::endl; exit(2); }
+	        char line[1 << 14];
+	        while (fgets(line, sizeof line, f)) {
+	          if (char *h = strchr(line, '#')) *h = 0;
+	          std::vector<int> r; char *q = line;
+	          for (;;) { char *end; long x = strtol(q, &end, 10); if (end == q) break; r.push_back((int)x); q = end; }
+	          if (!r.empty()) out.second.push_back(r);
+	        }
+	        fclose(f);
+	        return out;
+	      }();
+	      cp.auto_clusters = cluster_cfg.first;
+	      cp.clusters = cluster_cfg.second;
 	    }
 	    cp.side = (int)setting_i("cut.side");
 	    dnn_cut_params(*db, cp);   // the block's: limits, stops, the CP-ADMM form
@@ -1935,7 +1983,14 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	        };
 	      }
 	    }
-	    DNNWarm *wc = new DNNWarm(*save);
+	    // Under pool.on=1 (or when children do not inherit warm states), avoid copying the 600 MB
+	    // DNNWarm before dnn_cut_cp by extracting the 50 KB row-0 marginals/ycov first and reusing *save.
+	    cut_inplace = (dnn_pool || !dnn_warm);
+	    if (cut_inplace && (xbar_rule || ycov_rule || xbar_sb) && (int)save->Y.size() >= m * m + 1) {
+	      first_xbar.assign(save->Y.begin() + 1, save->Y.begin() + (m * m + 1));
+	      if (ycov_rule || ycov_sb) compute_dnn_ycov(*save, m, first_ycov_r, first_ycov_c);
+	    }
+	    DNNWarm *wc = cut_inplace ? save : new DNNWarm(*save);
 	    DNNCutResult cr = dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, cp, wc, r.lb, r.primal);
 	    rc.probes = cr.probes;
 	    rc.probe_cutoff = inc - DELTA;  // The final trace cutoff can include a new incumbent.
@@ -1950,37 +2005,45 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    if (dnn_pool && cr.status != DNN_FATHOMED && !pool_out.cuts.empty() && wc->m == m) {
 	      dnn_pool_out = dnn_pool_encode(pool_out);
 	      cut_state = wc;
-	    } else
+	    } else if (!cut_inplace)
 	      delete wc;
 	    stats->anotherCut(node.depth, cr.status == DNN_FATHOMED, cr.cpu);
 	    node.bound = std::max(node.bound, cr.best_lb);
 	    if (cr.status == DNN_FATHOMED) { dnn_fathomed = true; dnn_fate = 'C'; }
 	  }
-	  const bool xbar_rule = param->rule == BRANCH_DNN_XBAR || param->rule == BRANCH_XBAR_LOOKAHEAD ||
-	    param->rule == BRANCH_SIZE_XBAR_LOOKAHEAD || param->rule == BRANCH_HYBRID_LA;
-	  const bool ycov_rule = param->rule == BRANCH_HYBRID_LA;
-	  const bool xbar_sb = param->sb != NULL;   // strong branching shortlists by them
-	  const bool ycov_sb = xbar_sb && (param->sb->shortlist == 2 || param->sb->shortlist == 3);
 	  if (save && !dnn_fathomed && save->m == m && (xbar_rule || ycov_rule || xbar_sb)) {
 	    // x_ij = Y_0,(ij) of the final primal iterate (row 0 of the lifted
 	    // matrix, after the leading 1), m x m row-major in local indices;
 	    // cut.xbar = 1: the cut phase's final iterate when a phase ran
 	    const int cut_xbar = (int)db->v.i("cut.xbar");
-	    const DNNWarm *xs = (cut_xbar && cut_state && cut_state->m == m && (int)cut_state->Y.size() >= m * m + 1) ? cut_state : save;
+	    const bool use_cut_xbar = cut_xbar && cut_state && cut_state->m == m && (int)cut_state->Y.size() >= m * m + 1;
 	    const int n1 = m * m + 1;
-	    if (xbar_rule) dnn_xbar.assign(xs->Y.begin() + 1, xs->Y.begin() + n1);
-	    if (xbar_sb) sb_xbar.assign(xs->Y.begin() + 1, xs->Y.begin() + n1);
-	    if (ycov_rule || ycov_sb) {
-	      std::vector<double> yr, yc;
-	      compute_dnn_ycov(*xs, m, yr, yc);
-	      if (ycov_rule) { dnn_ycov_r = yr; dnn_ycov_c = yc; }
-	      if (ycov_sb) { sb_ycov_r = std::move(yr); sb_ycov_c = std::move(yc); }
+	    if (!use_cut_xbar && cut_inplace && !first_xbar.empty()) {
+	      if (xbar_rule) dnn_xbar = first_xbar;
+	      if (xbar_sb) sb_xbar = first_xbar;
+	      if (ycov_rule) { dnn_ycov_r = first_ycov_r; dnn_ycov_c = first_ycov_c; }
+	      if (ycov_sb) { sb_ycov_r = first_ycov_r; sb_ycov_c = first_ycov_c; }
+	    } else {
+	      const DNNWarm *xs = use_cut_xbar ? cut_state : save;
+	      if (xbar_rule) dnn_xbar.assign(xs->Y.begin() + 1, xs->Y.begin() + n1);
+	      if (xbar_sb) sb_xbar.assign(xs->Y.begin() + 1, xs->Y.begin() + n1);
+	      if (ycov_rule || ycov_sb) {
+	        std::vector<double> yr, yc;
+	        compute_dnn_ycov(*xs, m, yr, yc);
+	        if (ycov_rule) { dnn_ycov_r = yr; dnn_ycov_c = yc; }
+	        if (ycov_sb) { sb_ycov_r = std::move(yr); sb_ycov_c = std::move(yc); }
+	      }
 	    }
 	  }
 	  if (have_pool && dnn_pool_out.empty() && !dnn_fathomed && !pool_mid.cuts.empty())
 	    dnn_pool_out = dnn_pool_encode(pool_mid);   // no cut phase: hand on the inherited pool
-	  if (cut_state && save && !dnn_fathomed) { *save = std::move(*cut_state); }
-	  delete cut_state;
+	  if (cut_state && cut_state != save && save && !dnn_fathomed) { *save = std::move(*cut_state); }
+	  if (cut_state != save) delete cut_state;
+	  if (save) {
+	    save->K = save->kb = 0;
+	    save->Xs.clear(); save->Xs.shrink_to_fit();
+	    save->vtop.clear(); save->vtop.shrink_to_fit();
+	  }
 	  if (dnn_trace) {
 	    if (FILE *tf = fopen(dnn_trace, "a")) {
 	      fprintf(tf, "pid %d depth %d fixes", (int)getpid(), node.depth);

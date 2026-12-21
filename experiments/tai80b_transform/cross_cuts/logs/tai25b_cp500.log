@@ -1,0 +1,36 @@
+[SELFTEST] ALL PASSED: truth tables (8 + 32x18), lifted symmetry & 2000 perms (worst=-2.568e+01), exact pstep/g2/value/Hildreth (maxerr=1.421e-14)
+symmetrized B (objective values are unchanged)
+
+================================================================================
+INSTANCE tai25b (m=25, opt=344355646) | preset=default | warm=300 | cp=500 | comb=27 regs | line4+top=79 regs
+================================================================================
+FIRST_SOLVE (300 iters): lb=329910405.93 primal=323935610.74 status=iter_limit cpu=6.6s
+STOCK_DNN_CUT_CP (tai25b comb): @100=334106603 @250=337234051 @500=339885694 best=339885693.94 active=908 cpu=13.4s
+RUN 0_comb_baseline (100:1000)       | @100   334106603 | @250   337234051 | @500   339885694 | gap   4469952 (1.30%, closed 69.1%) | pool 3440+0 act 908 | cpu 13.2s (p=0.8 h=0.1 sep=0.0)
+
+--- VIOLATION ORACLE @ tai25b FIRST_SOLVE (uncut) (m=25) ---
+  [comb 27 regions] tri: cnt=5683 max=0.10326 (0.00s) | pent32: cnt=89430 max=0.12164 | pent41: cnt=19942 max=0.11878 | k5_50: cnt=4201 max=0.12089 | k5_12: cnt=820 max=0.06117 | k5_34: cnt=14477 max=0.12707 (0.02s)
+  [CC UPGMA K=3 sizes=15,4,6] same: cnt=1361 max=0.10326 | 2+1: cnt=4221 max=0.09811 | 3-dist: cnt=1034 max=0.07160 (0.00s) | cc_pent32: cnt=374 max=0.11795 | cc_pent41: cnt=154 max=0.13233 | cc_k5: cnt=74 max=0.14872 (0.06s)
+  [CC UPGMA K=5 sizes=15,4,2,1,3] same: cnt=1176 max=0.10326 | 2+1: cnt=4570 max=0.07233 | 3-dist: cnt=2339 max=0.03727 (0.00s) | cc_pent32: cnt=477 max=0.12164 | cc_pent41: cnt=110 max=0.12395 | cc_k5: cnt=54 max=0.14872 (0.09s)
+  [CC UPGMA K=6 sizes=15,2,2,2,1,3] same: cnt=1021 max=0.10326 | 2+1: cnt=4755 max=0.06313 | 3-dist: cnt=3276 max=0.02523 (0.00s) | cc_pent32: cnt=500 max=0.12164 | cc_pent41: cnt=89 max=0.12395 | cc_k5: cnt=61 max=0.14893 (0.10s)
+
+--- VIOLATION ORACLE @ tai25b COMB_EXIT (after 500 CP) (m=25) ---
+  [comb 27 regions] tri: cnt=1238 max=0.02583 (0.00s) | pent32: cnt=7440 max=0.03740 | pent41: cnt=4701 max=0.04243 | k5_50: cnt=2432 max=0.04399 | k5_12: cnt=1549 max=0.04845 | k5_34: cnt=32897 max=0.10098 (0.02s)
+  [CC UPGMA K=3 sizes=15,4,6] same: cnt=757 max=0.04066 | 2+1: cnt=2946 max=0.04801 | 3-dist: cnt=598 max=0.03756 (0.00s) | cc_pent32: cnt=190 max=0.07497 | cc_pent41: cnt=128 max=0.09491 | cc_k5: cnt=112 max=0.10271 (0.06s)
+  [CC UPGMA K=5 sizes=15,4,2,1,3] same: cnt=610 max=0.03278 | 2+1: cnt=3119 max=0.03104 | 3-dist: cnt=1305 max=0.02299 (0.00s) | cc_pent32: cnt=357 max=0.06882 | cc_pent41: cnt=137 max=0.06561 | cc_k5: cnt=75 max=0.06760 (0.08s)
+  [CC UPGMA K=6 sizes=15,2,2,2,1,3] same: cnt=492 max=0.02583 | 2+1: cnt=3240 max=0.03131 | 3-dist: cnt=1747 max=0.02661 (0.00s) | cc_pent32: cnt=396 max=0.05400 | cc_pent41: cnt=126 max=0.06270 | cc_k5: cnt=78 max=0.06709 (0.08s)
+
+[Cluster Partition UPGMA K=5] sizes: 15 4 2 1 3
+RUN 1a_CC_only_K5 (100:1000)         | @100   334538747 | @250   337973786 | @500   340710895 | gap   3644751 (1.06%, closed 74.8%) | pool 0+4284 act 1401 | cpu 12.6s (p=0.7 h=0.1 sep=0.0)
+    families (pool/act): cc_tri_same=800/318 cc_tri_21=1748/425 cc_tri_3d=1736/658
+RUN 1b_comb+CC_K5 (1000+1000)        | @100   334570161 | @250   338324975 | @500   341141583 | gap   3214063 (0.93%, closed 77.8%) | pool 3486+3868 act 1965 | cpu 13.5s (p=1.1 h=0.3 sep=0.0)
+    families (pool/act): reg_tri=3486/952 cc_tri_same=801/210 cc_tri_21=1726/389 cc_tri_3d=1341/414
+RUN 1b_comb+CCmix_K5 (1000+1000)     | @100   334629028 | @250   338155429 | @500   340878119 | gap   3477527 (1.01%, closed 75.9%) | pool 3373+3488 act 1758 | cpu 13.7s (p=1.1 h=0.3 sep=0.0)
+    families (pool/act): reg_tri=3373/881 cc_tri_21=2078/463 cc_tri_3d=1410/414
+RUN 2a_comb+PentK5 (1000+500)        | @100   334140988 | @250   337358595 | @500   340134602 | gap   4221044 (1.23%, closed 70.8%) | pool 6846+0 act 1396 | cpu 13.9s (p=0.9 h=0.3 sep=0.4)
+    families (pool/act): reg_tri=3846/989 reg_pent32=1454/201 reg_pent41=369/64 reg_k5_50=71/16 reg_k5_12=44/29 reg_k5_34=1062/97
+RUN 2b_ALL_comb+CC+PentK5_K5         | @100   334667384 | @250   338649279 | @500   341549046 | gap   2806600 (0.82%, closed 80.6%) | pool 6528+5254 act 2521 | cpu 15.0s (p=1.2 h=0.5 sep=0.8)
+    families (pool/act): reg_tri=3528/862 reg_pent32=2460/293 reg_pent41=280/64 reg_k5_50=53/16 reg_k5_12=63/43 reg_k5_34=144/16 cc_tri_21=1940/333 cc_tri_3d=1514/363 cc_pent32=1337/358 cc_pent41=374/138 cc_k5_50=89/35
+RUN 3a_comb_hiCap (100:2500)         | @100   334217900 | @250   337290258 | @500   339886703 | gap   4468943 (1.30%, closed 69.1%) | pool 5510+0 act 1008 | cpu 13.2s (p=0.9 h=0.2 sep=0.0)
+RUN 3b_line4+top (100:1000)          | @100   334220509 | @250   337694643 | @500   340423783 | gap   3931863 (1.14%, closed 72.8%) | pool 4422+0 act 1467 | cpu 18.0s (p=4.4 h=0.4 sep=0.0)
+RUN 3c_line4+top (100:2500)          | @100   334492990 | @250   337916693 | @500   340455375 | gap   3900271 (1.13%, closed 73.0%) | pool 6937+0 act 1579 | cpu 18.0s (p=4.4 h=0.6 sep=0.0)

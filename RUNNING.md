@@ -186,6 +186,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `dnn.gamma1` | `[settings]` or `[dnn]` | number | `1.0` | 0..2 | policy | Peaceman-Rachford first dual step (0: none) |
 | `dnn.gamma` | `[settings]` or `[dnn]` | number | `1.0` | 0..2 | policy | ADMM dual step length |
 | `dnn.cheb` | `[settings]` or `[dnn]` | integer | `3` | 1..12 | policy | Chebyshev filter degree of the subspace eigensolver |
+| `dnn.cheb_adapt` | `[settings]` or `[dnn]` | integer | `0` | 0..2 | policy | adaptive Chebyshev filter degree: 0 fixed dnn.cheb, 1 drop to 2 after 10 steps, 2 drop to 1 after 10 steps (keeps dnn.cheb after refresh/grow) |
 | `dnn.tight_lam` | `[settings]` or `[dnn]` | integer | `2` | 0..10 | policy | the filter's upper end lam_hi from this many Lanczos steps (0: off) |
 | `dnn.gap_ratio` | `[settings]` or `[dnn]` | number | `0` | 0..inf | policy | gap-ratio give-up rule in place of the extrapolation (0: off) |
 | `dnn.gu_zone` | `[settings]` or `[dnn]` | number | `0.003` | 0..1 | policy | a give-up within this fraction of the cutoff is confirmed 100 iterations later (0: off) |
@@ -203,6 +204,11 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.grid` | `[settings]` | text | unset | text | policy | R:C grid whose prefixes are the regions (unset: prefixes of the free elements) |
 | `cut.regions` | `[settings]` | text | unset | text | policy | file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes) |
 | `cut.regions.hash` | `[settings]` | text | unset | text | policy | FNV-1a of the cut.regions file's bytes (set by bnbdrv; a resume with another file fails the -r check) |
+| `cut.clusters` | `[settings]` | text | unset | text | policy | disjoint cluster partition for cross-cluster cuts: file path (one cluster per line, original indices of cut.side) or auto:K (UPGMA clustering into K clusters) |
+| `cut.clusters.hash` | `[settings]` | text | unset | text | policy | FNV-1a of the cut.clusters file's bytes (set by bnbdrv; a resume with another file fails the -r check) |
+| `cut.cc` | `[settings]` or `[dnn]` | text | unset | text | policy | K_TRI:K_PENT: separate up to K_TRI mixed cross-cluster triangles and K_PENT cross-cluster 5-point hypermetrics per round on cut.clusters (unset: off) |
+| `cut.pent` | `[settings]` or `[dnn]` | integer | `0` | 0..1000000 | policy | up to this many single-region 5-point pentagonal/K5 hypermetrics separated per round on cut.regions (0: off) |
+| `cut.warm_basis` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: carry the first DNN solve's subspace basis Xs into the cut phase (skips the cold refresh at CP iter 1) |
 | `cut.rounds` | `[settings]` or `[dnn]` | integer | `12` | 1..1000 | policy | R: with cut.iters I and cut.freeze F, the phase's iteration limit R x I + F when cut.cp_iters is 0 |
 | `cut.iters` | `[settings]` or `[dnn]` | integer | `300` | 1..1000000 | policy | I: see cut.rounds and cut.stall |
 | `cut.k` | `[settings]` or `[dnn]` | integer | `1000` | 0..1000000 | policy | triangle cuts separated on the first solve's Y before the phase starts |
@@ -271,6 +277,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `QAP_SB_PROGRESS` | environment | text | unset | text | run | DNN strong branching: append every child solve to this file and reuse the ones already in it (a node whose process stopped mid-way repeats only what is missing) |
 | `QAP_DNN_WARM_DIR` | environment | text | unset | text | run | parent-state store: write each parent's DNN state to this directory and reference it from state files (unset: inline) |
 | `QAP_GUIDE_FILE` | environment | text | unset | text | run | guided search order: file holding a target objective and 0-based permutation images; while the incumbent is above the target, a child compatible with an image is pushed last (popped next), and a unit with -o returns once it reaches the target |
+| `QAP_BLAS_THREADS` | environment | integer | `1` | 1..64 | run | BLAS threads per solver process (default 1; >1 only for uncontended critical-path solves) |
 | `QAP_ALLOW_UNKNOWN` | environment | integer | `0` | 0..1 | run | 1: warn about unknown or retired solver environment variables and continue |
 | `par.file` | `-p` | text | unset | text | run | -p: the params file |
 | `QAP_DNN_TRACE` | environment | text | unset | text | diagnostic | append a line per DNN node to this file |
