@@ -1,11 +1,10 @@
 # Which branching decisions save work below the next level?
 
-**Keep the current tai80b policy for now. Test the candidate list first.**
-On the same lists, changing the QPB scoring rule moved only one of 13
-choices. Offering a different set of rows and columns produced a striking
-challenger, row 11. Its actual cost on those parents is unknown. A separate
-complete solve on tai20b shows why the number of children kept at the
-first split is a poor measure of the decision.
+**Keep the current tai80b shortlist.** Changing the QPB scoring rule
+on the same lists moved only one of 13 choices. Offering a wider panel
+favored row 11. The [downstream comparison](rows.md) found that row 11
+generated fewer children at both parents but left much more cutting-plane
+work at depth three.
 
 All indices are zero-based. `r11` means row 11. Rule 11 is a scoring
 algorithm that can choose any candidate row or column.
@@ -135,17 +134,12 @@ nor the measured saving can be transferred to tai80b by label.
 
 ## [Paired row comparison](rows.md)
 
-The [run design](rows.md) compares row 11 against the incumbent row 75 at `6:36` and `6:20` as
-a diagnostic. At the first, row 11 raises mean child QPB by 2.480M and
-the mean of the ten lowest bounds by 1.335M. At the second it raises the
-mean by 2.035M but lowers the weakest ten by 0.106M. At the latter parent, Rule 11 chose row 9. We leave it out to keep the same two alternatives on both parents.
-
-Both rows inherit identical states and cutoffs at each parent. With the
-parent already solved we can isolate downstream CPU. The run excludes
-the cost and effects of selection and screening at depth one. It records
-the [warm-state predictors](inheritance/README.md) for both rows.
-These targeted cases test a mechanism. A general candidate policy would need a way to
-nominate the challenger using only information available at the parent.
+At `6:36` and `6:20`, the estimated CPU through depth three was 26%
+and 62% higher respectively for row 11 than for the original row 75.
+The [results and limits](rows.md) include an analysis of sibling rankings,
+a retrospective test of B and a breakdown of the depth-three work.
+The experiment covers two selected parents with a common starting
+state for the two alternatives at each parent.
 
 ## Check the stored results
 
@@ -157,6 +151,7 @@ python3 -IB small/whole.py
 python3 -IB sampled/replay.py | diff -u sampled/replay.txt -
 python3 -IB warm/live.py
 python3 -IB order/order.py
+python3 -IB row_cost.py
 ```
 
 To regenerate `scores.gz`, run `python3 -IB replay.py` with the usual

@@ -1,10 +1,77 @@
 # tai80b row 11 versus row 75
 
-We compare **total node CPU** through depth three, separately
-under `6:36` and `6:20`. Report row 11 minus row 75 with sampling error.
-A negative value favors row 11. Compare the direction at both parents
-before generalizing. This is a targeted experiment with overlapping
-partitions. It cannot prove the optimum or predict whole-tree CPU.
+**Keep the existing shortlist.** At both targeted parents, the stock
+choice of row 75 cost slightly more at depth two and generated more
+children. Its children were cheap enough to reverse the comparison
+one level later.
+
+## Result
+
+The [published report](../../../../infra/phase1/runs/tai80b-rows/rows.txt)
+covers all 316 depth-two nodes and all 308 planned depth-three draws.
+All 624 DNN starts were warm. All eight repeated decisions matched
+on fate, branching line and child count.
+
+| Parent | Row 11 CPU h | Row 75 CPU h | Row 11 minus row 75 | Sampling SE |
+|---|---:|---:|---:|---:|
+| `6:36` | 2,015.88 | 1,600.13 | +415.75 (+26.0%) | 296.41 h |
+| `6:20` | 1,333.20 | 823.47 | +509.73 (+61.9%) | 227.09 h |
+
+These are measured depth-two CPU hours plus estimated depth-three CPU
+hours. The first difference is only 1.4 sampling standard errors. Using
+the first hash-ranked draw alone at each survivor gives +534 and +578 h
+respectively. Using the second gives +297 and +442 h, reusing the only
+draw at singletons. This sensitivity check shares data with the main
+estimate. Both comparisons exclude selection and screening at depth
+one and all work below depth three. The parents were selected deliberately.
+
+### What made the difference?
+
+At `6:20`, row 11 generated 1,982 children against 2,594 for row 75.
+Yet **16** of its depth-two survivors were still at least four million
+below the cutoff, against **eight** for row 75. Those survivors alone
+produced 1,242 versus 623 children. The estimated mean cost across all
+children was 37.4 versus 16.5 CPU minutes. The four-million split is a
+descriptive choice made after the run.
+
+Across the two parents, row 11 saved 14.73 measured CPU hours at depth
+two. Here is where the time went one level later, expanding each
+sample by the number of siblings it represents.
+
+| Depth three | Row 11 | Row 75 |
+|---|---:|---:|
+| Children generated (exact) | 5,075 | 5,762 |
+| Estimated share closed by first DNN | 60.42% | 76.28% |
+| First DNN, estimated CPU h | 668.68 | 674.02 |
+| Cut phase, estimated CPU h | 2,449.31 | 1,505.91 |
+| Estimated cut iterations | 1,308,496 | 791,374 |
+| Cut CPU seconds per iteration | 6.74 | 6.85 |
+
+The cut phase accounts for essentially the entire difference. The
+iteration count rose 65% while cost per iteration was similar.
+
+### What could we have known at the parent?
+
+* Within a line, lower child QPB identified the sibling that generated
+  children in 5,816 of 6,116 mixed pairs (95.1%). Higher diagonal mass
+  scored 90.1% and higher final xbar 88.3%. Pairs overlap. Comparing
+  *lines* is harder. Even at `6:36`, where row 11 improved both mean
+  QPB and the weakest ten predictions, it left more expensive work.
+* A retrospective [six-child replay](warm/README.md) ranks by child QPB,
+  takes the lowest two and matches one rank in each remaining quarter
+  across rows. Weight each positive first-DNN shortfall by bin size,
+  counting each of the lowest two once. Of 137,180 possible draws per
+  parent, the smaller estimated sum favored row 75 only 52.3% of the
+  time at `6:36` and 35.5% at `6:20`. Even summing all 79 first-DNN
+  shortfalls at `6:20` favors row 11 (300.24M vs 333.98M). These are
+  ordinary first solves with variable stopping times. Fixed-length
+  warm probes could behave differently.
+* No depth-three fix set was sampled in both orders. The records cannot
+  isolate the effect of warm-start history on the same subproblem.
+
+Reproduce the checks and phase breakdown from the repository root with
+`python3 -IB experiments/triangle_slack/tai80b/choices/row_cost.py`.
+The original design and launch instructions follow.
 
 ## Why these two parents?
 

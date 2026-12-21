@@ -1,11 +1,13 @@
 # tai80b reduced-cost experiments
 
-## Branching studies, December 20
+## Branching studies, December 20–21
 
-The [row comparison](choices/rows.md) reuses the two saved parent states
-at `6:20` and `6:36`. One private run measures the complete depth-two
-partitions and samples depth three. The [warm-start controls](choices/inheritance/)
-test two initializations and cheap predictors of difficult children.
+The [row comparison](choices/rows.md) favored the original row 75 at
+both `6:36` and `6:20`. Row 11 generated fewer children, but the
+estimated CPU through depth three rose 26% and 62% respectively.
+Nearly all of the extra cost came from cutting planes. The
+[warm-start controls](choices/inheritance/) examine initialization
+and cheap predictors of difficult children.
 
 The [depth-2 run](../../../infra/phase1/runs/tai80b-depth2/depth2.txt)
 finished with all 270 warm draws and 433 previously known decisions.
