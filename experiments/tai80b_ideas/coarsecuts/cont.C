@@ -112,6 +112,14 @@ struct Hyper : CutProjector {
     hyp_added++;
   }
 
+  // The bound at each 100 steps as it is found: a tai80b run takes hours and may not reach its end.
+  bool stop(int it, double best) override
+  {
+    const bool r = CutProjector::stop(it, best);
+    if (it % 100 == 0) { printf("check %d best %.1f\n", it, best); fflush(stdout); }
+    return r;
+  }
+
   void project(const double *X, double *Y, double beta, const unsigned char *elim, int it) override
   {
     CutProjector::project(X, Y, beta, elim, it);
