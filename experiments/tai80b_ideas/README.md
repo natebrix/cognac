@@ -187,6 +187,21 @@ children both ran. The gain is the phase's 470 extra steps, not the rows, and th
 triples (1,350 to 4,123 s). On the grid family (sko49 with it) the moments of the 6 x 7 regions
 violate almost no count row: this lever is the tai*b family's.
 
+tai60b's root (Dec 21; the run recipe `infra/phase1/recipes/tai60b.par` as it is, 3,000 steps,
+one core, `coarsecuts/impl/results/roots.txt`):
+
+| tai60b root, best known 608,215,054 | no count rows | `10000:6:1000` |
+|---|---:|---:|
+| bound | 605,315,697 | **606,566,823** |
+| gap | 2,899,357 (0.477%) | 1,648,232 (0.271%) |
+| count rows found, active at the end | | 57,135, 8,325 |
+| CPU s | 5,126 | 5,122 |
+
++1,251,126, 43% of the gap, at the same CPU. In the landscape table's terms the plain gap holds
+700 memberships and the new one is just above the 0.25% line, which holds 68 (not counted at
+0.271% itself). tai60b's tree was 331,149 nodes and 3,597 core hours on the plain bound, so it is
+the instance where a whole tree with these rows can be set against a known one.
+
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
 root with `10000:6:5000`, to set beside the 16 branching children of `300:6` and the 24 without
