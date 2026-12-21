@@ -298,12 +298,12 @@ today's solver): at each separation of the phase, also up to K rows on 4 to S me
    members and k = 2: 15 pairs + 6 linear terms of size <= 3 + the constant 3), equal to 7 for a
    triangle. The right-hand side k(k+1)/2 is a small integer, exact in double.
 5. **Reporting.** The DNN trace gains ` kept4 N` (inherited rows of 4+ members, only when N > 0)
-   and ` hyper R active A` (only when the setting is on). The settings registry hashes every
-   key, so the log's `settings 105 hash` line becomes `settings 106 hash ...` and a state file
-   written before the patch resumes only with `--allow-settings-change` (checked: the tai35b
-   root's state is refused without it and loads with it, pool included). That is the registry's
-   rule for any new policy key, not something the patch could avoid; it matters for a run that is
-   in progress when the solver is replaced.
+   and ` hyper R active A` (only when the setting is on). The log's `settings 105 hash` line
+   counts three more settings (108, with the swap rows' two). As first written the patch also
+   changed the hash with the setting unset, so that earlier state files resumed only with
+   `--allow-settings-change`; since Dec 21 `cut.hyper` unset (and `cut.swap = 0` with its
+   `cut.swap_eff`) is left out of the hashed text, as `dnn.packet_geo` is when off, and a nug18
+   depth-two state of the earlier build resumes under the same hash (`../README.md`, "Review").
 
 The swapcuts patch (`../swapcuts/swaprows.patch`) adds its own pool type 9 next to these; both
 patches edit `dnncut.C` around `remap_pool`, `export_pool` and the projector, so that file needs

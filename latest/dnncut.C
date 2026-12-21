@@ -405,6 +405,9 @@ static std::vector<Region> cut_regions(const DNNCutParams &cp, const std::vector
 // only the two dense passes (pstep, dense_term) depend on it. Side 1 visits the
 // same (a, b, i, j) in the same order of a and b, so the projector of side 1 on
 // a transposed X is side 0's to the bit.
+// With interchange rows (cut.swap) a pass is no longer exact Hildreth: a regional step moves the
+// moments and a swap step the tracked rows of Y, and neither sees the other's steps until the
+// next P-step. That costs convergence only: any nu >= 0 is certified.
 struct CPTerm { int i, j; double c; };          // j < 0: c p_i; else i < j: c W_ij
 struct CPCut { int s, t0, t1, src; double h, g2, absrow; };   // terms [t0, t1); src: index in the pool
 
@@ -1641,22 +1644,24 @@ bool dnn_pool_decode(const std::string &s, DNNPool &p)
 DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
                          const DNNParams &par, const std::vector<int> &free_orig, int n_orig,
                          const DNNCutParams &cp, const DNNWarm *start, DNNWarm *save,
-                         int *kept, int *dropped, int *kept_rows)
+                         int *kept, int *dropped, int *kept_rows, int *kept_swaps)
 {
   const int m = A->m, n1 = m * m + 1;
   const Lift lift = {m, cp.side};
   std::vector<Region> regions;
   std::vector<Cut> cuts;
-  int nd = 0, nk = 0;
+  int nd = 0, nk = 0, ns = 0;
   // cut.swap: the pool's interchange rows, rebuilt in this node's indices (dropped without cp.swap)
   SwapNode snode;
   std::vector<SwapPrice> swaps;
   if (cp.pool_in && cp.other_orig) {
     nk = remap_pool(*cp.pool_in, free_orig, n_orig, cp, regions, cuts, nd);
-    nk += remap_swaps(*cp.pool_in, snode.init(cp.swap, m) ? &snode : NULL, swaps, nd);
+    ns = remap_swaps(*cp.pool_in, snode.init(cp.swap, m) ? &snode : NULL, swaps, nd);
+    nk += ns;
   }
   if (kept) *kept = nk;
   if (dropped) *dropped = nd;
+  if (kept_swaps) *kept_swaps = ns;
   if (kept_rows) { *kept_rows = 0; for (const Cut &c : cuts) *kept_rows += c.mem.size() > 3; }
   std::vector<double> L;
   DNNParams p = par;

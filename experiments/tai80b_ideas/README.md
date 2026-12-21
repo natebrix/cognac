@@ -229,6 +229,37 @@ say whether swap rows priced its bound: an exact mark has to follow the bound a 
 so it belongs in the node's state, not only in the trace; until then the run's settings record
 (`cut.swap`) is the mark.
 
+## Review of the solver change (Dec 21)
+
+An independent read of `latest/` against the branch point (830 lines), with its own builds of
+both and runs up to nug18:
+
+- **Validity: no bug found.** The count-row algebra, k after a child fixes a member (a wrong k or
+  sign would cost strength, never validity: every integer k gives a valid row), the index maps,
+  and the swap rows (never reused from a parent: the pool holds only (r, a, s, b), and the
+  coefficients are rebuilt from the node's own assignment) were read and derived. With the pool
+  check on and both kinds set (`300:6` or `300:8`, `cut.swap` 50 or 500, up to 29,498 swap rows
+  in a run) tai12a, tai12b, tai15b, nug15, nug16a, nug17 and nug18 prove their optimum; a tai12a
+  run stopped and resumed gives the straight run's 517 DNN trace lines.
+- **Unset, the solver is the earlier one** (DNN traces of tai15b, nug16a, nug17, nug18 and a
+  nug18 depth-two state file identical), with one exception, now fixed: the three new keys moved
+  the settings hash, so earlier state files were refused. They are left out of the hashed text
+  when off (`params.C`, the `dnn.packet_geo` precedent); the earlier build's nug18 state resumes
+  with the hash unchanged.
+- **Fixed with it:** a first solve that prices inherited swap rows had no mark in the DNN trace
+  (only phases had `swap A/N`); it now prints `kept_swap N`. RUNNING.md says what `cut.hyper`
+  unset means for a pool that holds count rows (they are still priced and handed on, as
+  triangles are; `cut.swap = 0` drops the swap rows), and names two untried limits of `cut.swap`
+  (non-integer data; the reduced-cost keys discard a completion below a swap-priced bound).
+- **Left for a decision, none of it a defect:** a swap cut is a `CPCut` with `s = -1` (seven
+  branches on the sign; a kind tag or its own container is cleaner); about 450 lines of swap code
+  in `dnncut.C` that could be a file of their own; the triangle encoded twice (`tri_cut` and the
+  `rviolation` switch); the separator's constants (40 starts, 0.02/0.98, -2e-4) unnamed; one
+  thing called `cut.hyper`, `hyp_*`, `kept4` and "rows of four or more members"; `hpass` no
+  longer the exact Hildreth step its comment describes when both kinds are present (convergence
+  only); no test under `tests/` for either setting; no cap on the memory of swap rows (about
+  50 KB a row at n = 80).
+
 ## Order of work
 
 1. Count rows in the solver (separator, one general row in the pool, inheritance). Test: the

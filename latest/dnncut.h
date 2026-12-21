@@ -202,10 +202,13 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
 // (frozen): one dnn_bound(par, start, save) on the modified problem; every
 // value is certified. cp.side and cp.other_orig describe the node; cp.pool_out
 // (optional) gets the remapped pool. kept, dropped: the cuts kept and dropped;
-// kept_rows: those kept that have four or more members (cut.hyper).
+// kept_rows: those kept that have four or more members (cut.hyper); kept_swaps: the
+// interchange rows kept (cut.swap), with which the bound is not the node's minimum
+// (DNNSwapData).
 DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
                          const DNNParams &par, const std::vector<int> &free_orig, int n_orig,
                          const DNNCutParams &cp, const DNNWarm *start, DNNWarm *save,
-                         int *kept = NULL, int *dropped = NULL, int *kept_rows = NULL);
+                         int *kept = NULL, int *dropped = NULL, int *kept_rows = NULL,
+                         int *kept_swaps = NULL);
 
 #endif

@@ -1806,7 +1806,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  DNNPool pool_in, pool_mid;
 	  bool have_pool = dnn_pool && node.warm && !node.warm->dnn_pool.empty() &&
 	    dnn_pool_decode(node.warm->dnn_pool, pool_in) && pool_in.side == cut_side && !pool_in.cuts.empty();
-	  int pool_kept = 0, pool_dropped = 0, pool_kept4 = 0;   // kept4: inherited rows of four or more members (cut.hyper)
+	  // kept4: inherited rows of four or more members (cut.hyper); kept_swap: inherited interchange rows (cut.swap)
+	  int pool_kept = 0, pool_dropped = 0, pool_kept4 = 0, pool_kept_swap = 0;
 	  // cut.swap = K (dnncut.h, DNNSwapData): interchange rows, optimality cuts built from the whole
 	  // problem and the node's assignment. Every bound below then holds for the global optima inside
 	  // the node (which is all a fathom needs), not for the node's own minimum.
@@ -1827,7 +1828,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    if (rc_enabled)
 	      pc.rc_frozen_nodes = (int)db->v.i("cut.rc_frozen_nodes");
 	    r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
-	                       &pool_kept, &pool_dropped, &pool_kept4);
+	                       &pool_kept, &pool_dropped, &pool_kept4, &pool_kept_swap);
 	    // A retry can replace r. Retain the first attempt for the trace.
 	    rc.frozen_probe = r.frozen_probe;
 	    if (rc.frozen_probe.iteration) {
@@ -2010,6 +2011,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	              r.lb, r.primal, dnn_status_name(r.status), r.iterations, r.cpu, sp ? 1 : 0,
 	              have_pool ? 1 : 0, pool_kept, pool_dropped);
 	      if (pool_kept4) fprintf(tf, " kept4 %d", pool_kept4);
+	      if (pool_kept_swap) fprintf(tf, " kept_swap %d", pool_kept_swap);   // the first lb is then not the node's minimum
 	      if (retry_steps) fprintf(tf, " retry %d rlb %.4f", retry_steps, retry_lb);
 	      if (rc.frozen_probe.iteration) fputs(rc.frozen_fields().c_str(), tf);
 	      fprintf(tf, " | cut %d", cut_ran ? 1 : 0);
