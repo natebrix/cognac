@@ -47,3 +47,21 @@ mode 1 steps 1000 best 802855911.4989 primal 802731431.9 status iter_limit cpu 8
 validity at 25 random permutations: largest <G,y> - h over all 29795 rows 0, over the 8083 hypermetric rows 0 (positive = an invalid row); hypermetric rows tight per permutation 6707.5
 hypermetric rows by support (rows/active): 4:1153/609 5:791/450 6:6139/1381
 checks 100=801928632.3 200=801928632.3 300=801928632.3 400=801928632.3 500=802099739.4 600=802330702.9 700=802486865.4 800=802616117.6 900=802722435.6 1000=802855911.5
+
+## count rows, 200 descents a region (CONT_HYP_STARTS=200), 3,000 per round, 4 to 6 members
+symmetrized B (objective values are unchanged)
+root pool: 11712 cuts kept, 0 dropped, 138 regions
+hyper it 100 found 7423 worst -0.41461 added 3000 total 3000 active 0
+hyper it 200 found 6083 worst -0.17504 added 3000 total 6000 active 184
+hyper it 300 found 5011 worst -0.10561 added 3000 total 9000 active 449
+hyper it 400 found 4425 worst -0.09142 added 3000 total 12000 active 1035
+hyper it 500 found 4200 worst -0.11597 added 3000 total 15000 active 1874
+hyper it 600 found 3830 worst -0.08029 added 2897 total 17897 active 2355
+hyper it 700 found 3522 worst -0.10372 added 2637 total 20534 active 3293
+hyper it 800 found 3424 worst -0.07677 added 2412 total 22946 active 4120
+hyper it 900 found 3409 worst -0.06397 added 2100 total 25046 active 4764
+hyper it 1000 found 2730 worst -0.06330 added 1831 total 26877 active 5343
+mode 1 steps 1000 best 803784652.5062 primal 804109960.1 status iter_limit cpu 8579.9  rows 48589 active 17840  hyper rows 26877 active 5343
+validity at 25 random permutations: largest <G,y> - h over all 48589 rows 0, over the 26877 hypermetric rows 0 (positive = an invalid row); hypermetric rows tight per permutation 22966.2
+hypermetric rows by support (rows/active): 4:2717/1302 5:1940/1010 6:22220/3031
+checks 100=801928632.3 200=801928632.3 300=801928632.3 400=801928632.3 500=802262996.6 600=802683746.7 700=802988604.0 800=803251348.8 900=803543732.2 1000=803784652.5

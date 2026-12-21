@@ -8,7 +8,7 @@ folder has its own README with the tables, the commands and what is certified.
 
 | Folder | Idea | Verdict |
 |---|---|---|
-| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. Those shares are a weak separator's: with 125 times the search tai50b's share at 3,000 steps goes from 20% to 40%, at the same CPU. On tai80b's own root, 1,000 more steps with 1,000 rows a round: +502 thousand over the control (+70 thousand with 300 a round), and rising 2.9 times as fast |
+| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. Those shares are a weak separator's: with 125 times the search tai50b's share at 3,000 steps goes from 20% to 40%, at the same CPU. On tai80b's own root, 1,000 more steps: +70 thousand over the control with 300 rows a round, +502 thousand with 1,000, +1.43M with 3,000 and five times the search (803,784,653), rising 6 times as fast as the control at the end |
 | `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
 | `swapcuts/` | Cuts that say "no exchange improves the optimum" | **In the solver, off by default.** Halve the tai35b tree at the small recipe (5,573 to 2,614 nodes); limited on tai80b by real local optima |
 | `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
@@ -93,6 +93,8 @@ steps, the other 140 thousand), but the trend is plain. Carried to tai80b at the
 1.6M: a tenth of the 16.5M gap, where the target is three quarters of it. So on this evidence the
 count rows are one factor at n = 80, not the change of regime, unless its seven large clusters
 behave differently from tai50b's.
+(Dec 21: withdrawn. The numbers of this section are those of a search of 40 descents a region;
+see "The search was the limit" and the tai80b section below.)
 
 The tree below the tai35b root (production recipe, children's phases capped at 400 steps):
 
@@ -182,13 +184,29 @@ per round (4 to 6 members, a round every 100 steps), certified, one core, 2.3 ho
   nothing measurable.
 - All 29,795 rows (24,712 with the smaller cap) hold at 25 random permutations.
 
-So at n = 80 the rows work, late and at a rate set by how many are separated: +0.50M after
-1,000 steps against a gap of 16.5M at the root (3%), still climbing three times as fast as the
-control when the arm ended. Where it levels is not known. The extrapolation from the smaller
-roots (about a tenth of the gap, given several thousand steps) was made with a cap that did not
-bind there; here it is neither confirmed nor refuted yet. Running when this was written: 200
-descents per region with at most 3,000 rows a round (1,000 steps), then 3,000 steps of the
-better setting, then 3,000 steps of the control.
+So at n = 80 the rows work, late and at a rate set by how many are separated.
+
+**With 200 descents a region and at most 3,000 rows a round** (`on3s`, the same 1,000 steps,
+8,580 CPU s):
+
+| step after the root | control | 40 descents, 1,000 a round | 200 descents, 3,000 a round | ahead of the control by |
+|---:|---:|---:|---:|---:|
+| 400 | 802,126,612 | 801,928,632 | 801,928,632 | -197,980 |
+| 500 | 802,176,820 | 802,099,739 | 802,262,997 | +86,177 |
+| 600 | 802,227,869 | 802,330,703 | 802,683,747 | +455,878 |
+| 800 | 802,270,698 | 802,616,118 | 803,251,349 | +980,651 |
+| 1,000 | 802,353,502 | 802,855,911 | **803,784,653** | **+1,431,151** |
+
+The bound gains 1.90M over the root in 1,000 steps where plain steps gain 0.47M (4.0 times), and
+over the last 300 steps 796 thousand against 126 (6.3 times), with no sign of slowing: +241
+thousand in the last 100. It is already above where the plain bound was extrapolated to level
+(803.0M). The cap of 3,000 binds for the first eight rounds (7,423 rows found at the first, 3,409
+at the ninth); 5,343 of 26,877 rows are active at the end; all 48,589 rows hold at 25 random
+permutations. Three doses, three answers (+70 thousand, +502 thousand, +1.43M at step 1,000): the
+extrapolation from the smaller roots (a tenth of the gap) was a statement about a search of 40
+descents and a cap of 300, and is withdrawn. Where the rows level at n = 80 is not known.
+Running when this was written: 3,000 steps with 1,000 descents and at most 10,000 rows a round,
+then 3,000 steps of the control.
 
 Not known: a tree at n >= 50 past its first level.
 

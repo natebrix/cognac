@@ -155,6 +155,6 @@ if __name__ == "__main__":
     p.add_argument("--solver", type=Path, default=ROOT / "latest/bnbdrv")
     p.add_argument("--full", action="store_true", help="use full budgets, potentially many hours")
     p.add_argument("--control", action="store_true", help="retain the 60-free limit")
-    p.add_argument("--hyper", metavar="K:S", help="set cut.hyper, e.g. 300:6 (default: unset)")
+    p.add_argument("--hyper", metavar="K:S[:T]", help="set cut.hyper, e.g. 300:6 or 3000:6:200 (default: unset)")
     a = p.parse_args()
     run(a.folder.resolve(), a.case, a.solver.resolve(), not a.full, a.control, a.hyper)
