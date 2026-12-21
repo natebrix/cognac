@@ -87,10 +87,11 @@ def pairs(key):
     return () if key == "-" else tuple(tuple(map(int, x.split(":"))) for x in key.split(","))
 
 
-def run(solver, folder, costs, ub, side, cp, swap, rc, eff=None):
+def run(solver, folder, costs, ub, side, cp, swap, rc, eff=None, hyper=None):
     opt = min(costs.values())
     par = folder / "run.par"
     extra = (RC if rc else "") + (f"cut.swap_eff = {eff}\n" if eff is not None else "")
+    extra += f"cut.hyper = {hyper}\n" if hyper else ""
     par.write_text(PARAMS.format(side=side, cp=cp, swap=swap, extra=extra))
     trace, dnn, rct = folder / "nodes", folder / "dnn", folder / "rc"
     for f in (trace, dnn, rct):
@@ -105,7 +106,7 @@ def run(solver, folder, costs, ub, side, cp, swap, rc, eff=None):
         return f"crashed (rc {r.returncode}): {r.stderr[-300:]}", {}
     found = re.findall(r"New objective value:\s*([-0-9.eE+]+)", r.stdout)
     final = float(found[-1]) if found else ub
-    stats = dict(nodes=0, phases=0, rows=0, active=0, above_min=0, holds_opt=0, rc_searches=0, rc_with_rows=0)
+    stats = dict(nodes=0, phases=0, rows=0, active=0, above_min=0, holds_opt=0, rc_searches=0, rc_with_rows=0, hyper_rows=0)
     if final != opt:
         return f"ended on {final}, optimum {opt}", stats
     rows = [x.split() for x in trace.read_text().splitlines()]
@@ -137,6 +138,9 @@ def run(solver, folder, costs, ub, side, cp, swap, rc, eff=None):
             stats["phases"] += 1
             stats["active"] += int(m.group(1))
             stats["rows"] += int(m.group(2))
+        m = re.search(r" hyper (\d+) active (\d+)", line)
+        if m:
+            stats["hyper_rows"] += int(m.group(1))
             if int(m.group(1)):
                 priced.add(frozenset(line.split(" | ")[0].split()[5:]))
     for line in rct.read_text().splitlines():   # the reduced-cost searches (QAP_RC_TRACE), and those on a priced certificate
@@ -157,12 +161,13 @@ def main():
     ap.add_argument("--cp", type=int, default=40)
     ap.add_argument("--rc", action="store_true")
     ap.add_argument("--eff", type=float, help="cut.swap_eff (default: the solver's, 0.01)")
+    ap.add_argument("--hyper", help="cut.hyper = K:S as well (the rows of four or more members, in the same phase)")
     ap.add_argument("--families", nargs="+", default=["grid", "ties", "asymB", "linear", "cluster", "diag"])
     args = ap.parse_args()
     solver = Path(args.solver).resolve()
     lo, _, hi = args.sizes.partition("-")
     rng = random.Random(args.seed)
-    total = dict(runs=0, nodes=0, phases=0, rows=0, active=0, above_min=0, holds_opt=0, rc_searches=0, rc_with_rows=0)
+    total = dict(runs=0, nodes=0, phases=0, rows=0, active=0, above_min=0, holds_opt=0, rc_searches=0, rc_with_rows=0, hyper_rows=0)
     failures = []
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -176,7 +181,7 @@ def main():
                     opt = min(costs.values())
                     for ub in (opt + 1, None):
                         side = (k + (ub is None)) % 2
-                        err, stats = run(solver, folder, costs, ub, side, args.cp, args.swap, args.rc, args.eff)
+                        err, stats = run(solver, folder, costs, ub, side, args.cp, args.swap, args.rc, args.eff, args.hyper)
                         fam["runs"] += 1
                         for key, v in stats.items():
                             fam[key] += v

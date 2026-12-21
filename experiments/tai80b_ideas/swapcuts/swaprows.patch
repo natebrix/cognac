@@ -1,19 +1,19 @@
 --- a/latest/bnb.C
 +++ b/latest/bnb.C
-@@ -992,6 +992,9 @@
+@@ -1000,6 +1000,9 @@
  	DNNCutParams pc;
  	pc.side = cut_side;  pc.pool_in = &pool;  pc.pool_out = &mid;
- 	pc.other_orig = &oo;  pc.pool_check = 0;
+ 	pc.other_orig = &oo;  pc.other_at = &at;  pc.pool_check = 0;
 +	// cut.swap: the pool's interchange rows as the child itself will have them
 +	DNNSwapData swap_data = {q->A, q->B, q->C, {}};
 +	if (db.v.i("cut.swap") > 0) { swap_data.p.assign(kid.p, kid.p + n);  pc.swap = &swap_data; }
  	rr = dnn_pool_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, fo, n, pc, sp, save_ptr);
        } else
  	rr = dnn_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, sp, save_ptr);
-@@ -1795,6 +1798,13 @@
+@@ -1804,6 +1807,13 @@
  	  bool have_pool = dnn_pool && node.warm && !node.warm->dnn_pool.empty() &&
  	    dnn_pool_decode(node.warm->dnn_pool, pool_in) && pool_in.side == cut_side && !pool_in.cuts.empty();
- 	  int pool_kept = 0, pool_dropped = 0;
+ 	  int pool_kept = 0, pool_dropped = 0, pool_kept4 = 0;   // kept4: inherited rows of four or more members (cut.hyper)
 +	  // cut.swap = K (dnncut.h, DNNSwapData): interchange rows, optimality cuts built from the whole
 +	  // problem and the node's assignment. Every bound below then holds for the global optima inside
 +	  // the node (which is all a fathom needs), not for the node's own minimum.
@@ -24,42 +24,42 @@
  	  // Apply the node's policy before any RC certificate allocation.
  	  const bool rc_enabled = DELTA > 0 && m <= db->v.i("cut.rc_max_free");
  	  dp.rc_compact = rc_enabled && db->v.i("cut.rc_compact") != 0;
-@@ -1804,6 +1814,7 @@
+@@ -1813,6 +1823,7 @@
  	    DNNCutParams pc;
  	    pc.side = cut_side; pc.pool_in = &pool_in; pc.pool_out = &pool_mid;
- 	    pc.other_orig = &other_orig; pc.pool_check = pool_check;
+ 	    pc.other_orig = &other_orig; pc.other_at = &other_at; pc.pool_check = pool_check;
 +	    pc.swap = swap_ptr;
  	    if (rc_enabled)
  	      pc.rc_frozen_nodes = (int)db->v.i("cut.rc_frozen_nodes");
  	    r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
-@@ -1904,6 +1915,7 @@
+@@ -1913,6 +1924,7 @@
  	      cp.pool_out = &pool_out;
- 	      cp.other_orig = &other_orig; cp.pool_check = pool_check;
+ 	      cp.other_orig = &other_orig; cp.other_at = &other_at; cp.pool_check = pool_check;
  	    }
 +	    cp.swap = swap_ptr; cp.swap_k = cut_swap; cp.swap_eff = db->v.d("cut.swap_eff");
  	    // Only exact integral objectives admit the integer target test.
  	    const int rc_visits = rc_enabled ? (int)db->v.i("cut.rc_nodes") : 0;
  	    rc_child_visits = rc_enabled ? (int)db->v.i("cut.rc_child_nodes") : 0;
-@@ -1994,6 +2006,7 @@
- 	      if (cut_ran) fprintf(tf, " best %.4f rounds %d iters %d cpu %.2f status %s cp 1 active %d stalled %d gaveup %d",
+@@ -2005,6 +2017,7 @@
  	                           cr_trace.best_lb, cr_trace.rounds, cr_trace.iterations, cr_trace.cpu,
  	                           dnn_status_name(cr_trace.status), cr_trace.active, cr_trace.stalled, cr_trace.gaveup);
+ 	      if (cut_ran && cr_trace.hyp_rows >= 0) fprintf(tf, " hyper %d active %d", cr_trace.hyp_rows, cr_trace.hyp_active);
 +	      if (cut_ran && cut_swap > 0) fprintf(tf, " swap %d/%d", cr_trace.swap_active, cr_trace.swaps);
  	      if (cut_ran) fputs(rc.probe_fields().c_str(), tf);
  	      fprintf(tf, " | cutoff %.4f fathomed %d pool_out %zu", s->getObjective() - DELTA, dnn_fathomed ? 1 : 0, dnn_pool_out.size());
  	      if (dnn_trace_hist && cut_ran && !cr_trace.hist.empty()) {
 --- a/latest/dnncut.C
 +++ b/latest/dnncut.C
-@@ -197,6 +197,7 @@
+@@ -258,6 +258,7 @@
    int kept = 0;
    dropped = 0;
    for (const DNNPoolCut &c : in.cuts) {
 +    if (c.type == DNN_POOL_SWAP) continue;   // the interchange rows: remap_swaps
      if (c.region < 0 || c.region >= (int)rmap.size() || rmap[c.region] < 0 || !(c.mu > 0)) { dropped++; continue; }
-     bool ok = true;
-     for (int x : c.mem) ok = ok && x >= 0 && x < n_orig;
-@@ -342,6 +343,192 @@
-   for (auto &e : acc) if (e.second != 0) out.push_back({e.first.first, e.first.second, e.second});
+     // the row in original indices
+     Cut row;
+@@ -421,6 +422,192 @@
+   h = cut_rhs(t);
  }
  
 +// ---- interchange rows (cut.swap; dnncut.h, DNNSwapData) ----
@@ -251,9 +251,9 @@
  class CutProjector : public DNNYCuts {
  public:
    int m = 0, n1 = 0, R = 0;
-@@ -395,6 +582,209 @@
- 
-   static std::vector<int> cut_key(const Cut &c) { return {c.type, c.a, c.b, c.c, c.s}; }
+@@ -480,6 +667,209 @@
+     return v;
+   }
  
 +  // Interchange rows (cut.swap; SwapNode above): the second row kind, a CPCut with s = -1 and src
 +  // its index in swaps, its multiplier in nu like a triangle's. A row's matrix lives on one lifted
@@ -461,7 +461,7 @@
    // the cut pool[ci] into the projector (terms, ||G||^2, magnitudes); false when it
    // has no terms
    bool add_cut(int ci)
-@@ -471,6 +861,14 @@
+@@ -556,6 +946,14 @@
          else CWs[c.s * mm + (size_t)x.i * m + x.j] += nu[t] * x.c;
        }
      }
@@ -476,7 +476,7 @@
    }
  
    // Intermediate projections need only the moments used by the next H-pass.
-@@ -538,6 +936,7 @@
+@@ -623,6 +1021,7 @@
      if (!write_y && !elim) {
        if (side == 1) pstep_groups<true>(X);
        else pstep_groups<false>(X);
@@ -484,7 +484,7 @@
        moments_from_groups();
        return;
      }
-@@ -546,6 +945,7 @@
+@@ -631,6 +1030,7 @@
      if (elim) for (int c = 1; c < n1; c++) if (elim[c - 1]) Y[c] = 0;
      if (side == 1) {
        pstep_rows1(X, Y, elim, moments);
@@ -492,7 +492,7 @@
        if (moments) moments_from_groups();
        return;
      }
-@@ -580,6 +980,7 @@
+@@ -665,6 +1065,7 @@
            else { double *gs = &Gsig[g * mm + (size_t)i * m]; for (int j = 0; j < m; j++) gs[j] += yb[j]; }
          }
        }
@@ -500,7 +500,7 @@
      if (moments) moments_from_groups();
    }
  
-@@ -666,6 +1067,7 @@
+@@ -751,6 +1152,7 @@
    // the cut's value <G_t, y> - h_t on the current moments
    double value(const CPCut &c) const
    {
@@ -508,7 +508,7 @@
      const double *p = &Pag[(size_t)c.s * m], *w = &Wag[(size_t)c.s * m * m];
      double v = -c.h;
      for (int q = c.t0; q < c.t1; q++) {
-@@ -687,6 +1089,7 @@
+@@ -772,6 +1174,7 @@
        if (d == 0) continue;
        nu[t] = nn;
        if (diagnostics) dmax = std::max(dmax, fabs(d) * sqrt(c.g2));
@@ -516,15 +516,15 @@
        for (const auto &o : ovl[c.s]) {
          const double fk = o.second, fkk = 0.5 * o.second * (o.second - 1);
          double *p = &Pag[(size_t)o.first * m], *w = &Wag[o.first * mm];
-@@ -754,6 +1157,7 @@
+@@ -839,6 +1242,7 @@
      run(X, Y, elim, sweeps, separating || diagnostics);
      if (diagnostics) residuals();
      if (separating) separate(Pag, Wag);
 +    if (swap_k > 0 && sep_every > 0 && it % sep_every == 0) separate_swaps(Y);
    }
  
-   // separation on the moments (Pm, Wm) of a Y-step's output: the regional triangles
-@@ -807,11 +1211,18 @@
+   // The rows of four or more members (cut.hyper = K:S), on the same moments: per region, the
+@@ -988,11 +1392,18 @@
      cp.assign((size_t)R * m, 0.0L); cw.assign((size_t)R * mm, 0.0L);
      long double hs = 0, hab = 0, ab = 0;
      bool any = false;
@@ -543,7 +543,7 @@
        for (int q = c.t0; q < c.t1; q++) {
          const CPTerm &x = terms[q];
          if (x.j < 0) cp[(size_t)c.s * m + x.i] += mu * x.c;
-@@ -856,6 +1267,7 @@
+@@ -1037,6 +1448,7 @@
              else { const double *cg = &C[g][(size_t)i * m]; for (int j = 0; j < m; j++) if (j != i) lc[j * sm] += cg[j]; }
            }
          }
@@ -551,7 +551,7 @@
        return true;
      }
      for (int a = 0; a < m; a++)
-@@ -869,6 +1281,7 @@
+@@ -1050,6 +1462,7 @@
            else { const double *cg = &C[g][(size_t)i * m]; for (int j = 0; j < m; j++) if (j != i) lb[j] += cg[j]; }
          }
        }
@@ -559,9 +559,9 @@
      return true;
    }
  
-@@ -971,6 +1384,13 @@
-                cuts.size(), n_sep, last_found, last_maxv, last_added, n_added, t_sep);
-       s += buf;
+@@ -1157,6 +1570,13 @@
+         s += buf;
+       }
      }
 +    if (!swaps.empty() || swap_k > 0) {
 +      int act = 0;
@@ -573,7 +573,7 @@
      return s;
    }
  };
-@@ -1024,7 +1444,8 @@
+@@ -1210,7 +1630,8 @@
      DNNPoolCut c;
      c.type = atoi(t[0].c_str()); c.region = atoi(t[1].c_str()); c.b = atoi(t[2].c_str());
      c.mu = strtod(t[3].c_str(), &e);
@@ -583,7 +583,7 @@
      for (size_t x = 4; x < t.size(); x++) c.mem.push_back(atoi(t[x].c_str()));
      p.cuts.push_back(c);
    }
-@@ -1041,8 +1462,13 @@
+@@ -1227,8 +1648,13 @@
    std::vector<Region> regions;
    std::vector<Cut> cuts;
    int nd = 0, nk = 0;
@@ -597,8 +597,8 @@
 +  }
    if (kept) *kept = nk;
    if (dropped) *dropped = nd;
-   std::vector<double> L;
-@@ -1058,6 +1484,15 @@
+   if (kept_rows) { *kept_rows = 0; for (const Cut &c : cuts) *kept_rows += c.mem.size() > 3; }
+@@ -1245,6 +1671,15 @@
        if (w > 1e-7 * (1 + fabs(hsum))) {
          fprintf(stderr, "dnn_pool_bound: the pool term is positive (%g) at a permutation\n", w); abort(); }
      }
@@ -614,21 +614,21 @@
      p.L_add = L.data();
      p.L_add_abs = abs_add;
      if (cp.rc_frozen_nodes > 0 && start && p.warm_primal && p.time_limit <= 0) {
-@@ -1065,9 +1500,12 @@
-       // diagonals, three symmetric pairs (two halves each), and one
+@@ -1253,9 +1688,12 @@
        // constant. Each entry is a sum of at most k terms. Bound the
        // assembly error by 7 gamma_(k+2) sum(mu), rounded up generously.
+       // A row of more members weighs cut_weight in place of a triangle's 7.
 +      // An interchange row puts one product mu g (two halves off the diagonal) on each entry, and a
 +      // permutation picks entries of at most sum |g| in magnitude: its part of the same bound
 +      // is gamma_(k+2) sum(mu sum |g|), k now counting the rows too.
        long double sum = 0;
-       for (const Cut &c : cuts) sum += c.mu;
+       for (const Cut &c : cuts) sum += c.mu * std::max(1.0L, (long double)cut_weight(c) / 7);
 -      const double err = 16 * DBL_EPSILON * (cuts.size() + 2.0) * sum;
 +      const double err = 16 * DBL_EPSILON * (cuts.size() + swaps.size() + 2.0) * (sum + swap_abs);
        if (std::isfinite(err) && std::isfinite(hsum)) {
          frozen = {cp.rc_frozen_nodes, shift, hsum, err};
          p.frozen_rc = &frozen;
-@@ -1075,7 +1513,10 @@
+@@ -1263,7 +1701,10 @@
      }
    }
    DNNResult r = dnn_bound(A, B, C, shift - hsum, cutoff, p, start, save);
@@ -640,10 +640,10 @@
    return r;
  }
  
-@@ -1130,6 +1571,18 @@
-   out.nregions = (int)regions.size();
+@@ -1319,6 +1760,18 @@
    CutProjector pj(m, regions, cuts, cp.side);
    pj.sweeps = std::max(1, cp.cp_sweeps); pj.passes = std::max(1, cp.cp_passes);
+   pj.hyp_k = std::max(0, cp.hyp_k); pj.hyp_max = cp.hyp_max;
 +  // cut.swap: the inherited interchange rows at their multipliers; separation below and in the solve
 +  SwapNode snode;
 +  const bool swapping = snode.init(cp.swap, m);
@@ -659,7 +659,7 @@
    {
      const int R = (int)regions.size();
      std::vector<double> Pm((size_t)R * m, 0.0), Wm((size_t)R * mm, 0.0);
-@@ -1141,6 +1594,7 @@
+@@ -1330,6 +1783,7 @@
      }
      pj.sep_k = std::max(0, cp.kcuts);
      if (pj.sep_k > 0) pj.separate(Pm, Wm);
@@ -667,7 +667,7 @@
    }
    if (pj.cuts.empty()) {
      // no cut at all: no solve, status -1, no pool
-@@ -1152,7 +1606,7 @@
+@@ -1341,7 +1795,7 @@
      // nu from the inherited multipliers (the separated cuts start at zero)
      pj.init_scale = cp_lifted_scale(A, B, C, m);
      pj.init_mu.assign(pj.cuts.size(), 0.0);
@@ -676,16 +676,19 @@
    }
    pj.sep_every = std::max(0, cp.cp_every); pj.sep_k = std::max(0, cp.cp_k);
    pj.stall_window = cp.stall_rounds > 0 ? cp.stall_rounds * cp.iters : 0;
-@@ -1203,6 +1657,8 @@
-   out.status = out.best_lb > cutoff ? DNN_FATHOMED : res.status;
-   out.hist = pj.best_hist;
-   for (double v : pj.nu) out.active += v > 0;
+@@ -1395,8 +1849,10 @@
+   if (pj.hyp_k > 0) {
+     out.hyp_rows = out.hyp_active = 0;
+     for (size_t t = 0; t < pj.cuts.size(); t++)
+-      if (pj.pool[pj.cuts[t].src].mem.size() > 3) { out.hyp_rows++; out.hyp_active += pj.nu[t] > 0; }
++      if (pj.cuts[t].s >= 0 && pj.pool[pj.cuts[t].src].mem.size() > 3) { out.hyp_rows++; out.hyp_active += pj.nu[t] > 0; }
+   }
 +  out.swaps = (int)pj.swaps.size();
 +  for (size_t t = 0; t < pj.cuts.size(); t++) out.swap_active += pj.cuts[t].s < 0 && pj.nu[t] > 0;
    if (cp.pool_out && cp.other_orig && out.status != DNN_FATHOMED) {
      // the children's pool: the cuts with nu > 0 at the final mu_D = scale beta nu, handed
      // on with the final state; a phase that did not inherit hands on a pool only when
-@@ -1212,6 +1668,7 @@
+@@ -1406,6 +1862,7 @@
        const long double f = (long double)save.scale * (long double)pj.beta_last;
        std::vector<Cut> ex;
        for (size_t t = 0; t < pj.cuts.size(); t++) {
@@ -693,7 +696,7 @@
          Cut c = pj.pool[pj.cuts[t].src];
          c.mu = (double)(f * (long double)pj.nu[t]);
          if (c.mu > 0) ex.push_back(c);
-@@ -1225,6 +1682,13 @@
+@@ -1419,6 +1876,13 @@
            fprintf(stderr, "dnn_cut_cp: the pool term is positive (%g) at a permutation\n", w); abort(); }
        }
        export_pool(ex, regions, free_orig, *cp.other_orig, cp.side, *cp.pool_out);
@@ -709,7 +712,7 @@
    *warm = save;
 --- a/latest/dnncut.h
 +++ b/latest/dnncut.h
-@@ -54,6 +54,25 @@
+@@ -62,6 +62,25 @@
  std::string dnn_pool_encode(const DNNPool &p);
  bool dnn_pool_decode(const std::string &s, DNNPool &p);
  
@@ -735,7 +738,7 @@
  struct DNNCutParams {
    int warm_primal;    // 1: the phase starts from the first solve's Y as well as its Z (cut.warmy; 0)
    int rounds;         // cut.rounds (12) and
-@@ -113,6 +132,16 @@
+@@ -128,6 +147,16 @@
    // would: PHI x gap / rate > m x (N0 + A g + B g^2), rate the gain of the running best over the
    // last W iterations per iteration, g the gap in 0.1% of |cutoff|, m the node's free facilities
    // (its children). It replaces the stall rule. ho_w = 0: off.
@@ -752,20 +755,20 @@
    double ho_n0, ho_a, ho_b, ho_phi, ho_p, ho_kappa;   // children's cost m x (N0 + A g + B g^P); KAPPA > 0: and only once
    int ho_w;                                            // one more iteration saves fewer than KAPPA child iterations
    DNNCutParams();
-@@ -128,6 +157,7 @@
+@@ -143,6 +172,7 @@
    int iterations;     // ADMM iterations of the phase
    double cpu;         // CPU seconds of the phase
    int active;         // cuts with a positive multiplier at the end
 +  int swaps = 0, swap_active = 0;   // cut.swap: of them, the interchange rows in the pool; with a multiplier
    int nregions;
-   int stalled;        // 1 when the stall rule, cut.giveup or cut.handover stopped the phase
-   int gaveup;         // 1 when cut.giveup stopped it
+   int hyp_rows, hyp_active;  // cut.hyper: rows of four or more members in the phase's pool at its end
+                       // (inherited and separated), and those with a positive multiplier; -1: off
 --- a/latest/settings.C
 +++ b/latest/settings.C
-@@ -64,6 +64,8 @@
-   POLICY("cut.freeze", "QAP_DNN_CUT_FREEZE", 'i', "600", 0, 1000000, "F: see cut.rounds"),
+@@ -65,6 +65,8 @@
    POLICY("cut.warmy", "QAP_DNN_CUT_WARMY", 'i', "0", 0, 1, "1: the phase starts from the first solve's Y as well as its Z"),
    POLICY("cut.cp", "QAP_DNN_CUT_CP", 's', "100:1000", 0, 0, "k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations"),
+   POLICY("cut.hyper", NULL, 's', "", 0, 0, "K:S: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows); pool.on hands them to the children, which keep a row whose member they fix (unset: off)"),
 +  POLICY("cut.swap", NULL, 'i', "0", 0, 100000, "K: interchange rows (optimality cuts: no exchange with one of the node's assignments improves a global optimum), the K most violated added at each separation of the phase; they travel in the pool (0: none)"),
 +  POLICY("cut.swap_eff", NULL, 'd', "0.01", 0, 1, "cut.swap adds only the rows violated by more than this times the norm of the row's matrix"),
    POLICY("cut.giveup", "QAP_DNN_CUT_GIVEUP", 's', "", 0, 0, "T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only)"),

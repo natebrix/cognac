@@ -1000,6 +1000,9 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 	DNNCutParams pc;
 	pc.side = cut_side;  pc.pool_in = &pool;  pc.pool_out = &mid;
 	pc.other_orig = &oo;  pc.other_at = &at;  pc.pool_check = 0;
+	// cut.swap: the pool's interchange rows as the child itself will have them
+	DNNSwapData swap_data = {q->A, q->B, q->C, {}};
+	if (db.v.i("cut.swap") > 0) { swap_data.p.assign(kid.p, kid.p + n);  pc.swap = &swap_data; }
 	rr = dnn_pool_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, fo, n, pc, sp, save_ptr);
       } else
 	rr = dnn_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, sp, save_ptr);
@@ -1804,6 +1807,13 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  bool have_pool = dnn_pool && node.warm && !node.warm->dnn_pool.empty() &&
 	    dnn_pool_decode(node.warm->dnn_pool, pool_in) && pool_in.side == cut_side && !pool_in.cuts.empty();
 	  int pool_kept = 0, pool_dropped = 0, pool_kept4 = 0;   // kept4: inherited rows of four or more members (cut.hyper)
+	  // cut.swap = K (dnncut.h, DNNSwapData): interchange rows, optimality cuts built from the whole
+	  // problem and the node's assignment. Every bound below then holds for the global optima inside
+	  // the node (which is all a fathom needs), not for the node's own minimum.
+	  const int cut_swap = (int)db->v.i("cut.swap");
+	  DNNSwapData swap_data = {q->A, q->B, q->C, {}};
+	  if (cut_swap > 0 && m < n) swap_data.p.assign(node.p, node.p + n);
+	  const DNNSwapData *const swap_ptr = swap_data.p.empty() ? NULL : &swap_data;
 	  // Apply the node's policy before any RC certificate allocation.
 	  const bool rc_enabled = DELTA > 0 && m <= db->v.i("cut.rc_max_free");
 	  dp.rc_compact = rc_enabled && db->v.i("cut.rc_compact") != 0;
@@ -1813,6 +1823,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    DNNCutParams pc;
 	    pc.side = cut_side; pc.pool_in = &pool_in; pc.pool_out = &pool_mid;
 	    pc.other_orig = &other_orig; pc.other_at = &other_at; pc.pool_check = pool_check;
+	    pc.swap = swap_ptr;
 	    if (rc_enabled)
 	      pc.rc_frozen_nodes = (int)db->v.i("cut.rc_frozen_nodes");
 	    r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
@@ -1913,6 +1924,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	      cp.pool_out = &pool_out;
 	      cp.other_orig = &other_orig; cp.other_at = &other_at; cp.pool_check = pool_check;
 	    }
+	    cp.swap = swap_ptr; cp.swap_k = cut_swap; cp.swap_eff = db->v.d("cut.swap_eff");
 	    // Only exact integral objectives admit the integer target test.
 	    const int rc_visits = rc_enabled ? (int)db->v.i("cut.rc_nodes") : 0;
 	    rc_child_visits = rc_enabled ? (int)db->v.i("cut.rc_child_nodes") : 0;
@@ -2005,6 +2017,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	                           cr_trace.best_lb, cr_trace.rounds, cr_trace.iterations, cr_trace.cpu,
 	                           dnn_status_name(cr_trace.status), cr_trace.active, cr_trace.stalled, cr_trace.gaveup);
 	      if (cut_ran && cr_trace.hyp_rows >= 0) fprintf(tf, " hyper %d active %d", cr_trace.hyp_rows, cr_trace.hyp_active);
+	      if (cut_ran && cut_swap > 0) fprintf(tf, " swap %d/%d", cr_trace.swap_active, cr_trace.swaps);
 	      if (cut_ran) fputs(rc.probe_fields().c_str(), tf);
 	      fprintf(tf, " | cutoff %.4f fathomed %d pool_out %zu", s->getObjective() - DELTA, dnn_fathomed ? 1 : 0, dnn_pool_out.size());
 	      if (dnn_trace_hist && cut_ran && !cr_trace.hist.empty()) {

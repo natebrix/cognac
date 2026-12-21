@@ -258,6 +258,7 @@ int remap_pool(const DNNPool &in, const std::vector<int> &free_orig, int n_orig,
   int kept = 0;
   dropped = 0;
   for (const DNNPoolCut &c : in.cuts) {
+    if (c.type == DNN_POOL_SWAP) continue;   // the interchange rows: remap_swaps
     if (c.region < 0 || c.region >= (int)rmap.size() || rmap[c.region] < 0 || !(c.mu > 0)) { dropped++; continue; }
     // the row in original indices
     Cut row;
@@ -421,6 +422,192 @@ void cp_cut_terms(const Cut &t, std::vector<CPTerm> &out, double &h)
   h = cut_rhs(t);
 }
 
+// ---- interchange rows (cut.swap; dnncut.h, DNNSwapData) ----
+// A row's identity in original indices: A index r holds B index a at this node. Either s and b
+// are free, and the row is x_sb d >= 0 on lifted row (s, b); or s holds b, and it is d >= 0 on the
+// first row (the exchange of two assignments of the node; r < s names it once).
+struct SwapId { int r, a, s, b; };
+struct SwapPrice { SwapId id; double mu; };
+
+// a node as the rows see it: the free A and B indices in reduceQAP's order (ascending), which is
+// the local order of the lifted index 1 + (local A index) m + (local B index)
+struct SwapNode {
+  const DNNSwapData *sd = nullptr;
+  int n = 0, m = 0, n1 = 0;
+  std::vector<int> rows, cols;     // original index of each local A / B index
+  std::vector<int> lrow, lcol;     // and back, -1 when assigned
+  std::vector<int> fixed;          // the assigned A indices
+
+  bool init(const DNNSwapData *d, int m_)
+  {
+    *this = SwapNode();
+    if (!d || !d->A || !d->B) return false;
+    n = (int)d->p.size(); m = m_; n1 = m * m + 1;
+    if (n != (int)d->A->m || n != (int)d->B->m) return false;
+    lrow.assign(n, -1); lcol.assign(n, -1);
+    std::vector<char> used(n, 0);
+    for (int i = 0; i < n; i++) {
+      if (d->p[i] < 0) { lrow[i] = (int)rows.size(); rows.push_back(i); continue; }
+      if (d->p[i] >= n || used[d->p[i]]) return false;
+      fixed.push_back(i); used[d->p[i]] = 1;
+    }
+    for (int a = 0; a < n; a++) if (!used[a]) { lcol[a] = (int)cols.size(); cols.push_back(a); }
+    if ((int)rows.size() != m) return false;
+    sd = d;
+    return true;
+  }
+
+  // 0: a row on lifted row (s, b); 1: both assignments are the node's; -1: void here (r does not
+  // hold a, or the node has s or b elsewhere, so x_sb = 0)
+  int kind(const SwapId &k) const
+  {
+    if (!sd || k.r < 0 || k.r >= n || k.s < 0 || k.s >= n || k.a < 0 || k.a >= n || k.b < 0 || k.b >= n ||
+        k.r == k.s || k.a == k.b || sd->p[k.r] != k.a) return -1;
+    if (sd->p[k.s] == k.b) return 1;
+    return sd->p[k.s] < 0 && lcol[k.b] >= 0 ? 0 : -1;
+  }
+
+  static SwapId canonical(const SwapId &k, int kd) { return kd == 1 && k.s < k.r ? SwapId{k.s, k.b, k.r, k.a} : k; }
+
+  // The row as a cut <G, Y> <= h: g, n1 coefficients on lifted row q, G = (e_q g' + g e_q') / 2
+  // off the diagonal and G_qq = g_q. With p the node's assignment plus s:b,
+  //   d = c + sum_{j free, j != s} w(j, p_j),
+  //   w(j, l) = (A_rj - A_sj)(B_bl - B_al) + (A_jr - A_js)(B_lb - B_la),
+  //   c = (A_rr - A_ss)(B_bb - B_aa) + (A_rs - A_sr)(B_ba - B_ab) + C_rb + C_sa - C_ra - C_sb
+  //       + sum_{j assigned, j != r, s} w(j, p_j)
+  // for any A, B (asymmetric, with diagonals). Kind 0: q = (s, b), g_(jl) = -w(j, l), g_q = -c
+  // (x_sb x_sb = x_sb carries the constant), h = 0. Kind 1: q = 0, g_(jl) = -w(j, l), h = c.
+  bool fill(const SwapId &k, std::vector<double> &g, int &q, double &h) const
+  {
+    const int kd = kind(k);
+    if (kd < 0) return false;
+    const int r = k.r, a = k.a, s = k.s, b = k.b;
+    double **A = sd->A->me, **B = sd->B->me;
+    auto w = [&](int j, int l) {
+      return (A[r][j] - A[s][j]) * (B[b][l] - B[a][l]) + (A[j][r] - A[j][s]) * (B[l][b] - B[l][a]); };
+    double c = (A[r][r] - A[s][s]) * (B[b][b] - B[a][a]) + (A[r][s] - A[s][r]) * (B[b][a] - B[a][b]);
+    if (sd->C) { double **C = sd->C->me; c += C[r][b] + C[s][a] - C[r][a] - C[s][b]; }
+    for (int j : fixed) if (j != r && j != s) c += w(j, sd->p[j]);
+    g.assign(n1, 0.0);
+    for (int lj = 0; lj < m; lj++) {
+      const int j = rows[lj];
+      if (j == s) continue;
+      double *gj = &g[1 + (size_t)lj * m];
+      for (int ll = 0; ll < m; ll++) if (cols[ll] != b) gj[ll] = -w(j, cols[ll]);
+    }
+    if (kd == 0) { q = 1 + lrow[s] * m + lcol[b]; g[q] = -c; h = 0; }
+    else { q = 0; h = c; }
+    return true;
+  }
+};
+
+// ||G||^2 and the sum of |entries| of a row's matrix
+static void swap_norms(const std::vector<double> &g, int q, double &g2, double &absrow)
+{
+  g2 = 0; absrow = 0;
+  for (double v : g) { g2 += v * v; absrow += fabs(v); }
+  g2 = 0.5 * (g2 + g[q] * g[q]);
+}
+
+// a pool's interchange rows at this node (node = NULL: none are kept): a row whose cell the node
+// has assigned becomes the exchange of two assignments, at its multiplier (x_sb = 1); one whose s
+// or b the node has elsewhere is dropped (x_sb = 0); rows that coincide here add their multipliers
+static int remap_swaps(const DNNPool &in, const SwapNode *node, std::vector<SwapPrice> &out, int &dropped)
+{
+  int kept = 0;
+  for (const DNNPoolCut &c : in.cuts) {
+    if (c.type != DNN_POOL_SWAP) continue;
+    SwapId id = {0, 0, 0, 0};
+    int kd = -1;
+    if (node && c.mem.size() == 4 && c.mu > 0) { id = {c.mem[0], c.mem[1], c.mem[2], c.mem[3]}; kd = node->kind(id); }
+    if (kd < 0) { dropped++; continue; }
+    id = SwapNode::canonical(id, kd);
+    size_t k = 0;
+    while (k < out.size() && !(out[k].id.r == id.r && out[k].id.a == id.a && out[k].id.s == id.s && out[k].id.b == id.b)) k++;
+    if (k < out.size()) out[k].mu += c.mu;
+    else out.push_back({id, c.mu});
+    kept++;
+  }
+  return kept;
+}
+
+static void export_swaps(const std::vector<SwapPrice> &rows, DNNPool &out)
+{
+  for (const SwapPrice &x : rows) {
+    if (!(x.mu > 0)) continue;
+    DNNPoolCut pc;
+    pc.type = DNN_POOL_SWAP; pc.region = 0; pc.b = 0; pc.mu = x.mu;
+    pc.mem = {x.id.r, x.id.a, x.id.s, x.id.b};
+    out.cuts.push_back(pc);
+  }
+}
+
+// the rows' term sum mu G into L, its sum of |entries| into abs_add, sum mu h (rounded up) into hsum;
+// returns sum mu sum |g|, which bounds the sum of the |terms| a permutation picks
+static double assemble_swaps(const std::vector<SwapPrice> &rows, const SwapNode &node, std::vector<double> &L,
+                             double &abs_add, double &hsum)
+{
+  const int n1 = node.n1;
+  std::vector<double> g;
+  long double hs = 0, hab = 0, total = 0;
+  for (const SwapPrice &x : rows) {
+    int q; double h, g2, ab;
+    if (!(x.mu > 0) || !node.fill(x.id, g, q, h)) continue;
+    swap_norms(g, q, g2, ab);
+    for (int c = 0; c < n1; c++) {
+      if (g[c] == 0) continue;
+      if (c == q) { L[(size_t)q * n1 + q] += x.mu * g[q]; continue; }
+      const double v = 0.5 * x.mu * g[c];
+      L[(size_t)q * n1 + c] += v; L[(size_t)c * n1 + q] += v;
+    }
+    abs_add += x.mu * ab * (1 + 1e-12);
+    total += (long double)x.mu * ab;
+    hs += (long double)x.mu * h; hab += fabsl((long double)x.mu * h);
+  }
+  if (hab > 0) hsum = nextafter(hsum + (double)hs + 4.0 * (DBL_EPSILON / 2) * ((double)hab + fabs(hsum)) + DBL_TRUE_MIN, HUGE_VAL);
+  return (double)total * (1 + 1e-12);
+}
+
+// the largest |<G, Y(p)> - h - (the exchange's cost difference, by two evaluations of f)| relative
+// to the row's scale, over K random completions p of the node: a guard on a row's coefficients
+// (QAP_DNN_POOL_CHECK). x_sb = 0: the row must vanish.
+static double check_swap_row(const SwapNode &node, const SwapId &id, int K, unsigned seed)
+{
+  std::vector<double> g;
+  int q; double h, g2, ab;
+  if (!node.fill(id, g, q, h)) return 0;
+  swap_norms(g, q, g2, ab);
+  const DNNSwapData &d = *node.sd;
+  const int n = node.n, m = node.m;
+  auto f = [&](const std::vector<int> &p) {
+    long double v = 0;
+    for (int i = 0; i < n; i++) {
+      if (d.C) v += d.C->me[i][p[i]];
+      for (int j = 0; j < n; j++) v += (long double)d.A->me[i][j] * d.B->me[p[i]][p[j]];
+    }
+    return v; };
+  std::mt19937 rng(seed);
+  std::vector<int> pi(m), p(n);
+  for (int i = 0; i < m; i++) pi[i] = i;
+  double worst = 0;
+  for (int k = 0; k < K; k++) {
+    std::shuffle(pi.begin(), pi.end(), rng);
+    if (q > 0 && k % 2 == 0) {   // every other one through the row's cell
+      const int ls = node.lrow[id.s], lb = node.lcol[id.b];
+      for (int i = 0; i < m; i++) if (pi[i] == lb) { std::swap(pi[i], pi[ls]); break; }
+    }
+    p = d.p;
+    for (int i = 0; i < m; i++) p[node.rows[i]] = node.cols[pi[i]];
+    double val = -h;   // <G, Y(p)>: y_c = 1 on the completion's cells, times y_q
+    const bool on = q == 0 || pi[(q - 1) / m] == (q - 1) % m;
+    if (on) for (int i = 0; i < m; i++) val += g[1 + (size_t)i * m + pi[i]];
+    double want = 0;   // cut form: -(x_sb d)
+    if (on) { std::vector<int> p2 = p; std::swap(p2[id.r], p2[id.s]); want = (double)(f(p) - f(p2)); }
+    worst = std::max(worst, fabs(val - want) / std::max(1.0, ab));
+  }
+  return worst;
+}
+
 class CutProjector : public DNNYCuts {
 public:
   int m = 0, n1 = 0, R = 0;
@@ -478,6 +665,209 @@ public:
     v.insert(v.end(), c.mem.begin(), c.mem.end());
     v.insert(v.end(), c.sgn.begin(), c.sgn.end());
     return v;
+  }
+
+  // Interchange rows (cut.swap; SwapNode above): the second row kind, a CPCut with s = -1 and src
+  // its index in swaps, its multiplier in nu like a triangle's. A row's matrix lives on one lifted
+  // row q (and its mirror column); per lifted row that holds a row ("tracked"), tS is sum nu g, the
+  // P-step's correction, and tY the current y on that row, which the half-space steps read and
+  // move as hpass does the regions' moments. With no such row every path below is the triangles'.
+  struct SwapCut { SwapId id; int q; double mu; std::vector<double> g; };
+  SwapNode snode;
+  int swap_k = 0;                  // rows added per separation,
+  double swap_eff = 0.01;          // of those violated by more than this times ||G||
+  std::vector<SwapCut> swaps;
+  std::set<std::vector<int>> swap_keys;
+  std::vector<int> trow, tq;       // lifted row -> its tracked slot (-1), and back
+  std::vector<std::vector<double>> tS, tY;
+  std::vector<int> lu, lv;         // lifted index -> local A index, local B index
+  int n_swap_added = 0, last_swap_found = 0, last_swap_added = 0;
+  double last_swap_eff = 0;
+  mutable std::vector<std::vector<long double>> dt_S;   // dense_term: sum mu g per tracked row
+  mutable std::vector<char> dt_on;
+
+  void swap_setup(const SwapNode &node, int k, double eff)
+  {
+    snode = node; swap_k = k; swap_eff = eff;
+    trow.assign(n1, -1);
+    lu.assign(n1, -1); lv.assign(n1, -1);
+    for (int c = 1; c < n1; c++) { lu[c] = (c - 1) / m; lv[c] = (c - 1) % m; }
+  }
+
+  // the row into the projector with a zero multiplier (mu0: its inherited one, for init_mu);
+  // returns its index in cuts, the existing one's when the row is there, -1 when it is void
+  int add_swap(SwapId id, double mu0 = 0)
+  {
+    const int kd = snode.kind(id);
+    if (kd < 0) return -1;
+    id = SwapNode::canonical(id, kd);
+    const std::vector<int> key = {id.r, id.a, id.s, id.b};
+    if (swap_keys.count(key)) {
+      for (size_t t = 0; t < cuts.size(); t++)
+        if (cuts[t].s < 0 && swaps[cuts[t].src].id.r == id.r && swaps[cuts[t].src].id.s == id.s &&
+            swaps[cuts[t].src].id.a == id.a && swaps[cuts[t].src].id.b == id.b) { swaps[cuts[t].src].mu += mu0; return (int)t; }
+      return -1;
+    }
+    SwapCut sc;
+    sc.id = id; sc.mu = mu0;
+    CPCut k;
+    k.s = -1; k.t0 = k.t1 = 0; k.src = (int)swaps.size();
+    if (!snode.fill(id, sc.g, sc.q, k.h)) return -1;
+    swap_norms(sc.g, sc.q, k.g2, k.absrow);
+    if (!(k.g2 > 0) || !std::isfinite(k.g2)) return -1;
+    if (trow[sc.q] < 0) {
+      trow[sc.q] = (int)tq.size(); tq.push_back(sc.q);
+      tS.emplace_back(n1, 0.0); tY.emplace_back(n1, 0.0);
+    }
+    swaps.push_back(std::move(sc));
+    swap_keys.insert(key);
+    cuts.push_back(k);
+    nu.push_back(0.0);
+    return (int)cuts.size() - 1;
+  }
+
+  // a cut's inherited multiplier (dnn_cut_cp's init_mu)
+  double mu0(size_t t) const { return cuts[t].s < 0 ? swaps[cuts[t].src].mu : pool[cuts[t].src].mu; }
+
+  // whether Y's entry (r, c) is zero whatever X: the gangster pattern and the eliminated assignments
+  bool forced_zero(int r, int c, const unsigned char *elim) const
+  {
+    if (r == 0) return c > 0 && elim && elim[c - 1];
+    if (c == 0) return elim && elim[r - 1];
+    if (elim && (elim[r - 1] || elim[c - 1])) return true;
+    return (lu[r] == lu[c]) != (lv[r] == lv[c]);
+  }
+
+  // the triangles' correction of entry (r, c) (not forced to zero) and the block sum it is counted
+  // in (NULL: in no region's moments), as pstep has them
+  double *group_sum(int r, int c, double &corr)
+  {
+    corr = 0;
+    if (r == 0 || c == 0) return nullptr;
+    const int a = side ? lv[r] : lu[r], i = side ? lu[r] : lv[r], b = side ? lv[c] : lu[c], j = side ? lu[c] : lv[c];
+    const int g = sig2[(size_t)a * m + b];
+    if (g < 0) return nullptr;
+    const size_t at = a == b ? (size_t)g * m + i : (size_t)g * m * m + (size_t)i * m + j;
+    corr = a == b ? Dsig[at] : Csig[at];
+    return a == b ? &Gdsig[at] : &Gsig[at];
+  }
+
+  // The interchange rows' part of the P-step, after the triangles' (which left Y = P(X - the
+  // triangles' term) where `wrote`, and the block sums of that Y where `moments`): the entries of
+  // the tracked rows and their mirror columns again with the rows' correction, Y and the block
+  // sums moved by the difference, and the tracked rows' y kept for the half-space steps.
+  void swap_pstep(const double *X, double *Y, const unsigned char *elim, bool wrote, bool moments)
+  {
+    auto clip = [](double v) { return std::min(1.0, std::max(0.0, v)); };
+    auto entry = [&](int r, int c, double sub) {
+      if (forced_zero(r, c, elim)) return 0.0;
+      double tri;
+      double *gs = group_sum(r, c, tri);
+      const double x = X[(size_t)r * n1 + c], y = clip(x - tri - sub);
+      if (sub != 0) {
+        const double old = clip(x - tri);
+        if (y != old) {
+          if (wrote) Y[(size_t)r * n1 + c] = y;
+          if (moments && gs) *gs += y - old;
+        }
+      }
+      return y;
+    };
+    for (size_t k = 0; k < tq.size(); k++) {
+      const int q = tq[k];
+      const double *S = tS[k].data();
+      double *y = tY[k].data();
+      for (int c = 0; c < n1; c++) {
+        if (c == q) { y[q] = q == 0 ? 1.0 : entry(q, q, S[q]); continue; }
+        const int k2 = trow[c];
+        y[c] = entry(q, c, 0.5 * (S[c] + (k2 >= 0 ? tS[k2][q] : 0.0)));
+        if (k2 < 0 && S[c] != 0) entry(c, q, 0.5 * S[c]);   // a tracked c has it as its own entry
+      }
+    }
+  }
+
+  // a row's value <G, y> - h on its tracked row
+  double swap_value(const CPCut &c) const
+  {
+    const SwapCut &w = swaps[c.src];
+    const double *y = tY[trow[w.q]].data(), *g = w.g.data();
+    double v = -c.h;
+    for (int x = 0; x < n1; x++) v += g[x] * y[x];
+    return v;
+  }
+
+  // the half-space step of a row whose multiplier moved by d: y -= d G on the tracked rows, tS += d g
+  void swap_step(const CPCut &c, double d)
+  {
+    const SwapCut &w = swaps[c.src];
+    const int q = w.q, k = trow[q];
+    const double *g = w.g.data();
+    double *y = tY[k].data(), *S = tS[k].data();
+    for (int x = 0; x < n1; x++) { S[x] += d * g[x]; y[x] -= 0.5 * d * g[x]; }
+    y[q] -= 0.5 * d * g[q];   // the diagonal entry is whole
+    for (size_t k2 = 0; k2 < tq.size(); k2++) if ((int)k2 != k) tY[k2][q] -= 0.5 * d * g[tq[k2]];
+  }
+
+  // Separation of the rows on a Y-step's output: every row of every assignment of the node (and
+  // every pair of assignments), O(m^4) per assignment; the swap_k of the largest violation /
+  // ||G|| above swap_eff that are not in the pool are added with nu = 0
+  void separate_swaps(const double *Y)
+  {
+    if (swap_k <= 0 || !snode.sd) return;
+    const double t0 = tcpu();
+    std::vector<std::pair<double, SwapId>> found;
+    std::vector<double> g;
+    double emax = 0;
+    auto consider = [&](const SwapId &id) {
+      int q; double h;
+      if (swap_keys.count({id.r, id.a, id.s, id.b}) || !snode.fill(id, g, q, h)) return;
+      const double *y = Y + (size_t)q * n1;
+      double v = -h, g2 = 0;
+      for (int c = 0; c < n1; c++) { v += g[c] * y[c]; g2 += g[c] * g[c]; }
+      g2 = 0.5 * (g2 + g[q] * g[q]);
+      if (!(g2 > 0)) return;
+      const double e = v / sqrt(g2);
+      emax = std::max(emax, e);
+      if (e > swap_eff) found.push_back({e, id});
+    };
+    for (size_t x = 0; x < snode.fixed.size(); x++) {
+      const int r = snode.fixed[x], a = snode.sd->p[r];
+      for (int s : snode.rows) for (int b : snode.cols) consider({r, a, s, b});
+      for (size_t z = x + 1; z < snode.fixed.size(); z++) consider({r, a, snode.fixed[z], snode.sd->p[snode.fixed[z]]});
+    }
+    const size_t want = std::min(found.size(), (size_t)swap_k);
+    std::partial_sort(found.begin(), found.begin() + want, found.end(),
+                      [](const std::pair<double, SwapId> &u, const std::pair<double, SwapId> &w) { return u.first > w.first; });
+    int added = 0;
+    for (size_t k = 0; k < want; k++) added += add_swap(found[k].second) >= 0;
+    n_swap_added += added; last_swap_added = added; last_swap_found = (int)found.size(); last_swap_eff = emax;
+    t_sep += tcpu() - t0;
+  }
+
+  // the rows with a multiplier, at mu = f nu, for the children's pool
+  void swap_prices(long double f, std::vector<SwapPrice> &out) const
+  {
+    for (size_t t = 0; t < cuts.size(); t++)
+      if (cuts[t].s < 0 && nu[t] > 0) out.push_back({swaps[cuts[t].src].id, (double)(f * (long double)nu[t])});
+  }
+
+  // dense_term's part for the rows: (e_q S_q' + S_q e_q') / 2 off the diagonal and S_q[q] on it, from
+  // the long double sums dt_S, one rounding and one addition per entry
+  void swap_term(double *L) const
+  {
+    for (size_t k = 0; k < tq.size(); k++) {
+      if (!dt_on[k]) continue;
+      const int q = tq[k];
+      const std::vector<long double> &S = dt_S[k];
+      for (int c = 0; c < n1; c++) {
+        if (c == q) { L[(size_t)q * n1 + q] += (double)S[q]; continue; }
+        const int k2 = trow[c];
+        if (k2 >= 0 && dt_on[k2]) { L[(size_t)q * n1 + c] += (double)(0.5L * (S[c] + dt_S[k2][q])); continue; }   // (c, q): row c's
+        const double v = (double)(0.5L * S[c]);
+        if (v == 0) continue;
+        L[(size_t)q * n1 + c] += v; L[(size_t)c * n1 + q] += v;
+      }
+    }
   }
 
   // the cut pool[ci] into the projector (terms, ||G||^2, magnitudes); false when it
@@ -556,6 +946,14 @@ public:
         else CWs[c.s * mm + (size_t)x.i * m + x.j] += nu[t] * x.c;
       }
     }
+    if (swaps.empty()) return;
+    for (auto &S : tS) std::fill(S.begin(), S.end(), 0.0);
+    for (size_t t = 0; t < cuts.size(); t++) {
+      if (cuts[t].s >= 0 || !(nu[t] > 0)) continue;
+      const SwapCut &w = swaps[cuts[t].src];
+      double *S = tS[trow[w.q]].data();
+      for (int x = 0; x < n1; x++) S[x] += nu[t] * w.g[x];
+    }
   }
 
   // Intermediate projections need only the moments used by the next H-pass.
@@ -623,6 +1021,7 @@ public:
     if (!write_y && !elim) {
       if (side == 1) pstep_groups<true>(X);
       else pstep_groups<false>(X);
+      if (!swaps.empty()) swap_pstep(X, Y, elim, false, true);
       moments_from_groups();
       return;
     }
@@ -631,6 +1030,7 @@ public:
     if (elim) for (int c = 1; c < n1; c++) if (elim[c - 1]) Y[c] = 0;
     if (side == 1) {
       pstep_rows1(X, Y, elim, moments);
+      if (!swaps.empty()) swap_pstep(X, Y, elim, write_y, moments);
       if (moments) moments_from_groups();
       return;
     }
@@ -665,6 +1065,7 @@ public:
           else { double *gs = &Gsig[g * mm + (size_t)i * m]; for (int j = 0; j < m; j++) gs[j] += yb[j]; }
         }
       }
+    if (!swaps.empty()) swap_pstep(X, Y, elim, true, moments);
     if (moments) moments_from_groups();
   }
 
@@ -751,6 +1152,7 @@ public:
   // the cut's value <G_t, y> - h_t on the current moments
   double value(const CPCut &c) const
   {
+    if (c.s < 0) return swap_value(c);
     const double *p = &Pag[(size_t)c.s * m], *w = &Wag[(size_t)c.s * m * m];
     double v = -c.h;
     for (int q = c.t0; q < c.t1; q++) {
@@ -772,6 +1174,7 @@ public:
       if (d == 0) continue;
       nu[t] = nn;
       if (diagnostics) dmax = std::max(dmax, fabs(d) * sqrt(c.g2));
+      if (c.s < 0) { swap_step(c, d); continue; }
       for (const auto &o : ovl[c.s]) {
         const double fk = o.second, fkk = 0.5 * o.second * (o.second - 1);
         double *p = &Pag[(size_t)o.first * m], *w = &Wag[o.first * mm];
@@ -839,6 +1242,7 @@ public:
     run(X, Y, elim, sweeps, separating || diagnostics);
     if (diagnostics) residuals();
     if (separating) separate(Pag, Wag);
+    if (swap_k > 0 && sep_every > 0 && it % sep_every == 0) separate_swaps(Y);
   }
 
   // The rows of four or more members (cut.hyper = K:S), on the same moments: per region, the
@@ -988,11 +1392,18 @@ public:
     cp.assign((size_t)R * m, 0.0L); cw.assign((size_t)R * mm, 0.0L);
     long double hs = 0, hab = 0, ab = 0;
     bool any = false;
+    if (!swaps.empty()) { dt_S.resize(tq.size()); dt_on.assign(tq.size(), 0); }
     for (size_t t = 0; t < cuts.size(); t++) {
       if (!(nuv[t] > 0)) continue;
       any = true;
       const CPCut &c = cuts[t];
       const long double mu = f * (long double)nuv[t];
+      if (c.s < 0) {
+        const SwapCut &w = swaps[c.src];
+        const int k = trow[w.q];
+        if (!dt_on[k]) { dt_S[k].assign(n1, 0.0L); dt_on[k] = 1; }
+        for (int x = 0; x < n1; x++) dt_S[k][x] += mu * w.g[x];
+      }
       for (int q = c.t0; q < c.t1; q++) {
         const CPTerm &x = terms[q];
         if (x.j < 0) cp[(size_t)c.s * m + x.i] += mu * x.c;
@@ -1037,6 +1448,7 @@ public:
             else { const double *cg = &C[g][(size_t)i * m]; for (int j = 0; j < m; j++) if (j != i) lc[j * sm] += cg[j]; }
           }
         }
+      if (!swaps.empty()) swap_term(L);
       return true;
     }
     for (int a = 0; a < m; a++)
@@ -1050,6 +1462,7 @@ public:
           else { const double *cg = &C[g][(size_t)i * m]; for (int j = 0; j < m; j++) if (j != i) lb[j] += cg[j]; }
         }
       }
+    if (!swaps.empty()) swap_term(L);
     return true;
   }
 
@@ -1157,6 +1570,13 @@ public:
         s += buf;
       }
     }
+    if (!swaps.empty() || swap_k > 0) {
+      int act = 0;
+      for (size_t t = 0; t < cuts.size(); t++) act += cuts[t].s < 0 && nu[t] > 0;
+      snprintf(buf, sizeof buf, " | swap rows %zu active %d on %zu lifted rows (last: violated %d max %.3e/||G|| added %d)",
+               swaps.size(), act, tq.size(), last_swap_found, last_swap_eff, last_swap_added);
+      s += buf;
+    }
     return s;
   }
 };
@@ -1210,7 +1630,8 @@ bool dnn_pool_decode(const std::string &s, DNNPool &p)
     DNNPoolCut c;
     c.type = atoi(t[0].c_str()); c.region = atoi(t[1].c_str()); c.b = atoi(t[2].c_str());
     c.mu = strtod(t[3].c_str(), &e);
-    if (!std::isfinite(c.mu) || c.mu < 0 || c.region < 0 || c.region >= nr) return false;
+    if (!std::isfinite(c.mu) || c.mu < 0) return false;
+    if (c.type != DNN_POOL_SWAP && (c.region < 0 || c.region >= nr)) return false;   // an interchange row has no region
     for (size_t x = 4; x < t.size(); x++) c.mem.push_back(atoi(t[x].c_str()));
     p.cuts.push_back(c);
   }
@@ -1227,8 +1648,13 @@ DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   std::vector<Region> regions;
   std::vector<Cut> cuts;
   int nd = 0, nk = 0;
-  if (cp.pool_in && cp.other_orig)
+  // cut.swap: the pool's interchange rows, rebuilt in this node's indices (dropped without cp.swap)
+  SwapNode snode;
+  std::vector<SwapPrice> swaps;
+  if (cp.pool_in && cp.other_orig) {
     nk = remap_pool(*cp.pool_in, free_orig, n_orig, cp, regions, cuts, nd);
+    nk += remap_swaps(*cp.pool_in, snode.init(cp.swap, m) ? &snode : NULL, swaps, nd);
+  }
   if (kept) *kept = nk;
   if (dropped) *dropped = nd;
   if (kept_rows) { *kept_rows = 0; for (const Cut &c : cuts) *kept_rows += c.mem.size() > 3; }
@@ -1245,6 +1671,15 @@ DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
       if (w > 1e-7 * (1 + fabs(hsum))) {
         fprintf(stderr, "dnn_pool_bound: the pool term is positive (%g) at a permutation\n", w); abort(); }
     }
+    // after the check: an interchange row's term can be positive at a permutation (an optimality cut)
+    double swap_abs = 0;
+    if (!swaps.empty()) {
+      if (cp.pool_check > 0)
+        for (const SwapPrice &x : swaps)
+          if (check_swap_row(snode, x.id, cp.pool_check, 97531u) > 1e-9) {
+            fprintf(stderr, "dnn_pool_bound: an interchange row is not its exchange's cost difference\n"); abort(); }
+      swap_abs = assemble_swaps(swaps, snode, L, abs_add, hsum);
+    }
     p.L_add = L.data();
     p.L_add_abs = abs_add;
     if (cp.rc_frozen_nodes > 0 && start && p.warm_primal && p.time_limit <= 0) {
@@ -1253,9 +1688,12 @@ DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
       // constant. Each entry is a sum of at most k terms. Bound the
       // assembly error by 7 gamma_(k+2) sum(mu), rounded up generously.
       // A row of more members weighs cut_weight in place of a triangle's 7.
+      // An interchange row puts one product mu g (two halves off the diagonal) on each entry, and a
+      // permutation picks entries of at most sum |g| in magnitude: its part of the same bound
+      // is gamma_(k+2) sum(mu sum |g|), k now counting the rows too.
       long double sum = 0;
       for (const Cut &c : cuts) sum += c.mu * std::max(1.0L, (long double)cut_weight(c) / 7);
-      const double err = 16 * DBL_EPSILON * (cuts.size() + 2.0) * sum;
+      const double err = 16 * DBL_EPSILON * (cuts.size() + swaps.size() + 2.0) * (sum + swap_abs);
       if (std::isfinite(err) && std::isfinite(hsum)) {
         frozen = {cp.rc_frozen_nodes, shift, hsum, err};
         p.frozen_rc = &frozen;
@@ -1263,7 +1701,10 @@ DNNResult dnn_pool_bound(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
     }
   }
   DNNResult r = dnn_bound(A, B, C, shift - hsum, cutoff, p, start, save);
-  if (cp.pool_out && cp.other_orig) export_pool(cuts, regions, free_orig, *cp.other_orig, cp.side, *cp.pool_out);
+  if (cp.pool_out && cp.other_orig) {
+    export_pool(cuts, regions, free_orig, *cp.other_orig, cp.side, *cp.pool_out);
+    export_swaps(swaps, *cp.pool_out);
+  }
   return r;
 }
 
@@ -1319,6 +1760,18 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   CutProjector pj(m, regions, cuts, cp.side);
   pj.sweeps = std::max(1, cp.cp_sweeps); pj.passes = std::max(1, cp.cp_passes);
   pj.hyp_k = std::max(0, cp.hyp_k); pj.hyp_max = cp.hyp_max;
+  // cut.swap: the inherited interchange rows at their multipliers; separation below and in the solve
+  SwapNode snode;
+  const bool swapping = snode.init(cp.swap, m);
+  if (swapping) {
+    pj.swap_setup(snode, std::max(0, cp.swap_k), cp.swap_eff);
+    if (inherited) {
+      std::vector<SwapPrice> rows;
+      int dropped = 0;
+      remap_swaps(*cp.pool_in, &snode, rows, dropped);
+      for (const SwapPrice &x : rows) pj.add_swap(x.id, x.mu);
+    }
+  }
   {
     const int R = (int)regions.size();
     std::vector<double> Pm((size_t)R * m, 0.0), Wm((size_t)R * mm, 0.0);
@@ -1330,6 +1783,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
     }
     pj.sep_k = std::max(0, cp.kcuts);
     if (pj.sep_k > 0) pj.separate(Pm, Wm);
+    if (swapping) pj.separate_swaps(warm->Y.data());
   }
   if (pj.cuts.empty()) {
     // no cut at all: no solve, status -1, no pool
@@ -1341,7 +1795,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
     // nu from the inherited multipliers (the separated cuts start at zero)
     pj.init_scale = cp_lifted_scale(A, B, C, m);
     pj.init_mu.assign(pj.cuts.size(), 0.0);
-    for (size_t t = 0; t < pj.cuts.size(); t++) pj.init_mu[t] = std::max(0.0, pj.pool[pj.cuts[t].src].mu);
+    for (size_t t = 0; t < pj.cuts.size(); t++) pj.init_mu[t] = std::max(0.0, pj.mu0(t));
   }
   pj.sep_every = std::max(0, cp.cp_every); pj.sep_k = std::max(0, cp.cp_k);
   pj.stall_window = cp.stall_rounds > 0 ? cp.stall_rounds * cp.iters : 0;
@@ -1395,8 +1849,10 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   if (pj.hyp_k > 0) {
     out.hyp_rows = out.hyp_active = 0;
     for (size_t t = 0; t < pj.cuts.size(); t++)
-      if (pj.pool[pj.cuts[t].src].mem.size() > 3) { out.hyp_rows++; out.hyp_active += pj.nu[t] > 0; }
+      if (pj.cuts[t].s >= 0 && pj.pool[pj.cuts[t].src].mem.size() > 3) { out.hyp_rows++; out.hyp_active += pj.nu[t] > 0; }
   }
+  out.swaps = (int)pj.swaps.size();
+  for (size_t t = 0; t < pj.cuts.size(); t++) out.swap_active += pj.cuts[t].s < 0 && pj.nu[t] > 0;
   if (cp.pool_out && cp.other_orig && out.status != DNN_FATHOMED) {
     // the children's pool: the cuts with nu > 0 at the final mu_D = scale beta nu, handed
     // on with the final state; a phase that did not inherit hands on a pool only when
@@ -1406,6 +1862,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
       const long double f = (long double)save.scale * (long double)pj.beta_last;
       std::vector<Cut> ex;
       for (size_t t = 0; t < pj.cuts.size(); t++) {
+        if (pj.cuts[t].s < 0) continue;   // an interchange row: below
         Cut c = pj.pool[pj.cuts[t].src];
         c.mu = (double)(f * (long double)pj.nu[t]);
         if (c.mu > 0) ex.push_back(c);
@@ -1419,6 +1876,13 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
           fprintf(stderr, "dnn_cut_cp: the pool term is positive (%g) at a permutation\n", w); abort(); }
       }
       export_pool(ex, regions, free_orig, *cp.other_orig, cp.side, *cp.pool_out);
+      std::vector<SwapPrice> rows;
+      pj.swap_prices(f, rows);
+      if (cp.pool_check > 0)
+        for (const SwapPrice &x : rows)
+          if (check_swap_row(snode, x.id, cp.pool_check, 13579u) > 1e-9) {
+            fprintf(stderr, "dnn_cut_cp: an interchange row is not its exchange's cost difference\n"); abort(); }
+      export_swaps(rows, *cp.pool_out);
     }
   }
   *warm = save;

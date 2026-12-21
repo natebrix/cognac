@@ -10,7 +10,7 @@ folder has its own README with the tables, the commands and what is certified.
 |---|---|---|
 | `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. The share falls with n: about a tenth of tai80b's gap if the trend holds |
 | `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
-| `swapcuts/` | Cuts that say "no exchange improves the optimum" | Useful off the optimal path (6 of 6 nodes fathomed); limited on tai80b by real local optima |
+| `swapcuts/` | Cuts that say "no exchange improves the optimum" | **In the solver, off by default.** Halve the tai35b tree at the small recipe (5,573 to 2,614 nodes); limited on tai80b by real local optima |
 | `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
 | `pairs/` | Binary branching (pair together or apart, membership bits) | Dead |
 | `lead/` | Two small tools of the coordinating session | `ydiag.py`, `stable.cpp` (below) |
@@ -109,8 +109,12 @@ children that separate (400 steps). With 250-step phases everywhere (the small s
 the rows gain nothing: tai25b 262 against 255 nodes, tai30b 849 against 959 at equal CPU. So the
 rows belong in long phases (the root, the first levels) and in the pool below them.
 
+Row size is not what limits tai50b: at 3,000 steps `300:10` gives 455,562,030 and `300:16`
+455,563,598, against 455,609,922 for `300:6` (47 thousand less, with the same number of rows
+active). Nor is K: 6,854 rows over 61 separations is well under 300 each.
+
 Not known: tai80b itself (one root, about two hours on a fast machine, is the next test), a tree
-at n >= 40, tuning of K and S (larger S may matter more as the regions grow).
+at n >= 40.
 
 ## Swap cuts (`swapcuts/`), and their limit on tai80b (`lead/stable.cpp`)
 
@@ -126,6 +130,47 @@ survey branched, 18 hold such a permutation inside the child's own gap: swap row
 those at that gap. For 52 no witness was found inside the gap, which proves nothing (the search
 is weak). So at depth one the rows can remove at most three quarters of the branching children.
 A real factor per level, not orders of magnitude, and it multiplies with a better bound.
+
+### In the solver (`swapcuts/swaprows.patch`, applied to `latest/` on this branch)
+
+`cut.swap = K` (0, the default: today's solver, identical on tai12b, tai15b, nug15, nug16b, nug17
+and nug18, logs, traces and depth-2 state files). A row is a cut of the projector like a
+triangle, with its multiplier from the projection; it travels in the pool as type 9 and a child
+rebuilds it from its own assignment. `cut.swap_eff` (0.01) is the least violation, relative to
+the row's norm, that adds a row.
+
+These are optimality cuts. A certified bound with them holds for the global optima inside the
+node, which is all a fathom needs, and not for the node's own minimum: in the enumeration test
+the traced bound is above the node's minimum at 17% of nodes. The traces do not flag this beyond
+` swap A/N` on the DNN line. That flag in the node trace, and a look at every analysis that reads
+a traced bound as a minimum, come before any production run.
+
+Validity: 720 enumerated runs at n = 7 and 8 over six instance families end on the optimum, and
+no node holding an optimum is bounded above it (4,297 such nodes, 51,033 rows priced); 288 more
+with the reduced-cost keys, and 288 with both row kinds in the same phases. On this branch's
+build, with `cut.swap = 50` alone and with `cut.hyper = 300:6`, the six small problems above all
+prove their optimum (nug17 and nug18 with strong branching on the pool), and the DNN traces
+match those of the build the trees below were checked against.
+
+Full trees, small recipe (250-step phases), incumbent = optimum + 1, `cut.swap = 50`:
+
+| | rows off: nodes | DNN iterations | CPU s | rows on: nodes | DNN iterations | CPU s |
+|---|---:|---:|---:|---:|---:|---:|
+| tai25b | 262 | 11,526 | 78 | 215 | 10,055 | 64 |
+| tai30b | 849 | 55,255 | 505 | 622 | 33,609 | 489 |
+| tai35b | 5,573 | 250,981 | 10,950 | 2,614 | 121,355 | 4,869 |
+
+Where tai35b's gain comes from: locations 18 and 19 are near twins, and without the rows the
+solver proves the hard part of the tree once per labelling of the pair. Three depth-one siblings
+(132, 1,705 and 289 nodes, 40% of the tree's CPU) are the optimal subtree with the two
+exchanged; with the rows each is one node, fathomed by one strongly violated row (0.22 to 0.35 of
+its norm). Inside the shared optimal subtree 3,419 nodes become 2,583. On tai30b no row is that
+strong (0.004 to 0.03) and the rows trade a few expensive shallow losses for many cheap deep
+gains. So the first question for tai80b needs no solve: is any row above 0.01 of its norm on the
+saved depth-one states? Row 6's near twins are locations 9 and 11.
+
+Not run: the tai35b tree with both row kinds; a tree at n >= 40; a recipe with the reduced-cost
+keys on a real instance; tai30b and tai35b trees on the rebased build (tai25b's is identical).
 
 ## Order of work
 
@@ -144,5 +189,5 @@ A real factor per level, not orders of magnitude, and it multiplies with a bette
 - `lead/stable.cpp`: the search above. `lead/perm_check.py PERMS`: rescoring, improving exchanges
   and the 2-exchange descent of its witnesses.
 
-`latest/` carries the count rows (`coarsecuts/hyper.patch`, above). The swap rows are still a
-patch against the solver before the count rows (`swapcuts/swaprows.patch`, in progress).
+`latest/` on this branch carries both row kinds: the count rows (`coarsecuts/hyper.patch`) and,
+on top of them, the swap rows (`swapcuts/swaprows.patch`). Both are off unless set.

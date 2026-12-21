@@ -211,6 +211,8 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.warmy` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the phase starts from the first solve's Y as well as its Z |
 | `cut.cp` | `[settings]` or `[dnn]` | text | `100:1000` | text | policy | k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations |
 | `cut.hyper` | `[settings]` or `[dnn]` | text | unset | text | policy | K:S: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows); pool.on hands them to the children, which keep a row whose member they fix (unset: off) |
+| `cut.swap` | `[settings]` or `[dnn]` | integer | `0` | 0..100000 | policy | K: interchange rows (optimality cuts: no exchange with one of the node's assignments improves a global optimum), the K most violated added at each separation of the phase; they travel in the pool (0: none) |
+| `cut.swap_eff` | `[settings]` or `[dnn]` | number | `0.01` | 0..1 | policy | cut.swap adds only the rows violated by more than this times the norm of the row's matrix |
 | `cut.giveup` | `[settings]` or `[dnn]` | text | unset | text | policy | T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only) |
 | `cut.cp_iters` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | CP-ADMM iteration limit (0: rounds x iters + freeze) |
 | `cut.handover` | `[settings]` or `[dnn]` | text | unset | text | policy | N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule) |
@@ -823,7 +825,17 @@ each separation, on 4 to S members of a region: with z the members' 0/1
 memberships in the region, signs b = +-1 and an integer k,
 `(b.z - k)(b.z - k - 1) >= 0`. The triangles are the three-member rows. With
 `pool.on` a child inherits these rows and keeps one whose member it fixes
-(experiments/tai80b_ideas/coarsecuts, Dec 20, 2026). The
+(experiments/tai80b_ideas/coarsecuts, Dec 20, 2026).
+`cut.swap = K` (0: off) adds the K most violated interchange rows at each
+separation of a node below the root: for an assignment r:a of the node and a
+free cell (s,b), "with b at s, exchanging the two must not lower the cost".
+These are optimality cuts, true at every global optimum and not at every
+permutation. A fathom stays valid; a bound the traces report with
+`cut.swap` on is NOT the node's minimum (the DNN trace marks such phases
+with `swap A/N`, the node trace does not), so keep it out of runs whose
+bounds are analysed as node minima. `cut.swap_eff` (0.01) is the least
+violation, as a share of the row's norm, that adds a row
+(experiments/tai80b_ideas/swapcuts, Dec 20, 2026). The
 earlier form, rounds of solves with a Polyak step on the cut multipliers
 (`cut.delta`, `cut.k5`, `cut.k7`, `cut.kbox`, `cut.pgate`, `cut.nocap`,
 `cut.damp1`, `cut.equip`, `cut.sub7`), was removed on Dec 3, 2026: every

@@ -1,16 +1,16 @@
 #!/bin/bash
 # off_identical.sh WORKDIR BASE_BNBDRV PATCHED_BNBDRV
-# With cut.hyper unset (the default) the patched solver against the unpatched one on the allkeys recipes of
+# With cut.hyper unset and cut.swap = 0 (the defaults) the patched solver against the unpatched one on the allkeys recipes of
 # experiments/bound_lab/integration (regions, pool, handover, extrapolation, penalty rules, strong
 # branching by rule 9), incumbent = optimum + step: (1) the full solve: log, node trace and DNN trace;
 # (2) the same search stopped at depth 2 with its frontier written: the state file, whose nodes carry
-# the pools. Everything must agree once CPU times and the settings registry's new key are removed.
+# the pools. Everything must agree once CPU times and the settings registry's new keys are removed.
 W=$1; B0=$2; B1=$3; R=$(cd "$(dirname "$0")/../../../.." && pwd); S=$R/experiments/bound_lab/integration/allkeys
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 mkdir -p $W; cd $W
 strip() { sed -E 's/cpu [0-9.e+-]+/cpu X/g; s/cpcpu [0-9.]+/cpcpu X/g; s/[0-9.]+ s\b/X s/g; /^ *[0-9]+ +[0-9]+\t/s/\t *[0-9.]+$/\tT/' "$1" |
   grep -v -i -E 'time|seconds|host|^Date|cpu|per second|elapsed' |
-  grep -v -E '^settings [0-9]+ hash|^setting cut.hyper "" default|^setting QAP_(DNN|NODE|SB)_TRACE|^state file|^parameters file'; }
+  grep -v -E '^settings [0-9]+ hash|^setting cut.hyper "" default|^setting cut.swap(_eff)? [0-9.]+ default|^setting QAP_(DNN|NODE|SB)_TRACE|^state file|^parameters file'; }
 # nug17 and nug18: tests/par/sb.par (DNN strong branching at depths 1 to 3, whose child solves take the
 # node's pool) with the pool and a cut phase switched on, prefix regions on side 0 (nug17) and the 3 x 6
 # grid's on side 1 (nug18)
