@@ -299,12 +299,22 @@ at the ninth); 5,343 of 26,877 rows are active at the end; all 48,589 rows hold 
 permutations. Three doses, three answers (+70 thousand, +502 thousand, +1.43M at step 1,000): the
 extrapolation from the smaller roots (a tenth of the gap) was a statement about a search of 40
 descents and a cap of 300, and is withdrawn. Where the rows level at n = 80 is not known.
-Running when this was written: 3,000 steps with 1,000 descents and at most 10,000 rows a round,
-then 3,000 steps of the control. That arm so far (certified, every 100 steps): 804,806,283 at
-step 1,000 (+2,452,781 over the control's 802,353,502, against +1,431,151 for 200 descents and
-3,000 rows), 805,439,257 at 1,200, 805,894,636 at 1,500 (gap 1.53%); the last 300 steps add
-455 thousand, the 300 before them 902 thousand, so it is slowing but not level. A step costs
-what the control's does (14.3 minutes per 100 on one core).
+The long arm (Dec 21): 3,000 steps from the same plain root with 1,000 descents and at most
+10,000 rows a round, certified every 100 steps (`coarsecuts/impl/results/cont_tai80b.txt`):
+
+| step | 500 | 1,000 | 1,500 | 2,000 | 2,500 | 3,000 |
+|---|---:|---:|---:|---:|---:|---:|
+| bound | 802,726,868 | 804,806,283 | 805,894,636 | 806,567,833 | 807,023,305 | **807,350,825** |
+| added in these 500 steps | | 2,079,415 | 1,088,353 | 673,197 | 455,472 | 327,520 |
+
+At step 1,000 it is +2,452,781 over the control's 802,353,502 (+1,431,151 for 200 descents and
+3,000 rows). At step 3,000 the gap is 11,064,218, 1.35% (2.02% at the root): 5.47M of the root's
+16.53M gap in 3,000 steps, with 119,612 count rows found and 16,424 active; all 153,868 rows
+hold at 25 random permutations; 25,891 CPU s, the control's cost per step. Each 500 steps add
+0.62, 0.68, 0.72 of what the 500 before added. At a constant 0.72 the arm would level near
+808.2M (gap 1.25%); the ratio is rising, so that is a floor on where it levels, not an estimate.
+Either way the rows alone leave tai80b well short of the 0.5% of the landscape section (814.3M).
+The control's 3,000 steps were running when this was written.
 
 Not known: a tree at n >= 50 past its first level.
 
