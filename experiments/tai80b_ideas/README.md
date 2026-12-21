@@ -28,7 +28,9 @@ that hold a permutation within x of 818,415,043, counted by witnesses (lower bou
 | 2.01% (tai80b's root gap) | **1.2e9** | 1.7e7 | 1.7e4 |
 | its own root gap | **1.2e9** | **7.0e2** (0.48%) | 4.7e2 (1.15%) |
 
-tai60b took 331,149 nodes and 3,597 core hours with 700 memberships inside its gap. At tai60b's
+tai60b took 331,149 nodes and 3,597 core hours with 700 memberships inside its gap (its first
+solve, Nov 17; with reduced-cost screening of children the same root gap is 740 nodes and 58 CPU h
+since Dec 15, `tai60b-geo-base`). At tai60b's
 relative gap tai80b has 1,484: twice as many, not a million times. The count on tai80b falls by
 about 2.6 for each 1M of root bound. **The six orders of magnitude are the root gap.** A root
 bound near 814.3M (gap 0.5%; today 801.96M) puts tai80b in tai60b's regime; nothing else measured
@@ -199,8 +201,17 @@ one core, `coarsecuts/impl/results/roots.txt`):
 
 +1,251,126, 43% of the gap, at the same CPU. In the landscape table's terms the plain gap holds
 700 memberships and the new one is just above the 0.25% line, which holds 68 (not counted at
-0.271% itself). tai60b's tree was 331,149 nodes and 3,597 core hours on the plain bound, so it is
-the instance where a whole tree with these rows can be set against a known one.
+0.271% itself).
+
+What that is worth in the tree is not known, and less than the 331,149 nodes of the first solve
+suggest: `tai60b.par` is the Dec 5 recipe (99,947 nodes, 1,088 CPU h), and the solves since
+Dec 12 screen children by reduced costs. The current baseline, `tai60b-geo-base` (Dec 19,
+`tai60b_probe2m.par`), is 740 nodes and 58.1 CPU h: its root is 605,515,697 after the
+reduced-cost step, 52 of the 60 children are generated and 4 branch. So tai60b's tree is
+nearly a path already, as tai35b's and tai40b's are, and the rows can only shorten it. Its use is
+as the cheapest whole-tree test with the reduced-cost keys, which no run here has had with count
+rows. Running when this was written: the same root with `tai60b_probe2m.par` and
+`10000:6:1000`, to see how many children the stronger bound leaves.
 
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
