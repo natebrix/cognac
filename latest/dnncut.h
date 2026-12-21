@@ -115,6 +115,15 @@ struct DNNCutParams {
   // (its children). It replaces the stall rule. ho_w = 0: off.
   double ho_n0, ho_a, ho_b, ho_phi, ho_p, ho_kappa;   // children's cost m x (N0 + A g + B g^P); KAPPA > 0: and only once
   int ho_w;                                            // one more iteration saves fewer than KAPPA child iterations
+  // Extended cuts (experiments/tai80b_transform/cross_cuts): disjoint cluster partition
+  // (clusters in original indices on `side`, or auto_clusters >= 2 via UPGMA on the side
+  // matrix), mixed cross-cluster triangles (cc_tri), cross-cluster 5-point hypermetrics
+  // (cc_pent), and single-region 5-point hypermetrics on `regions` (reg_pent). All 0: off.
+  std::vector<std::vector<int>> clusters;
+  int auto_clusters;
+  int cc_tri, cc_pent, reg_pent;
+  // 1: carry the first DNN solve's subspace basis Xs/vtop into the CP solve (cut.warm_basis)
+  int warm_basis;
   DNNCutParams();
 };
 

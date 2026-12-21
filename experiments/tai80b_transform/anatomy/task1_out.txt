@@ -1,0 +1,213 @@
+========================================================================================
+CLUSTER ANATOMY OF tai*b INSTANCES
+========================================================================================
+tai25b n=25 opt= 344355646 conv=A[i,j]*B[p[i],p[j]] | cut=176.0 max_intra=156 min_inter=260 | K=3 sizes=[15, 4, 6] | B_nz=0.60
+    C0 (sz=15): 0..14                    | mean_intra= 47.8, min_inter= 539, mean_inter= 797.8
+    C1 (sz= 4): 15..18                   | mean_intra= 78.0, min_inter= 260, mean_inter= 804.6
+    C2 (sz= 6): 19..24                   | mean_intra= 96.6, min_inter= 260, mean_inter= 612.2
+    MST top-10 edges: [29, 29, 36, 53, 63, 75, 84, 92, 260, 539]
+tai30b n=30 opt= 637117113 conv=A[i,j]*B[p[i],p[j]] | cut=173.0 max_intra=147 min_inter=285 | K=3 sizes=[10, 16, 4] | B_nz=0.55
+    C0 (sz=10): 0..9                     | mean_intra= 40.0, min_inter= 285, mean_inter= 924.7
+    C1 (sz=16): 10..25                   | mean_intra= 66.5, min_inter= 981, mean_inter=1106.1
+    C2 (sz= 4): 26..29                   | mean_intra=  1.3, min_inter= 285, mean_inter= 844.5
+    MST top-10 edges: [25, 27, 30, 34, 35, 38, 50, 61, 285, 981]
+tai35b n=35 opt= 283315445 conv=A[i,j]*B[p[i],p[j]] | cut=305.5 max_intra=294 min_inter=527 | K=3 sizes=[18, 2, 15] | B_nz=0.46
+    C0 (sz=18): 0..17                    | mean_intra= 35.8, min_inter= 527, mean_inter= 628.9
+    C1 (sz= 2): 18..19                   | mean_intra= 11.0, min_inter= 589, mean_inter= 784.0
+    C2 (sz=15): 20..34                   | mean_intra=126.2, min_inter= 527, mean_inter= 665.5
+    MST top-10 edges: [30, 43, 53, 59, 60, 66, 75, 84, 527, 589]
+tai40b n=40 opt= 637250948 conv=A[i,j]*B[p[i],p[j]] | cut=412.5 max_intra=341 min_inter=663 | K=3 sizes=[9, 19, 12] | B_nz=0.48
+    C0 (sz= 9): 0..8                     | mean_intra= 43.6, min_inter= 663, mean_inter=1019.1
+    C1 (sz=19): [9, 10, 11, 12, 13, 14, 15, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39] | mean_intra=150.9, min_inter= 663, mean_inter= 968.5
+    C2 (sz=12): 16..27                   | mean_intra= 59.7, min_inter= 887, mean_inter=1083.2
+    MST top-10 edges: [37, 38, 50, 52, 59, 60, 72, 162, 663, 887]
+tai50b n=50 opt= 458821517 conv=A[i,j]*B[p[i],p[j]] | cut=209.5 max_intra=152 min_inter=356 | K=5 sizes=[15, 4, 12, 3, 16] | B_nz=0.44
+    C0 (sz=15): 0..14                    | mean_intra= 64.3, min_inter= 401, mean_inter= 915.5
+    C1 (sz= 4): 15..18                   | mean_intra= 51.3, min_inter= 356, mean_inter= 862.3
+    C2 (sz=12): 19..30                   | mean_intra= 77.1, min_inter= 401, mean_inter=1201.4
+    C3 (sz= 3): 31..33                   | mean_intra= 54.3, min_inter= 370, mean_inter= 848.0
+    C4 (sz=16): 34..49                   | mean_intra= 76.0, min_inter= 356, mean_inter=1236.9
+    MST top-10 edges: [44, 44, 47, 48, 55, 63, 356, 370, 401, 806]
+tai60b n=60 opt= 608215054 conv=A[i,j]*B[p[i],p[j]] | cut=379.0 max_intra=546 min_inter=572 | K=4 sizes=[14, 36, 2, 8] | B_nz=0.44
+    C0 (sz=14): 0..13                    | mean_intra= 78.5, min_inter= 941, mean_inter=1386.4
+    C1 (sz=36): [14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 45, 46, 47, 48, 49, 50, 51] | mean_intra=220.0, min_inter= 572, mean_inter=1084.1
+    C2 (sz= 2): 43..44                   | mean_intra= 49.0, min_inter= 812, mean_inter=1064.1
+    C3 (sz= 8): 52..59                   | mean_intra=  7.2, min_inter= 572, mean_inter=1128.8
+    MST top-10 edges: [52, 59, 60, 71, 106, 162, 186, 572, 812, 941]
+tai80b n=80 opt= 818415043 conv=A[i,j]*B[p[i],p[j]] | cut=217.5 max_intra=532 min_inter=267 | K=5 sizes=[34, 10, 20, 10, 6] | B_nz=0.44
+    C0 (sz=34): [0, 1, 2, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 71, 72, 73] | mean_intra=177.2, min_inter= 267, mean_inter= 620.6
+    C1 (sz=10): 3..12                    | mean_intra= 97.5, min_inter= 316, mean_inter= 860.7
+    C2 (sz=20): 13..32                   | mean_intra= 25.7, min_inter= 267, mean_inter= 597.0
+    C3 (sz=10): 61..70                   | mean_intra= 37.5, min_inter= 318, mean_inter= 714.9
+    C4 (sz= 6): 74..79                   | mean_intra= 22.1, min_inter= 402, mean_inter= 857.6
+    MST top-10 edges: [58, 85, 89, 91, 140, 168, 267, 316, 318, 402]
+
+========================================================================================
+TASK 1: DEEP FORENSICS OF tai80b-depth2
+========================================================================================
+tai80b: n=80, opt=818415043, conv=A[i,j]*B[p[i],p[j]]
+
+tai80b clusters (thresh=150, K=6):
+  C0 (size 24): [0, 1, 2, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 71, 72, 73]
+  C1 (size 10): 3..12
+  C2 (size 20): 13..32
+  C3 (size 10): 33..42
+  C4 (size 10): 61..70
+  C5 (size  6): 74..79
+
+Cluster-to-cluster min/mean distance matrix:
+  C0 (24): [337]       477/ 669   267/ 456   168/ 278   318/ 563   674/ 894
+  C1 (10):  477/ 669  [185]       847/ 972   316/ 420  1091/1224  1270/1387
+  C2 (20):  267/ 456   847/ 972  [ 57]       637/ 681   511/ 567   402/ 446
+  C3 (10):  168/ 278   316/ 420   637/ 681  [ 52]       763/ 815  1087/1126
+  C4 (10):  318/ 563  1091/1224   511/ 567   763/ 815  [ 72]       745/ 797
+  C5 ( 6):  674/ 894  1270/1387   402/ 446  1087/1126   745/ 797  [ 38]    
+
+In tai80b.sln (0-indexed): p[6]=0, p[9]=51, p[11]=37, p[75]=49
+Top-10 rows by A-sum: [6, 9, 11, 75, 78, 76, 74, 77, 5, 79] (clusters [1, 1, 1, 5, 5, 5, 5, 5, 1, 5])
+Top-10 cols by B-sum: [23, 16, 1, 4, 6, 48, 47, 62, 27, 75] (sln-row clusters [0, 3, 0, 2, 0, 0, 2, 0, 0, 4])
+Mean B-flow sum per facility grouped by their tai80b.sln cluster:
+  C0 (sz=24): mean B-sum=  62317.0, min=  41543, max=  99923
+  C1 (sz=10): mean B-sum=  46434.5, min=  39043, max=  64247
+  C2 (sz=20): mean B-sum=  61025.1, min=  41597, max=  81651
+  C3 (sz=10): mean B-sum=  62846.6, min=  46888, max=  89631
+  C4 (sz=10): mean B-sum=  56985.9, min=  46592, max=  75065
+  C5 (sz= 6): mean B-sum=  42109.7, min=  22555, max=  63577
+
+Estimator verification (vs depth2.txt: N=5457, br=2034.0, kids=142912.0, cpu=6276.8 h):
+  Reproduced: N=5457, known=433, br=2054.8 (37.65%), D=2125.0, C=1277.2, kids=142912.0, cpu=6276.8 h
+  433 known nodes breakdown: {'D': 342, 'C': 68, 'B': 23}, total kids=1423, total cpu=145.76 h
+
+--- 1A. BREAKDOWN BY DEPTH-1 BRANCHING ROW & CLUSTER ---
+d1_row  cl   #par N_d2  avg_d1gap  est_br  br%     est_kids  kids/br est_cpu_h cpu%   kids%  samp_B_exit_gap 
+r11     C1     15  1183      9.07M   652.2  55.14%   45557.2    69.8    1845.1  29.4%  31.9%    4.18M (n=34)
+r75     C5     25  1941      7.31M   617.8  31.83%   44451.2    72.0    1961.5  31.3%  31.1%    3.39M (n=33)
+r9      C1     30  2333      7.66M   784.8  33.64%   52903.5    67.4    2470.1  39.4%  37.0%    3.72M (n=40)
+
+  Controlled by d1_gap band (C1={r9,r11} vs C6={r75}):
+    Band <5M:
+      C1(r9/r11): 10 par, avg_d1gap= 2.79M, br=  39.2 (  5.2%), kids=  2630.0, cpu= 269.0h, B_exit_gap= 0.90M (n=2)
+    Band 5M-10M:
+      C1(r9/r11): 20 par, avg_d1gap= 8.37M, br= 530.8 ( 33.6%), kids= 34423.0, cpu=1841.3h, B_exit_gap= 3.33M (n=28)
+    Band >=10M:
+      C1(r9/r11): 15 par, avg_d1gap=11.37M, br= 867.0 ( 73.2%), kids= 61407.8, cpu=2204.9h, B_exit_gap= 4.45M (n=44)
+
+--- 1B. BREAKDOWN BY DEPTH-2 BRANCHING ROW & CLUSTER (107 sampled B nodes) ---
+d2_line  cl     cnt  wt_br    wt_kids    avg_kids  avg_exit_gap  avg_cpu_s  wt_cpu_h 
+r9       C1       43    829.5    60856.2      73.4        3.96M     8483.9    1956.4
+r11      C1       40    784.8    54621.8      69.2        3.87M     8489.1    1850.8
+r78      C5       15    248.2    17856.2      67.4        3.87M     8471.4     587.3
+r75      C5        8    153.0     6887.2      44.9        1.52M     8292.7     352.7
+r79      C5        1     16.2     1267.5      78.0        7.31M     8401.1      37.9
+
+  Transition matrix d1_line -> d2_line (count / weighted_br / weighted_kids):
+    r9   (C1) -> r11  (C1): cnt=37, wt_br= 725.5, wt_kids= 50158.2
+    r11  (C1) -> r9   (C1): cnt=29, wt_br= 556.5, wt_kids= 41286.2
+    r75  (C5) -> r9   (C1): cnt=14, wt_br= 273.0, wt_kids= 19570.0
+    r75  (C5) -> r78  (C5): cnt=15, wt_br= 248.2, wt_kids= 17856.2
+    r11  (C1) -> r75  (C5): cnt= 5, wt_br=  93.8, wt_kids=  4142.0
+    r75  (C5) -> r11  (C1): cnt= 3, wt_br=  59.2, wt_kids=  4463.5
+    r9   (C1) -> r75  (C5): cnt= 3, wt_br=  59.2, wt_kids=  2745.2
+    r75  (C5) -> r79  (C5): cnt= 1, wt_br=  16.2, wt_kids=  1267.5
+
+--- 1C. BREAKDOWN BY tai80b.sln CLUSTER OF FACILITY c1 IN DEPTH-1 FIX 6:c1 ---
+Depth-1 fathomed facilities (10/80): [1, 4, 6, 9, 16, 23, 27, 47, 48, 62]
+  Their sln clusters: {'C0': 7, 'C2': 2, 'C3': 1}
+  Their B-flow sums: [86027, 81651, 77827, 72205, 89631, 99923, 77232, 77521, 77693, 77356] (mean=81707 vs all=57893)
+
+sln_cl  sz  surv fath N_d2  avg_d1gap  est_br  br%     est_kids  est_cpu_h kids%  cpu%   d1_lines            
+C0       24   17    7  1329      7.56M   575.8  43.32%   43003.8    1672.6  30.1%  26.6% {'r75': 9, 'r9': 5, 'r11': 3}
+C1       10   10    0   790     11.29M   432.5  54.75%   31071.8    1236.8  21.7%  19.7% {'r9': 2, 'r11': 4, 'r75': 4}
+C2       20   18    2  1391      6.08M   292.5  21.03%   18997.2    1090.9  13.3%  17.4% {'r9': 15, 'r11': 1, 'r75': 2}
+C3       10    9    1   683      5.04M   120.5  17.64%    6521.2     449.0   4.6%   7.2% {'r9': 1, 'r11': 2, 'r75': 6}
+C4       10   10    0   790      8.32M   278.0  35.19%   17643.0     912.4  12.3%  14.5% {'r9': 5, 'r75': 3, 'r11': 2}
+C5        6    6    0   474     11.55M   355.5  75.00%   25675.0     915.0  18.0%  14.6% {'r9': 2, 'r75': 1, 'r11': 3}
+
+  Optimal depth-1 fix 6:0 (sln_row=6, C1, Bsum=39043): gap=12.39M, line=r11, est_br=77.0, est_kids=5890, est_cpu=180.1h
+
+  Correlations across 70 surviving depth-1 parents:
+    corr(d1_gap, c1_Bsum)   = -0.847
+    corr(d1_gap, est_cpu)   = +0.795
+    corr(d1_gap, est_kids)  = +0.708
+    corr(c1_Bsum, est_kids) = -0.655
+
+--- 1D. CONCENTRATION IN TOP-K WORST DEPTH-1 PARENTS ---
+  sorted by d1 gap:
+    Top  5/70 ( 7.1%): CPU= 730.7h ( 11.6%), kids= 21409.0 ( 15.0%), br= 276.5 ( 13.5%)
+    Top 10/70 (14.3%): CPU=1436.6h ( 22.9%), kids= 39939.5 ( 27.9%), br= 551.0 ( 26.8%)
+    Top 15/70 (21.4%): CPU=2121.6h ( 33.8%), kids= 59097.0 ( 41.4%), br= 807.8 ( 39.3%)
+    Top 20/70 (28.6%): CPU=2851.0h ( 45.4%), kids= 79182.8 ( 55.4%), br=1104.0 ( 53.7%)
+    Top 30/70 (42.9%): CPU=3945.9h ( 62.9%), kids=103870.2 ( 72.7%), br=1459.5 ( 71.0%)
+    Top 40/70 (57.1%): CPU=5009.2h ( 79.8%), kids=127108.2 ( 88.9%), br=1781.2 ( 86.7%)
+  sorted by est_kids:
+    Top  5/70 ( 7.1%): CPU= 939.7h ( 15.0%), kids= 30336.0 ( 21.2%), br= 395.0 ( 19.2%)
+    Top 10/70 (14.3%): CPU=1760.3h ( 28.0%), kids= 55988.5 ( 39.2%), br= 734.5 ( 35.7%)
+    Top 15/70 (21.4%): CPU=2500.3h ( 39.8%), kids= 75343.5 ( 52.7%), br=1011.0 ( 49.2%)
+    Top 20/70 (28.6%): CPU=3081.7h ( 49.1%), kids= 90669.5 ( 63.4%), br=1208.5 ( 58.8%)
+    Top 30/70 (42.9%): CPU=4233.8h ( 67.5%), kids=118587.2 ( 83.0%), br=1615.2 ( 78.6%)
+    Top 40/70 (57.1%): CPU=5106.3h ( 81.4%), kids=134604.5 ( 94.2%), br=1872.0 ( 91.1%)
+  sorted by est_cpu_h:
+    Top  5/70 ( 7.1%): CPU= 940.1h ( 15.0%), kids= 30138.5 ( 21.1%), br= 395.0 ( 19.2%)
+    Top 10/70 (14.3%): CPU=1777.8h ( 28.3%), kids= 55534.2 ( 38.9%), br= 734.5 ( 35.7%)
+    Top 15/70 (21.4%): CPU=2512.9h ( 40.0%), kids= 74928.8 ( 52.4%), br=1030.8 ( 50.2%)
+    Top 20/70 (28.6%): CPU=3161.6h ( 50.4%), kids= 89919.0 ( 62.9%), br=1228.2 ( 59.8%)
+    Top 30/70 (42.9%): CPU=4279.8h ( 68.2%), kids=117312.2 ( 82.1%), br=1623.2 ( 79.0%)
+    Top 40/70 (57.1%): CPU=5215.2h ( 83.1%), kids=130349.5 ( 91.2%), br=1871.0 ( 91.1%)
+
+  Top 15 parents by d1_gap (and their est_kids/est_cpu):
+    6:49  (sln C5, Bsum=  22555) line=r9  d1gap=13.66M br= 39.5 kids=  3022 cpu=122.4h
+    6:59  (sln C5, Bsum=  31196) line=r75 d1gap=13.09M br= 79.0 kids=  6083 cpu=192.0h
+    6:58  (sln C0, Bsum=  41543) line=r75 d1gap=12.82M br= 59.2 kids=  4602 cpu=148.3h
+    6:19  (sln C1, Bsum=  43022) line=r9  d1gap=12.76M br= 19.8 kids=  1540 cpu= 84.9h
+    6:37  (sln C1, Bsum=  39089) line=r11 d1gap=12.44M br= 79.0 kids=  6162 cpu=183.1h
+    6:0   (sln C1, Bsum=  39043) line=r11 d1gap=12.39M br= 77.0 kids=  5890 cpu=180.1h
+    6:33  (sln C1, Bsum=  43733) line=r9  d1gap=12.24M br= 39.5 kids=  2824 cpu=109.0h
+    6:44  (sln C2, Bsum=  41597) line=r9  d1gap=11.72M br= 59.2 kids=  2666 cpu=147.3h
+    6:63  (sln C5, Bsum=  37610) line=r11 d1gap=11.69M br= 79.0 kids=  5964 cpu=194.6h
+    6:67  (sln C1, Bsum=  46493) line=r75 d1gap=11.55M br= 19.8 kids=  1185 cpu= 75.0h
+    6:76  (sln C1, Bsum=  44390) line=r75 d1gap=10.98M br= 59.2 kids=  4542 cpu=150.4h
+    6:51  (sln C1, Bsum=  46606) line=r11 d1gap=10.88M br= 39.5 kids=  3081 cpu=134.6h
+    6:42  (sln C5, Bsum=  45401) line=r9  d1gap=10.77M br= 59.2 kids=  3970 cpu=141.1h
+    6:36  (sln C1, Bsum=  44610) line=r75 d1gap=10.68M br= 19.8 kids=  1462 cpu= 76.5h
+    6:45  (sln C0, Bsum=  48046) line=r9  d1gap=10.59M br= 79.0 kids=  6103 cpu=182.3h
+
+--- BONUS: DEPTH-2 OUTCOMES BY (d1_line_cluster vs c2_sln_cluster) ---
+  c2 in C0          : samp= 79, wt_N=1485.5, wt_br= 427.0 ( 28.7%), wt_kids= 28991.5, B_exit_gap= 3.32M
+  c2 in C2          : samp= 66, wt_N=1233.0, wt_br= 390.0 ( 31.6%), wt_kids= 25645.2, B_exit_gap= 3.28M
+  c2 in C5          : samp= 23, wt_N= 440.2, wt_br= 349.8 ( 79.4%), wt_kids= 26400.8, B_exit_gap= 4.65M
+  c2 in d1_line_cl  : samp= 31, wt_N= 559.5, wt_br= 347.5 ( 62.1%), wt_kids= 24623.8, B_exit_gap= 4.11M
+  c2 in C4          : samp= 36, wt_N= 675.0, wt_br= 244.0 ( 36.1%), wt_kids= 16622.8, B_exit_gap= 3.19M
+  c2 in C1          : samp= 12, wt_N= 201.8, wt_br= 155.5 ( 77.1%), wt_kids= 10967.8, B_exit_gap= 3.90M
+  c2 in C3          : samp= 23, wt_N= 429.0, wt_br= 118.0 ( 27.5%), wt_kids=  8237.2, B_exit_gap= 4.35M
+
+--- 1E. CP BOUND CLIMB RATE ON THE 107 BRANCHING DEPTH-2 NODES ---
+Matched 107/107 branching d2 nodes with full CP trajectory.
+Cut iters distribution on branching nodes: {1000: 107}
+Interval     mean_gain   med_gain    p25        p75        gain/100it 
+0 -> 100         0.558M     0.572M    0.115M    0.877M     558.3K
+100 -> 250       1.406M     1.405M    1.179M    1.629M     937.4K
+250 -> 500       1.023M     0.997M    0.901M    1.198M     409.1K
+500 -> 750       0.474M     0.480M    0.418M    0.543M     189.7K
+750 -> 1000      0.298M     0.279M    0.249M    0.329M     119.2K
+0 -> 1000        3.759M     3.648M    3.001M    4.521M     375.9K
+
+Remaining exit gap at iter 1000 (cutoff - cut_best):
+  mean=3.765M, median=3.631M, p10=0.585M, p25=1.759M, p75=5.250M, p90=7.177M
+  Exit gap <= 0.5M:   9/107 ( 8.4%), wt_br= 152.0 ( 7.5%), wt_kids=  2159.5 ( 1.5%)
+  Exit gap <= 1.0M:  17/107 (15.9%), wt_br= 300.8 (14.8%), wt_kids= 10883.5 ( 7.7%)
+  Exit gap <= 1.5M:  25/107 (23.4%), wt_br= 458.8 (22.6%), wt_kids= 21232.5 (15.0%)
+  Exit gap <= 2.0M:  32/107 (29.9%), wt_br= 593.5 (29.2%), wt_kids= 31026.2 (21.9%)
+  Exit gap <= 3.0M:  45/107 (42.1%), wt_br= 831.5 (40.9%), wt_kids= 48718.2 (34.4%)
+  Exit gap <= 5.0M:  75/107 (70.1%), wt_br=1412.0 (69.5%), wt_kids= 93240.2 (65.9%)
+
+Geometric decay ratio r = (750->1000)/(500->750): median=0.574, ratio_of_means=0.628
+  Projected extra gain 1000->1500: mean=0.305M -> fathom  8/107 ( 7.5%), wt_br_saved=132.2 ( 6.5%), wt_kids_saved=   2100 ( 1.5%)
+  Projected extra gain 1000->2000: mean=0.426M -> fathom 10/107 ( 9.3%), wt_br_saved=169.8 ( 8.4%), wt_kids_saved=   3242 ( 2.3%)
+  Projected extra gain 1000->3000: mean=0.492M -> fathom 12/107 (11.2%), wt_br_saved=209.2 (10.3%), wt_kids_saved=   5316 ( 3.8%)
+  Projected extra gain 1000->inf : mean=0.504M -> fathom 12/107 (11.2%), wt_br_saved=209.2 (10.3%), wt_kids_saved=   5316 ( 3.8%)
+
+64 Cut-fathomed (C) depth-2 nodes:
+  first_lb gap: mean=3.09M, max=5.43M
+  cut_iters: mean=355.7, median=305.5, p75=442.0, max=1000
+  cpu_s: mean=3309.5s, median=2963.7s
+  Probe GL750 - best750 on 107 B nodes: mean=-256.5K, max=-32.8K

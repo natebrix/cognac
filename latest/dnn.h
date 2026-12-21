@@ -273,6 +273,9 @@ struct DNNParams {
   const char *beta_sched;   // dnn.beta_sched's text (see BetaSched in dnn.C); NULL: unset
   int cross, cross_first;   // dnn.cross, dnn.cross_first; -1: unset
   int lazycert, cp_lazycert;  // dnn.lazycert, cut.cp_lazycert; -1: unset
+  int cheb_adapt;           // adaptive Chebyshev degree: 0 fixed, 1 drop to 2 after 10 steps, 2 drop to 1 after 10 steps
+  int warm_basis;           // 1: carry subspace basis Xs/vtop from start (skips cold refresh at iter 1)
+  int save_basis;           // 1: export final subspace basis Xs/vtop into save
 
   DNNParams();
 };
@@ -311,6 +314,11 @@ struct DNNWarm {
   std::vector<double> Z;        // lifted (m^2+1)^2, row-major, scaled units
   std::vector<double> Y;        // the final primal iterate (not a solution; for
                                 // separating cuts), (m^2+1)^2 row-major
+  // Optional subspace basis carryover from first DNN solve into dnn_cut_cp
+  // (populated only when par.save_basis != 0; cleared before shipping to children).
+  int K = 0, kb = 0;
+  double theta_top = 0, lam_hi = 0, eval0 = 0;
+  std::vector<float> Xs, vtop;
   DNNWarm() : m(0), scale(0) {}
 };
 
