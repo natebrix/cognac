@@ -132,8 +132,12 @@ found few rows. It makes 40 greedy descents per region and separation. With more
 - The gain doubles, from 20% to 40% of the gap, at the same steps and the same CPU: the search and
   the extra rows cost nothing measurable beside the Y-steps.
 - Each five-fold step adds less (+393, +255, +151 thousand): if that ratio holds the family on
-  these regions levels near +1.85M at 3,000 steps, 46% of the gap. An exact separation of the
-  rows on four members (all of them enumerated) would say where.
+  these regions levels near +1.85M at 3,000 steps, 46% of the gap.
+- Enumerating every row on four members exactly (a scratch build; the 2,000 most violated a
+  region and separation offered) is not the way: with 40 descents it gives 455,857,660
+  (+1,066,751, 26.5%, below 200 descents), and on top of 5,000 descents nothing (456,407,503
+  against 456,408,884). The descents already find the four-member rows that matter; what more
+  descents add is rows on five and six.
 - Rows of up to ten members still add nothing (+973 over six).
 - The gain is there early: +1.24M at step 1,000 with 1,000 descents, against +0.52M with 40.
 - 3,000 steps with 5,000 descents (456,408,884) is within 105 thousand of 6,000 steps with 40

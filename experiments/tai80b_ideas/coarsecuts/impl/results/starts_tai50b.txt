@@ -28,3 +28,10 @@ depth 0 fixes | cut 1 best 456408883.9972 rounds 31 iters 3000 cpu 2090.63 statu
  2500 454548789 455273686 455684966 455965459 455943139 456118455
  2750 454680126 455454763 455861357 456128392 456109829 456274138
  3000 454790908 455609922 456003092 456257779 456258752 456408884
+## scratch build, QAP_HYP_ENUM4=2000: every violated row on four members enumerated, the 2,000 most violated a region and separation offered beside the descents' rows
+## cut.hyper = 10000:6, 40 descents, enumeration
+depth 0 fixes | cut 1 best 455857659.7666 rounds 31 iters 3000 cpu 2058.08 status iter_limit cp 1 active 9127 stalled 0 gaveup 0 hyper 54153 active 4557 | cutoff 458821517.0500 fathomed 0 pool_out 334636 |
+enum4: 496257 violated rows kept over the phase
+## cut.hyper = 10000:6, 5,000 descents, enumeration
+depth 0 fixes | cut 1 best 456407502.8256 rounds 31 iters 3000 cpu 2155.78 status iter_limit cp 1 active 11045 stalled 0 gaveup 0 hyper 77892 active 7326 | cutoff 458821517.0500 fathomed 0 pool_out 430797 |
+enum4: 420906 violated rows kept over the phase
