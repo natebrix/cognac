@@ -8,7 +8,7 @@ folder has its own README with the tables, the commands and what is certified.
 
 | Folder | Idea | Verdict |
 |---|---|---|
-| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap and 58% of tai40b's, certified, and halve the tai35b tree level by level |
+| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. The share falls with n: about a tenth of tai80b's gap if the trend holds |
 | `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
 | `swapcuts/` | Cuts that say "no exchange improves the optimum" | Useful off the optimal path (6 of 6 nodes fathomed); limited on tai80b by real local optima |
 | `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
@@ -78,9 +78,21 @@ Roots from scratch through `bnbdrv`, certified, equal steps, `cut.hyper = 300:6`
 |---|---:|---:|---:|---:|---:|
 | tai35b | 6,000 | 280,789,962 | 282,450,105 | +1,660,143 | 65.7% |
 | tai40b | 3,000 | 635,055,622 | 636,322,848 | +1,267,226 | 57.7% |
+| tai50b | 3,000 | 454,790,908 | 455,609,922 | +819,013 | 20.3% |
+| tai50b | 6,000 | 455,451,615 | 456,513,610 | +1,061,995 | 31.5% |
 
-The arm with the rows passes the other arm's final bound at step 1,640 on both. Cost per step:
-+7% on tai35b, +0.2% on tai40b; estimated under 2% at n = 80.
+The arm with the rows passes the other arm's final bound at step 1,640 on tai35b and tai40b, and
+at step 2,750 of 6,000 on tai50b. Cost per step: +7% on tai35b, +0.2% on tai40b, none measurable
+on tai50b (4,016 against 4,067 CPU s); estimated under 2% at n = 80.
+
+The share falls as n grows. At 3,000 steps the rows close 42.5% of tai35b's gap, 57.7% of
+tai40b's and 20.3% of tai50b's; as a share of the best known value, 0.43%, 0.20% and 0.18%. tai50b's
+share is still growing at 6,000 steps (the rows-on arm gains 206 thousand in its last 1,000
+steps, the other 140 thousand), but the trend is plain. Carried to tai80b at the same 3,000 steps
+(an extrapolation from three instances, not a measurement), 0.2% of the best known value is about
+1.6M: a tenth of the 16.5M gap, where the target is three quarters of it. So on this evidence the
+count rows are one factor at n = 80, not the change of regime, unless its seven large clusters
+behave differently from tai50b's.
 
 The tree below the tai35b root (production recipe, children's phases capped at 400 steps):
 
@@ -97,8 +109,8 @@ children that separate (400 steps). With 250-step phases everywhere (the small s
 the rows gain nothing: tai25b 262 against 255 nodes, tai30b 849 against 959 at equal CPU. So the
 rows belong in long phases (the root, the first levels) and in the pool below them.
 
-Not known: tai80b itself (one root, about two hours on a fast machine, is the next test), any
-n >= 50, tuning of K and S.
+Not known: tai80b itself (one root, about two hours on a fast machine, is the next test), a tree
+at n >= 40, tuning of K and S (larger S may matter more as the regions grow).
 
 ## Swap cuts (`swapcuts/`), and their limit on tai80b (`lead/stable.cpp`)
 

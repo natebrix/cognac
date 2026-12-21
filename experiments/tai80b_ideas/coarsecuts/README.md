@@ -510,8 +510,12 @@ Unfinished:
   cross at step 230 on tai35b), so I expect it to repeat tai25b and tai30b; that is an
   expectation, not a measurement. The rows-off production tree was stopped after depth 5 (52
   minutes of solver time below the root, 300 nodes open); its total is not known.
-- Depth was measured on one instance with a real gap (tai35b). tai40b has a root only; n >= 50
-  was not run; nothing at n = 80.
+- Depth was measured on one instance with a real gap (tai35b). tai40b has a root only; nothing
+  at n = 80.
+- tai50b (added by the lead after the patch was applied to `latest/`; `par/root50.par`, 61
+  regions, `impl/results/roots.txt`): a root only, 3,000 steps +819,013 (20.3% of the gap), 6,000
+  steps +1,061,995 (31.5%), 6,854 rows separated and 2,944 active. Weaker than tai35b and tai40b
+  at equal steps; see the parent README for what that says about n = 80.
 - `geo.C`'s group calls pass no `other_at`: there a row with a fixed member is dropped.
 - `cut.hyper` is read where `cut.cp` is, so a `[dnn]` section can set it per block (rows at the
   root and depth one only, say); not tried.
