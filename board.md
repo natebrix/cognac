@@ -4,7 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai80b-nbest](runs/tai80b-nbest/readout.md) | running | **RUNNING**: 908 of 1430 units merged | - | 2026-12-21 04:19 | - |
+| [tai80b-nbest](runs/tai80b-nbest/readout.md) | finished | **COMPLETE** | - | 2026-12-21 04:19 | 2026-12-21 14:14 |
 | [tai80b-rows](runs/tai80b-rows/readout.md) | finished | **COMPLETE** | - | 2026-12-20 17:56 | 2026-12-21 01:04 |
 | [tai80b-depth2](runs/tai80b-depth2/readout.md) | finished | **COMPLETE**: measured 270 nodes at depth 2 from tai80b-frontier. Descendants remain outside this sample. | - | 2026-12-20 06:15 | 2026-12-20 09:38 |
 | [tai80b-frontier](runs/tai80b-frontier/readout.md) | running | **RUNNING**: 425 of 3175 units merged | STALE | 2026-12-20 00:28 | - |
