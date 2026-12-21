@@ -2,9 +2,10 @@
 
 ## Branching studies, December 20–21
 
-The [NBEST comparison](choices/panel.md) reuses three high-gap parents
-to test whether extra branching work pays for itself through depth three.
-It includes row and column alternatives and charges unchanged decisions.
+The [NBEST comparison](choices/panel.md) on three high-gap parents
+estimated 2.80% more CPU through depth three with paid DNN selection
+and 5.47% less with wider QPB alone. Sampling uncertainty exceeds both
+effects. Rows 9 and 11 often led back to the same expensive assignments.
 
 The [row comparison](choices/rows.md) favored the original row 75 at
 both `6:36` and `6:20`. Row 11 generated fewer children, but the

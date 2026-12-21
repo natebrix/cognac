@@ -1,8 +1,10 @@
 # Which branching decisions save work below the next level?
 
-The [NBEST experiment](panel.md) tests a wider prefilter and a budgeted
-DNN comparison on three more saved parents. Launch and collect through
-`panel.py` to preserve the preflight rankings and paired analysis.
+The [NBEST experiment](panel.md) estimated **2.80% more CPU** with paid
+DNN selection and **5.47% less** with wider QPB alone. Both differences
+are smaller than one sampling standard error. On the two disagreements
+the methods chose rows 9 and 11 in opposite orders. All 44 sampled
+continuations came from assignments reachable in both orders.
 
 **Keep the current tai80b shortlist in production.** Changing the QPB scoring rule
 on the same lists moved only one of 13 choices. Offering a wider panel

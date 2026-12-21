@@ -1,5 +1,109 @@
 # tai80b NBEST experiment
 
+**Keep ordinary Rule 9.** The more expensive comparison did not earn back
+its charge on these three parents. The cheaper alternative, widening QPB
+alone, picked the least expensive observed finalist each time. The estimated
+saving changes sign between the two draws. There is no production change.
+
+## Result, December 21
+
+The [published replay](../../../../infra/phase1/runs/tai80b-nbest/nbest.txt)
+reproduces from the launch record and traces. The survey took 1,766.6 solver
+CPU hours and 9 h 54 min elapsed, including all alternatives. All 711
+depth-two solves and 911 depth-three draws started warm without retries.
+Twelve repeated depth-two records matched the earlier survey in every
+node field except CPU.
+
+The following costs include measured depth-two work and an estimate for
+**all** generated depth-three nodes. The same two draws per nontrivial
+sibling set underlie each replay. No deeper work is priced.
+
+| Policy | Rows at 6:44, 6:37, 6:56 | Search h | Extra h | Total h | Change vs stock | Sampling SE of change |
+|---|---|---:|---:|---:|---:|---:|
+| Stock | 9, 11, 75 | 5,532.24 | 0 | 5,532.24 | — | — |
+| Budgeted DNN | 9, 9, 11 | 5,579.89 | 107.39 | 5,687.28 | +155.04 (+2.80%) | 472.64 h |
+| Uncapped DNN | 9, 9, 11 | 5,579.89 | 108.39 | 5,688.28 | +156.04 (+2.82%) | 472.64 h |
+| Wide QPB | 11, 11, 11 | 5,229.57 | 0.02 | 5,229.59 | −302.65 (−5.47%) | 421.11 h |
+
+The budget cut short the last rival at `6:56`. Five more completed
+probes rejected it. Even with free selection the DNN choices cost
+an estimated 47.65 h more than stock. Changing the allowance alone
+would have little leverage here.
+
+At `6:56` row 11 ranked **seventh** among all free lines by final CP
+marginal score. Widening let it compete. Both new policies selected it.
+Against stock row 75, row 11 cost 137.49 h more using the first draw
+alone and 418.60 h less using the last, before selection charges. The
+[earlier two parents](rows.md) each favored row 75 over row 11 despite
+QPB preferring row 11 on their tested lists. Those parents were chosen
+deliberately, and their eight-line lists are unknown.
+
+| Difference in CPU h including selection | First draw | Last draw | Both | Sampling SE |
+|---|---:|---:|---:|---:|
+| Budgeted DNN minus stock | +434.50 | −124.41 | +155.04 | 472.64 |
+| Wide QPB minus stock | +66.67 | −671.98 | −302.65 | 421.11 |
+| Budgeted DNN minus wide QPB | +367.83 | +547.57 | +457.70 | 484.46 |
+
+Each column uses hash order within a sibling set, repeating singletons.
+This is a sensitivity check on the same records. The common choice at
+`6:56` cancels from the last comparison except for the probe charge.
+
+## Why the two disagreements are interesting
+
+At `6:44` and `6:37`, DNN chose row 9 and wide QPB chose row 11.
+**Every depth-two decision that generated children under either row
+chose the other row next.** This gives a natural [order experiment](order/).
+Match a path with its reverse by the same three fixed assignments. Use
+the full recorded lists of children, before sampling, to decide whether
+a path was reachable both ways.
+
+| Parent | Order | Nonempty branches | Generated | Reachable both ways | Drawn both ways |
+|---|---|---:|---:|---:|---:|
+| `6:44` | 9 then 11 | 49 | 3,677 | 2,343 | 3 |
+| `6:44` | 11 then 9 | 50 | 3,677 | 2,343 | 3 |
+| `6:37` | 9 then 11 | 54 | 3,973 | 2,784 | 0 |
+| `6:37` | 11 then 9 | 54 | 4,019 | 2,784 | 0 |
+
+Of 281 draws on assignments reachable both ways, 44 branched again.
+Of 131 on assignments unique to one order, **zero** branched again.
+Keeping the original sibling weights, the common assignments account
+for 6,769.7 of 7,233.9 estimated depth-three CPU hours (93.6%) across
+these four lines. Only three assignments were timed both ways. In one,
+`6:44,9:19,11:68`, the first order needed cuts and the reverse closed
+in the first DNN solve. The warm histories matter. The data do not
+separate a systematic order effect from sampling different hard nodes.
+
+There is a cheap clue at selection time. Match the two vectors of QPB
+child bounds by free column. Mean absolute differences between rows 9
+and 11 were 0.353M, 0.400M and 0.367M at the three parents, against
+2.116M to 3.009M for the six other row pairs. The two rows agreed on
+the depth-two outcome (DNN closure, cut closure or branch) at 234 of
+237 columns. At `6:56` the two orders overlap much less. Similar
+profiles could flag redundant rivals for a shortlist, but these three
+parents give no reliable threshold. For another order comparison, draw
+from the union of fixed assignments and time each reached history of
+the same draw, counting zero where the order eliminated it earlier.
+
+## Could reusing the probe proofs pay for selection?
+
+As a separate check, keep the budgeted choices and charge all probes.
+Credit a complete first-solve fathom on the selected row with its entire
+ordinary node time (5.83 h total). A cutoff proof for a rival assignment
+also covers every grandchild containing that assignment under the same
+parent. For example, proving `11:j` at the parent covers all `9:i,11:j`.
+Count only completed probes that actually reached the fixed cutoff.
+
+The rival proofs cover 0, 323 and 129 generated grandchildren respectively.
+Their estimated direct CPU is 32.72 h. Even granting both credits with free
+propagation leaves about 116.5 h extra through depth three. This exploratory
+calculation holds the tree fixed and omits any savings from continuing open
+probe states. The solver does not propagate these rival proofs here.
+
+Reproduce the additional checks with
+`python3 -IB experiments/triangle_slack/tai80b/choices/panel_order.py`.
+
+## Original design question
+
 **Can a second look recover its own CPU cost?** Compare the original
 Rule 9 choice with the [two-stage policy](shortlist.md) by replaying
 line selection on paid child observations. Use ordinary solver decisions
