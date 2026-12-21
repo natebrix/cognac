@@ -1,6 +1,10 @@
 # Which branching decisions save work below the next level?
 
-**Keep the current tai80b shortlist.** Changing the QPB scoring rule
+The [NBEST experiment](panel.md) tests a wider prefilter and a budgeted
+DNN comparison on three more saved parents. Launch and collect through
+`panel.py` to preserve the preflight rankings and paired analysis.
+
+**Keep the current tai80b shortlist in production.** Changing the QPB scoring rule
 on the same lists moved only one of 13 choices. Offering a wider panel
 favored row 11. The [downstream comparison](rows.md) found that row 11
 generated fewer children at both parents but left much more cutting-plane

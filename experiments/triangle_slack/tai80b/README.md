@@ -2,6 +2,10 @@
 
 ## Branching studies, December 20–21
 
+The [NBEST comparison](choices/panel.md) reuses three high-gap parents
+to test whether extra branching work pays for itself through depth three.
+It includes row and column alternatives and charges unchanged decisions.
+
 The [row comparison](choices/rows.md) favored the original row 75 at
 both `6:36` and `6:20`. Row 11 generated fewer children, but the
 estimated CPU through depth three rose 26% and 62% respectively.

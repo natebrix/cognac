@@ -76,18 +76,18 @@ def check_dnn(record, f, counters):
     counters['cold_retry'] += bool(retry & 2)
 
 
-def seeded_draw(key, fixes, side, idx, kids, paths):
+def seeded_draw(key, fixes, side, idx, kids, paths, seed=SEED):
     """Check the eligible assignments, then reproduce coord.row_sample.followups."""
     other = 1 if side == 'r' else 0
     free = set(range(80)) - {pair[other] for pair in fixes}
     possible = {f'{key},{idx}:{j}' if side == 'r' else f'{key},{j}:{idx}' for j in free}
     check(kids == len(paths) == len(set(paths)) and set(paths) <= possible, f'Invalid child frame at {key}')
-    return sorted(paths, key=lambda k: sha256(f'{SEED}:{k}'.encode()).digest())[:2]
+    return sorted(paths, key=lambda k: sha256(f'{seed}:{k}'.encode()).digest())[:2]
 
 
-def traces(folder, manifest, frame):
+def traces(folder, manifest, frame, *, run=RUN, seed=SEED, first_solves=None):
     m = manifest
-    check(m['run'] == RUN and m['instance'] == 'tai80b.dat' and m['trace'] and not m['flags'] and
+    check(m['run'] == run and m['instance'] == 'tai80b.dat' and m['trace'] and not m['flags'] and
           not m['units_without_nodes'] and not m['dnn_missing'] and not m['units_missing_nodes'],
           'Wrong run or incomplete export')
     roots, draws, seen, counters = {}, defaultdict(list), set(), Counter()
@@ -119,14 +119,18 @@ def traces(folder, manifest, frame):
                 check(key in frame, f'Off-plan root {key}')
                 roots[key] = node
                 if kids:
-                    eligible.update(seeded_draw(key, fixes, side, idx, kids, frames.pop(key, [])))
+                    eligible.update(seeded_draw(key, fixes, side, idx, kids, frames.pop(key, []), seed))
             else:
                 parent = key.rsplit(',', 1)[0]
                 check(key in eligible, f'Missing parent, wrong line or impossible seeded draw at {key}')
                 draws[parent].append(node)
                 check(len(draws[parent]) <= min(2, roots[parent].kids), f'Excess draws at {parent}')
             if f[4] != '-':
-                check_dnn(next(df, ''), f, counters)
+                trace = next(df, '')
+                check_dnn(trace, f, counters)
+                if depth == 2 and first_solves is not None:
+                    t = trace.split(' | ')[1].split()
+                    first_solves[key] = (float(f[4]), float(t[t.index('cpu')+1])/3600, int(t[t.index('iters')+1]))
             else:
                 check(f[7] in ('P', 'Q') and f[5] == '-', f'Missing DNN decision at {key}')
         check(not next(df, ''), 'Extra DNN trace records')
