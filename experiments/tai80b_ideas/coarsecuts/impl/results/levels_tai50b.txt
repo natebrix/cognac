@@ -35,3 +35,16 @@ n50.on       depth  2: nodes  467  B  25 D  436 C   6 Q   0 E  0 P  0 | first so
 n50.s5k      depth  1: nodes   50  B   8 D   39 C   3 Q   0 E  0 P  0 | first solves   9373 it  4670.1 s | phases  11:   4017 it  2283.9 s | inherited rows of 4+  380358
 n50.s5k      total: nodes 50, DNN iterations 13390, DNN CPU 6954 s
 # s5k    8 branch, gap left: sum 4579845, mean 572481, largest 1073126; 31:0 31:7 31:15 31:17 31:32 31:40 31:42 31:43
+# Dec 21, depth two under the wide search, whole (level.sh from n50.s5k's d1.state, cut.hyper = 10000:6:5000; total time 27,481 s beside two other jobs):
+n50.s5k      depth  2: nodes  392  B   6 D  385 C   1 Q   0 E  0 P  0 | first solves  33274 it 14347.7 s | phases   7:   2784 it  1330.9 s | inherited rows of 4+ 2789495
+# parent children B  gap left  cpu s (node trace)
+# 31:43   49  0          0  2,434
+# 31:42   49  0          0  2,133
+# 31:40   49  0          0  2,659
+# 31:32   49  2    691,894  1,294
+# 31:17   49  0          0  2,476
+# 31:15   49  0          0  1,828
+# 31:7    49  2  1,262,598  1,839
+# 31:0    49  2    913,818  1,293
+# 8 parents: 392 children, 6 branch (1.5%), gap left 2,868,310 (largest 646,483); 288 children open after the level.
+# the six: 31:32,33:0  31:32,33:7  31:7,33:0  31:7,33:32  31:0,33:7  31:0,33:32

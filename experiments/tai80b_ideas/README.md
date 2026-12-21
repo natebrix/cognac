@@ -404,6 +404,15 @@ depth two, against 16 at depth one: the count-row tree widens by a factor near 3
 not by the 16 that depth one's fraction would give. The comparison with the other arm at this
 depth was not obtained (`coarsecuts/impl/results/levels_tai50b.txt`).
 
+Depth two under the wide search, whole (Dec 21, `10000:6:5000`, 7.6 hours beside two other jobs):
+the 8 parents have 392 children and **6 branch** (1.5%), against 8 at depth one, so this tree
+narrows where the `300:6` tree widened by 3. 385 end at their first solve and one in a cut phase;
+five parents end at this level, among them 31:43, 31:42 and 31:17, which gave 23 of the `300:6`
+arm's 25 branching children. The six are facilities 31 and 33 on two of the sites 0, 7 and 32, in
+every order (the same three sites for both). They leave
+2.87M of gap summed (4.58M at depth one), 0.65M at most. DNN CPU: 15,679 s for the level, 40 s a
+node, against 49 s a node in the `300:6` arm's unfinished level.
+
 Not run: a tree at n >= 50 past its first level (about 80 s a node here; a job for the
 coordinator); a recipe with the reduced-cost keys on a real instance. (The four small-recipe trees
 of the table above, tai30b and tai35b with and without swap rows, were run again on this branch's
