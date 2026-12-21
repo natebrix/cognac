@@ -1,0 +1,30 @@
+# tai50b's root, 3,000 steps (coarsecuts/par/root50.par through impl/root.sh), by the number of greedy descents a region
+# of the count rows' search, Dec 21, 2026. The four new arms: a scratch build of this branch with the descents read from
+# the environment (QAP_HYP_STARTS); the setting cut.hyper = K:S:T added afterwards gives the same DNN trace on nug18
+# (300:6:200 against the scratch build's 300:6 with 200 descents: 0 lines differ). One core each, two side by side.
+# The DNN trace's root line of each arm, without its history; then the bound every 250 steps.
+## unset (roots/n50.off)
+depth 0 fixes | cut 1 best 454790908.4293 rounds 31 iters 3000 cpu 2078.38 status iter_limit cp 1 active 5746 stalled 0 gaveup 0 | cutoff 458821517.0500 fathomed 0 pool_out 198021 |
+## cut.hyper = 300:6, 40 descents
+depth 0 fixes | cut 1 best 455609921.8309 rounds 31 iters 3000 cpu 2088.60 status iter_limit cp 1 active 7409 stalled 0 gaveup 0 hyper 4898 active 2054 | cutoff 458821517.0500 fathomed 0 pool_out 267677 |
+## cut.hyper = 3000:6, 200 descents
+depth 0 fixes | cut 1 best 456003092.0677 rounds 31 iters 3000 cpu 1984.00 status iter_limit cp 1 active 8605 stalled 0 gaveup 0 hyper 17622 active 3826 | cutoff 458821517.0500 fathomed 0 pool_out 320107 |
+## cut.hyper = 3000:6, 1,000 descents
+depth 0 fixes | cut 1 best 456257779.3583 rounds 31 iters 3000 cpu 2024.39 status iter_limit cp 1 active 9696 stalled 0 gaveup 0 hyper 29380 active 5442 | cutoff 458821517.0500 fathomed 0 pool_out 369677 |
+## cut.hyper = 3000:10, 1,000 descents
+depth 0 fixes | cut 1 best 456258752.1863 rounds 31 iters 3000 cpu 2001.88 status iter_limit cp 1 active 9496 stalled 0 gaveup 0 hyper 32092 active 5190 | cutoff 458821517.0500 fathomed 0 pool_out 365017 |
+## cut.hyper = 10000:6, 5,000 descents
+depth 0 fixes | cut 1 best 456408883.9972 rounds 31 iters 3000 cpu 2090.63 status iter_limit cp 1 active 10841 stalled 0 gaveup 0 hyper 71138 active 7128 | cutoff 458821517.0500 fathomed 0 pool_out 424397 |
+## bound by step: unset | cut.hyper = 300:6, 40 descents | cut.hyper = 3000:6, 200 descents | cut.hyper = 3000:6, 1,000 descents | cut.hyper = 3000:10, 1,000 descents | cut.hyper = 10000:6, 5,000 descents
+  250 438668129 439054390 440256428 439446266 438923083 439886432
+  500 448129017 448645432 449464929 449628243 449071386 450032819
+  750 451199912 451662229 452199624 452398951 452174141 452778562
+ 1000 452452378 452974579 453430411 453690995 453536659 453982563
+ 1250 453169768 453676922 454109148 454419987 454330209 454639066
+ 1500 453624171 454155470 454586417 454893861 454826386 455081430
+ 1750 453949384 454530459 454950510 455252592 455205337 455423005
+ 2000 454198062 454841376 455228676 455534520 455490852 455696281
+ 2250 454392914 455086708 455475060 455770940 455741030 455926158
+ 2500 454548789 455273686 455684966 455965459 455943139 456118455
+ 2750 454680126 455454763 455861357 456128392 456109829 456274138
+ 3000 454790908 455609922 456003092 456257779 456258752 456408884

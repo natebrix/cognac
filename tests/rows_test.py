@@ -6,6 +6,7 @@
 On nug18 with tests/par/rows.par (pool, grid regions, cut phases, strong branching, a gap-gated block):
  * unset, neither setting enters the settings hash (the hash is the one of a file that sets only
    cut.swap_eff, which acts only with cut.swap), and either one set changes it;
+ * cut.hyper = K:S:T (T searches a region) separates rows at the root, and a malformed value is refused;
  * with both set and the pool check on (QAP_DNN_POOL_CHECK: every pool term against random
    permutations, every interchange row against its exchange's cost difference) the run ends on the
    optimum, and its DNN trace shows rows separated (hyper, swap A/N) and inherited (kept4, kept_swap);
@@ -84,6 +85,17 @@ def main():
             expect(code == 0 and h[name], f"{name}: a hash ({h[name]})")
         expect(h["off"] == h["eff"], "cut.swap_eff without cut.swap does not change the hash")
         expect(len({h["off"], h["hyper"], h["swap"]}) == 3, "cut.hyper and cut.swap each change the hash")
+
+        # cut.hyper = K:S:T, the searches a region
+        tr = os.path.join(tmp, "t.dnn")
+        code, text = solve(solver, recipe(tmp, "t", {"cut.hyper": ROWS["cut.hyper"] + ":200"}), tmp,
+                           ["-d", "0", "-o", os.path.join(tmp, "h.state")], trace=tr)
+        lines = open(tr).read() if os.path.exists(tr) else ""
+        expect(code == 0 and re.search(r" hyper [1-9]\d* active \d+", lines) is not None and settings_hash(text) != h["hyper"],
+               "cut.hyper = K:S:T separates rows at the root, under its own hash")
+        for text_ in ["300:6:", "300:6:0", "300:6x"]:
+            code, text = solve(solver, recipe(tmp, "bad", {"cut.hyper": text_}), tmp, ["-d", "0"])
+            expect(code != 0, f"cut.hyper = {text_} is refused")
 
         # both set, pool check on
         tr = os.path.join(tmp, "on.dnn")

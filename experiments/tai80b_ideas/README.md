@@ -8,7 +8,7 @@ folder has its own README with the tables, the commands and what is certified.
 
 | Folder | Idea | Verdict |
 |---|---|---|
-| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. The share falls with n: about a tenth of tai80b's gap if the trend holds. On tai80b's own root, 1,000 more steps with 1,000 rows a round: +502 thousand over the control (+70 thousand with 300 a round), and rising 2.9 times as fast |
+| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. Those shares are a weak separator's: with 125 times the search tai50b's share at 3,000 steps goes from 20% to 40%, at the same CPU. On tai80b's own root, 1,000 more steps with 1,000 rows a round: +502 thousand over the control (+70 thousand with 300 a round), and rising 2.9 times as fast |
 | `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
 | `swapcuts/` | Cuts that say "no exchange improves the optimum" | **In the solver, off by default.** Halve the tai35b tree at the small recipe (5,573 to 2,614 nodes); limited on tai80b by real local optima |
 | `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
@@ -112,6 +112,38 @@ rows belong in long phases (the root, the first levels) and in the pool below th
 Row size is not what limits tai50b: at 3,000 steps `300:10` gives 455,562,030 and `300:16`
 455,563,598, against 455,609,922 for `300:6` (47 thousand less, with the same number of rows
 active). Nor is K: 6,854 rows over 61 separations is well under 300 each.
+
+### The search was the limit (Dec 21)
+
+Those two sentences are true and miss the point: K did not bind on tai50b because the search
+found few rows. It makes 40 greedy descents per region and separation. With more descents
+(`cut.hyper = K:S:T`, T descents; tai50b's root, 3,000 steps, one core,
+`coarsecuts/impl/results/starts_tai50b.txt`):
+
+| `cut.hyper` | descents a region | bound | over no rows | share of the gap | rows added | active at the end | CPU s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| unset | | 454,790,908 | | | | | 2,078 |
+| `300:6` | 40 | 455,609,922 | +819,013 | 20.3% | 4,898 | 2,054 | 2,089 |
+| `3000:6:200` | 200 | 456,003,092 | +1,212,184 | 30.1% | 17,622 | 3,826 | 1,984 |
+| `3000:6:1000` | 1,000 | 456,257,779 | +1,466,871 | 36.4% | 29,380 | 5,442 | 2,024 |
+| `3000:10:1000` | 1,000 | 456,258,752 | +1,467,844 | 36.4% | 32,092 | 5,190 | 2,002 |
+| `10000:6:5000` | 5,000 | 456,408,884 | **+1,617,976** | **40.1%** | 71,138 | 7,128 | 2,091 |
+
+- The gain doubles, from 20% to 40% of the gap, at the same steps and the same CPU: the search and
+  the extra rows cost nothing measurable beside the Y-steps.
+- Each five-fold step adds less (+393, +255, +151 thousand): if that ratio holds the family on
+  these regions levels near +1.85M at 3,000 steps, 46% of the gap. An exact separation of the
+  rows on four members (all of them enumerated) would say where.
+- Rows of up to ten members still add nothing (+973 over six).
+- The gain is there early: +1.24M at step 1,000 with 1,000 descents, against +0.52M with 40.
+- 3,000 steps with 5,000 descents (456,408,884) is within 105 thousand of 6,000 steps with 40
+  (456,513,610).
+
+The same holds on tai80b, where the cap of 300 did bind (next section): every number above for
+`300:6`, the roots and the trees, is a number for a weak separator, and the extrapolation to
+tai80b made from them is too low by an unknown factor. Running when this was written: tai50b's
+6,000-step root and first level with `10000:6:5000`, to set beside the 16 branching children
+of `300:6` and the 24 without rows.
 
 ### tai80b itself: 1,000 more steps from the 3,000-step root
 

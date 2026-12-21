@@ -210,7 +210,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.freeze` | `[settings]` or `[dnn]` | integer | `600` | 0..1000000 | policy | F: see cut.rounds |
 | `cut.warmy` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the phase starts from the first solve's Y as well as its Z |
 | `cut.cp` | `[settings]` or `[dnn]` | text | `100:1000` | text | policy | k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations |
-| `cut.hyper` | `[settings]` or `[dnn]` | text | unset | text | policy | K:S: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows); pool.on hands them to the children, which keep a row whose member they fix (unset: off) |
+| `cut.hyper` | `[settings]` or `[dnn]` | text | unset | text | policy | K:S[:T]: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows), found by T searches a region (40 when not given); pool.on hands them to the children, which keep a row whose member they fix (unset: off) |
 | `cut.swap` | `[settings]` or `[dnn]` | integer | `0` | 0..100000 | policy | K: interchange rows (optimality cuts: no exchange with one of the node's assignments improves a global optimum), the K most violated added at each separation of the phase; they travel in the pool (0: none) |
 | `cut.swap_eff` | `[settings]` or `[dnn]` | number | `0.01` | 0..1 | policy | cut.swap adds only the rows violated by more than this times the norm of the row's matrix |
 | `cut.giveup` | `[settings]` or `[dnn]` | text | unset | text | policy | T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only) |
@@ -820,10 +820,13 @@ names kept from the earlier form); `cut.grid = R:C` the grid whose row and
 column prefixes are the regions (wil50 `5:10`; nug30 `5:6` with
 `cut.side = 1`, the second matrix). Every value stays certified
 (experiments/wil50_feasibility/stronger_bounds, roadmap/admm/cpadmm).
-`cut.hyper = K:S` (unset: off; tried at `300:6`) adds up to K more rows at
-each separation, on 4 to S members of a region: with z the members' 0/1
-memberships in the region, signs b = +-1 and an integer k,
-`(b.z - k)(b.z - k - 1) >= 0`. The triangles are the three-member rows. With
+`cut.hyper = K:S[:T]` (unset: off; tried at `300:6` and up to `10000:6:5000`)
+adds up to K more rows at each separation, on 4 to S members of a region: with
+z the members' 0/1 memberships in the region, signs b = +-1 and an integer k,
+`(b.z - k)(b.z - k - 1) >= 0`. The triangles are the three-member rows. The
+rows are found by T greedy searches a region from random starts (40 when T is
+not given): on tai50b's root the gain doubles from T = 40 to T = 5000 at no
+measurable cost, and K has to grow with T. With
 `pool.on` a child inherits these rows and keeps one whose member it fixes
 (experiments/tai80b_ideas/coarsecuts, Dec 20, 2026). The setting governs
 separation only: a block that leaves it unset adds no such rows, and still

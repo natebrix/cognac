@@ -64,7 +64,7 @@ static Setting TABLE[] = {
   POLICY("cut.freeze", "QAP_DNN_CUT_FREEZE", 'i', "600", 0, 1000000, "F: see cut.rounds"),
   POLICY("cut.warmy", "QAP_DNN_CUT_WARMY", 'i', "0", 0, 1, "1: the phase starts from the first solve's Y as well as its Z"),
   POLICY("cut.cp", "QAP_DNN_CUT_CP", 's', "100:1000", 0, 0, "k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations"),
-  POLICY("cut.hyper", NULL, 's', "", 0, 0, "K:S: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows); pool.on hands them to the children, which keep a row whose member they fix (unset: off)"),
+  POLICY("cut.hyper", NULL, 's', "", 0, 0, "K:S[:T]: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows), found by T searches a region (40 when not given); pool.on hands them to the children, which keep a row whose member they fix (unset: off)"),
   POLICY("cut.swap", NULL, 'i', "0", 0, 100000, "K: interchange rows (optimality cuts: no exchange with one of the node's assignments improves a global optimum), the K most violated added at each separation of the phase; they travel in the pool (0: none)"),
   POLICY("cut.swap_eff", NULL, 'd', "0.01", 0, 1, "cut.swap adds only the rows violated by more than this times the norm of the row's matrix"),
   POLICY("cut.giveup", "QAP_DNN_CUT_GIVEUP", 's', "", 0, 0, "T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only)"),

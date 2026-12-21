@@ -27,7 +27,7 @@ DNNCutParams::DNNCutParams()
   cp_extrap = 0; cp_extrap_gamma = 1.0; cp_extrap_guard = 30; cp_extrap_mode = 2;
   cp_wc_gap = 0; cp_wc_deficit = 0;
   ho_n0 = ho_a = ho_b = 0; ho_phi = 1.5; ho_w = 0; ho_p = 2; ho_kappa = 0;
-  hyp_k = 0; hyp_max = 6; other_at = NULL;
+  hyp_k = 0; hyp_max = 6; hyp_starts = 40; other_at = NULL;
 }
 
 namespace {
@@ -1248,11 +1248,11 @@ public:
     if (swap_k > 0 && sep_every > 0 && it % sep_every == 0) separate_swaps(Y);
   }
 
-  // The rows of four or more members (cut.hyper = K:S), on the same moments: per region, the
+  // The rows of four or more members (cut.hyper = K:S[:T]), on the same moments: per region, the
   // elements with 0.02 < p < 0.98 (the others change b.p by nearly an integer and the variance
   // by nearly nothing, and on an iterate, whose Cov is not exactly PSD, only collect noise),
   // Cov_ij = W_ij - p_i p_j, and E (b.z - k)(b.z - k - 1) = b'Cov b - f (1 - f) at k = floor(b.p),
-  // f = b.p - k. hyp_starts greedy descents per region from a random signed set of 3 to 6
+  // f = b.p - k. hyp_starts (T) greedy descents per region from a random signed set of 3 to 6
   // members, by single changes of b_i among -1, 0, +1 within hyp_max members. Kept: 4 to
   // hyp_max members, nontrivial k, the halved row violated by more than 1e-4 (the triangles'
   // threshold); the hyp_k most violated ones not in the pool are appended with nu = 0.
@@ -1764,7 +1764,7 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
   out.nregions = (int)regions.size();
   CutProjector pj(m, regions, cuts, cp.side);
   pj.sweeps = std::max(1, cp.cp_sweeps); pj.passes = std::max(1, cp.cp_passes);
-  pj.hyp_k = std::max(0, cp.hyp_k); pj.hyp_max = cp.hyp_max;
+  pj.hyp_k = std::max(0, cp.hyp_k); pj.hyp_max = cp.hyp_max; pj.hyp_starts = cp.hyp_starts;
   // cut.swap: the inherited interchange rows at their multipliers; separation below and in the solve
   SwapNode snode;
   const bool swapping = snode.init(cp.swap, m);

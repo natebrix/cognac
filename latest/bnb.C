@@ -741,10 +741,13 @@ static void dnn_cut_params(const DNNBlock &db, DNNCutParams &cp)
       exit(2);
     }
   }
-  // cut.hyper = K:S: at each separation also up to K rows on 4 to S members (dnncut.C, separate_hyper)
+  // cut.hyper = K:S[:T]: at each separation also up to K rows on 4 to S members, searched from
+  // T starts a region (dnncut.C, separate_hyper)
   if (const char *e = v.s("cut.hyper"); *e) {
-    if (sscanf(e, "%d:%d", &cp.hyp_k, &cp.hyp_max) != 2 || cp.hyp_k < 0 || cp.hyp_max < 4 || cp.hyp_max > 16) {
-      std::cerr << where << "cut.hyper: expected K:S with K >= 0 and 4 <= S <= 16, got '" << e << "'" << std::endl;
+    int used = 0;
+    const int nf = sscanf(e, "%d:%d%n:%d%n", &cp.hyp_k, &cp.hyp_max, &used, &cp.hyp_starts, &used);
+    if (nf < 2 || e[used] || cp.hyp_k < 0 || cp.hyp_max < 4 || cp.hyp_max > 16 || cp.hyp_starts < 1 || cp.hyp_starts > 100000) {
+      std::cerr << where << "cut.hyper: expected K:S[:T] with K >= 0, 4 <= S <= 16 and 1 <= T <= 100000, got '" << e << "'" << std::endl;
       exit(2);
     }
   }

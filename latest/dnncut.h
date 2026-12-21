@@ -122,9 +122,10 @@ struct DNNCutParams {
                       // every triangle with one is anyway)
   int pool_check;     // > 0: evaluate the pool's term on this many random permutations of
                       // the node and abort if it is positive (a guard on the assembly)
-  // cut.hyper = K:S: at each separation also up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to
-  // S members of a region (dnncut.C, separate_hyper). hyp_k = 0: off, the default
-  int hyp_k, hyp_max;
+  // cut.hyper = K:S[:T]: at each separation also up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to
+  // S members of a region, searched from T starts a region (dnncut.C, separate_hyper).
+  // hyp_k = 0: off, the default; hyp_starts = 40 when T is not given
+  int hyp_k, hyp_max, hyp_starts;
   // cut.cp = k:K: separate K new triangles every k iterations (100:1000). cp_iters:
   // at most this many iterations (0: rounds * iters + freeze_iters); cp_sweeps
   // Dykstra sweeps of cp_passes passes per iteration (cut.cp_sweeps = S:P; 1, 1)
