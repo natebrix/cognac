@@ -1,0 +1,30 @@
+# tai80b: 1,000 more steps from the saved 3,000-step root (801,882,799.97 before the reduced-cost step),
+# the continuation prototype (coarsecuts/cont.C with a bound printed every 100 steps), Dec 20-21, 2026.
+# Cutoff 818415044.05, regions experiments/triangle_slack/tai80b/tai80b.comb7.txt, one core, 7.05 GB.
+#   cont DAT root.state CUTOFF REGIONS 1000 1 300   with CONT_HYP_MAX=6   (count rows, 300 per round)
+#   cont DAT root.state CUTOFF REGIONS 1000 0 0                           (control)
+
+## count rows, 300 per round, 4 to 6 members
+symmetrized B (objective values are unchanged)
+root pool: 11712 cuts kept, 0 dropped, 138 regions
+hyper it 100 found 1486 worst -0.39263 added 300 total 300 active 0
+hyper it 200 found 1385 worst -0.24256 added 300 total 600 active 63
+hyper it 300 found 1219 worst -0.14729 added 300 total 900 active 118
+hyper it 400 found 1058 worst -0.10025 added 300 total 1200 active 206
+hyper it 500 found 1024 worst -0.09419 added 300 total 1500 active 310
+hyper it 600 found 971 worst -0.07756 added 300 total 1800 active 355
+hyper it 700 found 917 worst -0.11152 added 300 total 2100 active 480
+hyper it 800 found 930 worst -0.08917 added 300 total 2400 active 616
+hyper it 900 found 893 worst -0.08960 added 300 total 2700 active 709
+hyper it 1000 found 859 worst -0.08285 added 300 total 3000 active 845
+mode 1 steps 1000 best 802423479.7945 primal 802262253.4 status iter_limit cpu 8270.3  rows 24712 active 13964  hyper rows 3000 active 845
+validity at 25 random permutations: largest <G,y> - h over all 24712 rows 0, over the 3000 hypermetric rows 0 (positive = an invalid row); hypermetric rows tight per permutation 2699.4
+hypermetric rows by support (rows/active): 4:109/83 5:114/92 6:2777/670
+checks 100=801928632.3 200=801935039.7 300=801977367.7 400=802049056.8 500=802049056.8 600=802163991.1 700=802196665.4 800=802291830.3 900=802337260.2 1000=802423479.8
+
+## control
+symmetrized B (objective values are unchanged)
+root pool: 11712 cuts kept, 0 dropped, 138 regions
+mode 0 steps 1000 best 802353501.5381 primal 800296266.7 status iter_limit cpu 8666.5  rows 16535 active 12036  hyper rows 0 active 0
+validity at 25 random permutations: largest <G,y> - h over all 16535 rows 0, over the 0 hypermetric rows -inf (positive = an invalid row); hypermetric rows tight per permutation 0.0
+checks 100=801928632.3 200=801976968.0 300=802043914.7 400=802126612.1 500=802176819.6 600=802227868.6 700=802227868.6 800=802270698.4 900=802313317.8 1000=802353501.5

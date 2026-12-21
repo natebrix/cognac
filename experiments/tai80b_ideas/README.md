@@ -8,7 +8,7 @@ folder has its own README with the tables, the commands and what is certified.
 
 | Folder | Idea | Verdict |
 |---|---|---|
-| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. The share falls with n: about a tenth of tai80b's gap if the trend holds |
+| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. The share falls with n: about a tenth of tai80b's gap if the trend holds. On tai80b's own root, 1,000 more steps: +70 thousand over the control, and rising 1.8 times as fast |
 | `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
 | `swapcuts/` | Cuts that say "no exchange improves the optimum" | **In the solver, off by default.** Halve the tai35b tree at the small recipe (5,573 to 2,614 nodes); limited on tai80b by real local optima |
 | `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
@@ -113,8 +113,37 @@ Row size is not what limits tai50b: at 3,000 steps `300:10` gives 455,562,030 an
 455,563,598, against 455,609,922 for `300:6` (47 thousand less, with the same number of rows
 active). Nor is K: 6,854 rows over 61 separations is well under 300 each.
 
-Not known: tai80b itself (one root, about two hours on a fast machine, is the next test), a tree
-at n >= 40.
+### tai80b itself: 1,000 more steps from the 3,000-step root
+
+The root of this session's own run (801,882,800 at step 3,000, before the reduced-cost step),
+continued by the prototype with and without count rows (`300`, 4 to 6 members), certified,
+one core, 2.3 hours an arm (`coarsecuts/impl/results/cont_tai80b.txt`):
+
+| step after the root | control | count rows | rows ahead by |
+|---:|---:|---:|---:|
+| 200 | 801,976,968 | 801,935,040 | -41,928 |
+| 400 | 802,126,612 | 802,049,057 | -77,555 |
+| 600 | 802,227,869 | 802,163,991 | -63,878 |
+| 800 | 802,270,698 | 802,291,830 | +21,132 |
+| 1,000 | 802,353,502 | 802,423,480 | **+69,978** |
+
+- The root is not converged at 3,000 steps: plain steps add 470,702 in the next 1,000 (the root's
+  own last 1,000 added 829,408). If that decay holds (two points), the plain bound ends near
+  803.0M, a gap of 1.9%.
+- The rows cost at first (each round of new rows unsettles the iteration), pass the control at
+  step 800 and are climbing 1.8 times as fast over the last 300 steps (227 against 126 thousand).
+  The same shape as tai50b from scratch, where the rows-on arm passed the other at step 2,750.
+- The separator is not short of rows: it finds 1,486 violated at the first round and still 859 at
+  the tenth, with the cap of 300 binding every time; 845 of the 3,000 added are active at the
+  end. Rows on four and five members are active at 76% and 81%, those on six at 24%.
+- All 24,712 rows hold at 25 random permutations.
+
+So at n = 80 the rows work as they do on tai50b, slowly: +70 thousand after 1,000 steps against a
+gap of 16 million. Nothing here contradicts the extrapolation above (about a tenth of the gap,
+given several thousand steps), and nothing suggests more. An arm with 1,000 rows per round was
+running when this was written.
+
+Not known: a tree at n >= 50 past its first level.
 
 ## Swap cuts (`swapcuts/`), and their limit on tai80b (`lead/stable.cpp`)
 
@@ -223,8 +252,9 @@ The first 17 and 22 children at depth two (count rows, both kinds) all end but o
 their first solve.
 
 Not run: a tree at n >= 50 past its first level (about 80 s a node here; a job for the
-coordinator); a recipe with the reduced-cost keys on a real instance; tai30b and tai35b
-small-recipe trees on the rebased build (tai25b's is identical). A line of the node trace does not
+coordinator); a recipe with the reduced-cost keys on a real instance. (The four small-recipe trees
+of the table above, tai30b and tai35b with and without swap rows, were run again on this branch's
+build: the same nodes and DNN iterations to the digit.) A line of the node trace does not
 say whether swap rows priced its bound: an exact mark has to follow the bound a child inherits,
 so it belongs in the node's state, not only in the trace; until then the run's settings record
 (`cut.swap`) is the mark.
