@@ -35,3 +35,9 @@ enum4: 496257 violated rows kept over the phase
 ## cut.hyper = 10000:6, 5,000 descents, enumeration
 depth 0 fixes | cut 1 best 456407502.8256 rounds 31 iters 3000 cpu 2155.78 status iter_limit cp 1 active 11045 stalled 0 gaveup 0 hyper 77892 active 7326 | cutoff 458821517.0500 fathomed 0 pool_out 430797 |
 enum4: 420906 violated rows kept over the phase
+## 6,000 steps, cut.hyper = 10000:6:5000 (the setting; the 300:6 and unset roots are levels_tai50b.txt's)
+depth 0 fixes | cut 1 best 457271859.4131 rounds 61 iters 6000 cpu 4265.72 status iter_limit cp 1 active 11870 stalled 0 gaveup 0 hyper 76345 active 7803 | cutoff 458821517.0500 fathomed 0 pool_out 465508 |
+## 3,000 steps, 356 regions (comb+line2+line4+hier+fspec2+random30 of bound_lab/regions/regions, duplicates removed), cut.hyper = 10000:6:5000
+depth 0 fixes | cut 1 best 456622840.1349 rounds 31 iters 3000 cpu 3976.80 status iter_limit cp 1 active 16428 stalled 0 gaveup 0 hyper 92185 active 10089 | cutoff 458821517.0500 fathomed 0 pool_out 649633 |
+## 3,000 steps, the same 356 regions, cut.hyper unset
+depth 0 fixes | cut 1 best 454927953.6295 rounds 31 iters 3000 cpu 3234.80 status iter_limit cp 1 active 8458 stalled 0 gaveup 0 | cutoff 458821517.0500 fathomed 0 pool_out 299645 |

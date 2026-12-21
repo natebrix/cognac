@@ -145,11 +145,25 @@ found few rows. It makes 40 greedy descents per region and separation. With more
 - 3,000 steps with 5,000 descents (456,408,884) is within 105 thousand of 6,000 steps with 40
   (456,513,610).
 
-The same holds on tai80b, where the cap of 300 did bind (next section): every number above for
-`300:6`, the roots and the trees, is a number for a weak separator, and the extrapolation to
-tai80b made from them is too low by an unknown factor. Running when this was written: tai50b's
-6,000-step root and first level with `10000:6:5000`, to set beside the 16 branching children
-of `300:6` and the 24 without rows.
+Two more roots with `10000:6:5000`:
+
+| tai50b root | no count rows | `300:6` | `10000:6:5000` | share of the gap |
+|---|---:|---:|---:|---:|
+| 6,000 steps, the 61 regions | 455,451,615 | 456,513,610 | **457,271,859** | 31.5% to 54.0% |
+| 3,000 steps, 356 regions | 454,927,954 | | 456,622,840 | 45.5% of the 61-region gap |
+
+- At 6,000 steps the wide search leaves a root gap of 1.55M (0.34%) where the plain root leaves
+  3.37M (0.73%); CPU 4,266 s against 4,349 s.
+- More regions (the union of `comb`, `line2`, `line4`, `hier`, `fspec2` and `random30`, 356
+  without duplicates) add 214 thousand to the wide search's root at 3,000 steps and 137 thousand
+  to the plain one, for 1.9 and 1.6 times the CPU (3,977 and 3,235 s, measured beside other
+  jobs). The same CPU spent on steps gives more (the 6,000-step line above): regions are not the
+  next lever.
+
+The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
+for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
+root with `10000:6:5000`, to set beside the 16 branching children of `300:6` and the 24 without
+rows.
 
 ### tai80b from scratch (Nathan's Mac, Dec 21): +2.04M at 3,000 steps with `300:6`
 
