@@ -45,6 +45,7 @@ dives run is needed. A completed sample reports outcomes at the chosen level onl
 
 | spec | what |
 |---|---|
+| [tai60b-hyper.spec](tai60b-hyper.spec) | Count rows on a whole tree: `tai60b_probe2m.par` against the same recipe with `cut.hyper = 10000:6:1000`, both arms at one commit, as `tai60b-geo` was run. The baseline on record is 740 nodes and 58.1 CPU h; the on arm's root, run on one core, is 606,816,823 with 45 children against 605,515,697 with 52. |
 | [tai80b-depth2.spec](tai80b-depth2.spec) | Up to four remaining grandchildren per branching root child from `tai80b-frontier`, 146 slots, ten hours at most. |
 | `nug30-smoke.spec` | the first run on worker groups: nug30 (about 1,300 CPU s) on one worker; checks the group's start, the worker joining, the group's 0 at the end |
 | `nug30.spec` | nug30 from 6,126 (the best known + 2) under today's `nug30.par` on one worker, traced and public: the solver paper's Table tab:nug30 (Dec 5) |

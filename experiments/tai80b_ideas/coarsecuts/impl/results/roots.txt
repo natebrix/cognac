@@ -48,3 +48,7 @@ tai50b on 300:16 (3000): cut 1 best 455563598.0472 rounds 31 iters 3000 cpu 1956
 # the two parameter files differ only in cut.hyper.
 tai60b off:  first lb 581315105.7725 primal 533247679.4725 status hopeless iters 470 cpu 658.97 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 605315696.6445 rounds 31 iters 3000 cpu 4464.76 status iter_limit cp 1 active 7622 stalled 0 gaveup 0 
 tai60b on 10000:6:1000:  first lb 581315105.7725 primal 533247679.4725 status hopeless iters 470 cpu 564.33 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 606566822.5028 rounds 31 iters 3000 cpu 4555.54 status iter_limit cp 1 active 13859 stalled 0 gaveup 0 hyper 57135 active 8325 
+# tai60b, Dec 21: infra/phase1/recipes/tai60b_hyper.par (tai60b_probe2m.par with cut.hyper = 10000:6:1000), -d 0, one core, total 4,980 s:
+node 0 - 410082479.4743 581315105.7725 606816823.0000 608215054.0500 B 0 r44 45 4980.416013
+pid 2472 depth 0 m 60 ready 1 base 606566822.50276327 bound 606816823 parent_nodes 5000000 parent_leaves 0 children 60 excluded 15 child_nodes 900509 child_leaves 0 cpu 20.286622 updated 0 scale 256 gl_loss 7.2436110973358154 retry_count 0 retry_visits 0 retry_leaves 0 retry_cpu 0.000000 retry_excluded 0 retry_solved 0 retry_limited 0 retry_invalid 0 child_solved 0 child_limited 45 child_invalid 0 child_updated 0 fix
+# the baseline on record, infra/phase1/runs/tai60b-geo-base: node 0 - 410082479.4743 581315105.7725 605515697.0000 608215054.0500 B 0 r44 52 5254.559590

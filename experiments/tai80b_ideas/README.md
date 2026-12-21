@@ -210,8 +210,11 @@ Dec 12 screen children by reduced costs. The current baseline, `tai60b-geo-base`
 reduced-cost step, 52 of the 60 children are generated and 4 branch. So tai60b's tree is
 nearly a path already, as tai35b's and tai40b's are, and the rows can only shorten it. Its use is
 as the cheapest whole-tree test with the reduced-cost keys, which no run here has had with count
-rows. Running when this was written: the same root with `tai60b_probe2m.par` and
-`10000:6:1000`, to see how many children the stronger bound leaves.
+rows. The same root with `tai60b_probe2m.par` and `10000:6:1000` (one core, 4,980 CPU s): the
+reduced-cost step takes 606,566,823 to **606,816,823** (gap 0.230%, the baseline's 0.444%) and
+leaves **45 children, 15 excluded**, against 52 and 8. The whole tree is a run for the fleet
+(`infra/phase1/specs/tai60b-hyper.spec`, both arms at one commit, about 58 CPU h for the
+baseline arm); not launched.
 
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
