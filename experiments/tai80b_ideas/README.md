@@ -169,8 +169,24 @@ strong (0.004 to 0.03) and the rows trade a few expensive shallow losses for man
 gains. So the first question for tai80b needs no solve: is any row above 0.01 of its norm on the
 saved depth-one states? Row 6's near twins are locations 9 and 11.
 
-Not run: the tai35b tree with both row kinds; a tree at n >= 40; a recipe with the reduced-cost
-keys on a real instance; tai30b and tai35b trees on the rebased build (tai25b's is identical).
+Both row kinds together, tai35b, the production-recipe tree below the 6,000-step root with the
+count rows (the tree of the table above, `cut.swap = 50` added; `coarsecuts/impl/results/levels_tai35b.txt`):
+
+| | count rows | count and swap rows |
+|---|---:|---:|
+| nodes, whole tree | 984 | 654 |
+| DNN iterations | 62,371 | 43,351 |
+| children that branch at depth one | 3 | 1 |
+| nodes at depth two | 102 | 34 |
+
+Optimum proved in both. Nine swap rows in the whole tree, seven of them priced: the two depth-one
+siblings that the count rows leave open are fathomed in their phase, and one more twin subtree
+goes at depth eight. So the two kinds do different work and their gains multiply here: the count
+rows shrink every subtree, the swap rows remove the twin images. (With neither, the same tree had
+871 nodes through depth five and 300 open at depth six when it was stopped.)
+
+Not run: a tree at n >= 40; a recipe with the reduced-cost keys on a real instance; tai30b and
+tai35b small-recipe trees on the rebased build (tai25b's is identical).
 
 ## Order of work
 
