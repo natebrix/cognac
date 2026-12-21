@@ -30,3 +30,8 @@ n50.on       depth  2: nodes  467  B  25 D  436 C   6 Q   0 E  0 P  0 | first so
 # 31:16   49  0          0  1,712
 # 31:15   26 of 49, B 0 (unfinished); 31:11 31:7 31:5 31:4 31:2 31:0 not started
 # nine whole parents: 441 children, 25 branch (5.7%), gap left 13,234,422 (mean 529,377, largest 1,046,022), 22,180 s
+# Dec 21, the wide search: the 6,000-step root with cut.hyper = 10000:6:5000 (457,271,859.41, CPU 4,265.72 s, 76,345 count rows, 7,803 active),
+# then depth one with the same setting (tree50s.sh in the session's work folder: root.sh, then level.sh as the arms above).
+n50.s5k      depth  1: nodes   50  B   8 D   39 C   3 Q   0 E  0 P  0 | first solves   9373 it  4670.1 s | phases  11:   4017 it  2283.9 s | inherited rows of 4+  380358
+n50.s5k      total: nodes 50, DNN iterations 13390, DNN CPU 6954 s
+# s5k    8 branch, gap left: sum 4579845, mean 572481, largest 1073126; 31:0 31:7 31:15 31:17 31:32 31:40 31:42 31:43

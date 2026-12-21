@@ -341,14 +341,19 @@ hours in the AWS runs, `docs/strong_branching_findings.md`, `docs/estimates_plan
 first level was run: the same recipe below the two 6,000-step roots, three arms
 (`coarsecuts/impl/results/levels_tai50b.txt`):
 
-| depth one, 50 children | no rows | count rows | count and swap rows |
-|---|---:|---:|---:|
-| root bound | 455,451,615 | 456,513,610 | 456,513,610 |
-| children that branch | 24 | 16 | 13 |
-| gap they leave, summed | 27.9M | 12.2M | 10.6M |
-| largest gap left | 2.47M | 1.66M | 1.47M |
-| DNN iterations | 19,035 | 16,288 | 15,518 |
-| DNN CPU s | 9,296 | 7,937 | 7,513 |
+| depth one, 50 children | no rows | count rows | count and swap rows | count rows, wide search |
+|---|---:|---:|---:|---:|
+| `cut.hyper` | unset | `300:6` | `300:6` | `10000:6:5000` |
+| root bound | 455,451,615 | 456,513,610 | 456,513,610 | 457,271,859 |
+| children that branch | 24 | 16 | 13 | **8** |
+| gap they leave, summed | 27.9M | 12.2M | 10.6M | **4.6M** |
+| largest gap left | 2.47M | 1.66M | 1.47M | 1.07M |
+| DNN iterations | 19,035 | 16,288 | 15,518 | 13,390 |
+| DNN CPU s | 9,296 | 7,937 | 7,513 | 6,954 |
+
+The last column was added on Dec 21 (the wide search, below). Its eight branching children
+(31:0, 7, 15, 17, 32, 40, 42, 43) are among the sixteen of `300:6`: a third of the plain tree's
+width at this level, a sixth of the gap left, at three quarters of the CPU.
 
 The three sets of branching children are nested. Count rows remove a third of them and more than
 half of the gap they leave; swap rows remove three more (59 rows in 24 phases, 56 priced). This is
