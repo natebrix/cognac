@@ -194,7 +194,7 @@ class Coordinator:
         delete them (cfg keep_unit_states keeps them). Results, solver logs and
         node traces stay."""
         spent, self.spent = self.spent, []
-        if self.cfg.get("keep_unit_states"):
+        if self.run.get("retain_states") or self.cfg.get("keep_unit_states"):
             return
         keys = [key for u in spent
                 for key in (u.get("in_key"), unit_key(self.run_id, u["uid"], "ckpt.state"),
@@ -210,6 +210,8 @@ class Coordinator:
 
     def _warm_gc(self, force=False):
         """every warm_gc_every seconds (default 600): the parent states nothing can need go"""
+        if self.run.get("retain_states"):
+            return  # the retained inputs of merged units can still name these parents
         every = self.cfg.get("warm_gc_every", 600)
         if not force and time.time() - self.last_warm_gc < every:
             return
@@ -574,6 +576,8 @@ class Coordinator:
                "cpu_s": t.times[0], "busy_wall_s": self.busy_wall, "units_merged": self.units_merged,
                "busy_fraction_merged": self.busy_wall / (self.cfg["slots"] * wall) if wall > 0 else 0,
                "incumbent": self.run.get("incumbent", {}).get("obj"), "coordinator": self.pace(counts)}
+        if self.run.get("retain_states"):
+            doc["retain_states"] = True
         self.b.put_bytes(run_key(self.run_id, "status.json"), json.dumps(doc, indent=1).encode())
         m = self.last_merge
         parts = lambda d: ", ".join(f"{k} {v:.1f}" for k, v in d.items() if v >= 0.05)
@@ -688,12 +692,12 @@ class Coordinator:
             drop_queues(self.b, self.run_id)   # its workers see it finished; nothing is sent to it again
         except Exception as e:
             self.log(f"coordinator: deleting the run's queues failed: {e!r}")
-        # the run is over: no node will start from a parent state again
-        for key in self.b.list(run_key(self.run_id, "warm") + "/"):
-            try:
-                self.b.delete(key)
-            except Exception:
-                pass
+        if not self.run.get("retain_states"):
+            for key in self.b.list(run_key(self.run_id, "warm") + "/"):
+                try:
+                    self.b.delete(key)
+                except Exception:
+                    pass
         # the last status.json says finished, with the final totals (a run
         # shorter than status_every would otherwise leave its first one)
         counts = self.b.count_by_status(self.run_id)
