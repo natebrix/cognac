@@ -73,7 +73,7 @@ def keep_lines(src, dst, k):
 
 class Worker:
     def __init__(self, backend, run_id, slots, solver=SOLVER, workdir=None, log=print,
-                 exit_when_idle=None, grace=90.0, follow=False):
+                 exit_when_idle=None, grace=90.0, follow=False, draining=None):
         self.b = backend
         self.follow = follow   # a run paused for its estimate: return, for qapctl to go on with its dives run
         self.run_id = run_id
@@ -86,7 +86,9 @@ class Worker:
         self.workdir = os.path.abspath(workdir or os.path.join("/tmp", f"qapworker-{run_id}-{os.getpid()}"))
         os.makedirs(self.workdir, exist_ok=True)
         self.name = f"{socket.gethostname()}/{os.getpid()}"
-        self.draining = threading.Event()
+        # set by SIGTERM or SIGINT (drain); qapctl worker --follow passes one event to every Worker it makes, so a
+        # signal between two runs still drains the next
+        self.draining = draining if draining is not None else threading.Event()
         self.lock = threading.Lock()
         self.run = self.b.get_run(run_id)
         if self.run is None:
@@ -392,8 +394,8 @@ class Worker:
                 self.log(f"worker {self.name} slot {slot}: heartbeat error {e!r}")
         wall = time.time() - t0
         have_out = os.path.exists(out)
-        if self.draining.is_set() and rc not in (0, 3):
-            killed = True                # died while draining (a SIGTERM to the whole tree): use the checkpoint
+        if self.draining.is_set() and rc < 0:
+            killed = True                # signalled while draining. A save error (exit 1) stays a failure.
         if rc == 0:
             outcome = "done"
         elif rc == 3 or (killed and self.draining.is_set() and have_out):
@@ -421,13 +423,17 @@ class Worker:
             return "released"
         prefix = unit_key(self.run_id, uid, f"a{attempt}")
         cpu = None
-        if have_out:
+        if have_out and outcome in ("done", "returned"):
             try:
                 state = State(out)
+                if outcome == "done" and state.nodes and not level:
+                    raise ValueError("worker exited successfully with open nodes")
                 cpu = state.times[0]
-            except Exception:
-                if follow and outcome in ("done", "returned"):
-                    raise
+                if not follow:
+                    del state
+            except (OSError, ValueError, IndexError, StopIteration) as e:
+                self.log(f"worker {self.name}: invalid output for unit {uid}: {e}")
+                outcome = "failed"
         result = {"uid": uid, "attempt": attempt, "worker": self.name, "slot": slot, "rc": rc,
                   "outcome": outcome, "wall": wall, "cpu": cpu, "killed": killed, "resumed_from_ckpt": resumed,
                   "host": self.host, "finished_at": time.time()}
@@ -586,6 +592,10 @@ class Worker:
                 last_run_check = now
                 if self._refresh_run().get("status") in ("finished", "stopped"):
                     return
+            if self.run.get("initial_units", 0) is None:
+                time.sleep(poll)
+                last_run_check = 0
+                continue
             if self.run.get("status") == "paused":
                 if self.follow and self.run.get("dives_run"):
                     return

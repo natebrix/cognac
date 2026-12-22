@@ -6,9 +6,11 @@ import os
 import sys
 import time
 
+from .backend import local_name  # noqa: F401  (a unit's name on a local disk)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bench"))
-from parallel import State, solver_tables  # noqa: E402  (the solver's state-file format, latest/state.h)
+from parallel import State, solver_problem_id, solver_tables  # noqa: E402  (state files, latest/state.h)
 
 SOLVER = os.path.join(ROOT, "latest", "bnbdrv")
 LANES = ("prio", "large", "small")
@@ -22,7 +24,16 @@ def unit_key(run_id, uid, *parts):
     return run_key(run_id, "units", uid, *parts)
 
 
-from .backend import local_name  # noqa: E402,F401  (a unit's name on a local disk)
+def require_initialized(run):
+    """A stop can change the status during setup. Only the completed split sets the count.
+    Old runs lack the field entirely and are checked against the root plan on restart."""
+    if "initial_units" in run and run["initial_units"] is None:
+        raise SystemExit(f"run {run['run_id']}: incomplete initialization, cannot use a partial frontier")
+
+
+def expected_units(run, meta):
+    """A legacy checkpoint after a merge has no count for the splits it already includes."""
+    return meta.get("units_expected", run.get("initial_units") if not meta.get("last_seq") else None)
 
 
 # ---------------------------------------------------------------- instance

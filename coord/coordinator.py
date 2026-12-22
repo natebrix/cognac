@@ -23,13 +23,16 @@ Each tick:
   5. write status.json; every publish_every seconds the public status
      (publish.py); when no unit is pending, the final report.
 """
+import collections
 import json
 import os
 import tempfile
 import time
+from contextlib import closing
 
-from .common import (LANES, SOLVER, State, fmt_secs, new_unit, plan_split, read_instance, run_key,
-                     solver_tables, unit_key, verify_incumbent, write_unit_state)
+from .common import (LANES, SOLVER, State, expected_units, fmt_secs, new_unit, plan_split, read_instance,
+                     require_initialized, run_key, solver_problem_id, solver_tables, unit_key,
+                     verify_incumbent, write_unit_state)
 from . import warm
 from .backend import check_queue_name
 from .guide import build_guide, format_guide, guide_active, node_matches_guide
@@ -54,6 +57,7 @@ class Coordinator:
         inst_text = self.b.get_bytes(run_key(run_id, "instance.dat")).decode()
         self.inst = read_instance(inst_text)
         self.spent = []   # units merged since the totals were last saved: their state files go after the save
+        self._threads = None   # the store's round trips side by side (_pool), made at first use
         self._load_totals()
         self.last_status = 0
         self.last_merge = None     # the last tick's merge round: {"s", "units", "capped"}
@@ -64,8 +68,65 @@ class Coordinator:
         self.up_since = time.time()   # this coordinator's own start: a later one in status.json is a restart
         self.publisher = Publisher(self)
 
+    def _initialize(self):
+        """Replay the first split. Unlike a returned unit, it has no merged parent to replay."""
+        if self.cfg.get("kind") == "dives":
+            from .dives import queue_dives
+            key = run_key(self.run_id, "initial.json")
+            data = self.b.get_bytes(key)
+            if not data:
+                raise SystemExit(f"run {self.run_id}: missing initial dives plan, cannot continue")
+            n = queue_dives(self.b, self.run_id, json.loads(data))
+        else:
+            key = run_key(self.run_id, "initial.state")
+            path = self._path("initial.state")
+            if not self.b.get_file(key, path):
+                raise SystemExit(f"run {self.run_id}: missing initial frontier, cannot continue")
+            frontier = State(path)
+            frontier.bind_problem(self.totals.problem)
+            n = self._make_units(frontier.nodes, parent=None)
+
+        # Publish readiness last. An operator may have stopped the run during a long split.
+        run = self.b.update_run(self.run_id, {"status": "running", "initial_units": n},
+                                expect={"status": "initializing"})
+        if run is None:
+            raise SystemExit(f"run {self.run_id} changed during initialization")
+        self.run = run
+        try:
+            self.b.delete(key)
+        except Exception:
+            pass  # an unused copy of the initial frontier is harmless
+
+    def _check_legacy_split(self):
+        """Before the initialization record, only the split plan and its ledger rows survive."""
+        data = self.b.get_bytes(unit_key(self.run_id, "root", "split.json"))
+        if data is None:
+            raise SystemExit(f"run {self.run_id}: missing initial split plan, cannot verify this frontier")
+        sizes = json.loads(data)["sizes"]
+        self._check_root_rows(sizes)
+        self.run = self.b.update_run(self.run_id, {"initial_units": len(sizes)})
+
+    def _check_root_rows(self, sizes, allow_missing=False):
+        """Only an interrupted split with a saved frontier can replace missing rows."""
+        for k, size in enumerate(sizes):
+            u = self.b.get_unit(self.run_id, f"u{k}")
+            if u is None and allow_missing:
+                continue
+            if not u or u["nodes"] != size or u.get("parent") is not None:
+                raise SystemExit(f"run {self.run_id}: incomplete initial split at u{k}, start a new run")
+
     def _path(self, name):
         return os.path.join(self.tmp, name)
+
+    def _pool(self):
+        """threads for the store's round trips (cfg merge_threads, 16): a split's units and the merges' prefetched
+        outputs. Each thread mostly waits on a request in flight; the S3, SQS and DynamoDB clients keep as many
+        connections (coord/backend.py)."""
+        if self._threads is None:
+            from concurrent.futures import ThreadPoolExecutor
+            self._threads = ThreadPoolExecutor(max(1, int(self.cfg.get("merge_threads", 16))),
+                                               thread_name_prefix="coord")
+        return self._threads
 
     # ------------------------------------------------------------ totals
     def _load_totals(self):
@@ -86,12 +147,22 @@ class Coordinator:
         self.busy_wall = meta.get("busy_wall", 0.0)
         self.units_merged = meta.get("units_merged", 0)
         self.dirty = False
+        if self.replay and self.run["status"] == "initializing":
+            self._initialize()
+        if self.replay and self.run["status"] in ("running", "paused"):
+            require_initialized(self.run)
+            if "initial_units" not in self.run and self.cfg.get("kind") != "dives":
+                self._check_legacy_split()
+        # A status index can briefly show an empty queue on AWS. Count planned units in
+        # the same checkpoint as the merge count, including splits reapplied on restart.
+        self.units_expected = expected_units(self.run, meta)
         # replay units merged after the saved totals (a crash between marking a
         # unit merged and saving the totals): their stats are not in the file
         replay = self.b.units_merged_after(self.run_id, self.last_seq) if self.replay else []
-        for u in sorted(replay, key=lambda d: d["merged_seq"]):
-            self.log(f"coordinator: replaying unit {u['uid']} (merge {u['merged_seq']})")
-            self._apply(u)
+        with closing(self._prefetching(sorted(replay, key=lambda d: d["merged_seq"]))) as ahead:
+            for u, out in ahead:
+                self.log(f"coordinator: replaying unit {u['uid']} (merge {u['merged_seq']})")
+                self._apply(u, out)
 
     def _save_totals(self):
         """the totals go to a new file named by the last merge they include, then
@@ -107,7 +178,7 @@ class Coordinator:
         self._crash_point("saving")
         self.b.put_bytes(run_key(self.run_id, "totals.json"), json.dumps(
             {"last_seq": self.last_seq, "totals_key": key, "busy_wall": self.busy_wall,
-             "units_merged": self.units_merged}).encode())
+             "units_merged": self.units_merged, "units_expected": self.units_expected}).encode())
         if self.totals_key != key:
             try:
                 self.b.delete(self.totals_key)
@@ -123,20 +194,24 @@ class Coordinator:
         delete them (cfg keep_unit_states keeps them). Results, solver logs and
         node traces stay."""
         spent, self.spent = self.spent, []
-        if self.cfg.get("keep_unit_states"):
+        if self.run.get("retain_states") or self.cfg.get("keep_unit_states"):
             return
-        for u in spent:
-            for key in (u.get("in_key"), unit_key(self.run_id, u["uid"], "ckpt.state"),
-                        unit_key(self.run_id, u["uid"], "ckpt.nodes.txt"),
-                        unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")):
-                if key:
-                    try:
-                        self.b.delete(key)
-                    except Exception:
-                        pass              # left for purge-states
+        keys = [key for u in spent
+                for key in (u.get("in_key"), unit_key(self.run_id, u["uid"], "ckpt.state"),
+                            unit_key(self.run_id, u["uid"], "ckpt.nodes.txt"),
+                            unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")) if key]
+        # 1,000 keys a request (S3's DeleteObjects; a key missing is no error): one delete a key was 4 round
+        # trips a merged unit, about 95 ms, 70% of a done unit's merge on tai60b-261205 and tho40-261210
+        # (docs/coordinator_throughput.md, Dec 15)
+        try:
+            self.b.delete_many(keys)
+        except Exception:
+            pass                          # left for purge-states
 
     def _warm_gc(self, force=False):
         """every warm_gc_every seconds (default 600): the parent states nothing can need go"""
+        if self.run.get("retain_states"):
+            return  # the retained inputs of merged units can still name these parents
         every = self.cfg.get("warm_gc_every", 600)
         if not force and time.time() - self.last_warm_gc < every:
             return
@@ -144,9 +219,11 @@ class Coordinator:
         # the units not yet merged, each status on the status index: gc skips merged units, and reading every
         # unit of the run took a median 30 s (up to 265 s) every 10 minutes on wil50-261126 (123,000 units)
         units = [u for s in UNMERGED for u in self.b.units_by_status(self.run_id, s)]
-        kept, deleted = warm.gc(self.b, self.run_id, units)
-        if deleted:
-            self.log(f"coordinator: parent states: {deleted} deleted, {kept} kept")
+        kept, deleted, failed = warm.gc(self.b, self.run_id, units)
+        if deleted or failed:
+            self.log(f"coordinator: parent states: {deleted} deleted, {kept} kept"
+                     + (f", {len(failed)} not deleted, for the next cleanup (first {failed[0][0]}: {failed[0][1]})"
+                        if failed else ""))
 
     def _crash_point(self, where):
         """tests only (tests/coord_test.py, crash_*): QAP_COORD_CRASH=WHERE:N exits
@@ -176,23 +253,24 @@ class Coordinator:
         self.prof = {"mark": 0.0, "fetch": 0.0, "apply": 0.0, "new_units": 0.0, "save": 0.0}
         for status in ("returned", "done"):
             units = self.b.units_by_status(self.run_id, status)
-            for i, u in enumerate(units):
-                # one unit at least a round, whatever reading the lists cost: progress every tick
-                if budget and n and time.time() - t0 >= budget:
-                    capped, left = True, left + len(units) - i
-                    break
-                tm = time.time()
-                seq = self.b.next_seq(self.run_id)
-                doc = self.b.update_unit(self.run_id, u["uid"], {"status": "merged", "outcome": status,
-                                                                  "merged_seq": seq},
-                                         expect={"status": status, "attempt": u["attempt"]})
-                self.prof["mark"] += time.time() - tm
-                if doc is None:
-                    continue           # changed under us; next tick
-                self._crash_point("marked")
-                self._apply(doc)
-                self._crash_point("applied")
-                n += 1
+            with closing(self._prefetching(units)) as ahead:
+                for i, (u, out) in enumerate(ahead):
+                    # one unit at least a round, whatever reading the lists cost: progress every tick
+                    if budget and n and time.time() - t0 >= budget:
+                        capped, left = True, left + len(units) - i
+                        break
+                    tm = time.time()
+                    seq = self.b.next_seq(self.run_id)
+                    doc = self.b.update_unit(self.run_id, u["uid"], {"status": "merged", "outcome": status,
+                                                                      "merged_seq": seq},
+                                             expect={"status": status, "attempt": u["attempt"]})
+                    self.prof["mark"] += time.time() - tm
+                    if doc is None:
+                        continue           # changed under us; next tick (its prefetched output is dropped)
+                    self._crash_point("marked")
+                    self._apply(doc, out)
+                    self._crash_point("applied")
+                    n += 1
             if capped and status == "returned":
                 left += self.b.count_status(self.run_id, "done")
                 break
@@ -219,8 +297,38 @@ class Coordinator:
         out["merged"] = self.units_merged
         return out
 
-    def _apply(self, u):
-        """add a merged unit's result to the totals and queue its open nodes"""
+    def _out_key(self, u):
+        return unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")
+
+    def _prefetching(self, units):
+        """(unit, the read of its out.state under way) for each unit in order, the reads running up to
+        cfg merge_prefetch (32) units ahead of the merges: one after another, a merge waited 26 ms a unit on its
+        output's read (docs/coordinator_throughput.md, Dec 15). An attempt's output never changes once the
+        worker has recorded it (outputs go to the store before the ledger), so the read made ahead is the one the
+        merge would make; a unit whose mark fails drops it. A dives run reads no output."""
+        if self.cfg.get("kind") == "dives":
+            for u in units:
+                yield u, None
+            return
+        ahead, pool = max(1, int(self.cfg.get("merge_prefetch", 32))), self._pool()
+        queue, rest = collections.deque(), iter(units)
+        try:
+            while True:
+                while len(queue) < ahead:
+                    u = next(rest, None)
+                    if u is None:
+                        break
+                    queue.append((u, pool.submit(self.b.get_bytes, self._out_key(u))))
+                if not queue:
+                    return
+                yield queue.popleft()
+        finally:
+            for _, f in queue:            # a round cut short by its budget: the reads not started are dropped
+                f.cancel()
+
+    def _apply(self, u, out=None):
+        """add a merged unit's result to the totals and queue its open nodes (out: the read of its out.state,
+        made ahead by _prefetching)"""
         if self.cfg.get("kind") == "dives":
             # a dives unit (coord/dives.py) adds no nodes and returns none; its state file is the
             # source run's, which must keep it (never in self.spent); `qapctl estimate` reads its dives
@@ -232,25 +340,41 @@ class Coordinator:
         prof = getattr(self, "prof", None) or {}
         t0 = time.time()
         p = self._path("out.state")
-        key = unit_key(self.run_id, u["uid"], f"a{u['attempt']}", "out.state")
-        if not self.b.get_file(key, p):
+        key = self._out_key(u)
+        data = None
+        if out is not None:
+            try:
+                data = out.result()
+            except Exception:
+                data = None               # read again below, as without the read ahead
+        if data is None:
+            data = self.b.get_bytes(key)
+        if data is None:
             raise RuntimeError(f"unit {u['uid']} merged without {key}")
+        with open(p, "wb") as f:
+            f.write(data)
         t1 = time.time()
         st = warm.rebase(State(p), self.tmp)
+        level = self.cfg.get("sample", {}).get("level")
+        if not level and st.nodes and u.get("outcome") != "returned":
+            raise ValueError(f"completed unit {u['uid']} still has open nodes")
         self.totals.add_stats(st)
         self.busy_wall += u.get("wall", 0.0)
         self.units_merged += 1
-        level = self.cfg.get("sample", {}).get("level")
         if not level:
             self._candidate(st, u["uid"])
         t2 = time.time()
         # A survey holds the cutoff fixed. Only a row comparison follows
         # a bounded draw of the children, and only from its first level.
-        if level and self.cfg["sample"].get("follow") and u["depth_min"] == level and st.nodes:
+        pending = st.nodes
+        if level and pending:
             from .row_sample import followups
-            self._make_units(followups(st, self.cfg["sample"]), parent=u["uid"])
-        elif not level and u.get("outcome") == "returned" and st.nodes:
-            self._make_units(st.nodes, parent=u["uid"])
+            survey = self.cfg["sample"]
+            pending = followups(st, survey) if survey.get("follow") and u["depth_min"] == level else []
+        if pending:
+            made = self._make_units(pending, parent=u["uid"])
+            if self.units_expected is not None:
+                self.units_expected += made
         if prof:
             prof["fetch"] += t1 - t0
             prof["apply"] += t2 - t1
@@ -268,6 +392,10 @@ class Coordinator:
         if plan is not None:
             pdoc = json.loads(plan)
             sizes, prio_k = pdoc["sizes"], pdoc.get("prio")
+            if sum(sizes) != len(nodes) or any(size <= 0 for size in sizes):
+                raise ValueError(f"invalid split of {parent or 'root'} for {len(nodes)} nodes")
+            if parent is None:
+                self._check_root_rows(sizes, allow_missing=True)
         else:
             # the queued units alone, counted on the status index: count_by_status here read every unit of the
             # run at each returned unit's merge, which on wil50-261126 (90,000 units) was most of a merge's 4.7 s
@@ -294,33 +422,54 @@ class Coordinator:
                 pdoc = {"sizes": sizes}
             self.b.put_bytes(plan_key, json.dumps(pdoc).encode())
         assert sum(sizes) == len(nodes), (parent, sizes, len(nodes))
-        pos = 0
-        created = []
+        # split.json is written before any of its units, so a split read back as new has none yet; a replay's may
+        fresh = plan is None
+        # tests only (tests/coord_test.py, longuid): QAP_TEST_UID_PAD=N gives the first units
+        # N generations' worth of uid at once, as a run 40-odd hours old has
+        pad = "".join(".0" for _ in range(int(os.environ.get("QAP_TEST_UID_PAD", "0") or 0)))
+        children, pos = [], 0
         for k, size in enumerate(sizes):
-            chunk = nodes[pos:pos + size]
+            children.append((k, f"{parent}.{k}" if parent else f"u{k}{pad}", nodes[pos:pos + size]))
             pos += size
-            # tests only (tests/coord_test.py, longuid): QAP_TEST_UID_PAD=N gives the first units
-            # N generations' worth of uid at once, as a run 40-odd hours old has
-            pad = "".join(".0" for _ in range(int(os.environ.get("QAP_TEST_UID_PAD", "0") or 0)))
-            uid = f"{parent}.{k}" if parent else f"u{k}{pad}"
-            have = self.b.get_unit(self.run_id, uid)
+        self.template.obj, self.template.perm, self.template.found = \
+            self.totals.obj, self.totals.perm, self.totals.found
+
+        def create(child):
+            """a unit's state file, then its ledger row (a worker can only find it after that), unless it exists"""
+            k, uid, chunk = child
+            have = None if fresh else self.b.get_unit(self.run_id, uid)
             if have is None:
                 doc = new_unit(self.run_id, uid, parent, chunk, self.cfg, lane="prio" if k == prio_k else None)
                 doc["warm"] = warm.node_refs(chunk)   # the parent states it starts from (coord/warm.py)
-                path = self._path("in.state")
-                self.template.obj, self.template.perm, self.template.found = \
-                    self.totals.obj, self.totals.perm, self.totals.found
+                path = self._path(f"in-{k}.state")   # beside the read states: their warm references stay "@warm/..."
                 write_unit_state(self.template, chunk, path)
                 self.b.put_file(doc["in_key"], path)
-                self.b.put_unit(self.run_id, doc)
-                have = doc
-            created.append((k, uid, have))
-        # send the priority unit first so an idle worker starts the guided dive immediately
-        order = sorted(created, key=lambda x: (0 if x[0] == prio_k else 1, x[0]))
-        for _, uid, have in order:
+                os.remove(path)
+                # put_unit is conditional: a unit already there is never rewritten
+                have = doc if self.b.put_unit(self.run_id, doc) else (self.b.get_unit(self.run_id, uid) or doc)
+            return k, uid, have
+
+        def send(item):
+            _, uid, have = item
             if not have.get("sent_at"):
                 self.b.send(self.run_id, have["lane"], {"run": self.run_id, "uid": uid})
                 self.b.update_unit(self.run_id, uid, {"sent_at": time.time()})
+
+        # each unit's calls in order, the units side by side: one after another they were 6 round trips a unit,
+        # about 60 ms, and a returned unit split one node a unit in a run's tail took 2.7 to 3.4 s
+        # (docs/coordinator_throughput.md, Dec 15). Every unit is made before any is sent, as before.
+        created = list(self._pool().map(create, children))
+        # send the priority unit first so an idle worker starts the guided dive immediately
+        order = sorted(created, key=lambda x: (0 if x[0] == prio_k else 1, x[0]))
+        if getattr(self.b, "ordered_queue", True):
+            # a queue that keeps its order (the local backend's) gets them in this order, as it always has:
+            # sent side by side, they reached it in any order and changed which units the workers ran first
+            for item in order:
+                send(item)
+        else:
+            if order and order[0][0] == prio_k:
+                send(order.pop(0))
+            list(self._pool().map(send, order))
         return len(sizes)
 
     # ------------------------------------------------------------ incumbent
@@ -427,6 +576,8 @@ class Coordinator:
                "cpu_s": t.times[0], "busy_wall_s": self.busy_wall, "units_merged": self.units_merged,
                "busy_fraction_merged": self.busy_wall / (self.cfg["slots"] * wall) if wall > 0 else 0,
                "incumbent": self.run.get("incumbent", {}).get("obj"), "coordinator": self.pace(counts)}
+        if self.run.get("retain_states"):
+            doc["retain_states"] = True
         self.b.put_bytes(run_key(self.run_id, "status.json"), json.dumps(doc, indent=1).encode())
         m = self.last_merge
         parts = lambda d: ", ".join(f"{k} {v:.1f}" for k, v in d.items() if v >= 0.05)
@@ -456,7 +607,7 @@ class Coordinator:
         for key, path in ((run_key(self.run_id, "params.par"), params), (run_key(self.run_id, "instance.dat"), inst)):
             if not os.path.exists(path) and not self.b.get_file(key, path):
                 return ""
-        return solver_tables(SOLVER, params, state_path, inst)
+        return solver_tables(SOLVER, params, state_path, inst, sol.get("flags", []))
 
     def report(self, state_path, wall):
         """the solver's RESULTS block for the merged statistics written at
@@ -512,6 +663,11 @@ class Coordinator:
         return text
 
     def finish(self):
+        require_initialized(self.run)
+        if not self.replay or self.run["status"] not in ("running", "paused"):
+            raise RuntimeError(f"run {self.run_id} is not ready to finish")
+        if self.units_expected is not None and self.units_merged != self.units_expected:
+            raise RuntimeError(f"run {self.run_id}: only {self.units_merged} of {self.units_expected} units merged")
         now = time.time()
         wall = now - self.t0
         t = self.totals
@@ -536,12 +692,12 @@ class Coordinator:
             drop_queues(self.b, self.run_id)   # its workers see it finished; nothing is sent to it again
         except Exception as e:
             self.log(f"coordinator: deleting the run's queues failed: {e!r}")
-        # the run is over: no node will start from a parent state again
-        for key in self.b.list(run_key(self.run_id, "warm") + "/"):
-            try:
-                self.b.delete(key)
-            except Exception:
-                pass
+        if not self.run.get("retain_states"):
+            for key in self.b.list(run_key(self.run_id, "warm") + "/"):
+                try:
+                    self.b.delete(key)
+                except Exception:
+                    pass
         # the last status.json says finished, with the final totals (a run
         # shorter than status_every would otherwise leave its first one)
         counts = self.b.count_by_status(self.run_id)
@@ -608,12 +764,13 @@ class Coordinator:
             if self.run.get("status") == "finished":
                 return self.b.get_bytes(run_key(self.run_id, "results.txt")).decode()
             counts = self.tick()
-            if not any(counts.get(s, 0) for s in PENDING):
-                self._save_totals()
-                return self.finish()
             if counts.get("dead"):
                 self._save_totals()
                 raise SystemExit(f"coordinator: {counts['dead']} unit(s) dead; see the ledger")
+            if not any(counts.get(s, 0) for s in UNMERGED) and (
+                    self.units_expected is None or self.units_merged >= self.units_expected):
+                self._save_totals()
+                return self.finish()
             if max_wall and time.time() - self.t0 > max_wall:
                 self._save_totals()
                 return None
@@ -672,6 +829,8 @@ def frontier_key(solver, sdir, instance, params, flags, env, ub, depth, trace):
             h.update(hashlib.sha256(f.read()).digest())
     file(solver)
     file(os.path.abspath(instance))
+    # Include implicit SYM/<name>.sym as well as an explicit -s.
+    h.update(solver_problem_id(solver, instance, flags).encode())
     for tok in flags:
         p = tok if os.path.isabs(tok) else os.path.join(sdir, tok)
         if os.path.isfile(p):
@@ -746,6 +905,7 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
         src = backend.get_run(sample["src"])
         if src is None:
             raise SystemExit(f"sample: no run {sample['src']}")
+        require_initialized(src)
         sd = backend.get_bytes(run_key(sample["src"], "instance.dat")) or b""
         with open(os.path.abspath(instance), "rb") as f:
             if hashlib.sha256(f.read()).digest() != hashlib.sha256(sd).digest():
@@ -758,6 +918,8 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
         e = dict(os.environ)
         e.update(env)
         record = settings_record(solver, sdir, params, flags, e)
+        problem = solver_problem_id(solver, instance, flags)
+        allow_legacy = sample.get("allow_legacy_state", False)
         if sample.get("level"):
             from .level import level_frontier
             if not cfg.get("trace") or visibility != "private":
@@ -769,14 +931,16 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
                 raise SystemExit("rows: use an unrestricted source without extra flags")
             frontier, picked, summary = level_frontier(backend, sample["src"], sample["level"],
                                                        sample.get("per_parent"), sample["seed"], tmp, record,
-                                                       log=log, row_plan=row_plan)
+                                                       log=log, row_plan=row_plan, problem=problem,
+                                                       allow_legacy=allow_legacy)
             cfg = dict(cfg, sample=dict(sample, by="rows" if row_plan else "parent", count=len(picked)))
         else:
             from .params_v1 import block_count, print_settings
             frontier, picked, by = sample_frontier(backend, sample["src"], sample.get("by"), sample["plan"],
                                                    sample.get("seed", 1), sample.get("mix", 0.2), tmp, record, log=log,
                                                    power=sample.get("power", 0.5),
-                                                   strategies=block_count(print_settings(solver, sdir, params, flags, e)))
+                                                   strategies=block_count(print_settings(solver, sdir, params, flags, e)),
+                                                   problem=problem, allow_legacy=allow_legacy)
             cfg = dict(cfg, sample={"src": sample["src"], "by": by, "plan": {str(k): v for k, v in sample["plan"].items()},
                                     "seed": sample.get("seed", 1), "mix": sample.get("mix", 0.2),
                                     "power": sample.get("power", 0.5)})
@@ -784,16 +948,15 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
     else:
         _frontier_pass(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
                        frontier, log)
-    _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
-                        frontier, log, visibility, guide=guide)
     if picked is not None:
         save_sample(backend, run_id, picked, cfg["sample"], summary)
+    nodes = _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth,
+                                tmp, frontier, log, visibility, guide=guide)
     c = Coordinator(backend, run_id, log=log)
-    st = State(frontier)
-    n = c._make_units(warm.rebase(st, c.tmp).nodes, parent=None)
-    log(f"coordinator: run {run_id}: " + (f"a sample of {cfg['sample']['src']}'s open nodes, {len(st.nodes)} of them"
+    n = c.run["initial_units"]
+    log(f"coordinator: run {run_id}: " + (f"a sample of {cfg['sample']['src']}'s open nodes, {nodes} of them"
                                           if picked is not None else
-                                          f"frontier at depth {frontier_depth} has {len(st.nodes)} open nodes") +
+                                          f"frontier at depth {frontier_depth} has {nodes} open nodes") +
         f", {n} units, {cfg['slots']} slots")
     shutil.rmtree(tmp)
     return c
@@ -857,7 +1020,8 @@ def _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, 
         inc["perm"] = [int(x) for x in st.perm]
     backend.put_bytes(run_key(run_id, "incumbent.json"), json.dumps(inc).encode())
     backend.create_queues(run_id, lanes=LANES if guide else ("large", "small"))
-    doc = {"run_id": run_id, "status": "running", "created": time.time(), "incumbent": inc,
+    backend.put_file(run_key(run_id, "initial.state"), frontier)
+    doc = {"run_id": run_id, "status": "initializing", "initial_units": None, "created": time.time(), "incumbent": inc,
            "visibility": visibility, "queues": "run",
            "config": cfg, "solver": {"flags": flags, "env": env, "ub": ub,
                                      "params": os.path.basename(params),
@@ -865,3 +1029,4 @@ def _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, 
     if guide:
         doc["guide"] = guide
     backend.put_run(run_id, doc)
+    return len(st.nodes)

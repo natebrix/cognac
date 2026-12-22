@@ -33,7 +33,9 @@ files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
         units' messages. Terminate its instances apart: infra/phase1/cleanup.sh)
   python3 -m coord.qapctl unpublish RUN --backend B   (a finished or stopped run that should not be
         listed: out of the catalog, its public files deleted, marked private; its record stays)
-  python3 -m coord.qapctl purge-states RUN --backend B   (a stopped or finished run: delete its
+  python3 -m coord.qapctl retain-states RUN --backend B   (a paused, drained solve: keep remaining
+        unit files and warm parents through resume and finish, without releasing the queue)
+  python3 -m coord.qapctl purge-states RUN --backend B [--include-retained]   (a stopped or finished run: delete its
         unit state files, the bulk of its store; ledger, totals, results, logs, traces stay)
   python3 -m coord.qapctl results RUN --backend B   (a paused or stopped solve: its RESULTS block as
         far as it went, results.txt's format, to runs/RUN/results_partial.txt and stdout; the estimate
@@ -44,7 +46,7 @@ files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
   python3 -m coord.qapctl estimate NEW --backend B [--out DIR]   (SRC's work so far plus the
         dives' estimate of the rest, by depth: estimate.txt and estimate.json; results_estimate.txt,
         the estimated tree in results.txt's layout)
-  python3 -m coord.qapctl params-v2 RUN --backend B [--to V2.par]   (a paused or stopped run from before
+  python3 -m coord.qapctl params-v2 RUN --backend B --allow-legacy-state [--to V2.par]   (a paused or stopped run from before
         params version 2, Dec 6, 2026: its params file and the states it will read again converted in place,
         the version-1 files kept under runs/RUN/params-v1/, so that this solver resumes, dives and samples it;
         coord/params_v1.py. coordinator, worker, resume, dives and estimate-flow refuse such a run until then)
@@ -74,6 +76,7 @@ import os
 import shlex
 import subprocess
 import sys
+import threading
 import time
 
 if __package__ in (None, ""):
@@ -81,7 +84,7 @@ if __package__ in (None, ""):
     __package__ = "coord"
 
 from coord.backend import open_backend  # noqa: E402
-from coord.common import ROOT, SOLVER, run_key, unit_key  # noqa: E402
+from coord.common import ROOT, SOLVER, require_initialized, run_key, unit_key  # noqa: E402
 from coord.coordinator import Coordinator, drop_queues, ensure_queues, init_run  # noqa: E402
 from coord.worker import Worker  # noqa: E402
 
@@ -102,10 +105,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["init", "coordinator", "worker", "status", "pause", "resume", "local",
                                        "aws-setup", "requeue-leased", "revive", "publish", "unpublish", "nodes", "export", "stop",
-                                       "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results",
+                                       "retain-states", "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results",
                                        "params-v2"])
     p.add_argument("run", nargs="?")
     p.add_argument("--backend", required=True)
+    p.add_argument("--include-retained", action="store_true",
+                   help="purge-states: explicitly delete states protected by retain-states")
     p.add_argument("--instance")
     p.add_argument("--params", default="PARAM/default.par", help="relative to latest/")
     p.add_argument("--extra", default="", help="solver flags, e.g. '-s SYM/nug20.sym -F 19:7'")
@@ -180,11 +185,18 @@ def main(argv=None):
     p.add_argument("--decide", type=float, default=None,
                    help="estimate-flow: stop the dives and solve when they would cost over this share of the "
                         "estimated rest (default 0.15, coord/dives.py DECIDE; 0: off)")
+    p.add_argument("--allow-legacy-state", action="store_true",
+                   help="params-v2 or --sample-from: accept old states with no problem ID only after checking "
+                        "the original instance and symmetry restrictions")
     p.add_argument("--to", metavar="V2.par", help="params-v2: the version-2 params file to convert to (relative to "
                                                     "latest/; default: the translation of the run's own)")
     p.add_argument("--exit-when-idle", type=float)
     p.add_argument("--max-wall", type=float)
     a = p.parse_args(argv)
+    if a.allow_legacy_state and a.command != "params-v2" and not (a.command in ("init", "local") and a.sample_from):
+        p.error("--allow-legacy-state requires params-v2 or --sample-from")
+    if a.include_retained and a.command != "purge-states":
+        p.error("--include-retained is only for purge-states")
     b = open_backend(a.backend)
 
     if a.command == "aws-setup":
@@ -193,6 +205,8 @@ def main(argv=None):
         return 0
     if not a.run:
         p.error("RUN is required")
+    if a.command in ("publish", "requeue-leased", "revive", "pause", "resume"):
+        require_initialized(b.get_run(a.run) or {})
 
     if a.command in ("init", "local"):
         env = dict(kv.split("=", 1) for kv in a.env)
@@ -215,6 +229,8 @@ def main(argv=None):
             else:
                 sample = {"src": a.sample_from, "by": a.sample_by, "plan": parse_plan(a.sample),
                           "seed": a.sample_seed, "mix": a.sample_mix, "power": a.sample_power}
+            if a.allow_legacy_state:
+                sample["allow_legacy_state"] = True
         elif a.sample:
             p.error("--sample requires --sample-from")
         init_run(b, a.run, a.instance, a.params, shlex.split(a.extra), env, a.ub, cfg_from(a),
@@ -246,46 +262,75 @@ def main(argv=None):
         require_v2(b, a.run, a.command)
     if a.command == "params-v2":
         from coord.params_v1 import convert_run
-        convert_run(b, a.run, params=a.to, solver=a.solver, log=log)
+        try:
+            convert_run(b, a.run, params=a.to, solver=a.solver, log=log, allow_legacy_state=a.allow_legacy_state)
+        except ValueError as exc:
+            raise SystemExit(f"params-v2: {exc}")
         return 0
     if a.command == "coordinator":
         out = Coordinator(b, a.run, log=log).loop(poll=a.poll, max_wall=a.max_wall)
         return 0 if out is not None else 3
     if a.command == "worker":
         run = a.run
+        # one drain for every run this worker goes through (--follow): a SIGTERM or SIGINT while it waits
+        # between two runs sets it (the last Worker's handler), and it exits before going on to any run
+        stop = threading.Event()
         while True:
             w = Worker(b, run, a.slots, solver=a.solver, workdir=a.workdir, log=log,
-                       exit_when_idle=a.exit_when_idle, follow=a.follow)
+                       exit_when_idle=a.exit_when_idle, follow=a.follow, draining=stop)
             w.run_forever()
             r = b.get_run(run) or {}
             nxt = r.get("dives_run")
             dec = r.get("decision") if r.get("config", {}).get("kind") == "dives" else None
-            if a.follow and not w.draining.is_set() and r.get("status") == "stopped" and dec \
+            if a.follow and not stop.is_set() and r.get("status") == "stopped" and dec \
                     and dec.get("verdict") == "solve":
                 # the estimate's decision point stopped the dives for the solve (coord/dives.py): back
                 # to the source run, which the estimate-flow resumed before stopping this one
-                src = r["config"]["source_run"]
+                src, st = r["config"]["source_run"], None
                 for _ in range(720):
-                    if (b.get_run(src) or {}).get("status") == "running":
+                    st = (b.get_run(src) or {}).get("status")
+                    # finished: resumed with nothing open, the solve finished at once, between two looks
+                    # here (its tree closed while it was paused: its workers take its queued units until
+                    # their next look at it, every 10 s); waiting for running, a worker waited an hour
+                    if st in ("running", "finished", "stopped") or stop.is_set():
                         break
                     time.sleep(5)
                 else:
                     log(f"worker: {run} stopped for the solve, but {src} did not resume in an hour")
                     return 1
+                if stop.is_set():
+                    return 0
+                if st != "running":
+                    log(f"worker: {run}'s estimate decided to solve, but {src} is {st} already: nothing to go back to")
+                    return 0
                 log(f"worker: {run}'s estimate decided to solve: back to {src}")
                 run = src
                 continue
-            if not a.follow or w.draining.is_set() or r.get("status") != "paused" or not nxt:
+            if not a.follow or stop.is_set() or r.get("status") != "paused" or not nxt:
                 return 0
             # --follow: the run paused for an estimate (qapctl estimate-flow): on to its dives run,
             # which exists once the run's units have returned and merged
+            st = None
             for _ in range(720):
                 if b.get_run(nxt) is not None:
+                    break
+                # no dives run if the paused run's tree closed while its units returned (estimate-flow
+                # finishes it), or if it was resumed or stopped meanwhile
+                st = (b.get_run(run) or {}).get("status")
+                if st != "paused" or stop.is_set():
                     break
                 time.sleep(5)
             else:
                 log(f"worker: {run} paused for {nxt}, which did not appear in an hour")
                 return 1
+            if stop.is_set():
+                return 0                  # drained while it waited, whatever came of the run meanwhile
+            if b.get_run(nxt) is None:
+                if st == "running":
+                    log(f"worker: {run} resumed before {nxt} was made: back to it")
+                    continue
+                log(f"worker: {run} paused for {nxt}, but is {st} without it")
+                return 0
             log(f"worker: {run} paused for its estimate: on to {nxt}")
             run = nxt
     if a.command == "dives-export":
@@ -348,8 +393,10 @@ def main(argv=None):
         return export_run(b, a.run, a.out, log=log)
     if a.command == "stop":
         return stop_run(b, a.run, log=log)
+    if a.command == "retain-states":
+        return retain_states(b, a.run, log=log)
     if a.command == "purge-states":
-        return purge_states(b, a.run, log=log)
+        return purge_states(b, a.run, log=log, include_retained=a.include_retained)
     if a.command == "results":
         return partial_results(b, a.run, log=log)
     if a.command == "requeue-leased":
@@ -444,7 +491,27 @@ def partial_results(b, run_id, log=print):
     return 0
 
 
-def purge_states(b, run_id, log=print):
+def retain_states(b, run_id, log=print):
+    """Keep the remaining state files of one solve, before resuming it."""
+    run = b.get_run(run_id)
+    if not run or run.get("status") != "paused" or run["config"].get("kind") == "dives":
+        log(f"run {run_id}: retain-states requires a paused solve")
+        return 1
+    counts = b.count_by_status(run_id)
+    if not counts.get("queued") or any(n for s, n in counts.items() if s not in ("queued", "merged")):
+        log(f"run {run_id}: expected queued work and all other units merged, got {counts}")
+        return 1
+    # A separate run field survives restarts without replacing config or being copied to dives.
+    b.update_run(run_id, {"retain_states": True})
+    saved = b.get_run(run_id)
+    if not saved.get("retain_states") or saved.get("status") != "paused":
+        log(f"run {run_id}: could not confirm retention on a paused solve")
+        return 1
+    log(f"run {run_id}: retention enabled for unit and parent states, still paused")
+    return 0
+
+
+def purge_states(b, run_id, log=print, include_retained=False):
     """delete a stopped or finished run's unit state files (in.state, each
     attempt's out.state, checkpoints) and parent states (warm/): the bulk of
     its store, which nothing reads once the run is over. The ledger, the
@@ -453,12 +520,17 @@ def purge_states(b, run_id, log=print):
     if run is None or run.get("status") not in ("stopped", "finished"):
         log(f"run {run_id} is {run and run.get('status')}: purge-states is for a stopped or finished run")
         return 1
+    if run.get("retain_states") and not include_retained:
+        log(f"run {run_id}: retained states protected, use --include-retained to delete them")
+        return 1
     keys = [k for k in b.list(run_key(run_id, "units") + "/")
             if k.endswith(".state") or k.endswith("ckpt.nodes.txt") or k.endswith("ckpt.trace.txt")]
     keys += b.list(run_key(run_id, "warm") + "/")   # the parent states (coord/warm.py)
-    b.delete_many(keys)
-    log(f"run {run_id}: {len(keys)} unit state files and parent states deleted")
-    return 0
+    failed = b.delete_many(keys) or []
+    log(f"run {run_id}: {len(keys) - len(failed)} unit state files and parent states deleted"
+        + (f"; {len(failed)} not deleted (first {failed[0][0]}: {failed[0][1]}): run purge-states again"
+           if failed else ""))
+    return 1 if failed else 0
 
 
 def write_nodes(b, run_id, out, log=print):

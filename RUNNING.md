@@ -79,6 +79,8 @@ Other flags (`./bnbdrv` with no arguments prints help):
 | `-k X` | with `-o`, checkpoint every X CPU seconds |
 | `-t X` | with `-o`, stop after X CPU seconds, saving the state; exit code 3 |
 | `-r F` | resume from state file F instead of the root |
+| `--print-problem-id` | print the checkpoint fingerprint of the instance and effective symmetry, then exit |
+| `--allow-legacy-state` | accept a pre-v11 state after independently checking its instance and symmetry |
 | `--print-settings` | print the resolved settings (below) and exit; needs no instance. With `-p F` the params file's settings, hash and blocks are included |
 | `--print-blocks` | with `-p F`: print the blocks as the settings hash covers them (conditions and the values that act, no names) and exit |
 | `--allow-settings-change` | with `-r`: resume a state file written under other settings (a warning instead of a refusal) |
@@ -94,7 +96,7 @@ nothing. Its key's removal changed the settings hash, as did the other
 removals of that day (the cut phase's rounds form, `pool.cp`, the ADMM
 experiments) and the end of the hash's special cases (every policy key is
 now hashed, defaults included), so a state file written before then
-resumes only with `--allow-settings-change`.
+also needs `--allow-settings-change` to resume under the current settings.
 
 A flag without its argument, a number that does not parse (`-u 3O00`), an
 unknown option, two instance files, `-F` with `-r`, and `-t` or `-k` without
@@ -160,7 +162,7 @@ default changes it, and the blocks as `--print-blocks` prints them.
   set away from their defaults). `-r` refuses a file whose hash differs from
   the run's own settings, printing both records, unless
   `--allow-settings-change` is given. Version 7 and older files have no
-  record and load as before. `bench/parallel.py` keeps the line verbatim in
+  settings record. `bench/parallel.py` keeps the line verbatim in
   the task files it writes, so its workers are checked too.
 - **Launchers check a golden dump.** `fullrun/settings.sh`'s `fullrun_check`
   diffs the binary's dump under `fullrun/fullrun.par` against the committed
@@ -313,6 +315,29 @@ state and stops it at the next node. Since version 8 the file also records
 the settings the run resolved ("Settings" above), and `-r` refuses a file
 written under other settings unless `--allow-settings-change` is given.
 
+**Check the exit code.** With `-o`, the driver writes a temporary file and
+renames it over the checkpoint only after a successful close. A failed
+periodic, stop or final save exits 1. The last successful checkpoint may
+still be on disk. A timed or signalled stop with a saved frontier uses
+exit 3. A normal finish or intentional `-d` pass exits 0.
+
+**Match the problem.** Version 11 records a 64-bit fingerprint of the
+original dimension, matrices, shift and parsed symmetry restrictions.
+Use `./bnbdrv --print-problem-id ../qaplib/nug12.dat` from `latest/` to
+compare it with the second line of a checkpoint. Moving or reformatting
+the data preserves the fingerprint if the same symmetry applies. After
+renaming an instance, pass the original `-s` file if the default lookup
+would change. This detects accidental mix-ups. Neither override flag
+permits a mismatch.
+
+**Older checkpoints.** Versions 1–10 lack this fingerprint. After checking
+the original data and symmetry yourself, add `--allow-legacy-state` to
+the resume command and save to a new path with `-o`. The new file is bound
+to that problem. The parallel launcher accepts the same option with
+`--resume` for versions 8–10. Use the serial driver for earlier files.
+Keep distributed runs on their launch build. See [coordinator migration](coord/README.md)
+for runs from before params version 2.
+
 With the DNN bound, a branched node's final ADMM state (Z and Y), from
 which its children start, is held in memory only. It goes into the state file
 (version 6) only with `ship.bits = 16|32|64` in the params file (bf16, fp32
@@ -459,8 +484,7 @@ after the other three; a run resumed from a state file before version 7 has no
 causes for its first part). Runs without the DNN bound print exactly what they did.
 
 With DNN strong branching (`strong =`, below) the head has one more line and
-a fourth table follows, both only where it chose a line (state version 10,
-written only then: other state files stay version 9):
+a fourth table follows, both only where it chose a line.
 
 ```
  strong branch: 7 nodes, 448 child solves, 5220 iterations, 12.2 s
@@ -577,7 +601,8 @@ and the cut phase ran. Every tracked file was converted by `tools/params_v1_to_v
 version-1 level it comes from; two files that set a depth limit say to pass `-d`); the old files and the solver
 that reads them are at git tag `params-v1`. The new solver refuses a version-1 file with a message that names
 both, and a state file written before resumes only with that build; a coordinator run from before resumes on
-this one once `python3 -m coord.qapctl params-v2 RUN --backend B` has converted it in place (coord/params_v1.py).
+this one after verifying the original data and symmetry and converting the run in place
+with `python3 -m coord.qapctl params-v2 RUN --backend B --allow-legacy-state` (coord/params_v1.py).
 `python3 tools/params_v1_to_v2.py translate OLD.par NEW.par` converts a file; `check OLD.par [NEW.par]` compares
 the two at every depth and on a grid of gaps.
 
@@ -1336,9 +1361,8 @@ and `sb.exp` as lists by depth.)
 - **What it costs, and where it is counted.** Its CPU is the run's: in the total
   time, in the level table's time at the node's depth, and on its own in the
   RESULTS line `strong branch: N nodes, S child solves, I iterations, T s` and
-  the table "Strong branching by level" (state files of version 10, written only
-  once strong branching has chosen a line: until then, and in every run without
-  it, state files are version 9 as before). A child solve, a retry included, is
+  the table "Strong branching by level". State version 11 always includes
+  the counters introduced in version 10. A child solve, a retry included, is
   not a node. One node costs (2 x `sb.k` x m - `sb.k`^2) x `sb.iters`
   iterations at dimension m - 1 at most (`experiments/branching_lab/budget` for
   the open instances: about 1% of a run at depth 1, more than the run at depth 3).
@@ -1361,8 +1385,8 @@ and `sb.exp` as lists by depth.)
   strong branching does not change what rules 8 and 9 or the estimator's `est.xbar`
   see at a node where strong branching does not choose the line.
 - `make sb` (`tests/sb_test.py`) checks the statistics, the trace, the progress
-  file, `bench/parallel.py`'s totals, the gate, and that a state file is version
-  10 only once strong branching ran.
+  file, `bench/parallel.py`'s totals, the gate and the strong-branching counters
+  with the feature enabled, gated off and disabled.
 
 ## Correctness checks
 

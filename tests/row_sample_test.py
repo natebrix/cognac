@@ -112,6 +112,10 @@ def exercise(tmp):
         for depth, n in ((2, len(expected)), (3, 2 * len(expected))):
             process(w, depth, n)
             assert c.merge_ready() == n
+            if depth == 2:
+                c = Coordinator(b, run, log=lambda s: None)
+                assert c.units_expected == 3 * len(expected)
+                assert c.units_merged == len(expected)
         assert b.count_by_status(run) == {'merged': 3 * len(expected)}
         assert c.loop(max_wall=2, poll=.01)
         # collect.sh reads the third line as a machine-readable verdict.

@@ -120,7 +120,7 @@ def publish(folder, summaries, *, sample_files=None):
 
     # Only the collector's solve records. Keep bucket.txt, userdata, raw
     # exports and any personal files in the run directory out of the commit.
-    names = ("collect.txt", "compare.txt", "incumbent.json", "nodes.txt.gz",
+    names = ("collect.txt", "collect_times.txt", "compare.txt", "incumbent.json", "nodes.txt.gz",
              "readout.md", "region.txt", "results.txt", "status.json")
     if sample_files is None:
         records = [folder / name for name in names if (folder / name).is_file()]

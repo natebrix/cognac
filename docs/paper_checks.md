@@ -1,6 +1,6 @@
 # Checks for the solver paper (Dec 5, 2026)
 
-The solver paper's verification paragraph (`docs/solver_paper/sec6_results.tex` on `claude/solver-paper`) has a
+The solver paper's verification paragraph in [the archived draft](https://github.com/natebrix/cognac/blob/archive/claude/solver-paper/docs/solver_paper/sec6_results.tex) has a
 todo before submission. This note answers the parts that need no new run: the trees, tai60b's second solve and
 the final leaves. The nug30 row from 6,126 is `nug30-261206` (`infra/phase1/specs/nug30.spec`), below.
 

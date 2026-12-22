@@ -27,6 +27,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -155,6 +156,7 @@ def main():
     if a.flow:
         failed += flow(a, dat, env, true_nodes)
         failed += decide_flow(a, dat, env, true_nodes)
+        failed += follow_waits(a, dat, env)
     print("PASS" if not failed else f"FAIL: {failed} checks")
     return 1 if failed else 0
 
@@ -286,14 +288,73 @@ def decide_flow(a, dat, env, true_nodes):
                 if "**COMPLETE**: solved" not in ro or "DECIDED TO SOLVE" not in ro:
                     print("FAIL: the readout does not say the estimate decided to solve")
                     bad += 1
-                if "back to" not in open(f"{d}/w.log").read():
+                # back to the solve; or, if the solve's tree closed while it was paused (its worker takes its
+                # queued units until its next look at the run, every 10 s), the solve finished as it resumed
+                wlog = open(f"{d}/w.log").read()
+                if "decided to solve: back to" not in wlog and "nothing to go back to" not in wlog:
                     print("FAIL: the worker did not come back from the dives run")
+                    bad += 1
+                # a worker that follows the dives run once the solve has finished (as the line above's has
+                # when the tree closed during the pause) exits at once: it waited an hour for the solve to
+                # run again, and a SIGTERM did not stop it (Dec 16)
+                w2 = popen("worker", run + "-dives", "--backend", be, "--slots", "2", "--workdir", f"{d}/w2",
+                           "--follow", log=f"{d}/w2.log")
+                try:
+                    w2rc = w2.wait(timeout=60)
+                except subprocess.TimeoutExpired:
+                    w2rc = None
+                w2log = open(f"{d}/w2.log").read()
+                print(f"decide: a worker following {run}-dives after the solve finished: exit {w2rc}")
+                if w2rc != 0 or "nothing to go back to" not in w2log:
+                    print(f"FAIL: a worker following {run}-dives did not exit when {run} had finished")
                     bad += 1
         finally:
             for p in PROCS:
                 if p.poll() is None:
                     p.kill()
                     p.wait()
+    return bad
+
+
+def follow_waits(a, dat, env):
+    """worker --follow waiting for a paused run's dives run (Dec 17): it exits when the run finishes without
+    one, and on a SIGTERM even if the dives run appears in the same 5 s wait (it went on to the dives run)"""
+    bad = 0
+    for case in ("finished", "sigterm"):
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                be = f"local:{d}/store"
+                b = open_backend(be)
+                run = "fw"
+                qapctl("init", run, "--backend", be, "--instance", dat, "--params", "PARAM/default.par",
+                       "--ub", str(a.opt), "--slots", "2", "--budget", "0.3", "--frontier-depth", "1",
+                       "--visibility", "private", env=env)
+                b.update_run(run, {"status": "paused", "dives_run": run + "-dives"})
+                w = popen("worker", run, "--backend", be, "--slots", "2", "--workdir", f"{d}/w", "--follow",
+                          log=f"{d}/w.log")
+                time.sleep(6)                      # the worker is in its wait (a look every 5 s)
+                waiting = w.poll() is None
+                if case == "finished":
+                    b.update_run(run, {"status": "finished"})
+                else:
+                    w.send_signal(signal.SIGTERM)
+                    b.put_run(run + "-dives", dict(b.get_run(run), run_id=run + "-dives", status="finished"))
+                try:
+                    rc = w.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    rc = None
+                log = open(f"{d}/w.log").read()
+                moved = f"on to {run}-dives" in log
+                print(f"follow ({case}): waiting {waiting}, exit {rc}, went on to the dives run: {moved}")
+                if not waiting or rc != 0 or moved:
+                    print(f"FAIL: worker --follow did not exit when its paused run "
+                          + ("finished without its dives run" if case == "finished" else "was drained"))
+                    bad += 1
+            finally:
+                for p in PROCS:
+                    if p.poll() is None:
+                        p.kill()
+                        p.wait()
     return bad
 
 

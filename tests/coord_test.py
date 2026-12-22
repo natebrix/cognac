@@ -59,7 +59,7 @@ node, fathom, enumerate and Frank-Wolfe totals exactly.
   rootcache  nug18 with the DNN (the nug30 recipe's params) and --frontier-depth 1:
              run b, with run a's data, settings and incumbent, reads a's frontier
              pass from the root cache, its nodes' parent states too, and both
-             reproduce the serial totals
+             reproduce the serial totals. Only b retains its states through finish.
   tworuns    two runs on one backend at the same time, each on its own
              queues; one is paused partway with units queued (as an estimate
              leaves its solve) and the other must finish meanwhile; the paused
@@ -269,11 +269,33 @@ def two_runs(name, py, base, inst, opt, aws_endpoint=None):
             r.cleanup()
 
 
+def stored_parent(store, run):
+    """Give at least one real input an external DNN parent even if the cache stored it inline."""
+    from coord import warm
+    for u in store.units_by_status(run, "queued"):
+        if u.get("warm"):
+            key = warm.warm_key(run, u["warm"][0])
+            return key, store.get_bytes(key)
+        data = store.get_bytes(u["in_key"])
+        token = re.search(rb" (dnn64:[^\s]+)", data)
+        if token:
+            name = "123456789abcdef0.dnn"
+            key = warm.warm_key(run, name)
+            store.put_bytes(key, token[1] + b"\n")
+            store.put_bytes(u["in_key"], data.replace(token[1], b"@warm/" + name.encode()))
+            store.update_unit(run, u["uid"], {"warm": [name]})
+            return key, token[1] + b"\n"
+    raise AssertionError("no DNN parent in cached frontier")
+
+
 def root_cache(name, py, base, inst, opt):
     """run a's frontier pass goes to the root cache; run b, the same problem, settings and incumbent,
     reads it back instead of running it (its init log says so), parent states included (the depth-1
     nodes were bounded with the DNN: their children start from them); both match the serial run"""
+    import json
+    from coord import warm
     from coord.backend import open_backend
+    from coord.coordinator import Coordinator
     par = "../infra/phase1/recipes/nug30.par"
     inst, opt = "nug18", 1930
     ref = serial_with(inst, opt, par)
@@ -282,9 +304,34 @@ def root_cache(name, py, base, inst, opt):
     a, b = (Run(py, be, f"{name}_{x}", inst, opt, extra) for x in "ab")
     store = open_backend(be)
     problems = []
+    run = b.run_id
+
+    def ctl(cmd, *extra):
+        return b.ctl(cmd, run, *b.args, *extra).returncode
+
     try:
         for r in (a, b):
             r.ctl(*r.init, log=os.path.join(r.tmp, "init.log"))
+            if r is b:
+                # Enable retention after init. An existing coordinator must see it on its next
+                # tick, then a new coordinator must honor it through merge and finish.
+                if ctl("retain-states") == 0:
+                    problems.append("enabled retention on a running solve")
+                ctl("pause")
+                before = store.get_run(run)
+                parent, payload = stored_parent(store, run)
+                c = Coordinator(store, run, log=lambda *_: None)
+                if ctl("retain-states") or store.get_run(run) != dict(before, retain_states=True):
+                    problems.append("retain-states failed or changed the paused solve")
+                # An old parent no queued unit names would normally be collected.
+                old = warm.warm_key(run, "0123456789abcdef.dnn")
+                store.put_bytes(old, b"old")
+                os.utime(store._path(old), (1, 1))
+                c.tick()
+                c._warm_gc(force=True)
+                if not store.exists(old):
+                    problems.append("parent collected during retention")
+                ctl("resume")
             try:
                 wait_all([r.coordinator(), r.worker("w1")], 300)
             except subprocess.TimeoutExpired:
@@ -305,6 +352,23 @@ def root_cache(name, py, base, inst, opt):
         if got[0] != got[1] or got[0][0] != ref[0] or got[0][1] != ref[1]:
             problems.append(f"totals {got[0]} and {got[1]} against the serial {ref}")
         units = store.all_units(b.run_id)
+        if store.list(f"runs/{a.run_id}/warm/") or any(store.exists(u["in_key"]) for u in store.all_units(a.run_id)):
+            problems.append("default cleanup left states behind")
+        if not json.loads(store.get_bytes(f"runs/{run}/status.json")).get("retain_states"):
+            problems.append("retention missing from final status")
+        if ctl("purge-states") == 0:
+            problems.append("purged protected states without explicit override")
+        if not payload or store.get_bytes(parent) != payload:
+            problems.append("initial warm parent missing or changed after finish")
+        # Restore every input in a clean directory and fetch its referenced parents.
+        restored = os.path.join(b.tmp, "in.state")
+        for u in units:
+            if not store.get_file(u["in_key"], restored) or warm.fetch(store, run, restored):
+                problems.append(f"could not restore {u['uid']} with its parents")
+                break
+        if ctl("purge-states", "--include-retained") or store.list(f"runs/{run}/warm/") or \
+                any(store.exists(u["in_key"]) for u in units):
+            problems.append("explicit purge left retained states behind")
         b.stats = {"units": len(units), "retried": sum(u["attempt"] > 1 for u in units),
                    "returned": sum(u.get("outcome") == "returned" for u in units), "resumed": 0}
         b.public = problems

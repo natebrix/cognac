@@ -31,10 +31,37 @@ shared two queues, and another run's large units kept a run's small ones unread
 are gone, gets them when its coordinator starts, which sends its queued units to
 them (`ensure_queues`; a unit sent twice is harmless).
 
+**Interrupted initialization.** If the run record says `initializing`, restart
+the coordinator with `python3 -m coord.qapctl coordinator RUN --backend B`.
+For an estimate, repeat the original `estimate-flow` command on the source run.
+If there is no run record yet, repeat `init` with the original arguments.
+
+Before the run becomes visible, the coordinator saves the frontier or the
+ordered dives plan. Workers wait while it creates and queues the initial units.
+A restart fills in missing units from that same split without bounding the root
+again. Once the run is ready, the coordinator records the initial unit count
+and removes the extra copy. A count of zero means the frontier pass closed
+the tree. The coordinator tracks further splits alongside the merge totals so
+an empty queue index alone cannot end the run.
+
+For older solves, a restart checks the original split plan against the ledger.
+If the plan or a planned unit is missing, start a new run with a new ID.
+Those runs have no saved frontier from which to recover missing work.
+
+**Legacy checkpoints.** State version 11 records the instance and effective
+symmetry restrictions. For a paused or stopped run from before params
+version 2, verify both against the original run before converting. Then use
+`python3 -m coord.qapctl params-v2 RUN --backend B --allow-legacy-state`.
+The converter uses the stored instance, its original filename and the run's
+symmetry flags. It saves the originals under `runs/RUN/params-v1/`. To sample
+a legacy source without changing it, add the same flag to `init --sample-from`.
+The flag only permits files that lack an identity. An existing identity must
+match in either case.
+
 The readout (`coord/readout.py`, Nov 19): one Markdown page per run, `runs/RUN/readout.md`, which
 the coordinator writes when the run finishes or is stopped (a dives run's finish writes its
 source's: an estimate run's readout is its estimate) and `qapctl readout RUN [--save] [--out F]`
-makes at any time. Its first line is the verdict (COMPLETE, PART-WAY, RUNNING, PAUSED, STOPPED);
+makes at any time. Its first line is the verdict (COMPLETE, PART-WAY, INITIALIZING, RUNNING, PAUSED, STOPPED);
 the warnings follow: a status not written for 15 minutes, dead units, and an estimate's flags
 (`coord/dives.py`, `flags`): PART-WAY (pending dives units imputed), GAP, HEAVY TAIL (the 10 largest
 dives over half the rest), FEW DIVES (most strata one dive), SETUP-BOUND (setup over the dives'
@@ -131,7 +158,16 @@ coordinator runs (`tools/tree_check.py`) and root-cache sharing.
   the same units). The totals are saved to a new file named by the last
   sequence they include, and then `totals.json` points at it, so one write
   switches both. A restarted coordinator replays everything merged after
-  that sequence. Each tick merges the returned units first (their open nodes
+  that sequence. The marks are made one at a time, in sequence order; around them
+  the store's round trips run side by side (Dec 15): the units' outputs are read up
+  to 32 units ahead of their merges (`merge_prefetch`; a unit whose mark fails drops
+  its read), a split's units are written on 16 threads (`merge_threads`), each
+  unit's own calls in order (state file, ledger row, message; the messages one after
+  another, in order, where the queue keeps one: the local backend's), and the merged units'
+  state files go 1,000 to a request, as do the parent states the cleanup deletes.
+  One after another, these round trips held a merge to 136 ms a done unit and about
+  3 s a returned unit split in a run's tail, slower than tai60b-261205's 260 slots
+  finished them (`docs/coordinator_throughput.md`, Dec 15). Each tick merges the returned units first (their open nodes
   are the queue's next work; a done unit only adds to the totals), for at most
   `--merge-budget` seconds (60), and leaves the rest to the next tick, so the
   status, the lease repair and the public status keep their cadence however
@@ -202,6 +238,29 @@ coordinator runs (`tools/tree_check.py`) and root-cache sharing.
   start from it; the run's parents when it finishes. `qapctl stop` gives a run
   up, `qapctl purge-states` deletes a stopped or finished run's state files.
 
+- **Retaining a solve for later checks.** While the solve is paused, wait
+  until all units are queued or merged and stop the old coordinator. From a
+  checkout with retention support, run
+
+  ```sh
+  python3 -m coord.qapctl retain-states RUN --backend B
+  ```
+
+  This marks just that solve in the ledger. It leaves the queue, pause and
+  solver settings alone. Start a coordinator with retention support, check
+  for `"retain_states": true` in a fresh `qapctl status` report, then resume
+  normally when ready. Use that build for every restart and for cleanup.
+  Older tools ignore this marker.
+
+  The coordinator keeps existing and future unit inputs, outputs, latest
+  checkpoints and warm parents through merges and finish. Budget for the
+  growing store. Earlier deletions, overwritten checkpoint versions and
+  missing inputs cannot be recovered this way. Verify a separate backup and
+  restore the inputs with their referenced parents before any cleanup.
+  A retained run requires an explicit `purge-states --include-retained`
+  after it finishes or is stopped. The marker survives a purge as a record
+  of the retention policy.
+
 - **Estimate runs** (`coord/dives.py`; `docs/estimates_plan.md`). An estimate is the start
   of a solve. The solve runs for a wall-clock budget, then `qapctl pause` (or `estimate-flow`)
   pauses it, and its units return their open nodes. Then `qapctl dives SRC --as NEW` makes a
@@ -216,7 +275,11 @@ coordinator runs (`tools/tree_check.py`) and root-cache sharing.
 
   `qapctl estimate-flow RUN --solve-wall S --dive-budget T [--decide F]` does all of it in place
   of the coordinator, restartably; `worker --follow` goes from RUN to RUN-dives (and back, when the
-  decision point stops the dives for the solve: above). SRC stays paused:
+  decision point stops the dives for the solve: above). It exits instead when there is nothing to
+  follow: RUN finished or stopped before its dives run was made (its tree closed while it was paused,
+  as RUN's workers take its queued units until their next look at it, every 10 s), or the solve it
+  would go back to finished as it resumed; and on a SIGTERM while it waits (Dec 16: it waited an hour
+  for the solve to run again, deaf to SIGTERM). SRC stays paused:
   `qapctl resume` sends its queued units again and the solve goes on. The dives run has
   queues of its own, so SRC's queued messages wait in SRC's. `tests/dives_test.py [--flow]` (nug17): the estimate within 15% (1.03
   and 1.06 on the first runs), and the resumed solve's totals equal a serial run's; `--decide`
