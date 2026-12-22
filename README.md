@@ -8,6 +8,9 @@ for commit. The tag `run/nug30-2026-11-16-m2pro` preserves the nug30 run at `5f6
 
 See [RUNNING.md](RUNNING.md) for how to build, run, and benchmark the branch-and-bound solver, and [CONTRIBUTING.md](CONTRIBUTING.md) for how collaborators measure and log the impact of changes.
 
+Start new work from **`main`**. The [solver integration notes](docs/solver_integration.md)
+cover the sko49 recipe, optional cuts, and how to resume runs from earlier builds.
+
 ## Archived branches
 
 Each annotated tag preserves the last commit of the branch named after the `archive/` prefix.

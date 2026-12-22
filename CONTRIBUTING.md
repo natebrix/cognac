@@ -7,10 +7,9 @@ performance results.
 
 ## Branches
 
-- `cognac` is the integration branch. Branch from it, and open pull requests
-  against it.
-- `master` holds the code as presented at OP23 (June 2023) and doesn't build
-  with modern compilers. Leave it alone.
+- Start new work from `main` and open pull requests against it. See the
+  [solver integration notes](docs/solver_integration.md) for the starting
+  recipes and how to handle runs from earlier builds.
 - Use one branch per idea, for example `rule-6-lookahead` or `fw-iterations-tuning`,
   so each logged result points at one change.
 
@@ -33,10 +32,10 @@ exactly 1.000, which is a cheap way to prove they really are refactors.
    numbers.
 
 2. **Run the baseline and your branch on the same machine, back to back.**
-   The baseline is the commit you branched from, usually `cognac`:
+   The baseline is the commit you branched from, usually `main`.
 
    ```sh
-   python3 bench/bench.py run --suite standard --rev cognac --label base-cognac
+   python3 bench/bench.py run --suite standard --rev main --label base-main
    python3 bench/bench.py run --suite standard --build      --label my-branch
    ```
 
@@ -47,7 +46,7 @@ exactly 1.000, which is a cheap way to prove they really are refactors.
 3. **Compare and log:**
 
    ```sh
-   python3 bench/bench.py compare base-cognac my-branch --log \
+   python3 bench/bench.py compare base-main my-branch --log \
        --note "short description of what changed and why"
    ```
 
