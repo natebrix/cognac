@@ -264,8 +264,35 @@ identical, 766,115,002.6947 at 370 iterations; `coarsecuts/impl/results/mac_tai8
 - Solver CPU 10,161 and 10,223 s against 6,916 for `300:6`, but these two shared the machine, so
   the difference is not a measured cost of the search (on one core here the wide search costs
   the control's CPU per step, tai50b, tai60b and the continuation). Peak 4.5 and 4.7 GB.
-- Next on this root: the same two children the plain pilot ran (`pilot.py DIR path` and
-  `sibling`, with the root's `--hyper`), for the shortfall at `6:0` against 12.40M.
+
+**The two children of the plain pilot, from the `10000:6:1000` root (the Mac, Dec 21, the two side
+by side; `coarsecuts/impl/results/mac_tai80b_wide.txt`):**
+
+| | plain pilot | from the rows root |
+|---|---:|---:|
+| `6:0` (the published permutation's child): first solve | 802,131,858 (110 it) | 802,239,245 (150 it) |
+| phase best at steps 100, 250, 500, 750 | 803.04, 804.30, 805.29, 805.73M | 804.30, 806.52, 808.06, 808.87M |
+| final, at the give-up (step 1,000) | 806,012,956 | 809,379,110 |
+| after the reduced-cost step | 806,012,956 | **809,629,111** |
+| shortfall | 12,402,087 (1.52%) | **8,785,932 (1.07%)** |
+| children kept | 79 | 79 |
+| `6:1` (first sibling): first solve | 812,725,506 (110 it) | 815,104,884 (260 it) |
+| fathomed at phase step | 724 | **170** |
+| iterations in all | 834 | 430 |
+
+- At `6:0` the rows are worth 3.62M, 29% of the shortfall; less than at the root (4.68M), so
+  rows and branching overlap: the plain child gains 4.15M on its root, this one 2.84M.
+- The child starts low. Its first solve (802.24M) is the plain child's, 4.30M below its own
+  parent's bound, and the phase is back at the parent's level only at step 250. It is stopped
+  by `cut.giveup = 1000:0` while still adding 0.51M in 250 steps (the plain child 0.28M). On
+  tai50b and tai60b the children with rows start at the parent's level at their first solve
+  (457.1 to 457.3M under a root of 457.27M; 606.6 to 606.8M under 606.57M). Why this child does
+  not is open, and is the next thing to find: a third of its budget re-earns what its parent had.
+- In the depth-two sample's terms (`infra/phase1/runs/tai80b-depth2/depth2.txt`: 3.6% of the
+  children branch under a parent gap below 5M, 34% from 5 to 10M, 67% above), 8.79M is in the
+  middle band and 12.40M in the top one.
+- The sibling fathoms in half the iterations. CPU on the shared Mac is not comparable (1,729
+  against 1,474 s for the sibling, 3,173 against 2,043 s for `6:0`).
 
 - A state written with `cut.hyper` set by a build between `4b00721b` and `2991373d` (Dec 20,
   5:28 PM to Dec 21, 12:46 AM Pacific) hashes the unset `cut.swap` keys too: the current solver

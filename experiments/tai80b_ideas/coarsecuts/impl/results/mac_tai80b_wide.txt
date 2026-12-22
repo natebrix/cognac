@@ -10,3 +10,13 @@ rc 0 wall_s 12119.0150 process_s 10224.1988 peak_rss_KiB 4722464
 Solver CPU 10223.156 s, 80 open children
 node 0 - 610181274.1633 766115002.6947 806638649.0000 818415043.0500 B 0 r6 80 10223.155653
 pid 76445 depth 0 m 80 ready 1 base 806538648.06774795 bound 806638649 parent_nodes 5000000 parent_leaves 0 children 80 excluded 0 child_nodes 1600000 child_leaves 0 cpu 84.747792 updated 0 scale 256 gl_loss 12.957349061965942 child_solved 0 child_limited 80 child_invalid 0 child_updated 0 fixes -
+# The plain pilot's two children from the 10000:6:1000 root, Dec 21, side by side on the Mac:
+#   python3 -I experiments/triangle_slack/tai80b/pilot.py ~/Downloads/tai80b-h1000 sibling --full --hyper 10000:6:1000
+rc 0 wall_s 2040.1401 process_s 1729.7945 peak_rss_KiB 3872896
+node 1 6:1 638528622.9881 815104883.9111 818502359.4249 818415043.0500 C - - - 1728.960495
+pid 21781 depth 1 fixes 6:1 | first lb 815104883.9111 primal 813921352.4984 status hopeless iters 260 cpu 1193.16 warm 1 pool 1 kept 20878 dropped 2611 kept4 12113 frozen_it 260 ... | cut 1 best 818502359.4249 rounds 2 iters 170 cpu 532.98 status fathomed cp 1 active 15694 stalled 0 gaveup 0 hyper 28389 active 9279 ... probe100 200000 ... gl100 817068683.17499876 best100 816801166.14063025
+#   python3 -I experiments/triangle_slack/tai80b/pilot.py ~/Downloads/tai80b-h1000 path --full --hyper 10000:6:1000
+rc 0 wall_s 3499.8973 process_s 3174.3143 peak_rss_KiB 4541600
+node 1 6:0 622246698.9779 802239245.1089 809629111.0000 818415043.0500 B 3 r9 79 3172.741431
+pid 21732 depth 1 m 79 ready 1 base 809379110.2060523 bound 809629111 parent_nodes 5000000 parent_leaves 0 children 79 excluded 0 child_nodes 1580000 child_leaves 0 cpu 74.045707 updated 0 frozen 802239245.10893238 ... best100 804301179.56872392 ... best250 806524244.46394193 ... best500 808060048.02521348 ... best750 808866588.19308424 ... frozen_it 150 ... child_solved 0 child_limited 79 child_invalid 0 child_updated 0 fixes 6:0
+# The plain pilot's records of the same children: experiments/triangle_slack/tai80b/full.zip, wide/path.json and wide/sibling.json.
