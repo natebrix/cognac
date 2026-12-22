@@ -218,14 +218,14 @@ baseline arm); not launched.
 
 The same recipe level by level here (one core, `level.sh`, Dec 21), beside the baseline's trace:
 
-| tai60b, `tai60b_probe2m.par` | depth 1 | depth 2 | depth 3 | depth 4 |
-|---|---:|---:|---:|---:|
-| baseline on record: nodes / branching | 52 / 4 | 118 / 3 | 114 / 12 | 79 / 14 |
-| with `10000:6:1000`: nodes / branching | 45 / 2 | 19 / 2 | 12 / 5 | 51 / 6 |
-| baseline: children left | 118 | 114 | 79 | 105 |
-| with `10000:6:1000`: children left | 19 | 12 | 51 | **17** |
-| baseline: node CPU s | 10,443 | 10,538 | 19,481 | 39,080 |
-| with `10000:6:1000`: node CPU s | 6,848 | 3,885 | 13,159 | 21,873 |
+| tai60b, `tai60b_probe2m.par` | depth 1 | depth 2 | depth 3 | depth 4 | depth 5 |
+|---|---:|---:|---:|---:|---:|
+| baseline on record: nodes / branching | 52 / 4 | 118 / 3 | 114 / 12 | 79 / 14 | 105 / 12 |
+| with `10000:6:1000`: nodes / branching | 45 / 2 | 19 / 2 | 12 / 5 | 51 / 6 | 17 / 9 |
+| baseline: children left | 118 | 114 | 79 | 105 | 27 |
+| with `10000:6:1000`: children left | 19 | 12 | 51 | **17** | 16 |
+| baseline: node CPU s | 10,443 | 10,538 | 19,481 | 39,080 | 39,410 |
+| with `10000:6:1000`: node CPU s | 6,848 | 3,885 | 13,159 | 21,873 | 15,031 |
 
 The two branching children at depth one are two of the baseline's four (`44:45`, `44:58`), and
 the reduced-cost screening then keeps 11 and 8 of their children where the baseline keeps 38 to
@@ -246,8 +246,12 @@ Depth four (Dec 22): of the 51 nodes 28 are fathomed in their first solve, 17 in
 branch, all under `1:33` (row 22 at 9, 31 and 48 under each parent), with 1 to 5 children each:
 17 children for depth five where the baseline has 105 (its depth five is its dearest level,
 39,410 s). Through depth four: 127 nodes and 45,765 CPU s against 363 and 79,542, and the
-baseline's tree has 376 more nodes below (17 more levels, 124,400 CPU s). Depth five is
-running.
+baseline's tree has 376 more nodes below (17 more levels, 124,400 CPU s).
+
+Depth five (Dec 22): 17 nodes, 8 closed and 9 branching (one of them with no child left), 16
+children for depth six where the baseline has 27. From here the two trees are the same width
+(the baseline's levels below are 27, 35, 32, 10, 15, ...), so what the rows saved is in depths
+one to five: 144 nodes and 60,796 CPU s against 468 and 118,952. Depth six is running.
 
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
