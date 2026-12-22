@@ -2068,6 +2068,15 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         cp_swapped = true;
       } else cp_hsum = 0;
     }
+    // The lazy exit can certify a saved multiplier even after LAPACK fails.
+    // Restore the plain objective before it reuses VRV for that check's cuts.
+    auto restore_objective = [&]() {
+      if (!cp_swapped) return;
+      std::swap(w.L, w.VRV);
+      L = w.L.data();
+      VRV = w.VRV.data();
+      w.maxL_cert = maxabs;
+    };
     const double shift_c = yc ? shift - cp_hsum : shift;
     const double exact_above_c = !yc ? exact_above : (std::isfinite(cutoff) ? cutoff - gap - shift_c : HUGE_VAL);
     if (par.prototype_cert) {
@@ -2075,7 +2084,11 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       forward(w, Z, w.W.data());
       int np2;
       if (w.R.size() < (size_t)w.K * w.K) w.R.assign((size_t)w.K * w.K, 0);
-      if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) { status = DNN_ERROR; break; }
+      if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) {
+        restore_objective();
+        status = DNN_ERROR;
+        break;
+      }
       expand(w, w.R.data(), Zc);
       for (size_t t = 0; t < (size_t)n1 * n1; t++) Zc[t] = Z[t] - Zc[t];
     }
@@ -2139,7 +2152,11 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       forward(w, Zc, w.W.data());
       int np2;
       if (w.R.size() < (size_t)w.K * w.K) w.R.assign((size_t)w.K * w.K, 0);
-      if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) { status = DNN_ERROR; break; }
+      if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) {
+        restore_objective();
+        status = DNN_ERROR;
+        break;
+      }
       std::vector<double> ref_vrv((size_t)n1 * n1);   // keep w.VRV intact when cp_swapped holds plain L
       expand(w, w.R.data(), ref_vrv.data());
       for (size_t t = 0; t < (size_t)n1 * n1; t++) Zc[t] -= ref_vrv[t];
@@ -2149,7 +2166,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       res.refinements++;
       if (l2 > lbs) { lbs = l2; ci = c2; if (w.want_red) red_cur = w.red; }
     }
-    if (cp_swapped) { std::swap(w.L, w.VRV); L = w.L.data(); VRV = w.VRV.data(); w.maxL_cert = maxabs; }
+    restore_objective();
     // CP-ADMM: the bound of the cut-modified objective less h'mu (rounded up by
     // the hook), rounded down; lb = lbs + shift below rounds down once more
     if (cp_swapped && lbs > -HUGE_VAL) lbs = nextafter(lbs - cp_hsum, -HUGE_VAL);
