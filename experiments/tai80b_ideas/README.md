@@ -486,7 +486,9 @@ about 2,400 CPU s a child):
   parent's 7,305. One of six is a wide reading (a 95% interval for the branching share of 0.4%
   to 64%). Taken at face value, this depth-two node's subtree is its own 2.0 hours, 19 hours of
   depth three (77 nodes) and about 13 branching nodes handing on some 950 depth-four nodes of
-  unknown cost. `75:7` with the recipe's full phase is running. The plain recipe's samples
+  unknown cost. `75:7` with the recipe's full phase does not close either: 815.99M at step
+  1,000 (815.36M at 500), 816.24M after the reduced-cost step, 2.18M short, 71 children,
+  6,787 CPU s. A sample of its children (every 12th, 200 steps) is running. The plain recipe's samples
   read the same at depth three (76% closed by the first solve, 23 CPU minutes a node), so
   these six show no gain from count rows put on under a plain root.
 - **The run that would show the gain** is the Dec 19 to 20 pair again with count rows from the

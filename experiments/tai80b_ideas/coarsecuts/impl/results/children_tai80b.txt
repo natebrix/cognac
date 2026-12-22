@@ -47,3 +47,8 @@ pid 14636 depth 3 fixes 6:0 11:20 75:74 | first lb 816745490.9086 primal 8230520
 # step 200 (816.75M first, 818.36M at step 200, 0.05M short, and the reduced-cost step excludes every line; 1,653 CPU s).
 # 75:7 branches: 813.94M first, 814.56M at step 200, 815,008,642 after the reduced-cost step, 3.41M short, 74 children, 1,678 CPU s.
 # mean 891 CPU s a node. One of six branching: a 95% interval of 0.4% to 64%.
+
+## 6:0,11:20,75:7 with the recipe's own phase (cut.giveup = 1000:0): 1,000 steps, not closed
+node 3 6:0,11:20,75:7 647311142.7690 813939363.8033 816237938.0000 818415043.0500 B 5 r9 71 6786.608260
+# running best by 100 steps: 814.01, 814.56, 814.90, 815.11, 815.36, 815.55, 815.69, 815.80, 815.89, 815.99; 816,237,938 after the
+# reduced-cost step, 2.18M short, 71 children left on row 9; 6,787 CPU s (phase 6,270).
