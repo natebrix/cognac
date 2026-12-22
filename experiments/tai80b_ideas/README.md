@@ -454,8 +454,8 @@ about 2,400 CPU s a child):
   814.05M after the reduced-cost step, 4.36M short, 77 of its 78 children left, 7,305 CPU s.
   The last 200 steps add 0.36M, so a longer phase would not close it at any cost worth
   paying. Under this parent a typical depth-two node costs two hours and hands on 77
-  children; if depth one and depth three were the same, depth three alone would be 80 x 79 x
-  78 nodes, near a million CPU hours. A sample of `11:20`'s own children
+  children. If every depth-one node were like this parent, depth two would be 6,320 such
+  nodes (about 12,600 CPU hours) and depth three 487,000 nodes, whose cost is what decides. A sample of `11:20`'s own children
   (every 13th, 200 steps) is running, to see where the leaves are.
 - The Mac's `6:0` is at 809.63M with a 1,000-step phase behind it. If its children sit the same
   3.86M higher, the two best of these seven would close by step 200, `11:7` would be 2.0M
