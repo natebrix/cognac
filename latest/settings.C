@@ -520,9 +520,13 @@ static std::string hash_text()
 {
   settings_load();
   unsigned long long h = 1469598103934665603ULL;
-  for (int k = 0; k < NTABLE; k++)
-    if (recorded(TABLE[k]) && settings_scope(TABLE[k]) == SCOPE_RUN && strcmp(TABLE[k].name(), "par.hash") != 0)
-      h = fnv1a(std::string(TABLE[k].name()) + "=" + TABLE[k].text + "\n", h);
+  for (int k = 0; k < NTABLE; k++) {
+    const Setting &s = TABLE[k];
+    if (!recorded(s) || settings_scope(s) != SCOPE_RUN || !strcmp(s.name(), "par.hash")) continue;
+    // Hash the cluster geometry and its file digest only when provided.
+    if (s.text.empty() && (!strcmp(s.name(), "cut.clusters") || !strcmp(s.name(), "cut.clusters.hash"))) continue;
+    h = fnv1a(std::string(s.name()) + "=" + s.text + "\n", h);
+  }
   h = fnv1a(blocks_text, h);
   return hex64(h);
 }

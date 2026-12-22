@@ -183,6 +183,12 @@ def check_hash(solver, tmp):
         "a [settings] DNN key a block uses": full.replace("dnn.warm = 1\n", "dnn.warm = 1\ndnn.gamma = 0.9\n"),
         "a condition": full.replace("when = depth 0:2", "when = depth 0:3"),
     }
+    for key in ("cut.warm_basis", "dnn.cheb_adapt", "cut.pent"):
+        differ[key] = full.replace("cut.zone = 0.01", f"cut.zone = 0.01\n{key} = 1")
+    differ["cluster geometry"] = full.replace("dnn.warm = 1", "dnn.warm = 1\ncut.clusters = auto:3")
+    differ["mixed rows"] = differ["cluster geometry"].replace("auto:3", "auto:3\ncut.cc = 5:5")
+    if settings_hash(solver, differ["cluster geometry"], tmp) == settings_hash(solver, differ["mixed rows"], tmp):
+        bad.append("mixed row budgets left the hash unchanged")
     for what, text in differ.items():
         if settings_hash(solver, text, tmp) == h0:
             bad.append(f"the hash stays the same when {what} changes")
@@ -218,7 +224,9 @@ def model_canonical(m):
     def values(d):
         # off, these are not in the text (params.C, values_text): old checkpoints keep their hash
         swap_on = bool(d.get("cut.swap"))
-        unset = {"dnn.packet_geo": lambda v: not v, "cut.hyper": lambda v: v == "",
+        unset = {"cut.cc": lambda v: v == "", "cut.pent": lambda v: not v,
+                 "cut.warm_basis": lambda v: not v, "dnn.cheb_adapt": lambda v: not v,
+                 "dnn.packet_geo": lambda v: not v, "cut.hyper": lambda v: v == "",
                  "cut.swap": lambda v: not swap_on, "cut.swap_eff": lambda v: not swap_on}
         return " ".join(f"{k}={canon_value(v) if canon_value(v) != '' else chr(34) * 2}" for k, v in sorted(d.items())
                         if not (k in unset and unset[k](v)))

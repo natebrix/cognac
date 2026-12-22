@@ -71,8 +71,9 @@ DNN_LAPACK_DEFS = $(if $(OPENBLAS32_DIR),-DDNN_BLAS_PREFIX=scipy_ -DDNN_OPENBLAS
 endif
 comma := ,
 
-dnn.o: dnn.C dnn.h
-	$(CPP) $(CFLAGS) $(DNN_LAPACK_DEFS) $(INCLUDES) -c dnn.C
+# The eigensolver reuses inactive double workspace for single precision.
+dnn.o: dnn.C dnn.h makefile
+	$(CPP) $(CFLAGS) -fno-strict-aliasing $(DNN_LAPACK_DEFS) $(INCLUDES) -c dnn.C
 
 # amx_gemm.c: the fused split-bf16 W*Y kernel for Intel AMX (dnn.C, DNN_AMX=1).
 # Plain C, compiled with the AMX and AVX-512 BF16 flags on x86-64 so the kernel

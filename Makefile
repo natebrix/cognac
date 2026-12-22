@@ -45,6 +45,8 @@ coord: solver
 	$(PYTHON) tests/coord_init_test.py
 	$(PYTHON) tests/coord_test.py
 	$(PYTHON) tests/level_sample_test.py
+	$(PYTHON) tests/dives_replay_test.py
+	$(PYTHON) tests/row_sample_test.py
 
 # guided search order (coord/guide.py, QAP_GUIDE_FILE, prio lane)
 guide: solver
@@ -79,6 +81,11 @@ sb: solver
 # the count rows and the interchange rows of the cut phase (cut.hyper, cut.swap), about 2 minutes
 rows: solver
 	$(PYTHON) tests/rows_test.py
+	$(PYTHON) tests/mixed_cuts_test.py
+
+.PHONY: rows transform
+transform: solver
+	$(PYTHON) tests/tai80b_transform_test.py
 
 dnntest:
 	$(MAKE) -C latest dnntest

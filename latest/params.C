@@ -233,6 +233,9 @@ std::string values_text(const SettingValues &v, SettingScope scope, bool diff_on
     const std::string val = canon_value(s);
     // Keep existing checkpoints compatible when geographic screening is off.
     if (!diff_only && !strcmp(s.key, "dnn.packet_geo") && !s.i) continue;
+    if (!diff_only && (!strcmp(s.key, "cut.pent") || !strcmp(s.key, "dnn.cheb_adapt") ||
+                       !strcmp(s.key, "cut.warm_basis")) && !s.i) continue;
+    if (!diff_only && !strcmp(s.key, "cut.cc") && val.empty()) continue;
     // The same for the count rows and the interchange rows (Dec 20, 2026): off, they are not hashed.
     if (!diff_only && !strcmp(s.key, "cut.hyper") && val.empty()) continue;
     if (!diff_only && !swap_on && (!strcmp(s.key, "cut.swap") || !strcmp(s.key, "cut.swap_eff"))) continue;
