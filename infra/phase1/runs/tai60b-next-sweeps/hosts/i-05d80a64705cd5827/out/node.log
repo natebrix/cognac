@@ -1,0 +1,7 @@
+2026-12-15T18:07:15Z start: run tai60b-next-sweeps, role worker, host i-05d80a64705cd5827
+2026-12-15T18:07:15Z machine: instance_type r7a.12xlarge az eu-north-1a lifecycle spot host i-05d80a64705cd5827 physical_cores 48 slots 48 run_slots 100 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 369 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-15T18:07:49Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.0 
+2026-12-15T18:08:15Z build ok: 6baf0360 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007efd61a00000) 
+2026-12-15T18:15:47Z gates: bruteforce pass 55s resume pass 10s parallel pass 16s regression pass 6s dnncheck pass 59s coord pass 306s 
+2026-12-15T18:15:48Z worker: 48 slots on run tai60b-next-sweeps (running)
+2026-12-15T21:40:01Z worker: run tai60b-next-sweeps finished (332 units)

@@ -66,7 +66,7 @@ public:
 
   void anotherNode(int depth, int strat,double factor = 1.0);
   void anotherFathom(int depth,double factor = 1.0);
-  // a node popped with bound > incumbent - DELTA (the incumbent improved
+  // a node discarded at pop or stack cleanup (the incumbent improved
   // since it was pushed): a fathom, counted also in pop_f_level
   void anotherDiscard(int depth);
   // the DNN bound ran on a node (bnb -x); gave_up: it stopped as hopeless
@@ -127,11 +127,11 @@ public:
                       // down by strategy used.
   double *t_strat;
   // By level, from QAP-STATE 7: the DNN bound and its cut phase, and the
-  // nodes discarded when popped. Every fathom at a level has one cause, so
+  // nodes discarded at pop or stack cleanup. Every fathom at a level has one cause, so
   //   f_level = pop_f_level + (QPB fathoms) + dnn_f_level + cut_f_level
   // (the DNN bound runs only where QPB misses, the cut phase only where the
   // DNN bound misses). Not weighted in dive mode, like the DNN totals.
-  ctr_type *pop_f_level;  // discarded when popped
+  ctr_type *pop_f_level;  // discarded at pop or stack cleanup
   ctr_type *dnn_n_level;  // DNN bound computed
   ctr_type *dnn_f_level;  // ... and fathomed
   ctr_type *dnn_g_level;  // ... and given up on as hopeless (DNN_HOPELESS)

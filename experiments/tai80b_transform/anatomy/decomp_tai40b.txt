@@ -1,0 +1,26 @@
+symmetrized B (objective values are unchanged)
+=== qaplib/tai40b.dat (n=40, K=4, opt=637250948, check=637250948.0) ===
+  OPT breakdown: total=  637250948.0 | inter=  604535959.0 ( 94.9%) [mean=  617198567.8 ( 96.9%), var=-12662608.8 ( -2.0%)] | intra= 32714989.0 (  5.1%) [mean= 45283342.8 (  7.1%), var=-12568353.7 ( -2.0%)]
+
+  [Uncut DNN] iters=300 cpu=77.10s lb=576642027.8 (gap=60608920.2) primal=465891539.6 (duality=-110750488.2)
+  (verify <L,Y>=465891539.6 vs primal=465891539.6, diff=0.000)
+  Uncut Y        total=  465891539.6 (gap=171359408.4) | inter_mean=  434293264.2 (+182905303.6, 106.7%) | inter_var= -6164436.3 (-6498172.5,  -3.8%) | intra_mean= 51732339.9 (-6448997.2,  -3.8%) | intra_var=-13969628.2 (+1401274.5,   0.8%)
+    SUMMARY GAP: COARSE(inter_mean+intra_mean)=+176456306.4 (103.0%) vs FINE(inter_var+intra_var)=-5096898.0 ( -3.0%)
+                 INTER(all)=+176407131.1 (102.9%) vs INTRA(all)=-5047722.7 ( -2.9%)
+  [Uncut Y marginals] mean H_tot=3.537 | H_cluster=1.345 (97.0% of ln K=1.39, eff_K=3.84) | H_intra=2.193
+    max_a z_{a,j} mean=0.340 (>=0.90: 0/40, >=0.50: 0/40) | sln-cluster mass mean=0.304 | argmax==sln: 22/40
+    sln C0 (sz= 9): mean H_cl=1.330, mean max_z=0.335, mean z_sln=0.269
+    sln C1 (sz= 7): mean H_cl=1.357, mean max_z=0.329, mean z_sln=0.213
+    sln C2 (sz=12): mean H_cl=1.357, mean max_z=0.326, mean z_sln=0.326
+    sln C3 (sz=12): mean H_cl=1.336, mean max_z=0.366, mean z_sln=0.362
+
+  [CP-ADMM 300 iters] actual_iters=300 cpu=91.48s active=1228 lb=619335800.2 (lb_gap=17915147.8) primal=<L,Y>=609601197.2 (primal_gap=27649750.8, cert_gap=-9734603.0)
+  CP-ADMM Y      total=  609601197.2 (gap=27649750.8) | inter_mean=  585836774.9 (+31361792.8, 113.4%) | inter_var=-10049054.4 (-2613554.4,  -9.5%) | intra_mean= 47488486.1 (-2205143.4,  -8.0%) | intra_var=-13675009.6 (+1106655.8,   4.0%)
+    SUMMARY GAP: COARSE(inter_mean+intra_mean)=+29156649.4 (105.4%) vs FINE(inter_var+intra_var)=-1506898.6 ( -5.4%)
+                 INTER(all)=+28748238.4 (104.0%) vs INTRA(all)=-1098487.6 ( -4.0%)
+  [CP-ADMM Y marginals] mean H_tot=3.243 | H_cluster=1.241 (89.5% of ln K=1.39, eff_K=3.46) | H_intra=2.003
+    max_a z_{a,j} mean=0.427 (>=0.90: 0/40, >=0.50: 9/40) | sln-cluster mass mean=0.410 | argmax==sln: 27/40
+    sln C0 (sz= 9): mean H_cl=1.200, mean max_z=0.399, mean z_sln=0.375
+    sln C1 (sz= 7): mean H_cl=1.308, mean max_z=0.358, mean z_sln=0.288
+    sln C2 (sz=12): mean H_cl=1.293, mean max_z=0.396, mean z_sln=0.396
+    sln C3 (sz=12): mean H_cl=1.179, mean max_z=0.520, mean z_sln=0.520

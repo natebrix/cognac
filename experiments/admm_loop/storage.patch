@@ -1,0 +1,98 @@
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -433,6 +433,4 @@
+     tmp.assign(4 * (size_t)n1 + m + 8, 0);
+     evals.assign(K, 0);
+-    // dsyevd workspace for JOBZ='V'
+-    ework.assign(1 + 6 * (size_t)K + 2 * kk, 0);
+     eiwork.assign(3 + 5 * (size_t)K, 0);
+     sub.assign((size_t)m * m, 0); cmat.assign((size_t)m * m, 0); colmin.assign(m, 0);
+@@ -466,5 +464,5 @@
+   }
+
+-  void alloc_subspace()
++  void alloc_subspace(int tight_lam)
+   {
+     size_t kk = (size_t)K * K;
+@@ -473,5 +471,5 @@
+     vtop.assign(K, 0); vtmp.assign(K, 0);
+     trd_e.assign(K, 0); trd_tau.assign(K, 0); trd_d0.assign(K, 0); trd_e0.assign(K, 0);
+-    Wprev.assign(kk, 0);
++    if (tight_lam <= 0) Wprev.assign(kk, 0);
+     kb = since_refresh = 0;
+     have_basis = false;
+@@ -497,12 +495,12 @@
+   const double *u = w.hu.data(), tau = w.tau;
+   double *s = w.tmp.data();
++  std::fill(s, s + m, 0.0);
+   for (int k = 0; k < m; k++) {
+     double *row = X + k * m, d = tau * dot4(row, u, m);
+-    for (int l = 0; l < m; l++) row[l] -= d * u[l];
+-  }
+-  for (int l = 0; l < m; l++) s[l] = 0;
+-  for (int k = 0; k < m; k++) {
+-    const double *row = X + k * m;
+-    for (int l = 0; l < m; l++) s[l] += u[k] * row[l];
++    const double uk = u[k];
++    for (int l = 0; l < m; l++) {
++      row[l] -= d * u[l];
++      s[l] += uk * row[l];
++    }
+   }
+   for (int k = 0; k < m; k++) {
+@@ -617,5 +615,11 @@
+       double *wo = Wout + (size_t)s * K;
+       float *wf = Wf_out + (size_t)s * K;
+-      for (int t = 0; t < K; t++) { const double v = row[w.kept[t]]; wo[t] = v; wf[t] = (float)v; }
++      wo[0] = row[0]; wf[0] = (float)row[0];
++      for (int k = 0; k < w.m - 1; k++) {
++        const double *src = row + 1 + k * w.m;
++        double *wd = wo + 1 + k * (w.m - 1);
++        float *ws = wf + 1 + k * (w.m - 1);
++        for (int j = 0; j < w.m - 1; j++) { wd[j] = src[j]; ws[j] = (float)src[j]; }
++      }
+     }
+     w.wf_ready = true;
+@@ -707,4 +711,7 @@
+   lapack_int liwork = (lapack_int)w.eiwork.size(), info = 0;
+   if (!single) {
++    // dsyevd work is needed only for a double projection. In subspace
++    // mode this can occur on a refinement, but most calls never need it.
++    if (w.ework.empty()) w.ework.resize(1 + 6 * (size_t)K + 2 * kk);
+     memcpy(A, Win, kk * sizeof(double));
+     lapack_int lwork = (lapack_int)w.ework.size();
+@@ -917,5 +924,6 @@
+           if (info == 0) {
+             if (tight_lam > 0) memcpy(w.vtop.data(), Zt + (size_t)(K - 1) * K, K * sizeof(float));
+-            memcpy(X, Zt, (size_t)kb * K * sizeof(float));
++            w.Xs.swap(w.Ts);   // Zt holds the new basis. The previous X is scratch.
++            X = w.Xs.data();
+           }
+         }
+@@ -999,5 +1007,8 @@
+     if (w.use_amx >= 2) amx_gemm_ng(&w.amx, Y, (int)kb, G, (int)kb, (int)kb, Xn);
+     else F77(sgemm)("N", "N", &K, &kb, &kb, &one, Y, &K, G, &kb, &zero, Xn, &K, 1, 1);
+-    if (Xn != X) memcpy(X, Xn, nb * sizeof(float));
++    if (Xn != X) {
++      w.Xs.swap(w.Ts);   // Xn is in Ts for even degrees. Reuse X for scratch.
++      X = w.Xs.data();
++    }
+     w.sp[8] += (thread_cpu() - tc0) * 1e3;
+     nneg = 0;
+@@ -1649,5 +1660,5 @@
+     for (int a = 0; a < m * m; a++) if (par.elim[a]) w.elim_idx.push_back(1 + a);
+   if (par.eig_mode == DNN_EIG_SINGLE) w.alloc_single();
+-  if (par.eig_mode == DNN_EIG_SUBSPACE) w.alloc_subspace();
++  if (par.eig_mode == DNN_EIG_SUBSPACE) w.alloc_subspace(par.tight_lam);
+   const int n1 = w.n1;
+
+@@ -2287,6 +2298,7 @@
+     save->m = m;
+     save->scale = scale;
+-    save->Z.assign(Z, Z + (size_t)n1 * n1);
+-    save->Y.assign(Y, Y + (size_t)n1 * n1);
++    // Work is local and no subsequent code reads either iterate.
++    save->Z.swap(w.Z);
++    save->Y.swap(w.Y);
+   }
+   res.cpu = thread_cpu() - t0;

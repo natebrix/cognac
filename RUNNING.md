@@ -52,6 +52,17 @@ With no flags, the solver uses:
 | Symmetry file | `./SYM/<name>.sym` | Optional. If missing, the solver prints "assuming no symmetry" and continues. |
 | Initial upper bound | none (1e100) |  The solver finds incumbents itself and prints `New objective value: …` each time it improves. |
 
+For a cold solve of nug20, nug21 or nug22, use the matching
+`PARAM/nug20_witness.par`, `PARAM/nug21_witness.par` or
+`PARAM/nug22_witness.par` from `latest/`. Each file sets the distance
+grid for that instance. After the first incumbent, the DNN cut phase
+can screen children with up to 20,000 reduced-cost visits each and
+use verified solutions to improve the incumbent.
+
+```sh
+./bnbdrv -p PARAM/nug21_witness.par ../qaplib/nug21.dat
+```
+
 Other flags (`./bnbdrv` with no arguments prints help):
 
 | Flag | Meaning |
@@ -113,7 +124,7 @@ sees the same value. Where a setting lives follows from its class:
   `QAP_ALLOW_UNKNOWN`, `QAP_SB_PROGRESS`.
 - **diagnostic** (output only): `QAP_DNN_TRACE`, `QAP_NODE_TRACE` (a line
   per node: format in `latest/bnb.C`), `QAP_DNN_POOL_CHECK`, `QAP_XBAR_DEBUG`,
-  `QAP_EST_HIST`, `QAP_SB_TRACE`.
+  `QAP_EST_HIST`, `QAP_RC_TRACE`, `QAP_SB_TRACE`.
 
 Each run prints the resolved table after it has read the params file, as the
 dump `bnbdrv --print-settings [-p file.par]` gives on its own:
@@ -138,7 +149,7 @@ default changes it, and the blocks as `--print-blocks` prints them.
 
 - **An unknown name is an error.** A `[settings]` key not in the table, a
   variable in the environment whose name starts with `QAP_DNN_`, `QAP_EST_`,
-  `QAP_XBAR_`, `QAP_NODE_`, `QAP_SB_` or `DNN_` and is not in the table, and a value that does not
+  `QAP_XBAR_`, `QAP_NODE_`, `QAP_RC_`, `QAP_SB_`, `QAP_GUIDE_` or `DNN_` and is not in the table, and a value that does not
   parse or is out of range all stop the run with exit code 2 and a message
   naming it. The environment name a policy setting had before Nov 9
   (`QAP_DNN_BETA`, `DNN_BETA_SCHED`, ...) is such an error, and the message
@@ -171,11 +182,13 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `dnn.maxgap` | `[settings]` or `[dnn]` | number | `1` | 0..inf | policy | the DNN bound only at nodes whose own relative gap (inc - QPB)/(inc - root QPB) is at most this |
 | `dnn.giveup` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | give up on a hopeless node after this many iterations (0: never) |
 | `dnn.warm` | `[settings]` | integer | `0` | 0..1 | policy | 1: a child's ADMM starts from its parent's final state |
+| `dnn.packet_geo` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1 enables warm complement proofs after RC for a dominant cell or location component. Requires dnn.warm = 1 and pool.on = 1. |
 | `dnn.giveup_warm` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | a warm-started node gives up after this many iterations instead of dnn.giveup (0: the same floor; the cut phase is unaffected) |
 | `dnn.ext` | `[settings]` | integer | `20` | 0..1000 | policy | below the deepest depth at which a block lists the DNN bound, a child of a DNN miss keeps it for this many levels, with [settings]' DNN values |
 | `dnn.gamma1` | `[settings]` or `[dnn]` | number | `1.0` | 0..2 | policy | Peaceman-Rachford first dual step (0: none) |
 | `dnn.gamma` | `[settings]` or `[dnn]` | number | `1.0` | 0..2 | policy | ADMM dual step length |
 | `dnn.cheb` | `[settings]` or `[dnn]` | integer | `3` | 1..12 | policy | Chebyshev filter degree of the subspace eigensolver |
+| `dnn.cheb_adapt` | `[settings]` or `[dnn]` | integer | `0` | 0..2 | policy | adaptive Chebyshev filter degree: 0 fixed dnn.cheb, 1 drop to 2 after 10 steps, 2 drop to 1 after 10 steps (keeps dnn.cheb after refresh/grow) |
 | `dnn.tight_lam` | `[settings]` or `[dnn]` | integer | `2` | 0..10 | policy | the filter's upper end lam_hi from this many Lanczos steps (0: off) |
 | `dnn.gap_ratio` | `[settings]` or `[dnn]` | number | `0` | 0..inf | policy | gap-ratio give-up rule in place of the extrapolation (0: off) |
 | `dnn.gu_zone` | `[settings]` or `[dnn]` | number | `0.003` | 0..1 | policy | a give-up within this fraction of the cutoff is confirmed 100 iterations later (0: off) |
@@ -193,6 +206,11 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.grid` | `[settings]` | text | unset | text | policy | R:C grid whose prefixes are the regions (unset: prefixes of the free elements) |
 | `cut.regions` | `[settings]` | text | unset | text | policy | file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes) |
 | `cut.regions.hash` | `[settings]` | text | unset | text | policy | FNV-1a of the cut.regions file's bytes (set by bnbdrv; a resume with another file fails the -r check) |
+| `cut.clusters` | `[settings]` | text | unset | text | policy | disjoint cluster partition for cross-cluster cuts: file path (one cluster per line, original indices of cut.side) or auto:K (UPGMA clustering into K clusters) |
+| `cut.clusters.hash` | `[settings]` | text | unset | text | policy | FNV-1a of the cut.clusters file's bytes (set by bnbdrv; a resume with another file fails the -r check) |
+| `cut.cc` | `[settings]` or `[dnn]` | text | unset | text | policy | K_TRI:K_PENT: separate up to K_TRI mixed cross-cluster triangles and K_PENT cross-cluster 5-point hypermetrics per round on cut.clusters (unset: off) |
+| `cut.pent` | `[settings]` or `[dnn]` | integer | `0` | 0..1000000 | policy | up to this many single-region 5-point pentagonal/K5 hypermetrics separated per round on cut.regions (0: off) |
+| `cut.warm_basis` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: carry the first DNN solve's subspace basis Xs into the cut phase (skips the cold refresh at CP iter 1) |
 | `cut.rounds` | `[settings]` or `[dnn]` | integer | `12` | 1..1000 | policy | R: with cut.iters I and cut.freeze F, the phase's iteration limit R x I + F when cut.cp_iters is 0 |
 | `cut.iters` | `[settings]` or `[dnn]` | integer | `300` | 1..1000000 | policy | I: see cut.rounds and cut.stall |
 | `cut.k` | `[settings]` or `[dnn]` | integer | `1000` | 0..1000000 | policy | triangle cuts separated on the first solve's Y before the phase starts |
@@ -200,6 +218,9 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.freeze` | `[settings]` or `[dnn]` | integer | `600` | 0..1000000 | policy | F: see cut.rounds |
 | `cut.warmy` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the phase starts from the first solve's Y as well as its Z |
 | `cut.cp` | `[settings]` or `[dnn]` | text | `100:1000` | text | policy | k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations |
+| `cut.hyper` | `[settings]` or `[dnn]` | text | unset | text | policy | K:S[:T]: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows), found by T searches a region (40 when not given); pool.on hands them to the children, which keep a row whose member they fix (unset: off) |
+| `cut.swap` | `[settings]` or `[dnn]` | integer | `0` | 0..100000 | policy | K: interchange rows (optimality cuts: no exchange with one of the node's assignments improves a global optimum), the K most violated added at each separation of the phase; they travel in the pool (0: none) |
+| `cut.swap_eff` | `[settings]` or `[dnn]` | number | `0.01` | 0..1 | policy | cut.swap adds only the rows violated by more than this times the norm of the row's matrix |
 | `cut.giveup` | `[settings]` or `[dnn]` | text | unset | text | policy | T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only) |
 | `cut.cp_iters` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | CP-ADMM iteration limit (0: rounds x iters + freeze) |
 | `cut.handover` | `[settings]` or `[dnn]` | text | unset | text | policy | N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule) |
@@ -208,6 +229,24 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.cp_wc_gap` | `[settings]` or `[dnn]` | number | `0` | 0..inf | policy | a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off) |
 | `cut.cp_wc_deficit` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off) |
 | `cut.cp_lazycert` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the lazy certificate in the cut phase's solve too |
+| `cut.rc_max_free` | `[settings]` or `[dnn]` | integer | `60` | 0..80 | policy | maximum free assignments for any two-level reduced-cost search (0 disables all). Visit budgets still apply |
+| `cut.rc_compact` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: stream RC residuals into the reduction and store reduced pairs in 32 bits when exact, otherwise 64 bits |
+| `cut.rc_auto_scale` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: choose the largest safe binary scale for each reduced-cost certificate (0: fixed 256). Applies to all RC searches |
+| `cut.rc_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound) |
+| `cut.rc_split` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: spend up to a fifth of cut.rc_nodes on ordinary stages, then use remaining visits on the final target with joint QAP pruning |
+| `cut.rc_frozen_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit |
+| `cut.rc_probe_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum visits per reduced-cost proof at regular CP checks (default steps 10 and 50), before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC |
+| `cut.rc_probe_late` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs |
+| `cut.rc_probe_cp_gap` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | maximum relative shortfall of the running CP best to start a late RC check (0 disables this test) |
+| `cut.rc_probe_gl_gap` | `[settings]` or `[dnn]` | number | `0` | 0..1 | policy | maximum relative shortfall of the fresh GL bound to search at a late RC check (0 disables this test) |
+| `cut.rc_probe_record` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: search only on a strict new high among fresh GL values observed at this node's late RC checks |
+| `cut.rc_probe_max` | `[settings]` or `[dnn]` | integer | `30` | 0..80 | policy | additional limit on free assignments for cut.rc_probe_nodes |
+| `cut.rc_child_nodes` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening) |
+| `cut.rc_child_two_sided` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: keep forced LAP dual prices and branch on rows and columns in the first child screen, using cut.rc_child_nodes visits |
+| `cut.rc_child_retry` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | additional visits per limited child, subject to cut.rc_child_retry_pct and cut.rc_child_retry_cap (0 disables retries) |
+| `cut.rc_child_retry_pct` | `[settings]` or `[dnn]` | integer | `25` | 0..100 | policy | skip all retries when the number of first-pass visit limits exceeds this percent of the full line (0 disables retries, 100 removes the percentage limit) |
+| `cut.rc_child_retry_cap` | `[settings]` or `[dnn]` | integer | `10` | 0..80 | policy | skip all retries when more than this many children hit the first visit limit (0 keeps only the percentage limit) |
+| `cut.rc_child_witness` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: use verified exact minima from completed child screens to update the incumbent and omit solved children (requires cut.rc_child_nodes) |
 | `cut.xbar` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's) |
 | `pool.on` | `[settings]` | integer | `0` | 0..1 | policy | 1: a node hands its cut pool to its children |
 | `dnn.retry` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: a warm-started first solve that ends unfathomed more than 1% of the incumbent below the bound the node inherited is solved again, without its inherited pool and then cold (bound_lab/tai_solves; in the DNN trace as retry S rlb X) |
@@ -243,11 +282,14 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `QAP_SB_PROGRESS` | environment | text | unset | text | run | DNN strong branching: append every child solve to this file and reuse the ones already in it (a node whose process stopped mid-way repeats only what is missing) |
 | `QAP_DNN_WARM_DIR` | environment | text | unset | text | run | parent-state store: write each parent's DNN state to this directory and reference it from state files (unset: inline) |
 | `QAP_GUIDE_FILE` | environment | text | unset | text | run | guided search order: file holding a target objective and 0-based permutation images; while the incumbent is above the target, a child compatible with an image is pushed last (popped next), and a unit with -o returns once it reaches the target |
-| `QAP_ALLOW_UNKNOWN` | environment | integer | `0` | 0..1 | run | 1: an unknown or pre-Phase-2 QAP_DNN_/QAP_EST_/QAP_XBAR_/QAP_NODE_/DNN_ variable is a warning, not an error |
+| `QAP_BLAS_THREADS` | environment | integer | `1` | 1..64 | run | BLAS threads per solver process (default 1; >1 only for uncontended critical-path solves) |
+| `QAP_ALLOW_UNKNOWN` | environment | integer | `0` | 0..1 | run | 1: warn about unknown or retired solver environment variables and continue |
 | `par.file` | `-p` | text | unset | text | run | -p: the params file |
 | `QAP_DNN_TRACE` | environment | text | unset | text | diagnostic | append a line per DNN node to this file |
 | `QAP_DNN_TRACE_HIST` | environment | integer | `0` | 0..1 | diagnostic | 1: the trace line carries the CP cut phase's running best at each check (| hist it:best ...) |
+| `QAP_DNN_TRACE_FIRST` | environment | integer | `0` | 0..1 | diagnostic | 1: the trace line carries the first solve's value at each check (| fhist it:value ...; under dnn.lazycert a skipped check's estimate) |
 | `QAP_NODE_TRACE` | environment | text | unset | text | diagnostic | append a line per node taken off the stack (fixes, bounds, how it ended, the branching line; bnb.C) to this file |
+| `QAP_RC_TRACE` | environment | text | unset | text | diagnostic | append one line of reduced-cost bound and child screening results per attempted node to this file |
 | `QAP_SB_TRACE` | environment | text | unset | text | diagnostic | append a line per strong-branching node (the line chosen, every candidate's score, solves, iterations, CPU; bnb.C) to this file |
 | `QAP_DNN_POOL_CHECK` | environment | integer | `0` | 0..1000000 | diagnostic | check each assembled pool term on this many random permutations |
 | `QAP_EST_HIST` | environment | text | `dive_history_nug25_2.txt` | text | diagnostic | estimator: the per-dive history file |
@@ -810,13 +852,299 @@ first and `cut.cp = k:K` (`100:1000`) K more every k iterations, up to
 names kept from the earlier form); `cut.grid = R:C` the grid whose row and
 column prefixes are the regions (wil50 `5:10`; nug30 `5:6` with
 `cut.side = 1`, the second matrix). Every value stays certified
-(experiments/wil50_feasibility/stronger_bounds, roadmap/admm/cpadmm). The
+(experiments/wil50_feasibility/stronger_bounds, roadmap/admm/cpadmm).
+`cut.hyper = K:S[:T]` (unset: off; tried at `300:6` and up to `10000:6:5000`)
+adds up to K more rows at each separation, on 4 to S members of a region: with
+z the members' 0/1 memberships in the region, signs b = +-1 and an integer k,
+`(b.z - k)(b.z - k - 1) >= 0`. The triangles are the three-member rows. The
+rows are found by T greedy searches a region from random starts (40 when T is
+not given): on tai50b's root the gain doubles from T = 40 to T = 5000 at no
+measurable cost, and K has to grow with T. With
+`pool.on` a child inherits these rows and keeps one whose member it fixes
+(experiments/tai80b_ideas/coarsecuts, Dec 20, 2026). The setting governs
+separation only: a block that leaves it unset adds no such rows, and still
+prices and hands on those already in the pool, as it does the triangles.
+`cut.swap = K` (0: off) adds the K most violated interchange rows at each
+separation of a node below the root: for an assignment r:a of the node and a
+free cell (s,b), "with b at s, exchanging the two must not lower the cost".
+These are optimality cuts, true at every global optimum and not at every
+permutation. A fathom stays valid; a bound the traces report with
+`cut.swap` on is NOT the node's minimum, so keep it out of runs whose
+bounds are analysed as node minima. The DNN trace marks a first solve that
+priced inherited rows with `kept_swap N` and a phase with `swap A/N`; the
+node trace has no mark, and a child's inherited bound carries none either.
+A block with `cut.swap = 0` drops the interchange rows of the pool it
+inherits (unlike the count rows). `cut.swap_eff` (0.01) is the least
+violation, as a share of the row's norm, that adds a row
+(experiments/tai80b_ideas/swapcuts, Dec 20, 2026). Two limits, neither
+tried: the rows' coefficients are plain double sums, exact for integer data
+(every QAPLIB instance here) and not rounded down for any other; and with
+the reduced-cost keys a completion cheaper than the node's bound, possible
+only with these rows, is discarded as inconsistent, which loses that
+incumbent and the node's child screening but no optimum. Unset, neither
+setting enters the settings hash, so state files written before them resume. The
 earlier form, rounds of solves with a Polyak step on the cut multipliers
 (`cut.delta`, `cut.k5`, `cut.k7`, `cut.kbox`, `cut.pgate`, `cut.nocap`,
 `cut.damp1`, `cut.equip`, `cut.sub7`), was removed on Dec 3, 2026: every
 recipe ran the CP form. On nug30 the cut phase (in the rounds form) cost
 more than it saved (+34% CPU on the laptop, +42% on the cloud), so the
 record setting leaves it off.
+
+**Two-level reduced costs.** At the end of a CP-ADMM phase that leaves the
+node open, the solver can use both the outer and inner Gilmore–Lawler
+reduced costs from a single certified iterate. Set either budget in
+`[settings]` or override it in a named `[dnn]` section. Both default to
+zero. They count search visits, independent of processor speed.
+
+- `cut.rc_max_free` applies to the parent, child, frozen and live RC
+  searches. Its default of 60 preserves the previous size limit. Set it
+  to 0 to disable all four, or up to 80 to allow larger reduced problems.
+  With a cap of 70 on tai80b, for example, the first eligible nodes have
+  ten fixed assignments. The limit is inclusive and a named `[dnn]`
+  section can override it. Raising a cap does not enable any visit budget.
+- `cut.rc_auto_scale = 1` chooses fixed-point precision separately for
+  each frozen, live or exit certificate. A parent and its child screens
+  share the exit certificate. For the current residual matrix `M` it picks
+  the largest power of two `S` from 256 through 2^22 such that every
+  `floor(S M[i,j])` fits within ±10^12. If none fits, that check provides
+  no proof. The upper limit protects signed 64-bit search budgets.
+  The default of zero keeps the historical scale of 256. This switch
+  enables no searches on its own.
+- `cut.rc_probe_max` sets an additional ceiling for live CP checks only.
+  The effective live limit is the smaller of the two settings. To allow
+  RC everywhere in a tai80b recipe with positive budgets, set both to 80.
+  A cold root can use only the parent and child searches. Frozen and
+  live checks also need a warm start with inherited cuts.
+- `cut.rc_nodes` sets the total budget for improving this node's lower
+  bound. Only completed stages can raise it. A stage that proves an
+  exact minimum also supplies a permutation. The solver checks its
+  cost on the full instance before updating the incumbent.
+- `cut.rc_split = 1` changes only the exit parent search. Give the
+  ordinary stages one fifth of `cut.rc_nodes` (rounded down). If they
+  leave the node open, keep each completed bound and spend the remaining
+  visits directly on the final target. Price rows and columns and break
+  tied B-side domains by remaining flow. When off-diagonal data are
+  nonnegative, check the true fixed and fixed-to-free objective as a
+  second necessary condition. The two bounds are tested independently.
+  A zero parent budget still disables parent search.
+- `cut.rc_child_nodes` sets a separate budget for each child on the
+  chosen branching line. Forcing one assignment turns its pair costs
+  into linear costs for a smaller assignment problem. A child stays
+  open if its search runs out of visits without a proof.
+- `cut.rc_child_two_sided = 1` uses the retry search on the first
+  pass. It keeps the forced assignment LAP dual prices, then prices and
+  branches on both rows and columns. It spends only the ordinary
+  `cut.rc_child_nodes` budget. The default is 0. This leaves parent and
+  during-CP searches unchanged. A separately enabled retry starts the
+  same search from scratch, so give it more visits than the first pass.
+  See the [warm sko49 comparison](experiments/triangle_slack/frontier_review/grid/).
+- `cut.rc_child_retry = 500000` gives each interrupted child up to
+  500,000 additional visits in a fresh search. First finish screening
+  the entire selected line. Keep all completed results. Retry all
+  limited children together if there were no invalid results and both
+  limits below allow it. The retry reuses the dual prices from its forced
+  assignment LAP, then prices and branches on both sides. A failed retry
+  leaves that child open. Zero (default) or a zero first-pass budget
+  disables retries. This setting works independently of `cut.rc_split`.
+- `cut.rc_child_retry_pct` sets the maximum percentage of first searches
+  that can hit the visit limit, measured against the **full line**.
+  With `m` free assignments before branching, the solver allows up to
+  `floor(m * pct / 100)` interruptions, even when another bound has
+  already removed children. The default is 25. Set 0 to disable retries
+  or 100 to remove the percentage restriction.
+- `cut.rc_child_retry_cap` adds an absolute ceiling (default 10). Set
+  it to 0 to keep only the percentage test. For example, at 57 free
+  assignments with the absolute ceiling removed, 25% admits 14 limited
+  children, 35% admits 19 and 36% admits 20. If either ceiling is
+  exceeded the entire retry pass is skipped. Neither limit turns on
+  retries by itself. See the [Taillard threshold study](experiments/triangle_slack/selective/threshold/).
+- `cut.rc_child_witness = 1` lets a completed child screen supply a new
+  incumbent. This requires a positive `cut.rc_child_nodes` budget and
+  works with or without parent search. The default is zero. The solver
+  restores the full permutation, checks the forced pair and recomputes
+  the objective on the original instance. Only a verified exact minimum
+  allows the solver to omit that child and use its permutation. Siblings
+  use the same incoming cutoff. After screening, the best checked
+  permutation can tighten the incumbent. The parent's lower bound stays
+  unchanged. A failed check keeps the child open.
+
+  A node whose last child disappears this way still records a branch
+  (`B`) with zero children. A guide hit follows the usual checkpoint
+  path. Adding this policy key changes the settings hash even at zero.
+  For checkpoints predating it, reproduce the original settings and
+  review the mismatch before resuming with `--allow-settings-change`.
+
+Both experimental policies default to off. A four-way comparison
+holds `cut.rc_nodes = 5000000` and `cut.rc_child_nodes = 20000` fixed,
+toggling `cut.rc_split` between 0 and 1 and `cut.rc_child_retry`
+between 0 and 500000. See the [matched trials](experiments/triangle_slack/selective/).
+Neither changes the frozen or live probes.
+
+**One RC proof before CP.** Set `cut.rc_frozen_nodes = 100000` in
+`[settings]` or a named `[dnn]` section to test the final integer target
+once at the end of a warm child's first frozen-pool solve. The default
+is zero. The check runs only when ordinary certification leaves the node
+open, after lazy exit checks and before any DNN retry or cut phase. It
+requires inherited Y and Z (`dnn.warm = 1` and `dnn.warm_y` positive),
+retained cuts (`pool.on = 1`), no DNN time limit and an integral objective.
+It is independent of `cut.zone`, `cut.warmy` and the CP probe size limit.
+
+The check certifies the current R-step multiplier with the inherited cut
+weights and exact assignment solves. Only a complete proof that every
+completion exceeds the cutoff can change the result. This records a DNN
+fathom (`D`) and skips CP. A budget miss or unusable certificate leaves
+the normal bound and warm state intact. See the
+[validation experiments](experiments/admm_loop/early_rc/validation/).
+
+**Early RC proofs during CP.** Set `cut.rc_probe_nodes = 100000` for a
+trial with at most 100,000 search visits at each of iterations 10 and
+50. The default is zero. This independent option requires surviving
+inherited cuts, `cut.warmy = 1`, no DNN time limit, and at most
+`cut.rc_probe_max` free assignments (default 30). A probe runs only at
+a regular check before the iteration limit, after normal stops, and
+skips a check that rolled back an extrapolation. It uses a fresh
+certificate even when the frozen bound still dominates. The original
+schedule accepts only proofs that every completion exceeds the cutoff.
+See the [paired tests](experiments/admm_loop/early_rc/).
+
+**Later checks and exact solutions.** Set `cut.rc_probe_late = 1` to move
+the checks to steps 100, 250, 500, 750 and 1,000. This still requires a
+positive `cut.rc_probe_nodes` and respects `cut.rc_probe_max`. An ordinary
+exit at a scheduled step takes priority. The probe tests the final integer
+target directly. If a completed search finds a lower optimum, the solver
+restores the full permutation, checks its objective against the original
+matrices and installs it before closing the node. A budget miss leaves CP
+running with the same warm state. Partial minima are discarded.
+
+New RC keys enter the settings hash even at their defaults of zero.
+Check the effective policies when resuming an older checkpoint before
+using `--allow-settings-change`. The independent frozen and post-CP checks
+keep their existing limits. For instance, a local trial on tai60b can add
+these three lines to the `[settings]` section of `tai60b_frozen.par`.
+
+```ini
+cut.rc_probe_nodes = 200000
+cut.rc_probe_max = 60
+cut.rc_probe_late = 1
+```
+
+**Adaptive admission for late probes.** These three optional keys work
+independently. A zero disables the corresponding test. For the
+[paired trials](experiments/triangle_slack/probe_budget/next/), keep
+the late schedule above, set `cut.rc_probe_nodes = 2000000` and add
+
+```ini
+cut.rc_probe_cp_gap = 0.00125
+cut.rc_probe_gl_gap = 0.001
+cut.rc_probe_record = 1
+```
+
+For either bound `b`, the relative shortfall is
+`(cutoff - b) / max(1, abs(cutoff))` at the CP entry cutoff. Equality
+passes a gap test. First check the running certified CP best. If its
+shortfall exceeds 0.125%, skip the entire probe. Otherwise compute a
+fresh GL certificate. Skip packing and search if the GL shortfall
+exceeds 0.1% or the value fails to beat every earlier finite fresh
+GL value observed in this CP solve. The first finite value sets
+the record, even when too wide to search. A skipped start contributes
+no GL observation. Each later eligible step gets another chance.
+An admitted walk gets the full visit limit. Only a completed proof
+can change the search result. A skip can delay a useful proof.
+
+**Compact RC storage.** Independently, `cut.rc_compact = 1` streams
+the integer residual into the reduction at frozen, live and exit
+checks. It keeps the constant row and a scratch row, then stores
+the nonnegative pair costs as unsigned 32-bit integers whenever
+possible. A sum above `UINT32_MAX` widens the entire table to 64 bits
+before storing the sum. Both tables coexist during conversion.
+Precision, visit limits and proof rules are unchanged. The default
+is the original dense certificate. See the [packing measurements](experiments/triangle_slack/frontier_review/packing/production/).
+
+Set `QAP_RC_TRACE` to a file path to append one record per attempted node.
+`ready 1` means an exit certificate was available. Compare `base`
+with `bound` for the node, and `excluded` with `children` for its
+chosen line. `parent_nodes` and `child_nodes` count visits, including
+unfinished searches. `updated 1` marks a new incumbent from parent
+search. `cpu` includes
+recertification at exit, the node search and any child screening.
+
+On a usable exit certificate, `scale` gives the integer ticks per objective
+unit. `gl_loss` is the difference between the floating GL value and the
+packed GL value divided by that scale. It excludes the separate reserve
+in the constant term. The frozen check reports `frozen_scale` and
+`frozen_gl_loss`. Live checks append their iteration, e.g. `scale100`
+and `gl_loss100`. These diagnostics never increase the bound.
+
+When children were screened, `child_solved` counts verified minima below
+the incoming target, `child_limited` counts unfinished searches and
+`child_invalid` counts unusable tests. If any minimum was verified,
+`child_best`, `child_fix` and `child_perm` give the best value, the
+forced pair and the full permutation in zero-based original indices.
+The trace records these even with adoption disabled. `child_updated 1`
+marks an incumbent improvement from the screen. `excluded` counts all
+children omitted, including solved ones only when adoption is enabled.
+The DNN trace precedes screening. The node trace shows the final cutoff.
+
+`parent_split 1` identifies a parent walk with the split policy.
+When retrying is enabled, `retry_count` records how many children were
+retried. `retry_excluded`, `retry_solved`, `retry_limited` and
+`retry_invalid` partition that count. A verified minimum counts as
+solved whether or not adoption is enabled. `child_solved`,
+`child_limited` and `child_invalid` are final child outcomes.
+`retry_visits`, `retry_leaves` and `retry_cpu` are already included in
+`child_nodes`, `child_leaves` and `cpu`, respectively.
+
+For an attempted frozen check, `frozen_it` is the exit iteration,
+`frozen_ready` indicates a usable reduction, `frozen_best` is the
+original frozen result and `frozen_gl` is the fresh scalar certificate.
+`frozen_visits` counts visits, `frozen_hit` marks a proof, and
+`frozen_cpu` is already included in the first DNN solve. On a frozen
+hit the CP handover fields `ready` and `cpu` are both zero.
+
+The first solve in `QAP_DNN_TRACE` also records these frozen fields on
+an attempt. Both traces include `frozen_cutoff`, the cutoff when the
+test ran. Use `frozen_cutoff - frozen_best` to measure the original
+gap even if a proof replaced the returned bound, a retry replaced the
+solve or the incumbent later improved. Phase 1's `--trace` exports
+these fields in `dnn.txt.gz`.
+
+Both the RC trace and the cut section of the DNN trace record live probes.
+`frozen` gives the incoming bound, `probe_hit` gives the closing iteration
+(zero on a miss), and `probe_cpu` gives total probe CPU seconds including
+failures. These seconds already count toward CP. `probe_updated 1` marks a
+new incumbent from the probe. For step N, `probeN` counts visits, `readyN`
+indicates a usable certificate, `glN` is the fresh assignment bound and
+`bestN` the running CP best before this check. Later probes also report
+`leavesN` and `cpuN`. The original `probe10` and `probe50` fields are zero
+when the later schedule runs. Without exit RC, `base` and `bound` in the
+RC trace bracket the cut phase if it ran, otherwise the frozen check.
+On a scheduled skip, `skipN` is `cp` before certification, `gl` on
+a wide fresh GL gap or `record` on a repeated or lower GL value.
+Visits, leaves and `readyN` are zero. The `cp` case reports `glN -inf`.
+The other two include certification in `cpuN`. Phase 1's `live.txt`
+shows skips separately from attempted walks and failures. Use its
+`combined_cpu_s` when there are skips. The progress CSV uses outcomes
+`skip_cp`, `skip_gl` and `skip_record` and includes all observed costs.
+The trace has no effect on the settings hash.
+
+The during-CP and post-CP checks require a cut phase (`cut.zone` positive).
+All RC checks leave the ordinary search in place above the relevant size
+limit, without a finite cutoff or without a usable integer certificate.
+Keep the same build and settings across workers and resumes. Adding
+`cut.rc_child_two_sided` changes the settings hash for DNN recipes
+even at its default, as did `cut.rc_child_retry_pct`,
+`cut.rc_child_retry_cap`, `cut.rc_split`, `cut.rc_child_retry`,
+`cut.rc_auto_scale` and `cut.rc_max_free`. Finish earlier runs with
+their original solver.
+
+The search uses one 64-bit mask per set through 64 free assignments
+and a 128-bit mask above that. The compiled ceiling is 80. At size
+`m`, the dense certificate and pair costs together require
+`8 * ((m*m+1)^2 + m^4)` bytes per active solver, about 198 MiB at 60
+and 625 MiB at 80. Allow additional memory for the search scratch
+space, DNN and warm starts. See the [tai80b pilot](experiments/triangle_slack/tai80b/).
+See the [Taillard comparison](experiments/triangle_slack/production/README.md)
+for the derivation, recipes and measured costs.
 
 Later switches, all used in the nug30 record setting except the last two
 items (defaults in parentheses; experiment reports in
@@ -900,6 +1228,30 @@ depth d always has n-d children, so only the number of misses can change.
 More QPB lookahead is not a lever. Branching on the DNN marginals is: rule 8
 in every block (`nug_deep_xbar_all.par`) cut nug30's depth-3 misses from 85
 to 59 and its CPU by 16% (above), though it lost on nug28.
+
+### Geographic packets
+
+Set `dnn.packet_geo = 1` in `[settings]` or a named `[dnn]` section.
+It defaults to off and needs `dnn.warm = 1` and `pool.on = 1` in
+`[settings]`. The branching rule still chooses the row or column.
+After the cut phase and child RC screening, the solver considers the
+surviving children on that line. It uses the nonnegative part of the
+outgoing DNN diagonal as mass.
+
+* On either axis, set aside a single assignment if it carries at least
+  90% of the surviving mass.
+* Otherwise, on a column, set aside one connected component if it
+  carries at least 90%. Use the original locations, including fixed
+  ones, and connect pairs at distance at most 10% of the diameter.
+  This step requires symmetric, nonnegative off-diagonal distances in A.
+
+Skip the test for zero mass, no qualifying set, fewer than two children
+outside it, or a missing warm state or cut pool. Otherwise test all
+outside children together in one warm DNN solve with the parent's cuts
+held fixed and a 200-iteration limit. Only a certified bound above the
+cutoff removes children. A miss leaves every child in its original order.
+Each attempt adds a `| geo cell` or `| geo region` section to the node's
+`QAP_DNN_TRACE` record. Its CPU time is included in node CPU.
 
 ### DNN strong branching (strong, sb.*)
 

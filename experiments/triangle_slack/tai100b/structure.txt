@@ -1,0 +1,49 @@
+tai60b  reference 608,215,054  distinct sorted rows A 60  B+B^T 60
+  positive flow pairs 68.42%  two-way degree range 19,613 to 78,432
+  largest MST step 186 to 572  sizes [2, 8, 14, 36]
+  size  2  diameter  49  closest outside 812  row sums 61,538 to 61,992
+  size  8  diameter  14  closest outside 572  row sums 58,330 to 59,030
+  size 14  diameter 159  closest outside 941  row sums 61,240 to 67,488
+  size 36  diameter 546  closest outside 572  row sums 31,497 to 41,204
+  rows [43, 44]  facilities [45, 58]
+  crossing 41,537  rank 2 of 1,770  minimum 40,645 [3, 45]  second 41,537
+  min without 45  42,932  excess 2,287  [3, 58]
+  min without 58  40,645  excess 0  [3, 45]
+tai80b  reference 818,415,043  distinct sorted rows A 80  B+B^T 80
+  positive flow pairs 68.96%  two-way degree range 22,555 to 99,923
+  largest MST step 168 to 267  sizes [6, 10, 10, 20, 34]
+  size  6  diameter  38  closest outside 402  row sums 62,367 to 64,511
+  size 10  diameter 185  closest outside 316  row sums 54,506 to 66,595
+  size 10  diameter  72  closest outside 318  row sums 48,316 to 52,165
+  size 20  diameter  57  closest outside 267  row sums 35,472 to 37,834
+  size 34  diameter 532  closest outside 267  row sums 30,868 to 40,433
+  rows [74, 75, 76, 77, 78, 79]  facilities [7, 42, 49, 59, 63, 79]
+  crossing 185,318  rank 1 of 300,500,200  minimum 185,318 [7, 42, 49, 59, 63, 79]  second 187,254
+  min without  7  187,254  excess 1,936  [0, 29, 37, 45, 49, 59]
+  min without 42  187,254  excess 1,936  [0, 29, 37, 45, 49, 59]
+  min without 49  199,859  excess 14,541  [7, 19, 33, 42, 59, 63]
+  min without 59  189,439  excess 4,121  [7, 33, 42, 49, 63, 79]
+  min without 63  187,254  excess 1,936  [0, 29, 37, 45, 49, 59]
+  min without 79  187,254  excess 1,936  [0, 29, 37, 45, 49, 59]
+tai100b  reference 1,185,996,137  distinct sorted rows A 100  B+B^T 100
+  positive flow pairs 69.27%  two-way degree range 38,085 to 119,850
+  largest MST step 219 to 457  sizes [6, 13, 81]
+  size  6  diameter 241  closest outside 483  row sums 80,901 to 96,539
+  size 13  diameter 238  closest outside 457  row sums 80,970 to 96,529
+  size 81  diameter 636  closest outside 457  row sums 32,594 to 48,733
+  rows [26, 27, 28, 29, 30, 99]  facilities [30, 32, 67, 79, 87, 88]
+  crossing 242,696  rank 5 of 1,192,052,400  minimum 239,965 [30, 32, 67, 70, 79, 88]  second 241,141
+  min without 30  254,275  excess 14,310  [32, 36, 44, 64, 65, 88]
+  min without 32  242,968  excess 3,003  [30, 36, 44, 67, 79, 88]
+  min without 67  249,527  excess 9,562  [30, 32, 36, 44, 64, 88]
+  min without 79  246,893  excess 6,928  [30, 32, 36, 44, 67, 88]
+  min without 87  239,965  excess 0  [30, 32, 67, 70, 79, 88]
+  min without 88  258,805  excess 18,840  [30, 32, 36, 44, 67, 79]
+  split at 120  larger component
+  rows [26, 27, 28, 29, 30]  facilities [30, 32, 67, 79, 88]
+  crossing 193,765  rank 1 of 75,287,520  minimum 193,765 [30, 32, 67, 79, 88]  second 200,945
+  min without 30  212,932  excess 19,167  [32, 36, 44, 64, 88]
+  min without 32  200,945  excess 7,180  [30, 67, 70, 79, 88]
+  min without 67  206,547  excess 12,782  [30, 32, 70, 79, 88]
+  min without 79  204,744  excess 10,979  [30, 32, 67, 70, 88]
+  min without 88  216,522  excess 22,757  [30, 32, 67, 70, 79]

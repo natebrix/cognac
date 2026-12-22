@@ -64,6 +64,8 @@ def sub(text, old, new):
 SB = "\n[sb s]\nsb.k = 3\n"
 # (name, file text, a piece of the solver's message, whether the model must refuse it too)
 ERRORS = [
+    ("geographic screen needs cuts", sub(BASE, "dnn.warm = 1", "dnn.warm = 1\ndnn.packet_geo = 1"), "pool.on", True),
+    ("geographic screen needs warm state", sub(BASE, "dnn.warm = 1", "dnn.packet_geo = 1"), "dnn.warm", True),
     ("version 1", "0\n-1\n1\n 4\n 100\n 50\n 25\n 1\n 30\n 5\n", "params-v1", True),
     ("outside a section", "dnn.warm = 1\n" + BASE, "outside one", True),
     ("bad header", sub(BASE, "[block rest]", "[block]"), "needs a name", True),
@@ -163,6 +165,7 @@ def check_hash(solver, tmp):
     full = sub(BASE, "bounds = q, dnn", "bounds = q, d") + "\n[dnn d]\ncut.zone = 0.01\n"
     h0 = settings_hash(solver, full, tmp)
     same = {
+        "geo explicitly off": full.replace("dnn.warm = 1", "dnn.warm = 1\ndnn.packet_geo = 0"),
         "a comment": "# a comment\n" + full.replace("[block rest]", "# another\n[block rest]"),
         "block names": full.replace("[block top]", "[block upper]").replace("[block rest]", "[block other]"),
         "section names": full.replace("[qpb q]", "[qpb qq]").replace("bounds = q", "bounds = qq")
@@ -180,9 +183,19 @@ def check_hash(solver, tmp):
         "a [settings] DNN key a block uses": full.replace("dnn.warm = 1\n", "dnn.warm = 1\ndnn.gamma = 0.9\n"),
         "a condition": full.replace("when = depth 0:2", "when = depth 0:3"),
     }
+    for key in ("cut.warm_basis", "dnn.cheb_adapt", "cut.pent"):
+        differ[key] = full.replace("cut.zone = 0.01", f"cut.zone = 0.01\n{key} = 1")
+    differ["cluster geometry"] = full.replace("dnn.warm = 1", "dnn.warm = 1\ncut.clusters = auto:3")
+    differ["mixed rows"] = differ["cluster geometry"].replace("auto:3", "auto:3\ncut.cc = 5:5")
+    if settings_hash(solver, differ["cluster geometry"], tmp) == settings_hash(solver, differ["mixed rows"], tmp):
+        bad.append("mixed row budgets left the hash unchanged")
     for what, text in differ.items():
         if settings_hash(solver, text, tmp) == h0:
             bad.append(f"the hash stays the same when {what} changes")
+    pooled = sub(BASE, "dnn.warm = 1", "dnn.warm = 1\npool.on = 1")
+    geo = sub(pooled, "pool.on = 1", "pool.on = 1\ndnn.packet_geo = 1")
+    if settings_hash(solver, pooled, tmp) == settings_hash(solver, geo, tmp):
+        bad.append("geo screening left the hash unchanged")
     qpb_only = BASE.replace("bounds = q, dnn", "bounds = q")
     if settings_hash(solver, qpb_only, tmp) != settings_hash(solver, qpb_only.replace("dnn.warm = 1\n", "dnn.warm = 1\ndnn.gamma = 0.9\n"), tmp):
         bad.append("a [settings] DNN key changes the hash of a file without the DNN bound")
@@ -209,7 +222,14 @@ def model_canonical(m):
     out = []
 
     def values(d):
-        return " ".join(f"{k}={canon_value(v) if canon_value(v) != '' else chr(34) * 2}" for k, v in sorted(d.items()))
+        # off, these are not in the text (params.C, values_text): old checkpoints keep their hash
+        swap_on = bool(d.get("cut.swap"))
+        unset = {"cut.cc": lambda v: v == "", "cut.pent": lambda v: not v,
+                 "cut.warm_basis": lambda v: not v, "dnn.cheb_adapt": lambda v: not v,
+                 "dnn.packet_geo": lambda v: not v, "cut.hyper": lambda v: v == "",
+                 "cut.swap": lambda v: not swap_on, "cut.swap_eff": lambda v: not swap_on}
+        return " ".join(f"{k}={canon_value(v) if canon_value(v) != '' else chr(34) * 2}" for k, v in sorted(d.items())
+                        if not (k in unset and unset[k](v)))
     for _, c, v in m.blocks:
         cond = "*" if c is None else f"{c[0]}:{2147483647 if c[1] == pv.INF else c[1]} {num(c[2])}:{num(c[3])}"
         rule = f"rule {v['rule']}"

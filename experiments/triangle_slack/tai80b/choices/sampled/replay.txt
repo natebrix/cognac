@@ -1,0 +1,168 @@
+
+tho30_5-1 warm30   Rule 9 col0 700.6   QPB top three col0 700.6 col9 640.7 col29 612.1
+2 candidates, Rule 9 col0 700.6, Rule 11 L=32 col0 700.6
+4 candidates, Rule 9 col0 700.6, Rule 11 L=32 col29 612.1
+6 candidates, Rule 9 col0 700.6, Rule 11 L=32 col9 640.7
+8 candidates, Rule 9 col0 700.6, Rule 11 L=32 col9 640.7
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.74  100.0    0.0    0.0    700.6      0.0  700.6
+uniform   0.52   36.5   25.1   38.3    651.6     16.8  668.4
+strata    0.74   33.2   19.7   47.1    647.1     17.6  664.7
+paired    0.79   22.2   23.2   54.5    638.4     17.6  656.0
+all       0.88    0.0    0.0  100.0    612.1     81.5  693.6
+mixed finalist row25, child 680.5, probe 17.2
+
+tho30_5-2 warm30   Rule 9 col0 407.7   QPB top three col0 407.7 col9 368.6 col29 366.6
+2 candidates, Rule 9 col0 407.7, Rule 11 L=32 row28 575.3
+4 candidates, Rule 9 col0 407.7, Rule 11 L=32 row28 575.3
+6 candidates, Rule 9 col0 407.7, Rule 11 L=32 col9 368.6
+8 candidates, Rule 9 col0 407.7, Rule 11 L=32 col9 368.6
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.43  100.0    0.0    0.0    407.7      0.0  407.7
+uniform   0.53   28.6   27.4   44.0    378.9     17.0  395.9
+strata    0.68   17.5   22.8   59.8    374.2     17.7  391.9
+paired    0.71   10.0   28.6   61.4    371.3     17.7  389.0
+all       0.74    0.0    0.0  100.0    366.6     82.1  448.7
+mixed finalist row25, child 387.1, probe 17.2
+
+tho30_5-3 warm30   Rule 9 col29 229.5   QPB top three col0 245.7 col9 224.9 col29 229.5
+2 candidates, Rule 9 col29 229.5, Rule 11 L=32 col29 229.5
+4 candidates, Rule 9 col0 245.7, Rule 11 L=32 col29 229.5
+6 candidates, Rule 9 col0 245.7, Rule 11 L=32 row19 513.5
+8 candidates, Rule 9 col0 245.7, Rule 11 L=32 col9 224.9
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.71  100.0    0.0    0.0    245.7      0.0  245.7
+uniform   0.58   25.8   27.1   47.0    232.4     17.5  249.9
+strata    0.70    9.0   25.0   66.0    229.8     18.3  248.1
+paired    0.72    8.4   24.4   67.2    229.8     18.3  248.1
+all       0.76    0.0    0.0  100.0    229.5     84.6  314.1
+mixed finalist row25, child 291.5, probe 17.9
+
+tho30 warm30 across three parents, CPU seconds
+method    child_s  probe_s    sum_s
+R9-2       1337.8      0.0   1337.8
+R11-2      1505.4      0.0   1505.4
+R9-4       1353.9      0.0   1353.9
+R11-4      1416.9      0.0   1416.9
+R9-6       1353.9      0.0   1353.9
+R11-6      1522.7      0.0   1522.7
+R9-8       1353.9      0.0   1353.9
+R11-8      1234.1      0.0   1234.1
+uniform    1262.9     51.3   1314.2
+strata     1251.2     53.6   1304.8
+paired     1239.5     53.6   1293.0
+mixed      1359.0     52.3   1411.3
+all        1208.3    248.1   1456.4
+oracle3    1203.6      0.0   1203.6
+
+tho30_5-1 warm50   Rule 9 col0 700.6   QPB top three col0 700.6 col9 640.7 col29 612.1
+2 candidates, Rule 9 col0 700.6, Rule 11 L=32 col0 700.6
+4 candidates, Rule 9 col0 700.6, Rule 11 L=32 col29 612.1
+6 candidates, Rule 9 col0 700.6, Rule 11 L=32 col9 640.7
+8 candidates, Rule 9 col0 700.6, Rule 11 L=32 col9 640.7
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.74  100.0    0.0    0.0    700.6      0.0  700.6
+uniform   0.52   34.2   30.4   35.4    651.0     23.2  674.3
+strata    0.76   29.2   29.2   41.6    646.3     25.5  671.8
+paired    0.80   17.2   34.3   48.4    637.2     25.5  662.6
+all       0.93    0.0    0.0  100.0    612.1    112.6  724.7
+mixed finalist row25, child 672.5, probe 25.3
+
+tho30_5-2 warm50   Rule 9 col0 407.7   QPB top three col0 407.7 col9 368.6 col29 366.6
+2 candidates, Rule 9 col0 407.7, Rule 11 L=32 row28 575.3
+4 candidates, Rule 9 col0 407.7, Rule 11 L=32 row28 575.3
+6 candidates, Rule 9 col0 407.7, Rule 11 L=32 col9 368.6
+8 candidates, Rule 9 col0 407.7, Rule 11 L=32 col9 368.6
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.43  100.0    0.0    0.0    407.7      0.0  407.7
+uniform   0.55   30.1   31.7   38.1    379.6     23.5  403.1
+strata    0.75   22.8   28.8   48.4    376.5     25.6  402.1
+paired    0.77   19.9   40.6   39.6    375.6     25.6  401.2
+all       0.81    0.0    0.0  100.0    366.6    113.6  480.2
+mixed finalist row25, child 386.9, probe 25.0
+
+tho30_5-3 warm50   Rule 9 col29 229.5   QPB top three col0 245.7 col9 224.9 col29 229.5
+2 candidates, Rule 9 col29 229.5, Rule 11 L=32 col29 229.5
+4 candidates, Rule 9 col0 245.7, Rule 11 L=32 col29 229.5
+6 candidates, Rule 9 col0 245.7, Rule 11 L=32 row19 513.5
+8 candidates, Rule 9 col0 245.7, Rule 11 L=32 col9 224.9
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.71  100.0    0.0    0.0    245.7      0.0  245.7
+uniform   0.64   28.3   32.7   39.1    232.6     24.2  256.7
+strata    0.80   16.1   41.9   42.0    230.2     26.4  256.6
+paired    0.83   11.9   36.4   51.8    229.8     26.4  256.2
+all       0.86    0.0    0.0  100.0    229.5    116.6  346.1
+mixed finalist row25, child 232.8, probe 26.1
+
+tho30 warm50 across three parents, CPU seconds
+method    child_s  probe_s    sum_s
+R9-2       1337.8      0.0   1337.8
+R11-2      1505.4      0.0   1505.4
+R9-4       1353.9      0.0   1353.9
+R11-4      1416.9      0.0   1416.9
+R9-6       1353.9      0.0   1353.9
+R11-6      1522.7      0.0   1522.7
+R9-8       1353.9      0.0   1353.9
+R11-8      1234.1      0.0   1234.1
+uniform    1263.2     70.9   1334.1
+strata     1253.0     77.5   1330.5
+paired     1242.5     77.5   1319.9
+mixed      1292.2     76.4   1368.6
+all        1208.3    342.7   1551.0
+oracle3    1203.6      0.0   1203.6
+
+tho40_24-7-26-1-39-0 cold   Rule 9 col39 703.7   QPB top three col32 607.1 col39 703.7 col15 844.1
+2 candidates, Rule 9 col39 703.7, Rule 11 L=32 col39 703.7
+4 candidates, Rule 9 col39 703.7, Rule 11 L=32 row2 919.2
+6 candidates, Rule 9 col32 607.1, Rule 11 L=32 col32 607.1
+8 candidates, Rule 9 col32 607.1, Rule 11 L=32 col32 607.1
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.86  100.0    0.0    0.0    607.1      0.0  607.1
+uniform   0.46   54.2   27.1   18.7    677.7    204.2  881.9
+strata    0.53   26.2   33.4   40.4    735.1    231.0  966.2
+paired    0.57   17.6   46.3   36.1    737.5    231.4  968.9
+all       0.76  100.0    0.0    0.0    607.1   1267.2 1874.3
+mixed finalist row2, child 790.8, probe 243.0
+
+tho40_25-32-26-8-39-0 cold   Rule 9 col7 602.5   QPB top three col16 628.5 col7 602.5 col24 537.0
+2 candidates, Rule 9 col7 602.5, Rule 11 L=32 row2 661.8
+4 candidates, Rule 9 col7 602.5, Rule 11 L=32 row2 661.8
+6 candidates, Rule 9 col16 628.5, Rule 11 L=32 col16 628.5
+8 candidates, Rule 9 col16 628.5, Rule 11 L=32 col16 628.5
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.40  100.0    0.0    0.0    628.5      0.0  628.5
+uniform   0.02   51.9   28.6   19.6    603.2    222.3  825.4
+strata   -0.02   17.7   77.1    5.3    603.6    286.6  890.2
+paired   -0.04   21.5   77.1    1.4    607.2    286.6  893.8
+all       0.07    0.0    0.0  100.0    537.0   1366.7 1903.7
+mixed finalist row2, child 621.6, probe 287.3
+
+tho40_26-3-31-7-37-0 cold   Rule 9 col39 445.9   QPB top three col32 414.9 col39 445.9 col1 500.7
+2 candidates, Rule 9 col39 445.9, Rule 11 L=32 row2 431.1
+4 candidates, Rule 9 col32 414.9, Rule 11 L=32 col32 414.9
+6 candidates, Rule 9 col32 414.9, Rule 11 L=32 col32 414.9
+8 candidates, Rule 9 col32 414.9, Rule 11 L=32 col32 414.9
+method    rho8  pick1% pick2% pick3%  child_s  probe_s  sum_s
+QPB       0.86  100.0    0.0    0.0    414.9      0.0  414.9
+uniform   0.39   70.0   18.8   11.1    430.3    172.0  602.3
+strata    0.64   74.6   20.8    4.5    425.3    221.8  647.0
+paired    0.71   74.6   11.0   14.4    430.7    223.3  654.0
+all       0.90  100.0    0.0    0.0    414.9   1055.5 1470.4
+mixed finalist row2, child 419.0, probe 232.9
+
+tho40 cold across three parents, CPU seconds
+method    child_s  probe_s    sum_s
+R9-2       1752.1      0.0   1752.1
+R11-2      1796.6      0.0   1796.6
+R9-4       1721.1      0.0   1721.1
+R11-4      1995.9      0.0   1995.9
+R9-6       1650.6      0.0   1650.6
+R11-6      1650.6      0.0   1650.6
+R9-8       1650.6      0.0   1650.6
+R11-8      1650.6      0.0   1650.6
+uniform    1711.1    598.5   2309.6
+strata     1764.0    739.4   2503.4
+paired     1775.3    741.3   2516.6
+mixed      1831.4    763.1   2594.6
+all        1559.0   3689.4   5248.4
+oracle3    1559.0      0.0   1559.0

@@ -1,0 +1,43 @@
+PROVISIONAL diagnostics for the original live export. Check structural errors below.
+both objective 15812   CPU 205.9191 h   coordinator wall 16364.13 s   init to finish 5:54:24   Spot notices 0
+  Solver nodes 38276   records 38293   B 1427   C 2470   D 34378   E 1   P 17
+  At original cutoff 11281 non-P records   incumbent 8272 s before last status
+live objective 15812   CPU 209.5276 h   coordinator wall 17116.49 s
+  Solver nodes 38231   records 38246   B 1392   C 2467   D 34372   E 0   P 15
+  At original cutoff 10197 non-P records   incumbent 9232 s before last status
+Solver CPU change +3.6085 h (+1.75%)
+Depths 3-6 first DNN time/iteration factor 0.9991   live CPU / factor 209.7078 h (+1.84%)
+
+Ordered paths                          records    CPU h
+both only                                 166    0.3173   B 31   C 2   D 129   E 1   P 3
+live only                                 119    0.1914   D 118   P 1
+shared in both                          38127  205.5992   B 1396   C 2468   D 34249   P 14
+shared in live                          38127  209.3334   B 1392   C 2467   D 34254   P 14
+CPU change on unique paths -0.1259 h   shared paths +3.7342 h   outside node timers +0.73 s
+Identical printed D except CPU 24169   54.5769 -> 54.7972 h (+0.40%)
+Identical printed C except CPU 1227   21.1107 -> 22.2480 h (+5.39%)
+
+TREE ERROR 22:1,28:41 on c35 claimed 25 children, found 24
+Identical printed parent except CPU. Control-only children 1, live-only 0
+Candidate from control 33:35   control outcome P   cutoff 15810.0500
+A control record cannot certify that this live child was processed.
+1388 B/B pairs on the same line, 1113 with equal printed bounds and cutoff, 1 of those with different child sets
+
+Exact live proof depth 8 at step 100 after 793836 visits
+Control enumeration depth 39   31 omitted descendants on this path costing 0.1030 h
+
+5409 attempts at 2858 nodes, all shared. Probe CPU includes prior misses.
+Node group                 nodes    both h    live h    delta h   probe h
+Proved by live               844   18.5836   16.3159    -2.2677    1.0175
+All live checks missed      2014   87.8765   93.9195    +6.0431    5.6600
+Other shared paths         35269   99.1391   99.0980    -0.0412    0.0000
+Subsets by proof step and control outcome
+Proof at step 100            500    6.8088    5.6395    -1.1693    0.1444
+Proof at step 250            195    4.5658    3.9934    -0.5724    0.3052
+Proof at step 500             91    3.5972    3.1614    -0.4358    0.2562
+Proof at step 750             38    2.1352    2.0156    -0.1196    0.1764
+Proof at step 1000            20    1.4766    1.5060    +0.0294    0.1352
+Proof, control B               6    0.1412    0.1417    +0.0005    0.0109
+Proof, control C             838   18.4424   16.1742    -2.2682    1.0066
+All missed, B/B             1375   70.6739   75.2800    +4.6061    4.0857
+PROVISIONAL. Live trace failed child accounting. Exiting with status 1.

@@ -1,0 +1,35 @@
+off objective 15812   CPU 206.9011 h   coordinator wall 16473.27 s   init to finish 5:57:22   Spot notices 0
+  Solver nodes 38457   records 38472   B 1438   C 2471   D 34547   E 1   P 15
+  At original cutoff 12408 non-P records   incumbent 8169 s before last status
+adaptive objective 15812   CPU 215.1109 h   coordinator wall 17369.03 s   init to finish 6:11:00   Spot notices 0
+  Solver nodes 38175   records 38193   B 1389   C 2471   D 34315   E 0   P 18
+  At original cutoff 11182 non-P records   incumbent 9342 s before last status
+Solver CPU +8.2098 h (+3.97%)  DNN d3-6 factor 1.04427  adjusted 205.9918 h (-0.44%)
+  Sensitivity d2-4 factor 1.04877  adjusted change -0.87%
+  Sensitivity d5-7 factor 1.03249  adjusted change +0.70%
+Matching DNN leaves d3-6 22507  CPU h 51.2334 -> 53.6691
+Common paths 37839  different final cutoffs 4353
+off      max depth 39  unique paths 633  CPU h 1.9208
+adaptive max depth 10  unique paths 354  CPU h 1.1253
+Checks 5423 on 2859 paths  CPU s 10657.380  {'cutoff': 847, 'exact': 1, 'miss': 1731, 'skip_cp': 2505, 'skip_gl': 339}
+Exact at depth 8 step 100 visits 793836  search CPU s 0.973918  control enumeration depth 39  omitted descendants 31 costing 0.1037 h
+
+Ordered paths with walks         n    off h   adaptive h   delta h   adjusted delta h
+Common, eventual hit           844  18.3880      17.0628   -1.3252            -2.0486
+Common, no hit                 929  25.8208      29.0515   +3.2307            +1.9991
+Matched bounds and cutoff     1273  32.4977      33.6557   +1.1581            -0.2687
+  matched depths 2-4           902  25.2755      27.1774   +1.9019            +0.7498
+  matched depths 5-10          371   7.2222       6.4783   -0.7439            -1.0185
+
+Split actual walks at half the allowed GL shortfall
+depth   gap %       walks  hits   exact   CPU s   miss s   control B/C/absent on hits
+2-4    <=0.05      1132   453       0  5184.7   4309.9   7/442/4
+2-4    >0.05        652     7       0  3559.0   3533.7   0/7/0
+  wider d2-4 hit paths           7   0.1733       0.1616   -0.0116            -0.0185
+5+     <=0.05       519   367       0   886.8    570.7   3/364/0
+5+     >0.05        276    21       1   983.5    954.1   3/18/0
+tai60b before depth 5, gap >0.05%  walks 82  hits 15
+
+Shared branches 1377  changed lines 1  inferred strong calls 41 -> 42
+off      22:14,7:41  inc 15812  gap 5.9270%  c35  40 children  parent s 195.16  subtree 221 records 1.2045 h
+adaptive 22:14,7:41  inc 15814  gap 6.0194%  c6  19 children  parent s 2488.37  subtree 218 records 1.5903 h

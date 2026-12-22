@@ -1,5 +1,6 @@
 // The settings registry: see settings.h.
 #include "settings.h"
+#include "rcbound.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -27,11 +28,13 @@ static Setting TABLE[] = {
   POLICY("dnn.maxgap", NULL, 'd', "1", 0, INF, "the DNN bound only at nodes whose own relative gap (inc - QPB)/(inc - root QPB) is at most this"),
   POLICY("dnn.giveup", NULL, 'i', "0", 0, 100000000, "give up on a hopeless node after this many iterations (0: never)"),
   POLICY("dnn.warm", NULL, 'i', "0", 0, 1, "1: a child's ADMM starts from its parent's final state"),
+  POLICY("dnn.packet_geo", NULL, 'i', "0", 0, 1, "1 enables warm complement proofs after RC for a dominant cell or location component. Requires dnn.warm = 1 and pool.on = 1."),
   POLICY("dnn.giveup_warm", "QAP_DNN_GIVEUP_WARM", 'i', "0", 0, 100000000, "a warm-started node gives up after this many iterations instead of dnn.giveup (0: the same floor; the cut phase is unaffected)"),
   POLICY("dnn.ext", "QAP_DNN_EXT", 'i', "20", 0, 1000, "below the deepest depth at which a block lists the DNN bound, a child of a DNN miss keeps it for this many levels, with [settings]' DNN values"),
   POLICY("dnn.gamma1", "QAP_DNN_GAMMA1", 'd', "1.0", 0, 2, "Peaceman-Rachford first dual step (0: none)"),
   POLICY("dnn.gamma", "QAP_DNN_GAMMA", 'd', "1.0", 0, 2, "ADMM dual step length"),
   POLICY("dnn.cheb", "QAP_DNN_CHEB", 'i', "3", 1, 12, "Chebyshev filter degree of the subspace eigensolver"),
+  POLICY("dnn.cheb_adapt", NULL, 'i', "0", 0, 2, "adaptive Chebyshev filter degree: 0 fixed dnn.cheb, 1 drop to 2 after 10 steps, 2 drop to 1 after 10 steps (keeps dnn.cheb after refresh/grow)"),
   POLICY("dnn.tight_lam", "QAP_DNN_TIGHT_LAM", 'i', "2", 0, 10, "the filter's upper end lam_hi from this many Lanczos steps (0: off)"),
   POLICY("dnn.gap_ratio", "QAP_DNN_GAP_RATIO", 'd', "0", 0, INF, "gap-ratio give-up rule in place of the extrapolation (0: off)"),
   POLICY("dnn.gu_zone", "QAP_DNN_GU_ZONE", 'd', "0.003", 0, 1,
@@ -54,6 +57,11 @@ static Setting TABLE[] = {
   POLICY("cut.grid", "QAP_DNN_CUT_GRID", 's', "", 0, 0, "R:C grid whose prefixes are the regions (unset: prefixes of the free elements)"),
   POLICY("cut.regions", "QAP_DNN_CUT_REGIONS", 's', "", 0, 0, "file of regions, one per line: original indices of cut.side (any sets; with cut.grid, added to its prefixes)"),
   POLICY("cut.regions.hash", NULL, 's', "", 0, 0, "FNV-1a of the cut.regions file's bytes (set by bnbdrv; a resume with another file fails the -r check)"),
+  POLICY("cut.clusters", NULL, 's', "", 0, 0, "disjoint cluster partition for cross-cluster cuts: file path (one cluster per line, original indices of cut.side) or auto:K (UPGMA clustering into K clusters)"),
+  POLICY("cut.clusters.hash", NULL, 's', "", 0, 0, "FNV-1a of the cut.clusters file's bytes (set by bnbdrv; a resume with another file fails the -r check)"),
+  POLICY("cut.cc", NULL, 's', "", 0, 0, "K_TRI:K_PENT: separate up to K_TRI mixed cross-cluster triangles and K_PENT cross-cluster 5-point hypermetrics per round on cut.clusters (unset: off)"),
+  POLICY("cut.pent", NULL, 'i', "0", 0, 1000000, "up to this many single-region 5-point pentagonal/K5 hypermetrics separated per round on cut.regions (0: off)"),
+  POLICY("cut.warm_basis", NULL, 'i', "0", 0, 1, "1: carry the first DNN solve's subspace basis Xs into the cut phase (skips the cold refresh at CP iter 1)"),
   POLICY("cut.rounds", "QAP_DNN_CUT_ROUNDS", 'i', "12", 1, 1000, "R: with cut.iters I and cut.freeze F, the phase's iteration limit R x I + F when cut.cp_iters is 0"),
   POLICY("cut.iters", "QAP_DNN_CUT_ITERS", 'i', "300", 1, 1000000, "I: see cut.rounds and cut.stall"),
   POLICY("cut.k", "QAP_DNN_CUT_K", 'i', "1000", 0, 1000000, "triangle cuts separated on the first solve's Y before the phase starts"),
@@ -62,6 +70,9 @@ static Setting TABLE[] = {
   POLICY("cut.freeze", "QAP_DNN_CUT_FREEZE", 'i', "600", 0, 1000000, "F: see cut.rounds"),
   POLICY("cut.warmy", "QAP_DNN_CUT_WARMY", 'i', "0", 0, 1, "1: the phase starts from the first solve's Y as well as its Z"),
   POLICY("cut.cp", "QAP_DNN_CUT_CP", 's', "100:1000", 0, 0, "k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations"),
+  POLICY("cut.hyper", NULL, 's', "", 0, 0, "K:S[:T]: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows), found by T searches a region (40 when not given); pool.on hands them to the children, which keep a row whose member they fix (unset: off)"),
+  POLICY("cut.swap", NULL, 'i', "0", 0, 100000, "K: interchange rows (optimality cuts: no exchange with one of the node's assignments improves a global optimum), the K most violated added at each separation of the phase; they travel in the pool (0: none)"),
+  POLICY("cut.swap_eff", NULL, 'd', "0.01", 0, 1, "cut.swap adds only the rows violated by more than this times the norm of the row's matrix"),
   POLICY("cut.giveup", "QAP_DNN_CUT_GIVEUP", 's', "", 0, 0, "T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only)"),
   POLICY("cut.cp_iters", "QAP_DNN_CUT_CP_ITERS", 'i', "0", 0, 100000000, "CP-ADMM iteration limit (0: rounds x iters + freeze)"),
   POLICY("cut.handover", "QAP_DNN_CUT_HANDOVER", 's', "", 0, 0, "N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule)"),
@@ -70,6 +81,24 @@ static Setting TABLE[] = {
   POLICY("cut.cp_wc_gap", NULL, 'd', "0", 0, INF, "a phase that starts within this of the cutoff keeps dnn.beta_sched's w instead of wc (0: off)"),
   POLICY("cut.cp_wc_deficit", NULL, 'd', "0", 0, 1, "a phase takes wc only when the first solve's primal objective is at least this fraction of |cutoff| below its bound (0: off)"),
   POLICY("cut.cp_lazycert", "DNN_CP_LAZYCERT", 'i', "0", 0, 1, "1: the lazy certificate in the cut phase's solve too"),
+  POLICY("cut.rc_max_free", NULL, 'i', "60", 0, RCBound::max_free, "maximum free assignments for any two-level reduced-cost search (0 disables all). Visit budgets still apply"),
+  POLICY("cut.rc_compact", NULL, 'i', "0", 0, 1, "1: stream RC residuals into the reduction and store reduced pairs in 32 bits when exact, otherwise 64 bits"),
+  POLICY("cut.rc_auto_scale", NULL, 'i', "0", 0, 1, "1: choose the largest safe binary scale for each reduced-cost certificate (0: fixed 256). Applies to all RC searches"),
+  POLICY("cut.rc_nodes", NULL, 'i', "0", 0, 100000000, "maximum search visits across all stages of the two-level reduced-cost bound after CP-ADMM (0 disables the node bound)"),
+  POLICY("cut.rc_split", NULL, 'i', "0", 0, 1, "1: spend up to a fifth of cut.rc_nodes on ordinary stages, then use remaining visits on the final target with joint QAP pruning"),
+  POLICY("cut.rc_frozen_nodes", NULL, 'i', "0", 0, 100000000, "maximum visits for one reduced-cost proof at frozen exit, before retries or CP (0 disables). Requires a warm Y/Z start, retained cuts, an integral objective and no DNN time limit"),
+  POLICY("cut.rc_probe_nodes", NULL, 'i', "0", 0, 100000000, "maximum visits per reduced-cost proof at regular CP checks (default steps 10 and 50), before the iteration cap (0 disables). Requires inherited cuts, cut.warmy, an integral objective and no DNN time limit. Independent of exit RC"),
+  POLICY("cut.rc_probe_late", NULL, 'i', "0", 0, 1, "1: use cut.rc_probe_nodes at CP steps 100, 250, 500, 750 and 1000 instead of 10 and 50, accepting verified exact solutions as well as cutoff proofs"),
+  POLICY("cut.rc_probe_cp_gap", NULL, 'd', "0", 0, 1, "maximum relative shortfall of the running CP best to start a late RC check (0 disables this test)"),
+  POLICY("cut.rc_probe_gl_gap", NULL, 'd', "0", 0, 1, "maximum relative shortfall of the fresh GL bound to search at a late RC check (0 disables this test)"),
+  POLICY("cut.rc_probe_record", NULL, 'i', "0", 0, 1, "1: search only on a strict new high among fresh GL values observed at this node's late RC checks"),
+  POLICY("cut.rc_probe_max", NULL, 'i', "30", 0, RCBound::max_free, "additional limit on free assignments for cut.rc_probe_nodes"),
+  POLICY("cut.rc_child_nodes", NULL, 'i', "0", 0, 100000000, "maximum reduced-cost search visits per child on the chosen branching line after CP-ADMM (0 disables child screening)"),
+  POLICY("cut.rc_child_two_sided", NULL, 'i', "0", 0, 1, "1: keep forced LAP dual prices and branch on rows and columns in the first child screen, using cut.rc_child_nodes visits"),
+  POLICY("cut.rc_child_retry", NULL, 'i', "0", 0, 100000000, "additional visits per limited child, subject to cut.rc_child_retry_pct and cut.rc_child_retry_cap (0 disables retries)"),
+  POLICY("cut.rc_child_retry_pct", NULL, 'i', "25", 0, 100, "skip all retries when the number of first-pass visit limits exceeds this percent of the full line (0 disables retries, 100 removes the percentage limit)"),
+  POLICY("cut.rc_child_retry_cap", NULL, 'i', "10", 0, 80, "skip all retries when more than this many children hit the first visit limit (0 keeps only the percentage limit)"),
+  POLICY("cut.rc_child_witness", NULL, 'i', "0", 0, 1, "1: use verified exact minima from completed child screens to update the incumbent and omit solved children (requires cut.rc_child_nodes)"),
   POLICY("cut.xbar", "QAP_DNN_CUT_XBAR", 'i', "0", 0, 1, "1: rules 8/9 take their marginals from the cut phase's final iterate when a phase ran (0: the first solve's)"),
   POLICY("pool.on", "QAP_DNN_POOL", 'i', "0", 0, 1, "1: a node hands its cut pool to its children"),
   POLICY("dnn.retry", "QAP_DNN_RETRY", 'i', "0", 0, 1, "1: a warm-started first solve that ends unfathomed more than 1% of the incumbent below the bound the node inherited is solved again, without its inherited pool and then cold (bound_lab/tai_solves; in the DNN trace as retry S rlb X)"),
@@ -109,12 +138,15 @@ static Setting TABLE[] = {
   ENVVAR("QAP_SB_PROGRESS", 's', "", 0, 0, SET_RUN, "DNN strong branching: append every child solve to this file and reuse the ones already in it (a node whose process stopped mid-way repeats only what is missing)"),
   ENVVAR("QAP_DNN_WARM_DIR", 's', "", 0, 0, SET_RUN, "parent-state store: write each parent's DNN state to this directory and reference it from state files (unset: inline)"),
   ENVVAR("QAP_GUIDE_FILE", 's', "", 0, 0, SET_RUN, "guided search order: file holding a target objective and 0-based permutation images; while the incumbent is above the target, a child compatible with an image is pushed last (popped next), and a unit with -o returns once it reaches the target"),
-  ENVVAR("QAP_ALLOW_UNKNOWN", 'i', "0", 0, 1, SET_RUN, "1: an unknown or pre-Phase-2 QAP_DNN_/QAP_EST_/QAP_XBAR_/QAP_NODE_/DNN_ variable is a warning, not an error"),
+  ENVVAR("QAP_BLAS_THREADS", 'i', "1", 1, 64, SET_RUN, "BLAS threads per solver process (default 1; >1 only for uncontended critical-path solves)"),
+  ENVVAR("QAP_ALLOW_UNKNOWN", 'i', "0", 0, 1, SET_RUN, "1: warn about unknown or retired solver environment variables and continue"),
   {"par.file", NULL, NULL, 's', "", 0, 0, SET_RUN, "-p: the params file"},
   // ---- diagnostics (environment)
   ENVVAR("QAP_DNN_TRACE", 's', "", 0, 0, SET_DIAGNOSTIC, "append a line per DNN node to this file"),
   ENVVAR("QAP_DNN_TRACE_HIST", 'i', "0", 0, 1, SET_DIAGNOSTIC, "1: the trace line carries the CP cut phase's running best at each check (| hist it:best ...)"),
+  ENVVAR("QAP_DNN_TRACE_FIRST", 'i', "0", 0, 1, SET_DIAGNOSTIC, "1: the trace line carries the first solve's value at each check (| fhist it:value ...; under dnn.lazycert a skipped check's estimate)"),
   ENVVAR("QAP_NODE_TRACE", 's', "", 0, 0, SET_DIAGNOSTIC, "append a line per node taken off the stack (fixes, bounds, how it ended, the branching line; bnb.C) to this file"),
+  ENVVAR("QAP_RC_TRACE", 's', "", 0, 0, SET_DIAGNOSTIC, "append one line of reduced-cost bound and child screening results per attempted node to this file"),
   ENVVAR("QAP_SB_TRACE", 's', "", 0, 0, SET_DIAGNOSTIC, "append a line per strong-branching node (the line chosen, every candidate's score, solves, iterations, CPU; bnb.C) to this file"),
   ENVVAR("QAP_DNN_POOL_CHECK", 'i', "0", 0, 1000000, SET_DIAGNOSTIC, "check each assembled pool term on this many random permutations"),
   ENVVAR("QAP_EST_HIST", 's', "dive_history_nug25_2.txt", 0, 0, SET_DIAGNOSTIC, "estimator: the per-dive history file"),
@@ -125,7 +157,7 @@ static Setting TABLE[] = {
 #undef ENVVAR
 static const int NTABLE = (int)(sizeof TABLE / sizeof TABLE[0]);
 
-static const char *PREFIXES[] = {"QAP_DNN_", "QAP_EST_", "QAP_XBAR_", "QAP_NODE_", "QAP_SB_", "QAP_GUIDE_", "DNN_", NULL};
+static const char *PREFIXES[] = {"QAP_DNN_", "QAP_EST_", "QAP_XBAR_", "QAP_NODE_", "QAP_RC_", "QAP_SB_", "QAP_GUIDE_", "QAP_BLAS_", "DNN_", NULL};
 static const char *CLASS_NAMES[] = {"policy", "experiment", "run", "diagnostic"};
 static const char *SOURCE_NAMES[] = {"default", "env", "flag", "par"};
 
@@ -383,7 +415,8 @@ void settings_override_default(const char *name, const std::string &value)
 // down (state formats, the pool's structure, the cut geometry, the warm chain), or the estimator's
 // (docs/params_v2_design.md, "Run-wide and per-node keys"). tools/params_v1_to_v2.py has the same list.
 static const char *RUN_WIDE[] = {"ship.bits", "dnn.warm", "dnn.ext", "pool.on", "dnn.amx", "cut.grid", "cut.side",
-                                 "cut.regions", "cut.regions.hash", "dnn.warm_y", "est.xbar", "est.xbar_mix", "par.hash",
+                                 "cut.regions", "cut.regions.hash", "cut.clusters", "cut.clusters.hash",
+                                 "dnn.warm_y", "est.xbar", "est.xbar_mix", "par.hash",
                                  "par.file", NULL};
 
 SettingScope settings_scope(const Setting &s)
@@ -424,7 +457,7 @@ static std::string par_key_why(const std::string &key, Setting *&s)
 {
   s = find(key.c_str());
   if (s && s->key && strcmp(s->key, "par.file") != 0 && strcmp(s->key, "par.hash") != 0 &&
-      strcmp(s->key, "cut.regions.hash") != 0)
+      strcmp(s->key, "cut.regions.hash") != 0 && strcmp(s->key, "cut.clusters.hash") != 0)
     return "";
   if (const char *r = retired_note(key)) return "the key " + key + " was retired: " + r;
   return "unknown key " + key + " (bnbdrv --print-settings lists the keys)";
@@ -487,9 +520,13 @@ static std::string hash_text()
 {
   settings_load();
   unsigned long long h = 1469598103934665603ULL;
-  for (int k = 0; k < NTABLE; k++)
-    if (recorded(TABLE[k]) && settings_scope(TABLE[k]) == SCOPE_RUN && strcmp(TABLE[k].name(), "par.hash") != 0)
-      h = fnv1a(std::string(TABLE[k].name()) + "=" + TABLE[k].text + "\n", h);
+  for (int k = 0; k < NTABLE; k++) {
+    const Setting &s = TABLE[k];
+    if (!recorded(s) || settings_scope(s) != SCOPE_RUN || !strcmp(s.name(), "par.hash")) continue;
+    // Hash the cluster geometry and its file digest only when provided.
+    if (s.text.empty() && (!strcmp(s.name(), "cut.clusters") || !strcmp(s.name(), "cut.clusters.hash"))) continue;
+    h = fnv1a(std::string(s.name()) + "=" + s.text + "\n", h);
+  }
   h = fnv1a(blocks_text, h);
   return hex64(h);
 }

@@ -47,13 +47,15 @@
 #ifndef DNN_H
 #define DNN_H
 
+#include <array>
+#include <functional>
 #include <vector>
 #include <string>
 #include <cmath>
 #include "mat.h"
 
 enum DNNStatus {
-  DNN_FATHOMED = 0,   // certified lb > cutoff
+  DNN_FATHOMED = 0,   // certified lb > cutoff (after any rc_accept update)
   DNN_CONVERGED,      // ADMM residuals below tol
   DNN_STALLED,        // certified lb stopped improving and is near the primal value
   DNN_HOPELESS,       // certified lb extrapolates to below the cutoff (heuristic)
@@ -122,7 +124,63 @@ struct DNNYCuts {
   virtual void extrap(int op, double gamma) { (void)op; (void)gamma; }
 };
 
+struct RCCertificate;
+class RCBound;
+
+// Scheduling only. Neither gap nor a GL record is a pruning test.
+// Compare against the same entry cutoff throughout a CP solve.
+struct RCProbePolicy {
+  double cp_gap = 0, gl_gap = 0;
+  bool record = false;
+
+  static bool wide(double cutoff, double bound, double limit) {
+    return limit > 0 && (cutoff - bound) / std::fmax(1., std::fabs(cutoff)) > limit;
+  }
+  const char *after_gl(double cutoff, double gl, double &high) const {
+    if (!std::isfinite(gl)) return nullptr;
+    const bool improved = gl > high;
+    if (improved) high = gl;
+    if (wide(cutoff, gl, gl_gap)) return "gl";
+    return record && !improved ? "record" : nullptr;
+  }
+};
+
+// Diagnostic only. A miss never replaces the running best or the exit certificate.
+struct RCProbe {
+  int iteration = 0;
+  bool ready = false, proved = false;
+  const char *skip = nullptr;  // cp, gl or record when the scheduler declined a check
+  bool solved = false;  // exact minimum accepted by the incumbent callback
+  long long visits = 0, leaves = 0;
+  long long scale = 0;
+  double gl_loss = 0;
+  double cpu = 0, best = -HUGE_VAL, gl = -HUGE_VAL; // running certified best and fresh GL
+};
+constexpr std::array<int, 7> rc_steps = {10, 50, 100, 250, 500, 750, 1000};
+using RCProbes = std::array<RCProbe, rc_steps.size()>;
+
+// Only dnn_pool_bound has both the unmodified QAP shift for exact leaves
+// and the constant of the remapped cuts already assembled into L_add.
+struct FrozenRC {
+  int visits;
+  double shift, hsum, assembly_error;
+};
+
 struct DNNParams {
+  // Optional output on an open CP solve only. Never part of a warm start.
+  RCCertificate *rc_out = nullptr;
+  bool rc_compact = false;
+  // When supplied, initialize the exit search before the CP workspace dies.
+  // rc_out then holds only metadata, with m = 0 on failure.
+  RCBound *rc_exit = nullptr;
+  bool rc_auto_scale = false; // choose fixed-point precision separately at each RC check
+  int rc_probe_nodes = 0; // per-check visit cap for a proof during CP (0 disables)
+  RCProbePolicy rc_policy; // late probes only
+  bool rc_probe_late = false; // use rc_steps[2:] instead of 10 and 50
+  // Synchronous: true only after the original QAP verified this permutation and
+  // the caller installed the new incumbent. Only then does its cutoff apply.
+  std::function<bool(double, const std::vector<int>&)> rc_accept;
+  const FrozenRC *frozen_rc = nullptr; // scoped to the pooled solve
   int max_iter;        // ADMM iteration limit (default 4000)
   double time_limit;   // CPU seconds, <= 0 for none (default 0)
   int check_every;     // certify (and test convergence) every this many iterations (10)
@@ -178,6 +236,9 @@ struct DNNParams {
                        // objective L (unscaled, row-major), e.g. multiplier-weighted
                        // valid inequalities; the caller adjusts the shift for their
                        // constants. NULL: none (default)
+  std::vector<std::pair<int, double>> *check_log;   // diagnostic (QAP_DNN_TRACE_FIRST): each regular check appends
+                       // (iteration, its value): the certified bound, or under dnn.lazycert the
+                       // estimate of a check that skipped the test. NULL: off (default)
   double L_add_abs;    // sum of the magnitudes of the terms in L_add, for the
                        // rounding margin (0)
   int cut_round;       // 1: this call is a cut phase (dnncut.C's dnn_cut_cp), not
@@ -215,6 +276,9 @@ struct DNNParams {
   const char *beta_sched;   // dnn.beta_sched's text (see BetaSched in dnn.C); NULL: unset
   int cross, cross_first;   // dnn.cross, dnn.cross_first; -1: unset
   int lazycert, cp_lazycert;  // dnn.lazycert, cut.cp_lazycert; -1: unset
+  int cheb_adapt;           // adaptive Chebyshev degree: 0 fixed, 1 drop to 2 after 10 steps, 2 drop to 1 after 10 steps
+  int warm_basis;           // 1: carry subspace basis Xs/vtop from start (skips cold refresh at iter 1)
+  int save_basis;           // 1: export final subspace basis Xs/vtop into save
 
   DNNParams();
 };
@@ -224,6 +288,8 @@ struct DNNParams {
 void dnn_check_params(const DNNParams &par);
 
 struct DNNResult {
+  RCProbes probes;
+  RCProbe frozen_probe; // included in cpu, even when the search misses
   double lb;           // certified lower bound, shift included (-HUGE_VAL if none)
   double primal;       // ADMM primal value <L,Y> + shift (NOT a bound)
   int status;          // DNNStatus
@@ -251,6 +317,11 @@ struct DNNWarm {
   std::vector<double> Z;        // lifted (m^2+1)^2, row-major, scaled units
   std::vector<double> Y;        // the final primal iterate (not a solution; for
                                 // separating cuts), (m^2+1)^2 row-major
+  // Optional subspace basis carryover from first DNN solve into dnn_cut_cp
+  // (populated only when par.save_basis != 0; cleared before shipping to children).
+  int K = 0, kb = 0;
+  double theta_top = 0, lam_hi = 0, eval0 = 0;
+  std::vector<float> Xs, vtop;
   DNNWarm() : m(0), scale(0) {}
 };
 

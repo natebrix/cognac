@@ -1,0 +1,10 @@
+input           path      CPU s   vs baseline   new MiB  process MiB
+a33-1-33-10    baseline  0.7288         0.0%    164.10       324.25
+a33-1-33-10    compact   0.4653       -36.2%    123.88       284.01
+a33-1-33-10    stream    0.3840       -47.3%     43.30       203.51
+b39-1-39-10    baseline  0.7973         0.0%    164.10       324.25
+b39-1-39-10    compact   0.4834       -39.4%    123.88       284.01
+b39-1-39-10    stream    0.4731       -40.7%     43.30       203.38
+synthetic      baseline  0.8912         0.0%    629.20      1252.25
+synthetic      compact   0.6916       -22.4%    473.05      1096.13
+synthetic      stream    0.5371       -39.7%    160.45       783.51

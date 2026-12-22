@@ -26,7 +26,7 @@ bnb()          : the branch-and-bound code.
 typedef long long qs_int;   // 64-bit (review B6, Nov 9): int wrapped at 2^31 in the
                             // dive estimates' l_level / e_level sums on nug28-30
 
-void list_clean_up(Node *&todo,double val,QAPStatistics *s);
+void list_clean_up(Node *&todo, double val, QAPStatistics *s, const char *trace = NULL);
 void pop(Node *&stack,QAPAssignment &a,QAPStatistics *stats);
 void push(Node *&stack, const QAPAssignment &a,QAPStatistics *stats);
 

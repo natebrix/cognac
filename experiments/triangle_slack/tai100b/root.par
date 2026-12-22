@@ -1,0 +1,15 @@
+# Single root. Match the size-80 pilot's QPB and use QPB lookahead alone.
+[qpb root]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[branch probe]
+rule = 4
+lookahead_fw = 25
+candidates = 30
+
+[block all]
+branch = probe
+bounds = root

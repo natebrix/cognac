@@ -1,0 +1,3 @@
+launched	role	type	market	usd_per_hour	instance	az	commit	recipe
+2026-12-13T18:23:56Z	all	c7a.2xlarge	on-demand	?	i-0bd0e877fa6b5d6bb	eu-north-1c	d3acbce3	recipe.sh run-slots 55
+2026-12-13T18:24:10Z	workers	c7a.12xlarge,m7a.12xlarge,r7a.12xlarge	spot	-	qap-sko42-rc-scale-auto	3 zones	d3acbce3	group of 1

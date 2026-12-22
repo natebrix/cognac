@@ -1,0 +1,11 @@
+[SELFTEST] ALL PASSED: truth tables (8 + 32x18), lifted symmetry & 2000 perms (worst=-2.568e+01), exact pstep/g2/value/Hildreth (maxerr=1.421e-14)
+symmetrized B (objective values are unchanged)
+
+================================================================================
+INSTANCE tai35b (m=35, opt=283315445) | preset=tai80 | warm=300 | cp=500 | K=5 (UPGMA) | comb=42 regs | line4+top=126 regs
+================================================================================
+FIRST_SOLVE (loaded logs/tai35b_t80.warm): lb=266082907.00 primal=256442461.77
+
+[Cluster Partition UPGMA K=5] sizes: 18 2 9 3 3
+RUN 1b_comb+CC_K5 (1000+1000)        | @100   273641209 | @250   276459153 | @500   277248738 | gap   6066707 (2.14%, closed 64.8%) | pool 6000+4006 act 3590 | cpu 73.0s (p=5.6 h=0.7 sep=0.1)
+    families (pool/act): reg_tri=6000/2424 cc_tri_same=1220/343 cc_tri_21=1665/459 cc_tri_3d=1121/364

@@ -1,0 +1,630 @@
+18:06:57 coordinator: 0h00m00s units {'queued': 52, 'merged': 0} nodes 1 (DNN 1, fathomed 0) CPU 5298 s; last merge round 0 units in 0.0 s
+18:06:57 tree: 1 nodes, 1 of 1 shards written in 0.1 s
+18:07:29 coordinator: 0h00m31s units {'queued': 48, 'leased': 4, 'merged': 0} nodes 1 (DNN 1, fathomed 0) CPU 5298 s; last merge round 0 units in 0.0 s
+18:08:00 coordinator: 0h01m03s units {'queued': 45, 'leased': 4, 'merged': 3} nodes 4 (DNN 4, fathomed 3) CPU 5407 s; last merge round 0 units in 0.0 s
+18:08:32 coordinator: 0h01m34s units {'queued': 43, 'leased': 4, 'merged': 5} nodes 6 (DNN 6, fathomed 5) CPU 5510 s; last merge round 0 units in 0.0 s
+18:09:03 coordinator: 0h02m06s units {'queued': 40, 'leased': 4, 'merged': 8} nodes 9 (DNN 9, fathomed 8) CPU 5676 s; last merge round 0 units in 0.0 s
+18:09:35 coordinator: 0h02m38s units {'queued': 37, 'leased': 4, 'merged': 11} nodes 12 (DNN 12, fathomed 11) CPU 5793 s; last merge round 0 units in 0.0 s
+18:10:07 coordinator: 0h03m09s units {'queued': 35, 'leased': 4, 'merged': 13} nodes 14 (DNN 14, fathomed 13) CPU 5878 s; last merge round 0 units in 0.0 s
+18:10:38 coordinator: 0h03m41s units {'queued': 34, 'leased': 4, 'merged': 14} nodes 15 (DNN 15, fathomed 14) CPU 5901 s; last merge round 0 units in 0.0 s
+18:11:09 coordinator: 0h04m12s units {'queued': 33, 'leased': 4, 'merged': 15} nodes 16 (DNN 16, fathomed 15) CPU 5953 s; last merge round 0 units in 0.0 s
+18:11:41 coordinator: 0h04m43s units {'queued': 31, 'leased': 4, 'merged': 17} nodes 18 (DNN 18, fathomed 17) CPU 6068 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.2)
+18:11:59 tree: 18 nodes, 1 of 1 shards written in 0.2 s
+18:12:12 coordinator: 0h05m15s units {'queued': 31, 'leased': 4, 'merged': 17} nodes 18 (DNN 18, fathomed 17) CPU 6068 s; last merge round 0 units in 0.0 s
+18:12:43 coordinator: 0h05m46s units {'queued': 30, 'leased': 4, 'merged': 18} nodes 19 (DNN 19, fathomed 18) CPU 6134 s; last merge round 1 units in 0.3 s (save 0.2)
+18:13:15 coordinator: 0h06m17s units {'queued': 29, 'leased': 4, 'merged': 19} nodes 20 (DNN 20, fathomed 19) CPU 6157 s; last merge round 0 units in 0.0 s
+18:13:46 coordinator: 0h06m48s units {'queued': 28, 'leased': 4, 'merged': 20} nodes 21 (DNN 21, fathomed 19) CPU 6401 s; last merge round 0 units in 0.0 s
+18:14:17 coordinator: 0h07m19s units {'queued': 27, 'leased': 4, 'merged': 21} nodes 22 (DNN 22, fathomed 20) CPU 6442 s; last merge round 0 units in 0.0 s
+18:14:48 coordinator: 0h07m51s units {'queued': 26, 'leased': 4, 'merged': 22} nodes 23 (DNN 23, fathomed 21) CPU 6466 s; last merge round 0 units in 0.0 s
+18:15:19 coordinator: 0h08m22s units {'queued': 26, 'leased': 4, 'merged': 22} nodes 23 (DNN 23, fathomed 21) CPU 6466 s; last merge round 0 units in 0.0 s
+18:15:50 coordinator: 0h08m53s units {'leased': 29, 'merged': 23} nodes 24 (DNN 24, fathomed 22) CPU 6524 s; last merge round 0 units in 0.0 s
+18:16:22 coordinator: 0h09m24s units {'leased': 27, 'done': 1, 'merged': 24} nodes 25 (DNN 25, fathomed 23) CPU 6553 s; last merge round 1 units in 0.3 s (save 0.2)
+18:16:52 coordinator: 0h09m55s units {'leased': 15, 'merged': 37} nodes 38 (DNN 38, fathomed 36) CPU 7140 s; last merge round 0 units in 0.0 s; last tick 0.7 s (merge 0.3, status 0.5)
+18:17:01 tree: 39 nodes, 1 of 1 shards written in 0.2 s
+18:17:23 coordinator: 0h10m25s units {'leased': 10, 'merged': 42} nodes 43 (DNN 43, fathomed 40) CPU 7681 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.3)
+18:17:54 coordinator: 0h10m57s units {'leased': 8, 'merged': 44} nodes 45 (DNN 45, fathomed 42) CPU 7863 s; last merge round 0 units in 0.0 s
+18:18:25 coordinator: 0h11m27s units {'leased': 8, 'merged': 44} nodes 45 (DNN 45, fathomed 42) CPU 7863 s; last merge round 0 units in 0.0 s
+18:18:56 coordinator: 0h11m59s units {'leased': 7, 'merged': 45} nodes 46 (DNN 46, fathomed 43) CPU 8042 s; last merge round 0 units in 0.0 s
+18:19:27 coordinator: 0h12m30s units {'leased': 6, 'merged': 46} nodes 47 (DNN 47, fathomed 43) CPU 8243 s; last merge round 0 units in 0.0 s
+18:19:58 coordinator: 0h13m01s units {'leased': 6, 'merged': 46} nodes 47 (DNN 47, fathomed 43) CPU 8243 s; last merge round 0 units in 0.0 s
+18:20:29 coordinator: 0h13m32s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:21:00 coordinator: 0h14m03s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+18:21:31 coordinator: 0h14m34s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:22:02 coordinator: 0h15m05s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:22:02 tree: 48 nodes, 1 of 1 shards written in 0.1 s
+18:22:33 coordinator: 0h15m36s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:23:04 coordinator: 0h16m07s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:23:35 coordinator: 0h16m38s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:24:06 coordinator: 0h17m09s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:24:37 coordinator: 0h17m40s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:25:08 coordinator: 0h18m10s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:25:39 coordinator: 0h18m41s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:26:10 coordinator: 0h19m12s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:26:41 coordinator: 0h19m43s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:27:04 tree: 48 nodes, 0 of 1 shards written in 0.0 s
+18:27:12 coordinator: 0h20m15s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:27:43 coordinator: 0h20m46s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:28:14 coordinator: 0h21m17s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:28:45 coordinator: 0h21m48s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:29:16 coordinator: 0h22m18s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:29:47 coordinator: 0h22m49s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:30:18 coordinator: 0h23m20s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:30:49 coordinator: 0h23m51s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:31:20 coordinator: 0h24m22s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:31:51 coordinator: 0h24m53s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:32:05 tree: 48 nodes, 0 of 1 shards written in 0.1 s
+18:32:22 coordinator: 0h25m24s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:32:53 coordinator: 0h25m55s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:33:24 coordinator: 0h26m26s units {'leased': 5, 'merged': 47} nodes 48 (DNN 48, fathomed 43) CPU 8490 s; last merge round 0 units in 0.0 s
+18:33:55 coordinator: 0h26m58s units {'leased': 39, 'merged': 48} nodes 49 (DNN 49, fathomed 43) CPU 9984 s; last merge round 0 units in 0.0 s
+18:34:25 coordinator: 0h27m28s units {'leased': 21, 'merged': 66} nodes 67 (DNN 67, fathomed 61) CPU 10453 s; last merge round 1 units in 0.2 s (save 0.2); last tick 0.6 s (merge 0.5)
+18:34:57 coordinator: 0h27m59s units {'leased': 7, 'merged': 80} nodes 81 (DNN 81, fathomed 75) CPU 11061 s; last merge round 0 units in 0.0 s
+18:35:28 coordinator: 0h28m30s units {'leased': 7, 'merged': 80} nodes 81 (DNN 81, fathomed 75) CPU 11061 s; last merge round 0 units in 0.0 s
+18:35:59 coordinator: 0h29m01s units {'leased': 6, 'merged': 81} nodes 82 (DNN 82, fathomed 76) CPU 11162 s; last merge round 0 units in 0.0 s
+18:36:30 coordinator: 0h29m33s units {'leased': 7, 'merged': 82} nodes 83 (DNN 83, fathomed 76) CPU 12626 s; last merge round 0 units in 0.0 s
+18:37:01 coordinator: 0h30m03s units {'leased': 7, 'merged': 82} nodes 83 (DNN 83, fathomed 76) CPU 12626 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+18:37:05 tree: 83 nodes, 1 of 1 shards written in 0.2 s
+18:37:33 coordinator: 0h30m35s units {'leased': 6, 'merged': 83} nodes 84 (DNN 84, fathomed 77) CPU 12694 s; last merge round 0 units in 0.0 s
+18:38:04 coordinator: 0h31m06s units {'leased': 6, 'merged': 83} nodes 84 (DNN 84, fathomed 77) CPU 12694 s; last merge round 0 units in 0.0 s
+18:38:35 coordinator: 0h31m37s units {'leased': 6, 'merged': 83} nodes 84 (DNN 84, fathomed 77) CPU 12694 s; last merge round 0 units in 0.0 s
+18:39:06 coordinator: 0h32m08s units {'leased': 5, 'merged': 84} nodes 85 (DNN 85, fathomed 77) CPU 14062 s; last merge round 0 units in 0.0 s
+18:39:38 coordinator: 0h32m40s units {'leased': 43, 'merged': 85} nodes 86 (DNN 86, fathomed 77) CPU 15473 s; last merge round 0 units in 0.0 s
+18:40:09 coordinator: 0h33m12s units {'leased': 15, 'merged': 113} nodes 114 (DNN 114, fathomed 104) CPU 16456 s; last merge round 2 units in 0.4 s (fetch 0.1, save 0.3); last tick 0.3 s (merge 0.2)
+18:40:41 coordinator: 0h33m44s units {'leased': 45, 'merged': 123} nodes 124 (DNN 124, fathomed 113) CPU 18434 s; last merge round 1 units in 0.2 s (save 0.2)
+18:41:12 coordinator: 0h34m14s units {'leased': 18, 'merged': 150} nodes 151 (DNN 151, fathomed 140) CPU 19176 s; last merge round 1 units in 0.2 s (save 0.2); last tick 0.5 s (merge 0.5)
+18:41:43 coordinator: 0h34m46s units {'leased': 7, 'merged': 161} nodes 162 (DNN 162, fathomed 150) CPU 20207 s; last merge round 0 units in 0.0 s
+18:42:06 tree: 163 nodes, 1 of 1 shards written in 0.2 s
+18:42:15 coordinator: 0h35m17s units {'leased': 6, 'merged': 162} nodes 163 (DNN 163, fathomed 151) CPU 20285 s; last merge round 0 units in 0.0 s
+18:42:46 coordinator: 0h35m48s units {'leased': 6, 'merged': 162} nodes 163 (DNN 163, fathomed 151) CPU 20285 s; last merge round 0 units in 0.0 s
+18:43:17 coordinator: 0h36m19s units {'leased': 5, 'merged': 163} nodes 164 (DNN 164, fathomed 152) CPU 20434 s; last merge round 0 units in 0.0 s
+18:43:47 coordinator: 0h36m50s units {'leased': 5, 'merged': 163} nodes 164 (DNN 164, fathomed 152) CPU 20434 s; last merge round 0 units in 0.0 s
+18:44:18 coordinator: 0h37m21s units {'leased': 5, 'merged': 163} nodes 164 (DNN 164, fathomed 152) CPU 20434 s; last merge round 0 units in 0.0 s
+18:44:49 coordinator: 0h37m52s units {'leased': 5, 'merged': 163} nodes 164 (DNN 164, fathomed 152) CPU 20434 s; last merge round 0 units in 0.0 s
+18:45:20 coordinator: 0h38m22s units {'leased': 5, 'merged': 163} nodes 164 (DNN 164, fathomed 152) CPU 20434 s; last merge round 0 units in 0.0 s
+18:45:51 coordinator: 0h38m54s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:46:22 coordinator: 0h39m24s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:46:53 coordinator: 0h39m55s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:47:07 tree: 165 nodes, 1 of 1 shards written in 0.1 s
+18:47:24 coordinator: 0h40m27s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:47:55 coordinator: 0h40m57s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:48:26 coordinator: 0h41m28s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:48:57 coordinator: 0h41m59s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:49:28 coordinator: 0h42m30s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:49:58 coordinator: 0h43m01s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:50:29 coordinator: 0h43m32s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:51:00 coordinator: 0h44m02s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:51:31 coordinator: 0h44m33s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:52:02 coordinator: 0h45m04s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:52:08 tree: 165 nodes, 0 of 1 shards written in 0.0 s
+18:52:33 coordinator: 0h45m35s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:53:04 coordinator: 0h46m06s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:53:35 coordinator: 0h46m37s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:54:05 coordinator: 0h47m08s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:54:36 coordinator: 0h47m39s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:55:07 coordinator: 0h48m10s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:55:38 coordinator: 0h48m41s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:56:09 coordinator: 0h49m11s units {'leased': 4, 'merged': 164} nodes 165 (DNN 165, fathomed 152) CPU 20793 s; last merge round 0 units in 0.0 s
+18:56:40 coordinator: 0h49m42s units {'leased': 3, 'merged': 165} nodes 166 (DNN 166, fathomed 152) CPU 22152 s; last merge round 0 units in 0.0 s
+18:57:05 coordinator: parent states: 1 deleted, 3 kept
+18:57:09 tree: 166 nodes, 1 of 1 shards written in 0.1 s
+18:57:11 coordinator: 0h50m14s units {'leased': 3, 'merged': 165} nodes 166 (DNN 166, fathomed 152) CPU 22152 s; last merge round 0 units in 0.0 s; last tick 0.5 s (publish 0.5)
+18:57:42 coordinator: 0h50m45s units {'leased': 3, 'merged': 165} nodes 166 (DNN 166, fathomed 152) CPU 22152 s; last merge round 0 units in 0.0 s
+18:58:13 coordinator: 0h51m15s units {'leased': 3, 'merged': 165} nodes 166 (DNN 166, fathomed 152) CPU 22152 s; last merge round 0 units in 0.0 s
+18:58:44 coordinator: 0h51m46s units {'leased': 3, 'merged': 165} nodes 166 (DNN 166, fathomed 152) CPU 22152 s; last merge round 0 units in 0.0 s
+18:59:15 coordinator: 0h52m17s units {'leased': 3, 'merged': 165} nodes 166 (DNN 166, fathomed 152) CPU 22152 s; last merge round 0 units in 0.0 s
+18:59:45 coordinator: 0h52m48s units {'leased': 59, 'merged': 166} nodes 167 (DNN 167, fathomed 152) CPU 23362 s; last merge round 0 units in 0.0 s
+19:00:16 coordinator: 0h53m19s units {'leased': 48, 'merged': 177} nodes 178 (DNN 178, fathomed 163) CPU 23656 s; last merge round 1 units in 0.2 s (save 0.2); last tick 0.6 s (merge 0.6)
+19:00:50 coordinator: 0h53m53s units {'queued': 18, 'leased': 48, 'merged': 209} nodes 210 (DNN 210, fathomed 194) CPU 26323 s; last merge round 1 units in 3.8 s (new_units 3.5, save 0.2); last tick 0.4 s (merge 0.4, status 0.1)
+19:01:21 coordinator: 0h54m23s units {'leased': 58, 'merged': 217} nodes 218 (DNN 218, fathomed 202) CPU 26803 s; last merge round 2 units in 0.4 s (fetch 0.1, save 0.3); last tick 0.4 s (merge 0.4)
+19:01:52 coordinator: 0h54m55s units {'leased': 23, 'merged': 252} nodes 253 (DNN 253, fathomed 237) CPU 28683 s; last merge round 5 units in 0.7 s (mark 0.1, fetch 0.1, save 0.6); last tick 0.6 s (merge 0.5)
+19:02:10 tree: 257 nodes, 2 of 2 shards written in 0.3 s
+19:02:23 coordinator: 0h55m25s units {'leased': 19, 'merged': 256} nodes 257 (DNN 257, fathomed 241) CPU 28940 s; last merge round 0 units in 0.0 s
+19:02:54 coordinator: 0h55m56s units {'leased': 18, 'merged': 257} nodes 258 (DNN 258, fathomed 242) CPU 29040 s; last merge round 0 units in 0.0 s
+19:03:26 coordinator: 0h56m28s units {'leased': 13, 'merged': 262} nodes 263 (DNN 263, fathomed 246) CPU 30887 s; last merge round 0 units in 0.0 s
+19:03:57 coordinator: 0h56m59s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:04:28 coordinator: 0h57m30s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:04:59 coordinator: 0h58m01s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:05:29 coordinator: 0h58m32s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:06:00 coordinator: 0h59m03s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:06:31 coordinator: 0h59m34s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:07:02 coordinator: 1h00m05s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:07:06 coordinator: parent states: 3 deleted, 2 kept
+19:07:11 tree: 264 nodes, 1 of 2 shards written in 0.1 s
+19:07:34 coordinator: 1h00m36s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:08:05 coordinator: 1h01m08s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:08:36 coordinator: 1h01m39s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:09:07 coordinator: 1h02m10s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:09:38 coordinator: 1h02m41s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:10:09 coordinator: 1h03m12s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:10:41 coordinator: 1h03m43s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:11:12 coordinator: 1h04m14s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:11:43 coordinator: 1h04m45s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:12:12 tree: 264 nodes, 0 of 2 shards written in 0.1 s
+19:12:14 coordinator: 1h05m17s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s; last tick 0.5 s (publish 0.4)
+19:12:46 coordinator: 1h05m48s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:13:17 coordinator: 1h06m19s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:13:48 coordinator: 1h06m50s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:14:19 coordinator: 1h07m21s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:14:50 coordinator: 1h07m53s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:15:21 coordinator: 1h08m24s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:15:52 coordinator: 1h08m55s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:16:23 coordinator: 1h09m26s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:16:55 coordinator: 1h09m57s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:17:13 tree: 264 nodes, 0 of 2 shards written in 0.1 s
+19:17:26 coordinator: 1h10m29s units {'leased': 12, 'merged': 263} nodes 264 (DNN 264, fathomed 246) CPU 31065 s; last merge round 0 units in 0.0 s
+19:17:57 coordinator: 1h10m59s units {'leased': 29, 'merged': 265} nodes 266 (DNN 266, fathomed 246) CPU 33214 s; last merge round 0 units in 0.0 s
+19:18:28 coordinator: 1h11m31s units {'leased': 29, 'merged': 265} nodes 266 (DNN 266, fathomed 246) CPU 33214 s; last merge round 0 units in 0.0 s
+19:18:59 coordinator: 1h12m02s units {'leased': 32, 'merged': 267} nodes 268 (DNN 268, fathomed 247) CPU 34374 s; last merge round 0 units in 0.0 s; last tick 0.8 s (merge 0.7)
+19:19:31 coordinator: 1h12m33s units {'leased': 48, 'merged': 273} nodes 274 (DNN 274, fathomed 251) CPU 36969 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.3)
+19:20:03 coordinator: 1h13m05s units {'leased': 47, 'merged': 274} nodes 275 (DNN 275, fathomed 252) CPU 37005 s; last merge round 0 units in 0.0 s
+19:20:33 coordinator: 1h13m35s units {'leased': 46, 'merged': 275} nodes 276 (DNN 276, fathomed 253) CPU 37088 s; last merge round 0 units in 0.0 s
+19:21:04 coordinator: 1h14m07s units {'leased': 44, 'merged': 277} nodes 278 (DNN 278, fathomed 255) CPU 37288 s; last merge round 0 units in 0.0 s
+19:21:36 coordinator: 1h14m39s units {'leased': 41, 'merged': 280} nodes 281 (DNN 281, fathomed 258) CPU 37654 s; last merge round 0 units in 0.0 s
+19:22:08 coordinator: 1h15m10s units {'leased': 51, 'merged': 285} nodes 286 (DNN 286, fathomed 258) CPU 42220 s; last merge round 0 units in 0.0 s
+19:22:15 tree: 288 nodes, 3 of 3 shards written in 0.2 s
+19:22:39 coordinator: 1h15m41s units {'leased': 52, 'merged': 289} nodes 290 (DNN 290, fathomed 258) CPU 44830 s; last merge round 0 units in 0.0 s; last tick 0.6 s (merge 0.6)
+19:23:09 coordinator: 1h16m12s units {'leased': 55, 'merged': 290} nodes 291 (DNN 291, fathomed 258) CPU 45980 s; last merge round 0 units in 0.0 s
+19:23:40 coordinator: 1h16m42s units {'leased': 52, 'merged': 293} nodes 294 (DNN 294, fathomed 261) CPU 46241 s; last merge round 0 units in 0.0 s; last tick 0.3 s (status 0.2)
+19:24:11 coordinator: 1h17m14s units {'leased': 50, 'merged': 295} nodes 296 (DNN 296, fathomed 263) CPU 46473 s; last merge round 1 units in 0.2 s (save 0.2)
+19:24:43 coordinator: 1h17m45s units {'leased': 50, 'merged': 295} nodes 296 (DNN 296, fathomed 263) CPU 46473 s; last merge round 0 units in 0.0 s
+19:25:14 coordinator: 1h18m17s units {'leased': 48, 'merged': 297} nodes 298 (DNN 298, fathomed 263) CPU 46836 s; last merge round 0 units in 0.0 s
+19:25:45 coordinator: 1h18m48s units {'leased': 48, 'merged': 297} nodes 298 (DNN 298, fathomed 263) CPU 46836 s; last merge round 0 units in 0.0 s
+19:26:17 coordinator: 1h19m19s units {'leased': 48, 'merged': 297} nodes 298 (DNN 298, fathomed 263) CPU 46836 s; last merge round 0 units in 0.0 s
+19:26:48 coordinator: 1h19m51s units {'leased': 47, 'merged': 298} nodes 299 (DNN 299, fathomed 263) CPU 47378 s; last merge round 0 units in 0.0 s
+19:27:08 coordinator: parent states: 2 deleted, 12 kept
+19:27:17 tree: 303 nodes, 3 of 3 shards written in 0.2 s
+19:27:19 coordinator: 1h20m22s units {'leased': 43, 'merged': 302} nodes 303 (DNN 303, fathomed 263) CPU 49635 s; last merge round 0 units in 0.0 s; last tick 0.7 s (publish 0.6)
+19:27:50 coordinator: 1h20m53s units {'leased': 43, 'merged': 302} nodes 303 (DNN 303, fathomed 263) CPU 49635 s; last merge round 0 units in 0.0 s
+19:28:22 coordinator: 1h21m24s units {'leased': 42, 'merged': 303} nodes 304 (DNN 304, fathomed 263) CPU 50185 s; last merge round 0 units in 0.0 s
+19:28:54 coordinator: 1h21m56s units {'leased': 38, 'merged': 307} nodes 308 (DNN 308, fathomed 263) CPU 52440 s; last merge round 0 units in 0.0 s
+19:29:25 coordinator: 1h22m28s units {'leased': 38, 'merged': 307} nodes 308 (DNN 308, fathomed 263) CPU 52440 s; last merge round 0 units in 0.0 s
+19:29:56 coordinator: 1h22m59s units {'leased': 38, 'merged': 307} nodes 308 (DNN 308, fathomed 263) CPU 52440 s; last merge round 0 units in 0.0 s
+19:30:28 coordinator: 1h23m30s units {'leased': 38, 'merged': 307} nodes 308 (DNN 308, fathomed 263) CPU 52440 s; last merge round 0 units in 0.0 s
+19:31:00 coordinator: 1h24m02s units {'leased': 35, 'merged': 310} nodes 311 (DNN 311, fathomed 263) CPU 54282 s; last merge round 1 units in 0.3 s (save 0.2)
+19:31:31 coordinator: 1h24m34s units {'leased': 33, 'merged': 312} nodes 313 (DNN 313, fathomed 263) CPU 55356 s; last merge round 1 units in 0.3 s (save 0.2)
+19:32:02 coordinator: 1h25m05s units {'leased': 26, 'merged': 319} nodes 320 (DNN 320, fathomed 263) CPU 59320 s; last merge round 0 units in 0.0 s
+19:32:17 tree: 320 nodes, 3 of 3 shards written in 0.2 s
+19:32:33 coordinator: 1h25m35s units {'leased': 20, 'merged': 325} nodes 326 (DNN 326, fathomed 263) CPU 63450 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.2)
+19:33:04 coordinator: 1h26m07s units {'leased': 19, 'merged': 326} nodes 327 (DNN 327, fathomed 263) CPU 64283 s; last merge round 0 units in 0.0 s
+19:33:36 coordinator: 1h26m38s units {'leased': 19, 'merged': 326} nodes 327 (DNN 327, fathomed 263) CPU 64283 s; last merge round 0 units in 0.0 s
+19:34:07 coordinator: 1h27m10s units {'leased': 56, 'merged': 327} nodes 328 (DNN 328, fathomed 263) CPU 65246 s; last merge round 0 units in 0.0 s
+19:34:37 coordinator: 1h27m40s units {'leased': 60, 'merged': 329} nodes 330 (DNN 330, fathomed 263) CPU 67240 s; last merge round 0 units in 0.0 s
+19:35:09 coordinator: 1h28m11s units {'leased': 51, 'merged': 344} nodes 345 (DNN 345, fathomed 275) CPU 71039 s; last merge round 0 units in 0.0 s
+19:35:40 coordinator: 1h28m42s units {'leased': 47, 'merged': 359} nodes 360 (DNN 360, fathomed 285) CPU 76883 s; last merge round 0 units in 0.0 s
+19:36:12 coordinator: 1h29m14s units {'leased': 45, 'merged': 361} nodes 362 (DNN 362, fathomed 287) CPU 77152 s; last merge round 2 units in 0.4 s (fetch 0.1, save 0.3)
+19:36:42 coordinator: 1h29m44s units {'leased': 42, 'merged': 364} nodes 365 (DNN 365, fathomed 288) CPU 79146 s; last merge round 0 units in 0.0 s
+19:37:12 coordinator: 1h30m15s units {'leased': 79, 'merged': 367} nodes 368 (DNN 368, fathomed 288) CPU 82112 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+19:37:19 tree: 369 nodes, 3 of 3 shards written in 0.2 s
+19:37:43 coordinator: 1h30m46s units {'leased': 78, 'merged': 370} nodes 371 (DNN 371, fathomed 288) CPU 84459 s; last merge round 1 units in 0.2 s (save 0.2)
+19:38:15 coordinator: 1h31m18s units {'leased': 61, 'done': 1, 'merged': 386} nodes 387 (DNN 387, fathomed 304) CPU 85545 s; last merge round 1 units in 0.3 s (save 0.2)
+19:38:47 coordinator: 1h31m49s units {'leased': 55, 'merged': 393} nodes 394 (DNN 394, fathomed 311) CPU 86151 s; last merge round 0 units in 0.0 s
+19:39:18 coordinator: 1h32m21s units {'leased': 53, 'merged': 395} nodes 396 (DNN 396, fathomed 313) CPU 86426 s; last merge round 0 units in 0.0 s; last tick 0.4 s (merge 0.3, status 0.1)
+19:39:50 coordinator: 1h32m53s units {'leased': 52, 'merged': 396} nodes 397 (DNN 397, fathomed 314) CPU 86575 s; last merge round 0 units in 0.0 s
+19:40:22 coordinator: 1h33m24s units {'leased': 50, 'merged': 398} nodes 399 (DNN 399, fathomed 314) CPU 87852 s; last merge round 1 units in 0.2 s (save 0.2)
+19:40:53 coordinator: 1h33m56s units {'leased': 50, 'merged': 398} nodes 399 (DNN 399, fathomed 314) CPU 87852 s; last merge round 0 units in 0.0 s
+19:41:25 coordinator: 1h34m27s units {'leased': 49, 'merged': 399} nodes 400 (DNN 400, fathomed 314) CPU 88096 s; last merge round 0 units in 0.0 s
+19:41:56 coordinator: 1h34m59s units {'leased': 49, 'merged': 399} nodes 400 (DNN 400, fathomed 314) CPU 88096 s; last merge round 0 units in 0.0 s
+19:42:20 tree: 401 nodes, 3 of 3 shards written in 0.2 s
+19:42:26 coordinator: 1h35m29s units {'leased': 48, 'merged': 400} nodes 401 (DNN 401, fathomed 314) CPU 88588 s; last merge round 0 units in 0.0 s
+19:42:57 coordinator: 1h36m00s units {'leased': 48, 'merged': 400} nodes 401 (DNN 401, fathomed 314) CPU 88588 s; last merge round 0 units in 0.0 s
+19:43:28 coordinator: 1h36m31s units {'leased': 40, 'merged': 408} nodes 409 (DNN 409, fathomed 314) CPU 93003 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.2)
+19:44:00 coordinator: 1h37m02s units {'leased': 38, 'merged': 410} nodes 411 (DNN 411, fathomed 314) CPU 94097 s; last merge round 1 units in 0.3 s (save 0.2)
+19:44:32 coordinator: 1h37m34s units {'leased': 35, 'merged': 413} nodes 414 (DNN 414, fathomed 314) CPU 95712 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.2)
+19:45:03 coordinator: 1h38m06s units {'leased': 34, 'merged': 414} nodes 415 (DNN 415, fathomed 314) CPU 96308 s; last merge round 0 units in 0.0 s
+19:45:35 coordinator: 1h38m37s units {'leased': 34, 'merged': 414} nodes 415 (DNN 415, fathomed 314) CPU 96308 s; last merge round 0 units in 0.0 s
+19:46:06 coordinator: 1h39m09s units {'leased': 32, 'merged': 416} nodes 417 (DNN 417, fathomed 314) CPU 97394 s; last merge round 0 units in 0.0 s
+19:46:37 coordinator: 1h39m39s units {'leased': 26, 'merged': 422} nodes 423 (DNN 423, fathomed 314) CPU 100928 s; last merge round 1 units in 0.3 s (save 0.2)
+19:47:08 coordinator: 1h40m11s units {'leased': 24, 'merged': 424} nodes 425 (DNN 425, fathomed 314) CPU 102250 s; last merge round 0 units in 0.0 s
+19:47:09 coordinator: parent states: 12 deleted, 14 kept
+19:47:20 tree: 427 nodes, 3 of 3 shards written in 0.2 s
+19:47:39 coordinator: 1h40m41s units {'leased': 21, 'merged': 427} nodes 428 (DNN 428, fathomed 314) CPU 104527 s; last merge round 0 units in 0.0 s
+19:48:11 coordinator: 1h41m13s units {'leased': 18, 'merged': 430} nodes 431 (DNN 431, fathomed 314) CPU 106775 s; last merge round 0 units in 0.0 s
+19:48:42 coordinator: 1h41m45s units {'leased': 17, 'merged': 431} nodes 432 (DNN 432, fathomed 314) CPU 107474 s; last merge round 0 units in 0.0 s
+19:49:13 coordinator: 1h42m16s units {'leased': 17, 'merged': 431} nodes 432 (DNN 432, fathomed 314) CPU 107474 s; last merge round 0 units in 0.0 s
+19:49:44 coordinator: 1h42m47s units {'leased': 17, 'merged': 431} nodes 432 (DNN 432, fathomed 314) CPU 107474 s; last merge round 0 units in 0.0 s
+19:50:16 coordinator: 1h43m19s units {'leased': 18, 'merged': 433} nodes 434 (DNN 434, fathomed 314) CPU 109376 s; last merge round 0 units in 0.0 s
+19:50:47 coordinator: 1h43m49s units {'leased': 23, 'merged': 436} nodes 437 (DNN 437, fathomed 314) CPU 112346 s; last merge round 0 units in 0.0 s; last tick 0.7 s (merge 0.7)
+19:51:17 coordinator: 1h44m20s units {'leased': 21, 'merged': 441} nodes 442 (DNN 442, fathomed 314) CPU 117103 s; last merge round 0 units in 0.0 s; last tick 0.7 s (merge 0.7)
+19:51:49 coordinator: 1h44m51s units {'leased': 21, 'merged': 441} nodes 442 (DNN 442, fathomed 314) CPU 117103 s; last merge round 0 units in 0.0 s; last tick 0.3 s (status 0.2)
+19:52:19 coordinator: 1h45m21s units {'leased': 20, 'merged': 444} nodes 445 (DNN 445, fathomed 314) CPU 119966 s; last merge round 0 units in 0.0 s; last tick 0.2 s (status 0.2)
+19:52:21 tree: 445 nodes, 3 of 3 shards written in 0.1 s
+19:52:51 coordinator: 1h45m53s units {'leased': 20, 'merged': 445} nodes 446 (DNN 446, fathomed 314) CPU 120899 s; last merge round 0 units in 0.0 s
+19:53:21 coordinator: 1h46m24s units {'leased': 24, 'merged': 448} nodes 449 (DNN 449, fathomed 314) CPU 122989 s; last merge round 0 units in 0.0 s
+19:53:53 coordinator: 1h46m56s units {'leased': 23, 'merged': 450} nodes 451 (DNN 451, fathomed 314) CPU 124091 s; last merge round 0 units in 0.0 s
+19:54:25 coordinator: 1h47m27s units {'leased': 23, 'merged': 450} nodes 451 (DNN 451, fathomed 314) CPU 124091 s; last merge round 0 units in 0.0 s
+19:54:56 coordinator: 1h47m58s units {'leased': 23, 'merged': 450} nodes 451 (DNN 451, fathomed 314) CPU 124091 s; last merge round 0 units in 0.0 s
+19:55:27 coordinator: 1h48m29s units {'leased': 23, 'merged': 450} nodes 451 (DNN 451, fathomed 314) CPU 124091 s; last merge round 0 units in 0.0 s
+19:55:58 coordinator: 1h49m01s units {'leased': 22, 'merged': 451} nodes 452 (DNN 452, fathomed 314) CPU 124233 s; last merge round 0 units in 0.0 s
+19:56:30 coordinator: 1h49m32s units {'leased': 22, 'merged': 451} nodes 452 (DNN 452, fathomed 314) CPU 124233 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+19:57:01 coordinator: 1h50m03s units {'leased': 22, 'merged': 451} nodes 452 (DNN 452, fathomed 314) CPU 124233 s; last merge round 0 units in 0.0 s
+19:57:10 coordinator: parent states: 14 deleted, 11 kept
+19:57:22 tree: 452 nodes, 3 of 3 shards written in 0.1 s
+19:57:31 coordinator: 1h50m33s units {'leased': 22, 'merged': 451} nodes 452 (DNN 452, fathomed 314) CPU 124233 s; last merge round 0 units in 0.0 s
+19:58:02 coordinator: 1h51m05s units {'leased': 22, 'merged': 451} nodes 452 (DNN 452, fathomed 314) CPU 124233 s; last merge round 0 units in 0.0 s
+19:58:34 coordinator: 1h51m36s units {'leased': 21, 'merged': 452} nodes 453 (DNN 453, fathomed 314) CPU 124676 s; last merge round 0 units in 0.0 s
+19:59:05 coordinator: 1h52m07s units {'leased': 21, 'merged': 452} nodes 453 (DNN 453, fathomed 314) CPU 124676 s; last merge round 0 units in 0.0 s
+19:59:36 coordinator: 1h52m38s units {'leased': 21, 'merged': 452} nodes 453 (DNN 453, fathomed 314) CPU 124676 s; last merge round 0 units in 0.0 s
+20:00:07 coordinator: 1h53m10s units {'leased': 20, 'merged': 453} nodes 454 (DNN 454, fathomed 314) CPU 125129 s; last merge round 0 units in 0.0 s
+20:00:39 coordinator: 1h53m41s units {'leased': 19, 'merged': 454} nodes 455 (DNN 455, fathomed 314) CPU 125760 s; last merge round 0 units in 0.0 s
+20:01:10 coordinator: 1h54m13s units {'leased': 18, 'merged': 455} nodes 456 (DNN 456, fathomed 314) CPU 126206 s; last merge round 0 units in 0.0 s
+20:01:41 coordinator: 1h54m44s units {'leased': 17, 'merged': 456} nodes 457 (DNN 457, fathomed 314) CPU 126861 s; last merge round 0 units in 0.0 s
+20:02:13 coordinator: 1h55m15s units {'leased': 17, 'merged': 456} nodes 457 (DNN 457, fathomed 314) CPU 126861 s; last merge round 0 units in 0.0 s
+20:02:23 tree: 457 nodes, 3 of 3 shards written in 0.1 s
+20:02:44 coordinator: 1h55m47s units {'leased': 17, 'merged': 456} nodes 457 (DNN 457, fathomed 314) CPU 126861 s; last merge round 0 units in 0.0 s
+20:03:16 coordinator: 1h56m18s units {'leased': 15, 'merged': 458} nodes 459 (DNN 459, fathomed 314) CPU 128272 s; last merge round 1 units in 0.3 s (save 0.2)
+20:03:48 coordinator: 1h56m50s units {'leased': 17, 'merged': 459} nodes 460 (DNN 460, fathomed 314) CPU 129051 s; last merge round 0 units in 0.0 s; last tick 0.6 s (merge 0.5)
+20:04:18 coordinator: 1h57m21s units {'leased': 16, 'merged': 464} nodes 465 (DNN 465, fathomed 314) CPU 132735 s; last merge round 0 units in 0.0 s
+20:04:49 coordinator: 1h57m51s units {'leased': 17, 'merged': 467} nodes 468 (DNN 468, fathomed 314) CPU 135235 s; last merge round 0 units in 0.0 s; last tick 0.2 s (status 0.1)
+20:05:20 coordinator: 1h58m23s units {'leased': 17, 'merged': 468} nodes 469 (DNN 469, fathomed 314) CPU 136075 s; last merge round 0 units in 0.0 s
+20:05:52 coordinator: 1h58m54s units {'leased': 17, 'merged': 468} nodes 469 (DNN 469, fathomed 314) CPU 136075 s; last merge round 0 units in 0.0 s
+20:06:22 coordinator: 1h59m24s units {'leased': 14, 'merged': 473} nodes 474 (DNN 474, fathomed 314) CPU 138730 s; last merge round 0 units in 0.0 s
+20:06:54 coordinator: 1h59m56s units {'leased': 13, 'merged': 476} nodes 477 (DNN 477, fathomed 314) CPU 139781 s; last merge round 1 units in 0.3 s (save 0.2)
+20:07:11 coordinator: parent states: 11 deleted, 9 kept
+20:07:24 tree: 478 nodes, 3 of 3 shards written in 0.2 s
+20:07:27 coordinator: 2h00m29s units {'leased': 12, 'merged': 477} nodes 478 (DNN 478, fathomed 314) CPU 140606 s; last merge round 0 units in 0.0 s; last tick 0.6 s (publish 0.6)
+20:07:58 coordinator: 2h01m00s units {'leased': 12, 'merged': 477} nodes 478 (DNN 478, fathomed 314) CPU 140606 s; last merge round 0 units in 0.0 s
+20:08:29 coordinator: 2h01m32s units {'leased': 10, 'merged': 479} nodes 480 (DNN 480, fathomed 314) CPU 140855 s; last merge round 0 units in 0.0 s
+20:09:01 coordinator: 2h02m03s units {'leased': 10, 'merged': 479} nodes 480 (DNN 480, fathomed 314) CPU 140855 s; last merge round 0 units in 0.0 s
+20:09:32 coordinator: 2h02m34s units {'leased': 10, 'merged': 479} nodes 480 (DNN 480, fathomed 314) CPU 140855 s; last merge round 0 units in 0.0 s
+20:10:03 coordinator: 2h03m05s units {'leased': 10, 'merged': 479} nodes 480 (DNN 480, fathomed 314) CPU 140855 s; last merge round 0 units in 0.0 s
+20:10:34 coordinator: 2h03m36s units {'leased': 10, 'merged': 479} nodes 480 (DNN 480, fathomed 314) CPU 140855 s; last merge round 0 units in 0.0 s
+20:11:05 coordinator: 2h04m08s units {'leased': 10, 'merged': 479} nodes 480 (DNN 480, fathomed 314) CPU 140855 s; last merge round 0 units in 0.0 s
+20:11:36 coordinator: 2h04m39s units {'leased': 10, 'merged': 479} nodes 480 (DNN 480, fathomed 314) CPU 140855 s; last merge round 0 units in 0.0 s
+20:12:07 coordinator: 2h05m10s units {'leased': 9, 'merged': 480} nodes 481 (DNN 481, fathomed 314) CPU 141270 s; last merge round 0 units in 0.0 s
+20:12:24 tree: 481 nodes, 3 of 4 shards written in 0.1 s
+20:12:39 coordinator: 2h05m42s units {'leased': 9, 'merged': 480} nodes 481 (DNN 481, fathomed 314) CPU 141270 s; last merge round 0 units in 0.0 s
+20:13:10 coordinator: 2h06m13s units {'leased': 9, 'merged': 480} nodes 481 (DNN 481, fathomed 314) CPU 141270 s; last merge round 0 units in 0.0 s
+20:13:41 coordinator: 2h06m44s units {'leased': 9, 'merged': 480} nodes 481 (DNN 481, fathomed 314) CPU 141270 s; last merge round 0 units in 0.0 s
+20:14:12 coordinator: 2h07m15s units {'leased': 9, 'merged': 480} nodes 481 (DNN 481, fathomed 314) CPU 141270 s; last merge round 0 units in 0.0 s
+20:14:44 coordinator: 2h07m46s units {'leased': 9, 'merged': 480} nodes 481 (DNN 481, fathomed 314) CPU 141270 s; last merge round 0 units in 0.0 s
+20:15:15 coordinator: 2h08m18s units {'leased': 9, 'merged': 481} nodes 482 (DNN 482, fathomed 314) CPU 141953 s; last merge round 0 units in 0.0 s
+20:15:47 coordinator: 2h08m49s units {'leased': 31, 'merged': 484} nodes 485 (DNN 485, fathomed 314) CPU 144059 s; last merge round 0 units in 0.0 s
+20:16:17 coordinator: 2h09m19s units {'leased': 25, 'done': 2, 'merged': 489} nodes 490 (DNN 490, fathomed 318) CPU 144899 s; last merge round 1 units in 0.2 s (save 0.2)
+20:16:48 coordinator: 2h09m51s units {'leased': 20, 'merged': 500} nodes 501 (DNN 501, fathomed 328) CPU 146223 s; last merge round 0 units in 0.0 s
+20:17:20 coordinator: 2h10m23s units {'leased': 21, 'merged': 501} nodes 502 (DNN 502, fathomed 328) CPU 146978 s; last merge round 0 units in 0.0 s
+20:17:24 tree: 502 nodes, 4 of 5 shards written in 0.2 s
+20:17:52 coordinator: 2h10m54s units {'leased': 21, 'merged': 501} nodes 502 (DNN 502, fathomed 328) CPU 146978 s; last merge round 0 units in 0.0 s
+20:18:23 coordinator: 2h11m26s units {'leased': 21, 'merged': 501} nodes 502 (DNN 502, fathomed 328) CPU 146978 s; last merge round 0 units in 0.0 s
+20:18:55 coordinator: 2h11m57s units {'leased': 20, 'merged': 503} nodes 504 (DNN 504, fathomed 328) CPU 148418 s; last merge round 0 units in 0.0 s
+20:19:26 coordinator: 2h12m29s units {'leased': 20, 'merged': 503} nodes 504 (DNN 504, fathomed 328) CPU 148418 s; last merge round 0 units in 0.0 s
+20:19:57 coordinator: 2h13m00s units {'leased': 20, 'merged': 503} nodes 504 (DNN 504, fathomed 328) CPU 148418 s; last merge round 0 units in 0.0 s
+20:20:28 coordinator: 2h13m31s units {'leased': 20, 'merged': 503} nodes 504 (DNN 504, fathomed 328) CPU 148418 s; last merge round 0 units in 0.0 s
+20:21:00 coordinator: 2h14m02s units {'leased': 20, 'merged': 503} nodes 504 (DNN 504, fathomed 328) CPU 148418 s; last merge round 0 units in 0.0 s
+20:21:30 coordinator: 2h14m32s units {'leased': 15, 'merged': 508} nodes 509 (DNN 509, fathomed 328) CPU 150221 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.2)
+20:22:01 coordinator: 2h15m03s units {'leased': 15, 'merged': 508} nodes 509 (DNN 509, fathomed 328) CPU 150221 s; last merge round 0 units in 0.0 s
+20:22:26 tree: 509 nodes, 5 of 5 shards written in 0.1 s
+20:22:33 coordinator: 2h15m35s units {'leased': 15, 'merged': 508} nodes 509 (DNN 509, fathomed 328) CPU 150221 s; last merge round 0 units in 0.0 s
+20:23:04 coordinator: 2h16m06s units {'leased': 15, 'merged': 508} nodes 509 (DNN 509, fathomed 328) CPU 150221 s; last merge round 0 units in 0.0 s
+20:23:35 coordinator: 2h16m37s units {'leased': 15, 'merged': 508} nodes 509 (DNN 509, fathomed 328) CPU 150221 s; last merge round 0 units in 0.0 s
+20:24:07 coordinator: 2h17m09s units {'leased': 12, 'merged': 511} nodes 512 (DNN 512, fathomed 328) CPU 151716 s; last merge round 0 units in 0.0 s
+20:24:38 coordinator: 2h17m40s units {'leased': 12, 'merged': 511} nodes 512 (DNN 512, fathomed 328) CPU 151716 s; last merge round 0 units in 0.0 s
+20:25:09 coordinator: 2h18m12s units {'leased': 11, 'merged': 512} nodes 513 (DNN 513, fathomed 328) CPU 152228 s; last merge round 0 units in 0.0 s
+20:25:40 coordinator: 2h18m43s units {'leased': 11, 'merged': 512} nodes 513 (DNN 513, fathomed 328) CPU 152228 s; last merge round 0 units in 0.0 s
+20:26:12 coordinator: 2h19m14s units {'leased': 10, 'merged': 513} nodes 514 (DNN 514, fathomed 328) CPU 152875 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.3)
+20:26:44 coordinator: 2h19m46s units {'leased': 9, 'merged': 516} nodes 517 (DNN 517, fathomed 328) CPU 154806 s; last merge round 1 units in 0.3 s (new_units 0.1, save 0.2)
+20:27:13 coordinator: parent states: 9 deleted, 11 kept
+20:27:15 coordinator: 2h20m18s units {'leased': 9, 'merged': 517} nodes 518 (DNN 518, fathomed 328) CPU 155477 s; last merge round 0 units in 0.0 s; last tick 0.5 s (cleanup 0.4)
+20:27:27 tree: 521 nodes, 4 of 5 shards written in 0.2 s
+20:27:47 coordinator: 2h20m49s units {'leased': 10, 'merged': 521} nodes 522 (DNN 522, fathomed 328) CPU 158082 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+20:28:18 coordinator: 2h21m21s units {'leased': 11, 'merged': 522} nodes 523 (DNN 523, fathomed 328) CPU 158728 s; last merge round 0 units in 0.0 s
+20:28:49 coordinator: 2h21m52s units {'leased': 11, 'merged': 522} nodes 523 (DNN 523, fathomed 328) CPU 158728 s; last merge round 0 units in 0.0 s
+20:29:21 coordinator: 2h22m23s units {'leased': 11, 'merged': 522} nodes 523 (DNN 523, fathomed 328) CPU 158728 s; last merge round 0 units in 0.0 s
+20:29:52 coordinator: 2h22m55s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:30:23 coordinator: 2h23m26s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:30:55 coordinator: 2h23m57s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:31:26 coordinator: 2h24m28s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:31:57 coordinator: 2h25m00s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:32:28 coordinator: 2h25m31s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:32:28 tree: 524 nodes, 3 of 5 shards written in 0.1 s
+20:33:00 coordinator: 2h26m02s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:33:31 coordinator: 2h26m34s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:34:02 coordinator: 2h27m05s units {'leased': 13, 'merged': 523} nodes 524 (DNN 524, fathomed 328) CPU 159384 s; last merge round 0 units in 0.0 s
+20:34:34 coordinator: 2h27m36s units {'leased': 12, 'merged': 524} nodes 525 (DNN 525, fathomed 328) CPU 159839 s; last merge round 0 units in 0.0 s
+20:35:05 coordinator: 2h28m07s units {'leased': 12, 'merged': 524} nodes 525 (DNN 525, fathomed 328) CPU 159839 s; last merge round 0 units in 0.0 s
+20:35:36 coordinator: 2h28m38s units {'leased': 11, 'merged': 525} nodes 526 (DNN 526, fathomed 328) CPU 160166 s; last merge round 0 units in 0.0 s
+20:36:08 coordinator: 2h29m10s units {'leased': 11, 'merged': 526} nodes 527 (DNN 527, fathomed 328) CPU 160749 s; last merge round 0 units in 0.0 s; last tick 0.5 s (merge 0.4)
+20:36:39 coordinator: 2h29m41s units {'leased': 11, 'merged': 527} nodes 528 (DNN 528, fathomed 328) CPU 161333 s; last merge round 0 units in 0.0 s
+20:37:11 coordinator: 2h30m13s units {'leased': 11, 'merged': 528} nodes 529 (DNN 529, fathomed 328) CPU 161913 s; last merge round 0 units in 0.0 s
+20:37:14 coordinator: parent states: 8 deleted, 13 kept
+20:37:29 tree: 534 nodes, 5 of 5 shards written in 0.2 s
+20:37:41 coordinator: 2h30m43s units {'leased': 12, 'merged': 535} nodes 536 (DNN 536, fathomed 328) CPU 165768 s; last merge round 0 units in 0.0 s; last tick 0.5 s (merge 0.4, status 0.1)
+20:38:13 coordinator: 2h31m15s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:38:44 coordinator: 2h31m47s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:39:15 coordinator: 2h32m18s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:39:47 coordinator: 2h32m49s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:40:18 coordinator: 2h33m20s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:40:49 coordinator: 2h33m51s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:41:20 coordinator: 2h34m22s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:41:51 coordinator: 2h34m54s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:42:22 coordinator: 2h35m25s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:42:31 tree: 537 nodes, 2 of 5 shards written in 0.1 s
+20:42:54 coordinator: 2h35m56s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:43:25 coordinator: 2h36m28s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:43:56 coordinator: 2h36m59s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:44:27 coordinator: 2h37m30s units {'leased': 15, 'merged': 536} nodes 537 (DNN 537, fathomed 328) CPU 166369 s; last merge round 0 units in 0.0 s
+20:44:59 coordinator: 2h38m02s units {'leased': 14, 'merged': 538} nodes 539 (DNN 539, fathomed 328) CPU 167306 s; last merge round 0 units in 0.0 s
+20:45:31 coordinator: 2h38m33s units {'leased': 14, 'merged': 539} nodes 540 (DNN 540, fathomed 328) CPU 167826 s; last merge round 0 units in 0.0 s
+20:46:03 coordinator: 2h39m05s units {'leased': 15, 'merged': 541} nodes 542 (DNN 542, fathomed 328) CPU 168871 s; last merge round 0 units in 0.0 s; last tick 0.5 s (merge 0.4)
+20:46:35 coordinator: 2h39m37s units {'leased': 15, 'merged': 543} nodes 544 (DNN 544, fathomed 328) CPU 169923 s; last merge round 0 units in 0.0 s
+20:47:06 coordinator: 2h40m09s units {'leased': 15, 'merged': 550} nodes 551 (DNN 551, fathomed 328) CPU 173759 s; last merge round 0 units in 0.0 s
+20:47:15 coordinator: parent states: 9 deleted, 21 kept
+20:47:32 tree: 553 nodes, 3 of 5 shards written in 0.1 s
+20:47:37 coordinator: 2h40m39s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:48:08 coordinator: 2h41m11s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:48:39 coordinator: 2h41m42s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:49:10 coordinator: 2h42m13s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:49:42 coordinator: 2h42m44s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:50:13 coordinator: 2h43m15s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:50:44 coordinator: 2h43m46s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:51:15 coordinator: 2h44m17s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:51:46 coordinator: 2h44m49s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:52:17 coordinator: 2h45m20s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:52:34 tree: 553 nodes, 0 of 5 shards written in 0.1 s
+20:52:49 coordinator: 2h45m51s units {'leased': 14, 'merged': 552} nodes 553 (DNN 553, fathomed 329) CPU 174362 s; last merge round 0 units in 0.0 s
+20:53:21 coordinator: 2h46m23s units {'leased': 13, 'merged': 554} nodes 555 (DNN 555, fathomed 329) CPU 175315 s; last merge round 0 units in 0.0 s
+20:53:52 coordinator: 2h46m54s units {'leased': 12, 'merged': 555} nodes 556 (DNN 556, fathomed 329) CPU 175771 s; last merge round 0 units in 0.0 s
+20:54:22 coordinator: 2h47m25s units {'leased': 12, 'merged': 558} nodes 559 (DNN 559, fathomed 329) CPU 177212 s; last merge round 0 units in 0.0 s; last tick 0.4 s (merge 0.3)
+20:54:52 coordinator: 2h47m55s units {'leased': 12, 'merged': 562} nodes 563 (DNN 563, fathomed 329) CPU 179168 s; last merge round 1 units in 0.3 s (new_units 0.1, save 0.2); last tick 0.4 s (merge 0.4)
+20:55:23 coordinator: 2h48m25s units {'leased': 12, 'merged': 565} nodes 566 (DNN 566, fathomed 329) CPU 180646 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+20:55:54 coordinator: 2h48m57s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+20:56:26 coordinator: 2h49m28s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+20:56:57 coordinator: 2h49m59s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+20:57:16 coordinator: parent states: 22 deleted, 11 kept
+20:57:29 coordinator: 2h50m31s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+20:57:35 tree: 567 nodes, 3 of 5 shards written in 0.2 s
+20:58:00 coordinator: 2h51m03s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+20:58:32 coordinator: 2h51m34s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+20:59:03 coordinator: 2h52m05s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+20:59:34 coordinator: 2h52m36s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+21:00:05 coordinator: 2h53m08s units {'leased': 11, 'merged': 566} nodes 567 (DNN 567, fathomed 329) CPU 181135 s; last merge round 0 units in 0.0 s
+21:00:37 coordinator: 2h53m39s units {'leased': 10, 'merged': 568} nodes 569 (DNN 569, fathomed 329) CPU 181887 s; last merge round 0 units in 0.0 s
+21:01:09 coordinator: 2h54m11s units {'leased': 10, 'merged': 571} nodes 572 (DNN 572, fathomed 329) CPU 183060 s; last merge round 1 units in 0.4 s (new_units 0.2, save 0.2); last tick 0.5 s (merge 0.4)
+21:01:41 coordinator: 2h54m43s units {'leased': 10, 'merged': 573} nodes 574 (DNN 574, fathomed 329) CPU 183896 s; last merge round 0 units in 0.0 s
+21:02:11 coordinator: 2h55m14s units {'leased': 12, 'merged': 576} nodes 577 (DNN 577, fathomed 329) CPU 185163 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+21:02:37 tree: 578 nodes, 3 of 5 shards written in 0.1 s
+21:02:41 coordinator: 2h55m44s units {'leased': 12, 'merged': 577} nodes 578 (DNN 578, fathomed 329) CPU 185593 s; last merge round 0 units in 0.0 s
+21:03:13 coordinator: 2h56m15s units {'leased': 12, 'merged': 577} nodes 578 (DNN 578, fathomed 329) CPU 185593 s; last merge round 0 units in 0.0 s
+21:03:44 coordinator: 2h56m46s units {'leased': 12, 'merged': 577} nodes 578 (DNN 578, fathomed 329) CPU 185593 s; last merge round 0 units in 0.0 s
+21:04:15 coordinator: 2h57m18s units {'leased': 12, 'merged': 577} nodes 578 (DNN 578, fathomed 329) CPU 185593 s; last merge round 0 units in 0.0 s
+21:04:46 coordinator: 2h57m49s units {'leased': 12, 'merged': 577} nodes 578 (DNN 578, fathomed 329) CPU 185593 s; last merge round 0 units in 0.0 s
+21:05:18 coordinator: 2h58m20s units {'leased': 12, 'merged': 577} nodes 578 (DNN 578, fathomed 329) CPU 185593 s; last merge round 0 units in 0.0 s
+21:05:49 coordinator: 2h58m51s units {'leased': 12, 'merged': 577} nodes 578 (DNN 578, fathomed 329) CPU 185593 s; last merge round 0 units in 0.0 s
+21:06:20 coordinator: 2h59m22s units {'leased': 12, 'merged': 577} nodes 578 (DNN 578, fathomed 329) CPU 185593 s; last merge round 0 units in 0.0 s
+21:06:52 coordinator: 2h59m54s units {'leased': 10, 'merged': 579} nodes 580 (DNN 580, fathomed 329) CPU 186248 s; last merge round 0 units in 0.0 s
+21:07:17 coordinator: parent states: 11 deleted, 9 kept
+21:07:23 coordinator: 3h00m26s units {'leased': 9, 'merged': 580} nodes 581 (DNN 581, fathomed 329) CPU 186616 s; last merge round 0 units in 0.0 s
+21:07:39 tree: 583 nodes, 3 of 5 shards written in 0.1 s
+21:07:54 coordinator: 3h00m57s units {'leased': 9, 'merged': 584} nodes 585 (DNN 585, fathomed 329) CPU 188152 s; last merge round 0 units in 0.0 s
+21:08:25 coordinator: 3h01m27s units {'leased': 9, 'merged': 588} nodes 589 (DNN 589, fathomed 329) CPU 189653 s; last merge round 0 units in 0.0 s
+21:08:56 coordinator: 3h01m58s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:09:27 coordinator: 3h02m29s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:09:58 coordinator: 3h03m01s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:10:29 coordinator: 3h03m31s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:11:00 coordinator: 3h04m02s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:11:31 coordinator: 3h04m33s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:12:02 coordinator: 3h05m04s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:12:33 coordinator: 3h05m35s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:12:39 tree: 590 nodes, 3 of 5 shards written in 0.1 s
+21:13:04 coordinator: 3h06m07s units {'leased': 9, 'merged': 589} nodes 590 (DNN 590, fathomed 329) CPU 190035 s; last merge round 0 units in 0.0 s
+21:13:34 coordinator: 3h06m37s units {'leased': 12, 'merged': 592} nodes 593 (DNN 593, fathomed 329) CPU 191076 s; last merge round 0 units in 0.0 s
+21:14:04 coordinator: 3h07m07s units {'leased': 12, 'merged': 596} nodes 597 (DNN 597, fathomed 329) CPU 192443 s; last merge round 1 units in 0.3 s (new_units 0.1, save 0.2)
+21:14:36 coordinator: 3h07m39s units {'leased': 13, 'merged': 598} nodes 599 (DNN 599, fathomed 329) CPU 193125 s; last merge round 0 units in 0.0 s
+21:15:08 coordinator: 3h08m10s units {'leased': 12, 'merged': 599} nodes 600 (DNN 600, fathomed 329) CPU 193178 s; last merge round 0 units in 0.0 s
+21:15:39 coordinator: 3h08m41s units {'leased': 12, 'merged': 599} nodes 600 (DNN 600, fathomed 329) CPU 193178 s; last merge round 0 units in 0.0 s
+21:16:10 coordinator: 3h09m12s units {'leased': 12, 'merged': 599} nodes 600 (DNN 600, fathomed 329) CPU 193178 s; last merge round 0 units in 0.0 s
+21:16:41 coordinator: 3h09m43s units {'leased': 12, 'merged': 599} nodes 600 (DNN 600, fathomed 329) CPU 193178 s; last merge round 0 units in 0.0 s
+21:17:12 coordinator: 3h10m14s units {'leased': 12, 'merged': 599} nodes 600 (DNN 600, fathomed 329) CPU 193178 s; last merge round 0 units in 0.0 s
+21:17:19 coordinator: parent states: 16 deleted, 9 kept
+21:17:39 tree: 600 nodes, 4 of 6 shards written in 0.1 s
+21:17:42 coordinator: 3h10m44s units {'leased': 12, 'merged': 599} nodes 600 (DNN 600, fathomed 329) CPU 193178 s; last merge round 0 units in 0.0 s; last tick 0.6 s (publish 0.5)
+21:18:13 coordinator: 3h11m15s units {'leased': 12, 'merged': 599} nodes 600 (DNN 600, fathomed 329) CPU 193178 s; last merge round 0 units in 0.0 s
+21:18:44 coordinator: 3h11m46s units {'leased': 9, 'merged': 607} nodes 608 (DNN 608, fathomed 329) CPU 195556 s; last merge round 1 units in 0.4 s (fetch 0.1, new_units 0.1, save 0.2)
+21:19:16 coordinator: 3h12m18s units {'leased': 10, 'merged': 609} nodes 610 (DNN 610, fathomed 329) CPU 196163 s; last merge round 1 units in 0.4 s (new_units 0.2, save 0.2)
+21:19:46 coordinator: 3h12m48s units {'leased': 14, 'merged': 611} nodes 612 (DNN 612, fathomed 329) CPU 196776 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+21:20:17 coordinator: 3h13m20s units {'leased': 13, 'merged': 612} nodes 613 (DNN 613, fathomed 330) CPU 196799 s; last merge round 0 units in 0.0 s
+21:20:48 coordinator: 3h13m51s units {'leased': 13, 'merged': 612} nodes 613 (DNN 613, fathomed 330) CPU 196799 s; last merge round 0 units in 0.0 s
+21:21:19 coordinator: 3h14m22s units {'leased': 13, 'merged': 612} nodes 613 (DNN 613, fathomed 330) CPU 196799 s; last merge round 0 units in 0.0 s
+21:21:50 coordinator: 3h14m53s units {'leased': 13, 'merged': 612} nodes 613 (DNN 613, fathomed 330) CPU 196799 s; last merge round 0 units in 0.0 s
+21:22:21 coordinator: 3h15m24s units {'leased': 13, 'merged': 612} nodes 613 (DNN 613, fathomed 330) CPU 196799 s; last merge round 0 units in 0.0 s
+21:22:40 tree: 613 nodes, 6 of 8 shards written in 0.2 s
+21:22:54 coordinator: 3h15m56s units {'leased': 12, 'merged': 615} nodes 616 (DNN 616, fathomed 330) CPU 197526 s; last merge round 2 units in 0.6 s (fetch 0.1, new_units 0.2, save 0.3)
+21:23:26 coordinator: 3h16m28s units {'leased': 11, 'merged': 618} nodes 619 (DNN 619, fathomed 330) CPU 198308 s; last merge round 0 units in 0.0 s
+21:23:56 coordinator: 3h16m58s units {'leased': 11, 'merged': 622} nodes 623 (DNN 623, fathomed 330) CPU 199378 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+21:24:28 coordinator: 3h17m30s units {'leased': 12, 'merged': 625} nodes 626 (DNN 626, fathomed 330) CPU 200193 s; last merge round 0 units in 0.0 s
+21:24:59 coordinator: 3h18m02s units {'leased': 12, 'merged': 625} nodes 626 (DNN 626, fathomed 330) CPU 200193 s; last merge round 0 units in 0.0 s
+21:25:30 coordinator: 3h18m33s units {'leased': 12, 'merged': 625} nodes 626 (DNN 626, fathomed 330) CPU 200193 s; last merge round 0 units in 0.0 s
+21:26:01 coordinator: 3h19m04s units {'leased': 12, 'merged': 625} nodes 626 (DNN 626, fathomed 330) CPU 200193 s; last merge round 0 units in 0.0 s
+21:26:32 coordinator: 3h19m35s units {'leased': 12, 'merged': 625} nodes 626 (DNN 626, fathomed 330) CPU 200193 s; last merge round 0 units in 0.0 s
+21:27:02 coordinator: 3h20m05s units {'leased': 9, 'merged': 629} nodes 630 (DNN 630, fathomed 330) CPU 201116 s; last merge round 0 units in 0.0 s; last tick 0.4 s (merge 0.3)
+21:27:19 coordinator: parent states: 13 deleted, 15 kept
+21:27:34 coordinator: 3h20m37s units {'leased': 8, 'merged': 630} nodes 631 (DNN 631, fathomed 330) CPU 201349 s; last merge round 0 units in 0.0 s; last tick 0.3 s (merge 0.3)
+21:27:41 tree: 633 nodes, 7 of 9 shards written in 0.2 s
+21:28:05 coordinator: 3h21m08s units {'leased': 9, 'merged': 635} nodes 636 (DNN 636, fathomed 330) CPU 202534 s; last merge round 1 units in 0.4 s (new_units 0.1, save 0.2)
+21:28:37 coordinator: 3h21m39s units {'leased': 9, 'merged': 637} nodes 638 (DNN 638, fathomed 330) CPU 203016 s; last merge round 0 units in 0.0 s
+21:29:08 coordinator: 3h22m10s units {'leased': 9, 'merged': 637} nodes 638 (DNN 638, fathomed 330) CPU 203016 s; last merge round 0 units in 0.0 s; last tick 0.1 s (status 0.1)
+21:29:39 coordinator: 3h22m41s units {'leased': 9, 'merged': 637} nodes 638 (DNN 638, fathomed 330) CPU 203016 s; last merge round 0 units in 0.0 s
+21:30:10 coordinator: 3h23m12s units {'leased': 9, 'merged': 637} nodes 638 (DNN 638, fathomed 330) CPU 203016 s; last merge round 0 units in 0.0 s
+21:30:41 coordinator: 3h23m44s units {'leased': 8, 'merged': 638} nodes 639 (DNN 639, fathomed 330) CPU 203225 s; last merge round 0 units in 0.0 s
+21:31:12 coordinator: 3h24m15s units {'leased': 32, 'merged': 641} nodes 642 (DNN 642, fathomed 330) CPU 203830 s; last merge round 0 units in 0.0 s; last tick 2.1 s (merge 2.1)
+21:31:44 coordinator: 3h24m46s units {'leased': 11, 'merged': 669} nodes 670 (DNN 670, fathomed 355) CPU 204688 s; last merge round 0 units in 0.0 s
+21:32:14 coordinator: 3h25m17s units {'leased': 16, 'merged': 671} nodes 672 (DNN 672, fathomed 355) CPU 205119 s; last merge round 0 units in 0.0 s
+21:32:41 tree: 672 nodes, 8 of 10 shards written in 0.2 s
+21:32:46 coordinator: 3h25m49s units {'leased': 15, 'merged': 672} nodes 673 (DNN 673, fathomed 355) CPU 205214 s; last merge round 1 units in 0.2 s (save 0.2)
+21:33:17 coordinator: 3h26m20s units {'leased': 15, 'merged': 672} nodes 673 (DNN 673, fathomed 355) CPU 205214 s; last merge round 0 units in 0.0 s
+21:33:49 coordinator: 3h26m52s units {'leased': 11, 'merged': 676} nodes 677 (DNN 677, fathomed 355) CPU 205723 s; last merge round 0 units in 0.0 s
+21:34:21 coordinator: 3h27m24s units {'leased': 9, 'merged': 680} nodes 681 (DNN 681, fathomed 355) CPU 206353 s; last merge round 2 units in 0.6 s (fetch 0.1, new_units 0.2, save 0.3)
+21:34:52 coordinator: 3h27m54s units {'leased': 12, 'merged': 684} nodes 685 (DNN 685, fathomed 355) CPU 207079 s; last merge round 1 units in 0.4 s (fetch 0.1, new_units 0.1, save 0.2)
+21:35:22 coordinator: 3h28m24s units {'leased': 14, 'merged': 687} nodes 688 (DNN 688, fathomed 355) CPU 207642 s; last merge round 0 units in 0.0 s
+21:35:53 coordinator: 3h28m55s units {'leased': 14, 'merged': 687} nodes 688 (DNN 688, fathomed 355) CPU 207642 s; last merge round 0 units in 0.0 s
+21:36:24 coordinator: 3h29m27s units {'leased': 14, 'merged': 687} nodes 688 (DNN 688, fathomed 355) CPU 207642 s; last merge round 0 units in 0.0 s
+21:36:35 New objective value: 608215054 (unit u38.0.21.8.5.0.1.1.1.0.0.0.0.0.0.2.0.0.1.3, verified, version 1)
+21:36:55 coordinator: 3h29m57s units {'leased': 6, 'merged': 695} nodes 696 (DNN 696, fathomed 355) CPU 208586 s; last merge round 0 units in 0.0 s
+21:37:21 coordinator: parent states: 21 deleted, 14 kept
+21:37:25 coordinator: 3h30m27s units {'leased': 4, 'merged': 697} nodes 698 (DNN 698, fathomed 355) CPU 208844 s; last merge round 0 units in 0.0 s
+21:37:42 tree: 700 nodes, 12 of 14 shards written in 0.2 s
+21:37:55 coordinator: 3h30m58s units {'leased': 2, 'merged': 700} nodes 701 (DNN 701, fathomed 355) CPU 209328 s; last merge round 0 units in 0.0 s
+21:38:27 coordinator: 3h31m29s units {'leased': 2, 'merged': 701} nodes 702 (DNN 702, fathomed 355) CPU 209501 s; last merge round 0 units in 0.0 s
+21:38:58 coordinator: 3h32m00s units {'leased': 2, 'merged': 701} nodes 702 (DNN 702, fathomed 355) CPU 209501 s; last merge round 0 units in 0.0 s
+21:39:29 coordinator: 3h32m31s units {'leased': 1, 'merged': 702} nodes 703 (DNN 703, fathomed 355) CPU 209609 s; last merge round 0 units in 0.0 s
+21:39:51 coordinator: 3h32m53s units {'merged': 703} nodes 704 (DNN 704, fathomed 355) CPU 209715 s; last merge round 1 units in 0.2 s (save 0.2); last tick 0.3 s (merge 0.2)
+21:39:51 tree: 704 nodes, 12 of 14 shards written in 0.2 s
+21:39:51   ---- RESULTS ----
+
+    Total Time: 209715.009004 seconds 
+         Nodes: 704 / 534 / 0
+    root bound: 410082479.47430527
+ fw iterations: 455355
+     DNN bound: 704 nodes, 355 fathomed, 38177.80 s
+     cut phase: 349 nodes, 179 fathomed, 170528.98 s
+
+level    nodes	%fathom	%c.elim	    time
+ 0           1	0.0000	0.1333	 5297.83
+ 1          52	0.9231	0.5085	10400.79
+ 2         116	0.9741	0.3851	10223.56
+ 3         107	0.8879	0.8977	18370.81
+ 4          70	0.8000	0.8686	39173.75
+ 5         103	0.8932	0.9587	40330.25
+ 6          25	0.6400	0.9671	16275.45
+ 7          16	0.5000	0.9198	 7611.73
+ 8          34	0.7353	0.9722	11682.65
+ 9          13	0.3077	0.9673	 6984.63
+10          15	0.1333	0.9769	 7949.37
+11          15	0.2667	0.9796	 6812.77
+12          11	0.1818	0.9722	 4457.02
+13          12	0.3333	0.9761	 4441.06
+14           9	0.1111	0.9647	 3089.21
+15          13	0.3077	0.9654	 3650.58
+16          14	0.3571	0.9697	 3416.47
+17          12	0.4167	0.9701	 2821.94
+18           9	0.3333	0.8373	 1888.77
+19          41	0.8049	0.9573	 2737.04
+20          14	0.8571	0.9750	 1858.58
+21           2	1.0000	N/A	  214.19
+
+Strategy breakdown:
+ 0 |   1.0000   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000  | 1 
+ 1 |   0.0000   0.0000   0.0000   1.0000   0.0000   0.0000   0.0000   0.0000  | 52 
+ 2 |   0.0000   0.0000   0.0000   1.0000   0.0000   0.0000   0.0000   0.0000  | 116 
+ 3 |   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000   0.0000  | 107 
+ 4 |   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000   0.0000  | 70 
+ 5 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 103 
+ 6 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 25 
+ 7 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 16 
+ 8 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 34 
+ 9 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 13 
+10 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 15 
+11 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 15 
+12 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 11 
+13 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 12 
+14 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 9 
+15 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 13 
+16 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 14 
+17 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 12 
+18 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 9 
+19 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 41 
+20 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 14 
+21 |   0.0000   0.0000   0.0000   0.0000   0.0000   0.0000   1.0000   0.0000  | 2 
+nodes       1        0        0      168        0      177      358        0 
+time  5297.83     0.00     0.00 20624.35     0.00 57544.57 126221.70     0.00 
+
+Relative gap information:
+      mean  	std. dev
+ 0| 1.000000	0.000000
+ 1| 0.013041	-nan
+ 2| 0.006799	0.001653
+ 3| 0.004066	0.000054
+ 4| 0.001359	0.000782
+ 5| 0.001409	0.000516
+ 6| 0.000956	0.000413
+ 7| 0.001005	0.000643
+ 8| 0.000583	0.000322
+ 9| 0.000731	0.000415
+10| 0.000892	0.000396
+11| 0.000675	0.000449
+12| 0.000686	0.000384
+13| 0.000880	0.000396
+14| 0.000636	0.000455
+15| 0.000561	0.000412
+16| 0.000481	0.000253
+17| 0.000520	0.000249
+18| 0.000564	0.000239
+19| 0.000646	0.000197
+20| 0.000510	0.000255
+21| 0.000226	0.000007
+
+DNN bound by level:
+level    nodes	%fathom	%gaveup	      iters	 it/node	    time
+ 0           1	0.0000	1.0000	        470	   470.0	  654.85
+ 1          52	0.8269	0.1731	       3008	    57.8	 3346.31
+ 2         116	0.9397	0.0603	       4905	    42.3	 4737.32
+ 3         107	0.8785	0.1215	       7272	    68.0	 6022.69
+ 4          70	0.2429	0.7571	       7998	   114.3	 6046.27
+ 5         103	0.4951	0.5049	      10495	   101.9	 8532.94
+ 6          25	0.0000	1.0000	       2750	   110.0	 1578.31
+ 7          16	0.0000	1.0000	       1760	   110.0	  924.35
+ 8          34	0.4118	0.5882	       3573	   105.1	 1803.90
+ 9          13	0.0000	1.0000	       1430	   110.0	  620.56
+10          15	0.0000	1.0000	       1650	   110.0	  657.48
+11          15	0.0667	0.9333	       1650	   110.0	  614.17
+12          11	0.0000	1.0000	       1210	   110.0	  382.83
+13          12	0.0000	1.0000	       1320	   110.0	  378.03
+14           9	0.0000	1.0000	        990	   110.0	  261.04
+15          13	0.0000	1.0000	       1430	   110.0	  317.48
+16          14	0.0714	0.9286	       1540	   110.0	  302.80
+17          12	0.0000	1.0000	       1320	   110.0	  222.47
+18           9	0.0000	1.0000	        990	   110.0	  144.51
+19          41	0.6098	0.3902	       3283	    80.1	  438.33
+20          14	0.0000	1.0000	       1540	   110.0	  168.75
+21           2	0.0000	1.0000	        220	   110.0	   22.39
+
+Cut phase by level:
+level    nodes	%fathom	    time
+ 0           1	0.0000	 4636.42
+ 1           9	0.5556	 7002.78
+ 2           7	0.5714	 5404.94
+ 3          13	0.0769	12085.52
+ 4          53	0.7358	33011.55
+ 5          52	0.7885	31669.85
+ 6          25	0.6400	14658.27
+ 7          16	0.5000	 6658.56
+ 8          20	0.5500	 9840.60
+ 9          13	0.3077	 6339.71
+10          15	0.1333	 7264.63
+11          14	0.2143	 6178.00
+12          11	0.1818	 4054.40
+13          12	0.3333	 4048.40
+14           9	0.1111	 2815.32
+15          13	0.3077	 3318.32
+16          13	0.3077	 3096.33
+17          12	0.4167	 2584.04
+18           9	0.3333	 1709.52
+19          16	0.5000	 2275.91
+20          14	0.8571	 1684.37
+21           2	1.0000	  191.54
+
+Fathoms by cause:
+level  fathoms	     qpb	     dnn	    cuts	  popped
+ 0           0	       0	       0	       0	       0
+ 1          48	       0	      43	       5	       0
+ 2         113	       0	     109	       4	       0
+ 3          95	       0	      94	       1	       0
+ 4          56	       0	      17	      39	       0
+ 5          92	       0	      51	      41	       0
+ 6          16	       0	       0	      16	       0
+ 7           8	       0	       0	       8	       0
+ 8          25	       0	      14	      11	       0
+ 9           4	       0	       0	       4	       0
+10           2	       0	       0	       2	       0
+11           4	       0	       1	       3	       0
+12           2	       0	       0	       2	       0
+13           4	       0	       0	       4	       0
+14           1	       0	       0	       1	       0
+15           4	       0	       0	       4	       0
+16           5	       0	       1	       4	       0
+17           5	       0	       0	       5	       0
+18           3	       0	       0	       3	       0
+19          33	       0	      25	       8	       0
+20          12	       0	       0	      12	       0
+21           2	       0	       0	       2	       0
+
+coordinator: 100 slots, 703 units, wall 12772.76 s, CPU 209715.01 s (x16.42), slots busy 16.0%, best objective 608215054

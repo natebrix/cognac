@@ -1,0 +1,16 @@
+WITHIN random arrangements 200000: mean excess 17576406 (3.831%) sd 1944316 min 8831977 (1.925%) max 25903622 (5.646%)
+WITHIN 2-swap descent from 200 random arrangements: 0 reach the reference; excess min 28203 median 1197534 max 2664444
+WITHIN then 500 within-cluster tabu moves: 3 reach the reference; excess min 0 median 707262 max 2479961
+WITHIN worst arrangement found by 2-swap ascent (200 starts): excess 35095899 (7.649%)
+tai50b: reference 458821517; random within-cluster arrangements: mean excess 17543730 (3.82%), sd 1907229
+  first-order model vs true cost over 4000 random arrangements: R^2 0.6609, fitted slope 1.006, residual sd at slope 1 1110714
+  7 LAPs on the first-order model: true cost 464396140, excess 5574623 (1.2150%), 17/50 locations agree with the reference
+  model value of the reference minus model optimum: 2056178
+  then block-coordinate LAPs (exact against other clusters, first-order inside): cost 463912974, excess 5091457 (1.1097%), 15/50 agree
+  block-coordinate LAPs from 20 random within-cluster arrangements: 0 reach the reference, excess median 5025829, max 5731961
+  over 4000 random arrangements: sd total 1968673, sd intra-cluster part 1343118, sd inter-cluster part 1422419
+  inter-cluster part vs its first-order model: R^2 0.99747, residual sd 71538, max |residual| 256304
+  the same residual at the reference arrangement: -78380
+  separable model (exact inside each cluster, linear between clusters), 2-swap descent from the reference: 2 locations change, true excess 9549
+  the same descent from 3 random arrangements: true excess [1741889, 1146088, 1702466]
+  intra-cluster share of the reference cost 0.0544

@@ -1,0 +1,50 @@
+tai60b-live   71.728 total solver CPU h
+1035 nodes, 1034 merged units, 862 done = 862 leaves, 172 returned, matching unit and node tree shapes
+depth groups pairs cross nodes   B   C   D  node_h    max_h   B_1   B_1_h    B_2    B_2_h
+    2      6     6     6    12   3   3   6   1.799    0.930     2   0.696      0    0.000
+    3     53    53    53   106  12   2  92   4.875    2.505     6   1.740      0    0.000
+    4     72    74    73   145  14  44  87  12.763    6.735     7   1.820      0    0.000
+    5     50    50    50   100   9  39  52  10.336    5.311     4   0.945      0    0.000
+    6     15    15    15    30   9  17   4   4.580    2.299     4   0.846      0    0.000
+  2-6    196   198   197   393  47 105 241  34.353   17.780    23   6.047      0    0.000
+  Earlier B targets by outcome {'B': 22, 'C': 1}
+  Any cut phase before target parent  4 targets, 0.259 h
+  B to leaf  44:29,43:45 -> 44:45,43:29  C  1315.14 s
+   7+     95   263   145   256  75  65 116  12.360    7.880    50   4.580     11    0.561
+  all    291   461   342   649 122 170 357  46.713   25.660    73  10.628     11    0.561
+Historical cases  source target  target CPU s  (fate@merge-index, root = 0)
+t60m21.37:22            -      -             -
+t60m21.37:14            -      -             -
+t60m25.30:16            -      -             -
+t60m25.30:7             -      -             -
+t60m30.25:9             -      -             -
+t60m30.21:9             -      -             -
+t60m40.34:1        C@1023  D@962        11.863
+h60m40.34:46        D@959 D@1019        11.969
+h60m40.34:16       B@1003 B@1031       143.943
+
+tai60b-retry   63.531 total solver CPU h
+858 nodes, 857 merged units, 688 done = 688 leaves, 169 returned, matching unit and node tree shapes
+depth groups pairs cross nodes   B   C   D  node_h    max_h   B_1   B_1_h    B_2    B_2_h
+    2      4     4     4     8   3   3   2   1.708    0.867     2   0.700      0    0.000
+    3     53    53    53   106  12   2  92   4.923    2.537     6   1.764      0    0.000
+    4     68    70    69   137  14  40  83  12.620    6.707     7   1.857      0    0.000
+    5     48    48    48    96   9  35  52   9.618    4.934     4   0.967      0    0.000
+    6     10    10    10    20   9  11   0   4.015    2.018     5   1.076      0    0.000
+  2-6    183   185   184   367  47  91 229  32.885   17.062    24   6.364      0    0.000
+  Earlier B targets by outcome {'B': 22, 'C': 2}
+  Any cut phase before target parent  1 targets, 0.206 h
+  B to leaf  44:29,43:45 -> 44:45,43:29  C  1323.58 s
+  B to leaf  44:45,43:58,1:33,6:24,7:19,0:29 -> 44:58,43:45,1:33,6:24,7:19,0:29  C  787.47 s
+   7+     49   177   107   145  74  39  32  10.084    6.239    49   4.563     33    2.786
+  all    232   362   291   512 121 130 261  42.969   23.301    73  10.927     33    2.786
+Historical cases  source target  target CPU s  (fate@merge-index, root = 0)
+t60m21.37:22            -      -             -
+t60m21.37:14            -      -             -
+t60m25.30:16            -      -             -
+t60m25.30:7             -      -             -
+t60m30.25:9             -      -             -
+t60m30.21:9             -      -             -
+t60m40.34:1             -      -             -
+h60m40.34:46            -      -             -
+h60m40.34:16        B@856  B@792       143.785

@@ -37,9 +37,16 @@ def read(run):
                 branched[d] += 1
             if x[7] != "P":
                 cutoffs[x[6]] += 1
-    inc = json.load(open(os.path.join(run, "incumbent.json")))
-    st = json.load(open(os.path.join(run, "status.json")))
-    early = st["updated"] - inc["found_at"]
+    # Older collections such as tai60b-261205 lack the discovery timestamp.
+    # The cutoffs and CPU breakdown are still present in the node trace.
+    early = None
+    inc_path = os.path.join(run, "incumbent.json")
+    if os.path.isfile(inc_path):
+        with open(inc_path) as f:
+            found = json.load(f).get("found_at")
+        if found is not None:
+            with open(os.path.join(run, "status.json")) as f:
+                early = json.load(f)["updated"] - found
     first = max(cutoffs, key=lambda c: float(c) if c != "-" else -1)  # the starting cutoff is the highest
     it = {}
     with open(os.path.join(run, "results.txt")) as f:
@@ -92,9 +99,10 @@ def main(argv):
     for n, r in zip(names, R):
         a, b = part(r, False), part(r, True)
         pct = lambda x, y: f"{100 * (x / y - 1):+6.1f}%"
+        timing = "n/a" if r[3] is None else f"{r[3]:7.0f} s early"
         print(f"{n:{w}s}{a[0]:10.1f}{pct(a[0], a0[0]):>8s}{b[0]:10.1f}{pct(b[0], b0[0]):>8s}{b[1]:10d}"
               f"{pct(b[1], b0[1]):>8s}  {' '.join(str(r[2][d]) for d in range(3, 9)):15s}"
-              f"  {r[3]:7.0f} s early  {r[4]:7d}")
+              f"  {timing:>15s}  {r[4]:7d}")
 
     F = [factor(r, R[0]) for r in R]
     print(f"\nhost-normalized against {names[0]}: ms per DNN iteration at depths "

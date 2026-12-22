@@ -1,0 +1,54 @@
+--- a/latest/bnb.C
++++ b/latest/bnb.C
+@@ -1689,8 +1689,11 @@
+               printf("paired identical\n");
+               exit(0);
+             }
++            dp.test_exit = DELTA > 0 && m <= RCBound::max_free && std::isfinite(inc) &&
++                           sp && !sp->Y.empty() && dp.warm_primal && getenv("TEST_FROZEN_EXIT");
+             r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
+                                &pool_kept, &pool_dropped);
++            dp.test_exit = false;
+             if (pool_kept == 0) have_pool = false;
+           } else
+             r = dnn_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, sp, save);
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -1823,6 +1823,16 @@
+       return;
+     }
+     const double reduced = thread_cpu();
++    if (par.test_exit) {
++      const bool closed = rc.fathom(100000);
++      printf("stop it=%d first=%.17g fixed=%.17g proof=%d visits=%lld leaves=%lld cpu=%.6f\n",
++             it, running, rc.fixed_gl, int(closed), rc.nodes, rc.leaves, thread_cpu()-begin);
++      if (closed) {
++        best = floor(cutoff) + 1;
++        status = DNN_FATHOMED;
++      }
++      return;
++    }
+     const bool proof = rc.fathom(20000);
+     const double end = thread_cpu();
+     const long long visits = rc.nodes, leaves = rc.leaves;
+@@ -2314,7 +2324,8 @@
+                ci.margin, ci.chol_ok ? "" : ", chol FAILED", best, lz_skipped);
+     }
+   }
+-  if (par.observe_pool && status != DNN_ERROR && status != DNN_FATHOMED)
++  if ((par.observe_pool || (par.test_exit && par.L_add)) &&
++      status != DNN_ERROR && status != DNN_FATHOMED)
+     observe("exit", res.iterations, best);
+   if (par.rc_out && yc && m <= RCBound::max_free && !par.elim && !par.L_add && !par.prototype_cert &&
+       status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
+--- a/latest/dnn.h
++++ b/latest/dnn.h
+@@ -138,7 +138,7 @@
+   // Optional output on an open CP solve only. Never part of a warm start.
+   RCCertificate *rc_out = nullptr;
+   int rc_probe_nodes = 0; // per-check visit cap for a proof during CP (0 disables)
+-  bool observe_pool = false;
++  bool observe_pool = false, test_exit = false;
+   double frozen_shift = 0, frozen_hsum = 0;
+   int max_iter;        // ADMM iteration limit (default 4000)
+   double time_limit;   // CPU seconds, <= 0 for none (default 0)

@@ -123,6 +123,38 @@ def test_solver_guide():
         shutil.rmtree(tmp)
 
 
+def test_guide_discard_trace():
+    # All four children inherit a zero bound. Discovering the target
+    # immediately at the guided child stops the worker with three siblings
+    # left to discard in stack cleanup, before any of them can be popped.
+    from coord.worker import traced_nodes
+    with tempfile.TemporaryDirectory(prefix="qap-guide-cleanup-") as tmp:
+        dat = os.path.join(tmp, "zero.dat")
+        guide = os.path.join(tmp, "guide")
+        trace = os.path.join(tmp, "nodes")
+        state = os.path.join(tmp, "out.state")
+        with open(dat, "w") as out:
+            out.write("4\n" + "0 0 0 0\n" * 8)
+        with open(guide, "w") as out:
+            out.write("0\n0 1 2 3\n")
+        env = dict(os.environ, QAP_GUIDE_FILE=guide, QAP_NODE_TRACE=trace)
+        run = subprocess.run([SOLVER, "-p", "PARAM/default.par", "-u", "2", "-o", state, dat],
+                             cwd=LATEST, env=env, capture_output=True, text=True)
+        assert run.returncode == 3, run.stdout[-600:]
+        st = State(state)
+        assert st.obj == 0 and not st.nodes
+        assert st.counters[:3] == [2, 3, 1], st.counters
+        assert st.arrays["pop_f_level"] == [0, 3, 0, 0, 0]
+        with open(trace) as f:
+            rows = [line.split() for line in f]
+        assert len(rows) == traced_nodes(state) == 5
+        root, exact, *discarded = rows
+        assert root[7] == "B" and root[10] == "4" and exact[7] == "E"
+        assert all(r[7] == "P" and float(r[6]) == -1.95 for r in discarded)
+        assert len({r[2] for r in rows[1:]}) == 4
+    print("PASS: guide return accounts for all three cleanup discards")
+
+
 def test_coord_guide():
     tmp = tempfile.mkdtemp(prefix="qapguide-coord-")
     try:
@@ -185,5 +217,6 @@ def test_coord_guide():
 if __name__ == "__main__":
     test_build_guide()
     test_solver_guide()
+    test_guide_discard_trace()
     test_coord_guide()
     print("ALL GUIDE TESTS PASSED")

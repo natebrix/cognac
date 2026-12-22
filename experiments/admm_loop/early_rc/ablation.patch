@@ -1,0 +1,96 @@
+--- a/latest/rcbound.h
++++ b/latest/rcbound.h
+@@ -36,4 +36,5 @@
+   // assignment exceeds cutoff. A visit limit leaves the child open.
+   bool exclude(int row, int col, int max_nodes);
++  void ablate(int max_nodes);
+
+   long long nodes = 0, leaves = 0;  // cumulative visits including interruptions
+--- a/latest/rcbound.C
++++ b/latest/rcbound.C
+@@ -4,4 +4,5 @@
+ #include <cmath>
+ #include <cstdint>
++#include <cstdio>
+ #include <new>
+
+@@ -313,2 +314,26 @@
+   return p.visit(objects, cells, remaining, next, best, max_nodes, *this) && best == p.goal;
+ }
++
++// Reuse one integer GL reduction. Dropping nonnegative pair costs weakens
++// the residual bound but preserves its validity and its outer reduced costs.
++void RCBound::ablate(int max_nodes)
++{
++  Impl &p = *impl;
++  const Bits all = bit(p.m) - 1;
++  const I remaining = p.budget(p.goal);
++  int ruled_out = 0;
++  for (int i = 0; i < p.m; ++i)
++    for (int j = 0; j < p.m; ++j)
++      ruled_out += p.outer[i][j] > remaining;
++  std::printf(",%lld,%lld,%lld,%.8f,%lld,%d,%d,%d", p.goal, p.offset, p.gl,
++              p.offset + double(p.gl) / scale, remaining, p.m*p.m, ruled_out, max_nodes);
++  for (int pass = 0; pass < 2; ++pass) {
++    if (pass == 1) std::fill(p.pair_cost.begin(), p.pair_cost.end(), 0);
++    nodes = leaves = 0;
++    int left = max_nodes;
++    I best = p.goal;
++    const bool done = p.visit(all, all, remaining, p.outer, best, left, *this);
++    std::printf(",%lld,%lld,%d,%d", nodes, leaves, done, done && best == p.goal);
++  }
++  std::puts("");
++}
+--- a/latest/replay.C
++++ b/latest/replay.C
+@@ -7,6 +7,6 @@
+
+ int main(int argc, char **argv) {
+-  // instance, fixes, snapshot, degree policy, CP budget, original line, RC visit budget
+-  if (argc != 8) return 2;
++  // instance, fixes, snapshot, degree, CP budget, RC visit budget
++  if (argc != 7) return 2;
+   dnn_set_blas_threads(1);
+   settings_load();
+@@ -45,36 +45,8 @@
+   auto phase = dnn_cut_cp(r.A, r.B, r.C, r.shift, c.cutoff, c.p, c.rows, c.n, c.cp, &w, first, primal);
+   require(phase.status != DNN_ERROR && phase.iterations > 0, "CP failed");
+-  for (auto &s : study.trace)
+-    printf("point %d %d %.17g %.17g %.6f\n", s.it, s.degree, s.certified, s.proxy, s.elapsed);
+-  fflush(stdout);
+-  double improved = phase.best_lb;
+-  const bool col = argv[6][0] == 'c';
+-  require(col || argv[6][0] == 'r', "line must start with r or c");
+-  const int index = atoi(argv[6]+1), budget = atoi(argv[7]);
+-  int left = -1;
+-  long long visits = 0;
+-  std::string mask;
+-  clock_t t = clock();
+-  if (improved <= c.cutoff && budget > 0) {
+-    RCBound rc;
+-    require(rc.init(cert, r.A, r.B, r.C, r.shift, c.cutoff), "missing RC certificate");
+-    improved = rc.improve(improved, budget);
+-    visits = rc.nodes;
+-    if (improved <= c.cutoff) {
+-      const auto &line = col ? c.cols : c.rows;
+-      int local = std::find(line.begin(), line.end(), index) - line.begin();
+-      require(local < w.m, "line is fixed");
+-      left = 0;
+-      for (int j = 0; j < w.m; j++) {
+-        bool open = !rc.exclude(col ? j : local, col ? local : j, 20000);
+-        mask.push_back(open ? '1' : '0');
+-        left += open;
+-      }
+-    } else left = 0;
+-  } else if (improved > c.cutoff) left = 0;
+-  double rc_cpu = double(clock() - t) / CLOCKS_PER_SEC;
+-  printf("result m=%d policy=%d switch=%d first=%.17g cutoff=%.17g it=%d status=%s cp=%.17g "
+-         "seconds=%.6f active=%d post=%.17g visits=%lld rc_seconds=%.6f line=%s left=%d mask=%s\n",
+-         w.m, study.mode, study.switched, first, c.cutoff, phase.iterations, dnn_status_name(phase.status),
+-         phase.best_lb, phase.cpu, phase.active, improved, visits, rc_cpu, argv[6], left, mask.c_str());
++  require(phase.iterations == c.cp.cp_iters && phase.best_lb <= c.cutoff, "unexpected CP exit");
++  RCBound rc;
++  require(rc.init(cert, r.A, r.B, r.C, r.shift, c.cutoff), "missing RC certificate");
++  printf("ablation %d,%d,%d,%.2f", w.m, phase.iterations, study.degree, c.cutoff);
++  rc.ablate(atoi(argv[6]));
+ }

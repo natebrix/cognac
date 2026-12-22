@@ -1,0 +1,13 @@
+2026-12-12T20:44:55Z start: run tai60b-rc, role all, host i-04c026566a40cdc69
+2026-12-12T20:44:56Z machine: instance_type m7a.2xlarge az eu-north-1c lifecycle on-demand host i-04c026566a40cdc69 physical_cores 8 slots 4 run_slots 260 vcpus 8 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 30 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-12T20:45:30Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.44.23 
+2026-12-12T20:45:54Z build ok: 3b5567e4 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f1daee00000) 
+2026-12-12T20:53:24Z gates: bruteforce pass 53s resume pass 8s parallel pass 16s regression pass 6s dnncheck pass 59s coord pass 307s 
+2026-12-12T20:53:25Z init: run tai60b-rc from the recipe launch.sh sent (runs/tai60b-rc/recipe.sh on the laptop), incumbent 608215055, 260 slots: the frontier pass
+2026-12-12T22:23:01Z init: frontier at depth 0 has 52 open nodes, 52 units, 260 slots
+2026-12-12T22:23:03Z worker group qap-tai60b-rc: 4 instances
+2026-12-12T22:23:03Z coordinator and worker (4 slots) running
+2026-12-13T01:48:45Z finished:  Nodes: 1035 / 862 / 0 coordinator: 260 slots, 1034 units, wall 12338.12 s, CPU 332674.43 s (x26.96), slots busy 10.2%, best objective 608215054 
+2026-12-13T01:48:46Z check: PASS: the optimum 
+2026-12-13T01:48:46Z end (exit 0)
+2026-12-13T01:48:47Z worker group qap-tai60b-rc: 0 instances

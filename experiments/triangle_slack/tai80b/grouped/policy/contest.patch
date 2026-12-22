@@ -1,0 +1,18 @@
+--- a/latest/branch.C
++++ b/latest/branch.C
+@@ -1777,4 +1777,15 @@
+   }
+   static const bool xbar_debug = setting_i("QAP_XBAR_DEBUG") > 0;
++  // Diagnostic only. At depth one test the other shortlisted line
++  // on a row win, leaving the shortlist and lookahead calculations unchanged.
++  if (assign.nfix==1 && xbar_used && !size_score && kr==1 && kc==1 && chose_row &&
++      row_order[row_in_U]==0 && col_order[col_in_U]==0) {
++    int c;
++    get_col_in_assign(assign, col_in_U, c);
++    fprintf(stderr, "contest r%d %.17g c%d %.17g\n", ind_in_assign, best_row_sum, c, best_col_sum);
++    chose_row = false;
++    ind_in_U = col_in_U;
++    ind_in_assign = c;
++  }
+   if (xbar_used && xbar_debug)
+     fprintf(stderr, "xbar9: depth %d %s %d (row %.1f col %.1f)\n", assign.nfix,

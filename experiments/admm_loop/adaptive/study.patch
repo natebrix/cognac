@@ -1,0 +1,21 @@
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -100,4 +100,5 @@
+ #include "amx_gemm.h"   // fused split-bf16 W*Y on Intel AMX (DNN_AMX=1)
+ #include "dnn.h"
++#include "study.h"
+ #include "rcbound.h"
+ #include "assign.h"   // LowerSum
+@@ -1837,5 +1838,5 @@
+     bool okp = par.eig_mode == DNN_EIG_SUBSPACE
+                    ? proj_psd_subspace(w, w.W.data(), w.R.data(), &npos, par.refresh,
+-                                       par.cheb_degree, std::max(8, w.K / guard_div), par.tight_lam,
++                                       yc ? study.degree : par.cheb_degree, std::max(8, w.K / guard_div), par.tight_lam,
+                                        rstep_cert)
+                    : proj_psd(w, w.W.data(), w.R.data(), &npos,
+@@ -2065,4 +2066,5 @@
+     tq = thread_cpu(); w.prof[4] += tq - tp; tp = tq;
+     obj = dot4(L, Y, (size_t)n1 * n1) + shift;
++    if (yc) study.check(it, par.max_iter, regular, best, best_rule, cutoff, thread_cpu() - t0);
+     double pres = sqrt((double)pres2), dy = sqrt((double)dy2);
+     if (par.verbose)

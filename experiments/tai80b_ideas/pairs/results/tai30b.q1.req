@@ -1,0 +1,62 @@
+node root 200
+# cP 27 29 part -1 size 0 s 0.0081 flow 45269 score 364.3
+node cP:27:29:-1:S 200 S:27:29
+node cP:27:29:-1:D 200 D:27:29
+# cP 0 16 part -1 size 0 s 0.0094 flow 34552 score 320.9
+node cP:0:16:-1:S 200 S:0:16
+node cP:0:16:-1:D 200 D:0:16
+# cP 8 26 part -1 size 0 s 0.9910 flow 34809 score 312.1
+node cP:8:26:-1:S 200 S:8:26
+node cP:8:26:-1:D 200 D:8:26
+# cP 2 29 part -1 size 0 s 0.0111 flow 24674 score 270.6
+node cP:2:29:-1:S 200 S:2:29
+node cP:2:29:-1:D 200 D:2:29
+# cM 29 set 1 size 16 z 0.0102 degree 252764 score 2544
+node cM:29:1:I 200 I:29:1
+node cM:29:1:O 200 O:29:1
+# cM 26 set 1 size 16 z 0.9904 degree 149069 score 1412
+node cM:26:1:I 200 I:26:1
+node cM:26:1:O 200 O:26:1
+# cM 14 set 0 size 10 z 0.9899 degree 140643 score 1410
+node cM:14:0:I 200 I:14:0
+node cM:14:0:O 200 O:14:0
+# cM 19 set 0 size 10 z 0.9952 degree 263921 score 1266
+node cM:19:0:I 200 I:19:0
+node cM:19:0:O 200 O:19:0
+# fP 0 15 part 4 size 3 s 0.6092 flow 57116 score 1.36e+04
+node fP:0:15:4:S 200 S:0:15:4
+node fP:0:15:4:D 200 D:0:15:4
+# fP 14 29 part 9 size 4 s 0.4504 flow 52383 score 1.297e+04
+node fP:14:29:9:S 200 S:14:29:9
+node fP:14:29:9:D 200 D:14:29:9
+# fP 22 26 part 14 size 3 s 0.4992 flow 50751 score 1.269e+04
+node fP:22:26:14:S 200 S:22:26:14
+node fP:22:26:14:D 200 D:22:26:14
+# fP 19 20 part 6 size 2 s 0.4485 flow 45804 score 1.133e+04
+node fP:19:20:6:S 200 S:19:20:6
+node fP:19:20:6:D 200 D:19:20:6
+# fP 9 23 part 12 size 2 s 0.5196 flow 45193 score 1.128e+04
+node fP:9:23:12:S 200 S:9:23:12
+node fP:9:23:12:D 200 D:9:23:12
+# fP 27 29 part 5 size 2 s 0.4709 flow 45269 score 1.128e+04
+node fP:27:29:5:S 200 S:27:29:5
+node fP:27:29:5:D 200 D:27:29:5
+# fM 29 set 9 size 4 z 0.4569 degree 252764 score 6.272e+04
+node fM:29:9:I 200 I:29:9
+node fM:29:9:O 200 O:29:9
+# fM 19 set 8 size 2 z 0.6343 degree 263921 score 6.122e+04
+node fM:19:8:I 200 I:19:8
+node fM:19:8:O 200 O:19:8
+# fM 8 set 17 size 6 z 0.5771 degree 189707 score 4.63e+04
+node fM:8:17:I 200 I:8:17
+node fM:8:17:O 200 O:8:17
+# fM 28 set 13 size 3 z 0.3741 degree 193594 score 4.533e+04
+node fM:28:13:I 200 I:28:13
+node fM:28:13:O 200 O:28:13
+# fM 25 set 19 size 4 z 0.4962 degree 172716 score 4.318e+04
+node fM:25:19:I 200 I:25:19
+node fM:25:19:O 200 O:25:19
+# fM 27 set 5 size 2 z 0.5248 degree 171849 score 4.286e+04
+node fM:27:5:I 200 I:27:5
+node fM:27:5:O 200 O:27:5
+line A 200 r 22

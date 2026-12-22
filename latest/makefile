@@ -20,9 +20,10 @@ CFLAGS = $(CF) -std=gnu++17 -Wno-register -MMD -MP
 # The DNN bound (dnn.C; bnbdrv -x) needs LAPACK, found as described at
 # the dnntest target below. Build without it: make DNN=0.
 DNN ?= 1
+DNN_CORE = geo.o dnn.o dnncut.o amx_gemm.o rcbound.o
 ifeq ($(DNN),1)
 CFLAGS += -DHAVE_DNN
-DNN_OBJ = dnn.o dnncut.o amx_gemm.o
+DNN_OBJ = $(DNN_CORE)
 DNN_LIBS = $(DNN_LAPACK)
 endif
 
@@ -37,7 +38,7 @@ OBJS = qpbnd.o qpbnd2.o dlap.o qap.o assign.o link1.o \
 all:    bnb
 
 clean:
-	rm -f *.o *.d *~ a.out dnntest dnncontinuation
+	rm -f *.o *.d *~ a.out dnntest dnncontinuation lapack_failure mixed_projection rcbound_test rcbound_packed_test
 
 .C.o:	
 	$(CPP) $(CFLAGS) $(INCLUDES) -c $<
@@ -70,8 +71,9 @@ DNN_LAPACK_DEFS = $(if $(OPENBLAS32_DIR),-DDNN_BLAS_PREFIX=scipy_ -DDNN_OPENBLAS
 endif
 comma := ,
 
-dnn.o: dnn.C dnn.h
-	$(CPP) $(CFLAGS) $(DNN_LAPACK_DEFS) $(INCLUDES) -c dnn.C
+# The eigensolver reuses inactive double workspace for single precision.
+dnn.o: dnn.C dnn.h makefile
+	$(CPP) $(CFLAGS) -fno-strict-aliasing $(DNN_LAPACK_DEFS) $(INCLUDES) -c dnn.C
 
 # amx_gemm.c: the fused split-bf16 W*Y kernel for Intel AMX (dnn.C, DNN_AMX=1).
 # Plain C, compiled with the AMX and AVX-512 BF16 flags on x86-64 so the kernel
@@ -88,11 +90,26 @@ dnncut.o: dnncut.C dnncut.h dnn.h
 dnntest.o: dnntest.C dnn.h
 	$(CPP) $(CFLAGS) $(INCLUDES) -c dnntest.C
 
-dnntest: $(OBJS) dnn.o dnncut.o amx_gemm.o dnntest.o
-	$(CPP) $(CFLAGS) $(OBJS) dnn.o dnncut.o amx_gemm.o dnntest.o -o dnntest $(LDLIBS) $(DNN_LAPACK)
+dnntest: $(OBJS) $(DNN_CORE) dnntest.o
+	$(CPP) $(CFLAGS) $(OBJS) $(DNN_CORE) dnntest.o -o dnntest $(LDLIBS) $(DNN_LAPACK)
 
 -include $(wildcard *.d)
 
+# Match the BLAS symbol prefix to intercept the refinement in this test only.
+lapack_failure: $(OBJS) $(DNN_CORE) ../tests/lapack_failure.C
+	$(CPP) $(CFLAGS) $(DNN_LAPACK_DEFS) $(INCLUDES) ../tests/lapack_failure.C $(OBJS) $(DNN_CORE) -o $@ $(LDLIBS) $(DNN_LAPACK)
+
 # Same-node continuation identity, rescaling, and exact-bound checks.
-dnncontinuation: $(OBJS) dnn.o dnncut.o amx_gemm.o ../tests/dnn_continuation.C
-	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/dnn_continuation.C $(OBJS) dnn.o dnncut.o amx_gemm.o -o dnncontinuation $(LDLIBS) $(DNN_LAPACK)
+dnncontinuation: $(OBJS) $(DNN_CORE) ../tests/dnn_continuation.C
+	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/dnn_continuation.C $(OBJS) $(DNN_CORE) -o dnncontinuation $(LDLIBS) $(DNN_LAPACK)
+
+# Two-level reduced costs, independently of the DNN solver and BLAS.
+rcbound_test: rcbound.o dnn.h ../tests/rcbound_test.C
+	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/rcbound_test.C rcbound.o -o $@ $(LDLIBS)
+
+rcbound_packed_test: rcbound.o ../tests/rcbound_packed_test.C
+	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/rcbound_packed_test.C rcbound.o -o $@ $(LDLIBS)
+
+# The dense oracle includes dnncut.C so its internal projector stays private.
+mixed_projection: $(OBJS) $(filter-out dnncut.o,$(DNN_CORE)) ../tests/mixed_projection.C dnncut.C
+	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/mixed_projection.C $(OBJS) $(filter-out dnncut.o,$(DNN_CORE)) -o $@ $(LDLIBS) $(DNN_LAPACK)

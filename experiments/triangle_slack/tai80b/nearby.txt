@@ -1,0 +1,35 @@
+fix    next      first LB       CP 500    CP 750-1000 gain    exit LB      gap    CPU s    RC s
+6:0    r11     802131858    805286494         284841      806012956  12402087  2042.75  109.90
+6:37   r11     802173048    805282234         251616      805972182  12442861  2176.84  117.09
+6:51   r11     802890835    806597869         301662      807516547  10898496  2327.98  101.17
+6:33   r9      802237520    805368557         293852      806263878  12151165  2157.21  113.28
+6:19   r9      802436128    804996520         241761      805651010  12764033  2159.29  110.13
+Four new nodes, 8821.318 solver CPU s, RC 441.670 s (5.007%)
+Frozen 16.468, live 89.164, exit and screening 336.038 s. All 316 survived.
+
+Restricted enumeration at +0.05%, 64 assignments fixed
+8,007 other partitions, minimum lower bound 830,933,896
+Column 49 assigned to rows 3-12, lower bound 833,113,028
+Column 59 assigned to rows 3-12, lower bound 830,933,896
+Column 63 assigned to rows 3-12, lower bound 840,581,206
+6:0 (1273) 11:37=730 11:51=326 11:33=217
+6:37 (1049) 11:0=615 11:33=298 11:51=136
+6:51 (113) 11:0=74 11:37=39
+6:33 (197) 9:0=101 9:37=95 9:19=1
+6:19 (3) 9:37=3
+2635 permutations, 12 occupied grandchildren
+
+Unrestricted delta, second minus first. Counts still refer to restricted permutations.
+6:0, 11:37 -> 6:37, 11:0   [-103,903, +128,462]   1345/2635
+6:0, 11:51 -> 6:51, 11:0   [-46,949, +245,623]   400/2635
+6:37, 11:51 -> 6:51, 11:37   [-22,691, +217,415]   175/2635
+6:33, 9:19 -> 6:19, 9:33   [-686,635, +718,525]   1/2635
+Swapping 6 and 11 in the reference costs +37,478
+
+tai60b-live, 71.72 node CPU h, 273 pairs with identical extra fixes
+44:45,43:58 373 nodes, 29.99 CPU h, matched 21.20 h
+44:58,43:45 478 nodes, 34.44 CPU h, matched 21.12 h
+47 branched on both sides, 38 on the same line
+From 44:45,43:58, scalar transfer above initial cutoff 1/219
+From 44:58,43:45, scalar transfer above initial cutoff 2/226
+Passes cover 2 distinct pairs, all closed on the first solve

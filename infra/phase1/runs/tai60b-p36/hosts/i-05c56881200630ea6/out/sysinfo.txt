@@ -1,0 +1,14 @@
+instance_type m7a.2xlarge
+az eu-north-1c
+lifecycle on-demand
+host i-05c56881200630ea6
+physical_cores 8
+slots 4
+run_slots 260
+vcpus 8
+arch x86_64
+model AMD EPYC 9R14
+amx_bf16 0
+mem_gb 30
+kernel 6.18.65-133.195.amzn2023.x86_64
+openblas_coretype auto

@@ -1,0 +1,9 @@
+Live RC probes by CP iteration. Probe CPU seconds are included in the cut phase.
+Cutoff hits prove the target. Exact hits find and verify a better incumbent.
+ step  attempts cutoff_hits exact_hits  misses       visits        cpu_s   miss_cpu_s
+  100      2858         499          1    2358   4888449945 12077.720958 11557.750363
+  250      1892         195          0    1697   3495034005  8901.126180  8598.646701
+  500       537          91          0     446    957325245  2511.266797  2335.881058
+  750        91          38          0      53    133997486   429.230308   344.787698
+ 1000        31          20          0      11     34554066   119.399856    74.400575
+total      5409         843          1    4565   9509360747 24038.744099 22911.466395

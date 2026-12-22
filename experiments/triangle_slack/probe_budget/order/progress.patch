@@ -1,0 +1,58 @@
+--- a/latest/rcbound.C
++++ b/latest/rcbound.C
+@@ -3,0 +4 @@
++#include <cstdio>
+@@ -256,0 +258,32 @@
++  // For direct-search diagnostics only. Slots count the free rows below
++  // each active branch. At each visit boundary average over affordable
++  // choices, counting completed siblings even when their subtrees were tiny.
++  int arity[N], done[N];
++  int at = 0, cap = 0;
++  void report(int free, int used, RCBound &stats)
++  {
++    double f = 0;
++    int others = 0, nontrivial = 0;
++    for (int k = free; k < m; ++k) {
++      f = (done[k] + f) / arity[k];
++      others += arity[k] - 1 - done[k];
++      nontrivial += arity[k] > 1;
++    }
++    std::printf("sample,%d,%lld,%.17g,%d,%d,%d,%lld\n",
++                used, stats.leaves, f, free, others, nontrivial,
++                (long long)(goal - offset) * scale - gl);
++    switch (used) {
++      case   1000: at =   5000; break;
++      case   5000: at =  10000; break;
++      case  10000: at =  20000; break;
++      case  20000: at =  50000; break;
++      case  50000: at = 100000; break;
++      case 100000: at = 200000; break;
++      case 200000: at = 400000; break;
++      case 400000: at = 600000; break;
++      case 600000: at = 800000; break;
++      case 800000: at = 1000000; break;
++      default: at = -1;
++    }
++  }
++
+@@ -261,0 +295,2 @@
++    if (at == cap - left && cap)
++      report(size_of_mask(objects), cap - left, stats);
+@@ -296,2 +331,5 @@
+-    Matrix &next = levels[size_of_mask(rest)];
+-    for (Bits h = options; h; h &= h - 1) {
++    const int k = size_of_mask(rest);
++    Matrix &next = levels[k];
++    arity[k] = count;
++    done[k] = 0;
++    for (Bits h = options; h; h &= h - 1, ++done[k]) {
+@@ -594 +632,8 @@
+-  return impl->result(max_nodes, *this);
++  impl->cap = max_nodes;
++  impl->at = 1000;
++  auto result = impl->result(max_nodes, *this);
++  impl->cap = 0;
++  const char *tag = result.status == ChildStatus::Excluded ? "excluded" :
++                    result.status == ChildStatus::Solved ? "solved" : "limited";
++  std::printf("%s,%lld,%lld,,,,,\n", tag, nodes, leaves);
++  return result;

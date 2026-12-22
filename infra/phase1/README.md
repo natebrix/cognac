@@ -99,9 +99,12 @@ committed as it is, is refused.
 **Readouts (Nov 19):** each run's `readout.md` (`coord/readout.py`: the verdict, the warnings, the
 record) is written by its coordinator at the end. `collect.sh RUN` makes a fresh one into the run's
 record and ends with a verdict on itself, in `runs/RUN/collect.txt`: `collect complete`, or
-`collect INCOMPLETE: no traces | node trace | readout`. It refuses to start with under 30 minutes
-left on the SSO sign-in, and takes the node trace from the trace export instead of reading every
-unit a second time (`docs/review_nov18_runs.md`, item 4). With no one collecting,
+`collect INCOMPLETE: no traces | node trace | readout`, its one line (scripts read it whole). The
+collect's time by step is `runs/RUN/collect_times.txt` (Dec 15; steps under a second left out; a nug17
+run on moto read `collect took 9 s: instances 2 s, status 1 s, hosts 1 s, results 2 s, dives 1 s,
+traces 1 s, readout 1 s`), the evidence for making it faster (`docs/coordinator_throughput.md`). It checks the active AWS identity before collection
+and takes the node trace from the trace export instead of reading every unit a second time
+(`docs/review_nov18_runs.md`, item 4). With no one collecting,
 `.github/workflows/phase1-readouts.yml` writes every run's readout and a board of the runs to the
 branch `phase1-readouts` (`infra/phase1/readouts.py`; `git show
 origin/phase1-readouts:board.md`), with a role that only reads (`gha_setup.sh`: `qap-gha-readouts`,
@@ -189,13 +192,21 @@ launching:
 | run name | `PROBLEM-YYMMDD`, the UTC date: `tho40-261117` |
 | params file | the one `recipes/defaults.txt` names for the problem, its next run's settings (tho40: `recipes/tho40c.par`; tai50b: `recipes/tai50b.par`), else `recipes/PROBLEM.par`, else the estimate's, `experiments/estimates/PROBLEM/PROBLEM.par` (wil50: `experiments/wil50_feasibility/fullrun/fullrun.par`); it must be committed |
 | incumbent | the best known (`QAPSOLN/PROBLEM.sln`) + the step of the objective's grid: + 2 where every value is even, else + 1 (`objstep.py`); `none` for no incumbent |
-| worker type, market | `c7a.12xlarge` (since Dec 4: six fill the Spot quota of 300 vCPUs, 288 slots, where four `c7a.16xlarge` left 44 idle), or the problem's `type=` in `recipes/defaults.txt` (tai60b: `m7a.16xlarge`); Spot |
+| worker type, market | Spot on `c7a.12xlarge` or the problem's `type=` in `recipes/defaults.txt` (e.g. `m7a.16xlarge` for tai60b) |
 | worker group's types | the worker type and its siblings on the same CPU (AMD EPYC 9R14): `c7a.12xlarge,m7a.12xlarge,r7a.12xlarge` |
 | worker instances | 1 (it shows how many the quota has room for) |
 | slots per worker | the type's cores, or as many as its memory holds at the problem's `mem=` GiB a solver process, less 4 GiB (tai60b: 3 GiB, so 64 on an m7a.16xlarge's 256 GiB, 41 on a c7a.16xlarge's 128); `slots=` fixes it. Sized by the first type, which has the least memory of the three |
 | coordinator | `c7a.2xlarge` on demand (8 cores, 16 GiB): its cores but one run units, by the same memory rule |
 | time limit | 240 hours (a relaunch: the limit the run was launched with): the coordinator shuts down, and the group goes to 0. It caps only a fleet whose run stopped getting anywhere unseen: a finished run ends its group, a coordinator crashing in a loop stops the run, a silent one is restarted (`node.sh`) |
 | on request | the data file and solver flags (`qaplib/PROBLEMt.dat` and `-s SYM/PROBLEMt.sym` where the grid's symmetry file exists, else `qaplib/PROBLEM.dat`), the disk (100 GB), the unit sizing (tho40-b's 20-minute units, `--trace`), public or private status |
+
+**Fleet sizing (Dec 13).** The account's Standard Spot quota in `eu-north-1` rose from 300 to
+500 vCPUs. With the full quota free, ten 48-vCPU workers use 480 or seven 64-vCPU workers
+use 448. Multiply workers per arm by the number of arms and the instance's vCPU count,
+even if memory limits solver slots. Coordinators share a separate on-demand quota.
+Check the launcher's live estimate of remaining room before launching. Pending and running
+instances consume quota, and Spot capacity can still be unavailable. Existing specs keep
+their worker counts.
 
 Then it writes the run's recipe to `runs/RUN/recipe.sh` and calls `launch.sh` once per
 instance: the first coordinates (`--recipe-file`, `--run-slots` the sum of every instance's
@@ -309,7 +320,7 @@ infra/phase1/launch.sh nug17-a --recipe nug17               # the smoke test
 infra/phase1/collect.sh nug17-a                             # any time: instances, status, steps, results
 infra/phase1/launch.sh nug30-a --recipe nug30               # the acceptance run
 infra/phase1/launch.sh nug30-b --recipe nug30 --no-ub       # and without the incumbent
-git add infra/phase1/runs && git commit -m 'phase 1: ...' && git push
+infra/phase1/finish.py nug30-a --push                     # once solved, check and push just this run
 ```
 
 - **Options:** `--recipe-file F` (a recipe outside `recipes/`, as `start.sh` writes; it
@@ -470,6 +481,79 @@ started before the distribution existed has its bundle already: the
 distribution only serves it).
 
 ## Output
+
+### Collecting and pushing a completed solve
+
+From the repository root on the branch holding the launch, use the run
+name from `start.sh`. For example, to collect, check and compare two
+tai60b solves, then commit the new run and push the current branch to
+`origin`, run
+
+```sh
+infra/phase1/finish.py tai60b-rc --against tai60b-261205 --push
+```
+
+The collector runs `aws sts get-caller-identity` with the active AWS
+credentials and the run's region. The CLI and SDK handle credential
+refresh. If your SSO session actually expires, run `aws sso login` in
+the same shell with the same profile and repeat the original command.
+The CLI can have cached credentials while Python's SSO refresh fails.
+Full collection checks Python access during the run lookup before
+downloading records. If the verdict mentions missing traces, repeat
+the original command after sign-in. Reserve `--collected` for a completed
+download.
+
+If a traced solve ends with `UNKNOWN; collect INCOMPLETE: no readout`,
+repeat the same `finish.py` command with the original export directory.
+It retries just the readout when the local result, status, comparison,
+node trace and manifest are present. On a generation error the collector
+shows the diagnostic and checks the coordinator's saved report against
+the run name, solved verdict and full coordinator results line. All
+usual validation still runs before publication.
+
+Omit `--against BASE` for a standalone run. The comparison uses the
+local node traces and DNN tables for depths 3–6. Omit `--push` to
+inspect results first. If `collect.sh` already finished or a Git push
+needs a retry, use the local files without another AWS download.
+
+```sh
+infra/phase1/finish.py tai60b-rc --collected --push
+```
+
+`finish.py` requires a complete solve, a successful collection and a
+passing `compare.txt`. It checks the node tree when archived and rejects
+a local export with missing nodes or DNN lines. Keep the same
+`QAP_EXPORT_DIR` on retries. With only the archived node trace, the
+offline check reports that it cannot verify DNN coverage. For runs
+with frozen-probe diagnostics it also prints a gap analysis and includes
+`frozen.txt` with the pushed records. For a run using the later CP checks,
+`live.txt` summarizes the attempts, proof types and CPU cost at each
+step. The same collect also produces `live_progress.csv` on publication.
+Each row gives a numeric trace-line identifier, depth, step, cutoff,
+frozen and running bounds, fresh GL bound, rounding loss, readiness,
+visits, leaves, CPU seconds and outcome. The cutoff is the one used on
+entry to CP. Older traces fall back to the earlier frozen cutoff, then
+to the final cutoff if the live probe did not report an improvement.
+Missing diagnostics stay blank.
+
+A child count mismatch stops publication even after a complete download.
+The checker prints up to five affected parents with their branching lines.
+Keep the local export for diagnosis. A repeated download cannot restore
+a discard never written by the solver. See the [sko42 example](../../experiments/triangle_slack/probe_budget/coverage/).
+
+The [probe budget study](../../experiments/triangle_slack/probe_budget/)
+can check alternative visit limits without uploading the full DNN
+export. Use the [tai60b live comparison](specs/tai60b-live.spec) with
+`tai60b-frozen` as the baseline.
+
+Only the selected solve's result files and host outputs are committed.
+The bucket file, user data and full trace export stay local. A staged
+change elsewhere stays staged. If the remote has advanced, update the
+branch first. If other local commits would be published, the helper
+stops before pushing. Use `collect.sh` directly for progress, estimates,
+samples or partial runs.
+
+### Files written by the collector
 
 `collect.sh RUN` prints the instances, the coordinator's `status.json` (units by
 status, nodes, CPU, incumbent), each host's last steps, and at the end

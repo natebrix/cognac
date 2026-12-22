@@ -1,0 +1,13 @@
+2026-12-19T04:41:42Z start: run tai60b-geo-on, role all, host i-090cd9a84848c9965
+2026-12-19T04:41:42Z machine: instance_type m7a.2xlarge az eu-north-1c lifecycle on-demand host i-090cd9a84848c9965 physical_cores 8 slots 4 run_slots 100 vcpus 8 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 30 kernel 6.18.65-135.195.amzn2023.x86_64 
+2026-12-19T04:42:17Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.5 
+2026-12-19T04:42:43Z build ok: 0631fb59 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f5a88a00000) 
+2026-12-19T04:50:09Z gates: bruteforce pass 54s resume pass 7s parallel pass 16s regression pass 6s dnncheck pass 57s coord pass 306s 
+2026-12-19T04:50:10Z init: run tai60b-geo-on from the recipe launch.sh sent (runs/tai60b-geo-on/recipe.sh on the laptop), incumbent 608215055, 100 slots: the frontier pass
+2026-12-19T06:17:47Z init: frontier at depth 0 has 52 open nodes, 52 units, 100 slots
+2026-12-19T06:17:48Z worker group qap-tai60b-geo-on: 2 instances
+2026-12-19T06:17:48Z coordinator and worker (4 slots) running
+2026-12-19T09:56:54Z finished:  Nodes: 724 / 554 / 0 coordinator: 100 slots, 719 units, wall 13133.83 s, CPU 209214.06 s (x15.93), slots busy 15.5%, best objective 608215054 
+2026-12-19T09:56:55Z check: PASS: the optimum 
+2026-12-19T09:56:55Z end (exit 0)
+2026-12-19T09:56:56Z worker group qap-tai60b-geo-on: 0 instances

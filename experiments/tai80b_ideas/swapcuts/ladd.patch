@@ -1,0 +1,9 @@
+1060a1061,1064
+>     if (par.L_add) {   // swapcuts: an external term of the caller's on top of the pool's
+>       for (size_t t = 0; t < (size_t)n1 * n1; t++) L[t] += par.L_add[t];
+>       abs_add += par.L_add_abs;
+>     }
+1168c1172
+<   par.L_add = NULL; par.L_add_abs = 0;
+---
+>   par.L_add = base.L_add; par.L_add_abs = base.L_add_abs;   // swapcuts: keep the caller's external term

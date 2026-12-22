@@ -99,6 +99,7 @@
 
 #include "amx_gemm.h"   // fused split-bf16 W*Y on Intel AMX (DNN_AMX=1)
 #include "dnn.h"
+#include "rcbound.h"
 #include "assign.h"   // LowerSum
 #include <cmath>
 #include <cstdio>
@@ -248,9 +249,13 @@ DNNParams::DNNParams()
   hopeless_zone = 0;
   hopeless_delay = 100;
   L_add = NULL;
+  check_log = NULL;
   beta_sched = NULL;
   cross = cross_first = -1;
   lazycert = cp_lazycert = -1;
+  cheb_adapt = 0;
+  warm_basis = 0;
+  save_basis = 0;
   elim = NULL;
   L_add_abs = 0;
   cut_round = 0;
@@ -384,9 +389,9 @@ struct Work {
   std::vector<double> Y, Z, VRV, Zc, T;
   std::vector<double> W, W2, F, R, tmp;
   std::vector<double> evals, ework;
-  std::vector<float> Wf, evalsf, eworkf;   // single-precision eigensolver
+  std::vector<float> Wf, evalsf;           // single-precision eigensolver
   // subspace tracking of the negative eigenspace of W (DNN_EIG_SUBSPACE)
-  std::vector<float> Xs, Ys, Ts, Hs;
+  std::vector<float> Xs;
   std::vector<float> vtop, vtmp;   // top eigenvector estimate (tight_lam)
   std::vector<float> trd_e, trd_tau;   // ssytrd's off-diagonal and reflector scalars (the partial refresh)
   std::vector<float> trd_d0, trd_e0;   // the tridiagonal as ssytrd left it, for ssteqr when sstedc fails
@@ -404,6 +409,8 @@ struct Work {
   int ref_sched, ref_weyl, ref_small, ref_fail;   // why a full refresh ran
   int n_grow;                 // block extended with fresh vectors instead of a refresh
   unsigned grow_seed;
+  bool basis_recal = false;   // carried Xs needs 1-step RR recalibration on iter 1
+  int steps_since_grow = 1000;
   double delta_rel;           // last relative Cholesky shift that worked (certify)
   double maxL_cert = 0;       // max|L| of the objective the certificate reads (cert_poly's elimination penalty)
   // Chebyshev filter and Rayleigh-Ritz products W Y on Intel AMX (amx_gemm.h):
@@ -416,23 +423,24 @@ struct Work {
   // forward writes Wf alongside W in the subspace mode (wf_ready), so the
   // eigensolver's conversion pass is saved
   bool wf_ready = false;
-  // CP-ADMM (DNNParams::ycuts): the projected Y, the certificate's objective and
-  // cut term; allocated only then
-  std::vector<double> Ycp, Lcp, Lcp_add;
   ~Work() { if (use_amx) amx_ctx_free(&amx); }
 
-  void alloc(int m_)
+  void alloc(int m_, bool slim_subspace = false)
   {
     m = m_; N = m * m; n1 = N + 1; K = (m - 1) * (m - 1) + 1;
     ll = 1 + (m - 1) * m + (m - 1);
     size_t nn = (size_t)n1 * n1, kk = (size_t)K * K;
     L.assign(nn, 0); Y.assign(nn, 0); Z.assign(nn, 0); VRV.assign(nn, 0);
     Zc.assign(nn, 0); T.assign(nn, 0);
-    W.assign(kk, 0); W2.assign(kk, 0); F.assign(kk, 0); R.assign(kk, 0);
+    W.assign(kk, 0);
+    if (!slim_subspace) {
+      // Non-subspace modes allocate dedicated W2, F, R and fp64 dsyevd workspace.
+      // Subspace mode aliases dead VRV/T/W buffers and lazy-allocates these only on rare fp64 refinement.
+      W2.assign(kk, 0); F.assign(kk, 0); R.assign(kk, 0);
+      ework.assign(1 + 6 * (size_t)K + 2 * kk, 0);
+    }
     tmp.assign(4 * (size_t)n1 + m + 8, 0);
     evals.assign(K, 0);
-    // dsyevd workspace for JOBZ='V'
-    ework.assign(1 + 6 * (size_t)K + 2 * kk, 0);
     eiwork.assign(3 + 5 * (size_t)K, 0);
     sub.assign((size_t)m * m, 0); cmat.assign((size_t)m * m, 0); colmin.assign(m, 0);
     hung.init(m);
@@ -441,6 +449,7 @@ struct Work {
     n_refresh = sum_kb = sum_nneg = n_sub = 0;
     ref_sched = ref_weyl = ref_small = ref_fail = 0;
     n_grow = 0; grow_seed = 12345u;
+    basis_recal = false; steps_since_grow = 1000;
     delta_rel = 1e-13;
 
     // Householder vector mapping e/sqrt(m) to e_{m-1}: u = e/sqrt(m) - e_{m-1}
@@ -461,19 +470,21 @@ struct Work {
   void alloc_single()
   {
     size_t kk = (size_t)K * K;
-    Wf.assign(kk, 0); evalsf.assign(K, 0); eworkf.assign(1 + 6 * (size_t)K + 2 * kk, 0);
+    Wf.assign(kk, 0); evalsf.assign(K, 0);
   }
 
-  void alloc_subspace()
+  void alloc_subspace(int tight_lam = 0)
   {
     size_t kk = (size_t)K * K;
     alloc_single();
-    Xs.assign(kk, 0); Ys.assign(kk, 0); Ts.assign(kk, 0); Hs.assign(kk, 0);
+    Xs.assign(kk, 0);
     vtop.assign(K, 0); vtmp.assign(K, 0);
     trd_e.assign(K, 0); trd_tau.assign(K, 0); trd_d0.assign(K, 0); trd_e0.assign(K, 0);
-    Wprev.assign(kk, 0);
+    if (!(tight_lam > 0)) Wprev.assign(kk, 0);
     kb = since_refresh = 0;
     have_basis = false;
+    basis_recal = false;
+    steps_since_grow = 1000;
     lam_hi = theta_top = 0;
     if (const int e = (int)setting_i("dnn.amx"); e > 0)
       if (!use_amx && amx_available() && amx_ctx_init(&amx, K, K) == 0) use_amx = e;   // 1: W*Y; 2: also CholQR and Rayleigh-Ritz
@@ -702,6 +713,10 @@ bool proj_psd(Work &w, const double *Win, double *Rout, int *npos, bool single =
 {
   const lapack_int K = w.K;
   const size_t kk = (size_t)K * K;
+  if (w.W2.size() < kk) w.W2.assign(kk, 0);
+  if (w.F.size() < kk) w.F.assign(kk, 0);
+  if (!single && w.ework.size() < 1 + 6 * (size_t)K + 2 * kk)
+    w.ework.assign(1 + 6 * (size_t)K + 2 * kk, 0);
   double *A = w.W2.data();
   lapack_int liwork = (lapack_int)w.eiwork.size(), info = 0;
   if (!single) {
@@ -720,13 +735,14 @@ bool proj_psd(Work &w, const double *Win, double *Rout, int *npos, bool single =
     // step (the certificate checks its own semidefiniteness in double)
     float *Af = w.Wf.data();
     for (size_t t = 0; t < kk; t++) Af[t] = (float)Win[t];
-    lapack_int lwork = (lapack_int)w.eworkf.size();
-    F77(ssyevd)("V", "L", &K, Af, &K, w.evalsf.data(), w.eworkf.data(), &lwork,
+    float *ewf = reinterpret_cast<float *>(w.T.data());
+    lapack_int lwork = (lapack_int)((size_t)w.n1 * w.n1 * 2);
+    F77(ssyevd)("V", "L", &K, Af, &K, w.evalsf.data(), ewf, &lwork,
                 w.eiwork.data(), &liwork, &info, 1, 1);
     if (info > 0) {   // not converged: as above
       const lapack_int info_dc = info;
       for (size_t t = 0; t < kk; t++) Af[t] = (float)Win[t];
-      F77(ssyev)("V", "L", &K, Af, &K, w.evalsf.data(), w.eworkf.data(), &lwork, &info, 1, 1);
+      F77(ssyev)("V", "L", &K, Af, &K, w.evalsf.data(), ewf, &lwork, &info, 1, 1);
       dc_fallback_note("ssyevd", "ssyev", (long)info_dc, (long)K, (long)info);
     }
     for (int i = 0; i < K; i++) w.evals[i] = w.evalsf[i];
@@ -763,7 +779,7 @@ bool proj_psd(Work &w, const double *Win, double *Rout, int *npos, bool single =
   } else {
     // R = W - sum_{w<=0} w v v' = W + sum |w| v v'
     for (int c = 0; c < nneg; c++) scaled_col(c, sqrt(-ev[c]), F + (size_t)c * K);
-    memcpy(Rout, Win, (size_t)K * K * sizeof(double));
+    if (Rout != Win) memcpy(Rout, Win, (size_t)K * K * sizeof(double));
     lapack_int k = nneg;
     if (k > 0) F77(dsyrk)("L", "N", &K, &k, &one, F, &K, &one, Rout, &K, 1, 1);
   }
@@ -790,19 +806,31 @@ bool proj_psd(Work &w, const double *Win, double *Rout, int *npos, bool single =
  approximation; only the ADMM step is inexact.
 */
 bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int refresh,
-                       int degree, int guard, int tight_lam, bool cert_step = true)
+                       int degree, int guard, int tight_lam, bool cert_step = true,
+                       int cheb_adapt = 0)
 {
   const lapack_int K = w.K;
   const size_t kk = (size_t)K * K;
   float *Wf = w.Wf.data();
   const float one = 1, zero = 0;
+  // Alias scratch onto dead n1 x n1 double buffers (VRV is overwritten right after
+  // proj_psd_subspace by expand(), and T is dead until forward/Y-step):
+  //   VRV holds Ys_buf [0, kk) and Hs_buf [kk, 2*kk) (2*kk floats < 2*n1^2 floats).
+  //   T   holds ewf [0, 2*n1^2) (2*n1^2 >= 1+6K+2K^2 for all m >= 2), Ts_buf [0, kk),
+  //       and F_buf [0, kk) doubles (all non-overlapping in lifetime).
+  float *ewf = reinterpret_cast<float *>(w.T.data());
+  const lapack_int lewf = (lapack_int)((size_t)w.n1 * w.n1 * 2);
+  float *Ys_buf = reinterpret_cast<float *>(w.VRV.data());
+  float *Hs_buf = Ys_buf + kk;
+  float *Ts_buf = reinterpret_cast<float *>(w.T.data());
+  double *F_buf = w.T.data();
 
   // Weyl: lambda_max(W) <= lambda_max(Wprev) + ||W - Wprev||_F. With tight_lam
   // the estimate below replaces it, so the difference and the Wprev copy (two
   // passes over W, about 16 ms at K = 2117) are skipped (node_speed.md trim a).
   double tw0 = thread_cpu();
   if (w.have_basis && !(tight_lam > 0)) {
-    double *d = w.F.data();   // scratch: F is rebuilt below
+    double *d = F_buf;   // scratch: F is rebuilt below
     for (size_t t = 0; t < kk; t++) d[t] = Win[t] - w.Wprev[t];
     w.lam_hi += sqrt(dot4(d, d, kk)) * (1 + 1e-6);
   }
@@ -812,6 +840,44 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
   w.wf_ready = false;
   w.sp[1] += (thread_cpu() - tw0) * 1e3;
   w.amx_packed = false;   // W changed: the AMX pack is rebuilt at the first product
+
+  lapack_int kb = w.kb;
+  float *X = w.Xs.data();
+  std::vector<float> &theta = w.evalsf;
+  // T = W Yin (K x kb): the products of a filter step, on AMX when enabled
+  auto WY = [&](const float *Yin, float *Tout) {
+    double tg0 = thread_cpu();
+    if (w.use_amx) {
+      if (!w.amx_packed) { amx_pack_W(&w.amx, Wf); w.amx_packed = true; w.sp[2] += (thread_cpu() - tg0) * 1e3; tg0 = thread_cpu(); }
+      amx_gemm(&w.amx, Yin, (int)kb, Tout);
+    } else
+      F77(sgemm)("N", "N", &K, &kb, &K, &one, Wf, &K, Yin, &K, &zero, Tout, &K, 1, 1);
+    w.sp[3] += (thread_cpu() - tg0) * 1e3;
+  };
+  // When subspace basis was carried across solves (first DNN -> CP where beta may jump),
+  // recalibrate theta_top & evalsf[0] with 1 Rayleigh-Ritz before computing lam_hi.
+  if (w.basis_recal && w.have_basis) {
+    w.basis_recal = false;
+    double tr0 = thread_cpu();
+    WY(X, Ts_buf);
+    F77(sgemm)("T", "N", &kb, &kb, &K, &one, X, &K, Ts_buf, &K, &zero, Hs_buf, &kb, 1, 1);
+    for (int i = 0; i < kb; i++)
+      for (int j = i + 1; j < kb; j++)
+        Hs_buf[(size_t)i * kb + j] = Hs_buf[(size_t)j * kb + i] =
+            0.5f * (Hs_buf[(size_t)i * kb + j] + Hs_buf[(size_t)j * kb + i]);
+    lapack_int lwork = lewf, liwork = (lapack_int)w.eiwork.size(), info = 0;
+    F77(ssyevd)("V", "L", &kb, Hs_buf, &kb, theta.data(), ewf, &lwork,
+                w.eiwork.data(), &liwork, &info, 1, 1);
+    if (info == 0) {
+      F77(sgemm)("N", "N", &K, &kb, &kb, &one, X, &K, Hs_buf, &kb, &zero, Ys_buf, &K, 1, 1);
+      memcpy(X, Ys_buf, (size_t)K * kb * sizeof(float));
+      w.theta_top = theta[kb - 1];
+    } else {
+      w.have_basis = false;
+    }
+    w.prof[6] += thread_cpu() - tr0;
+  }
+
   if (tight_lam > 0 && w.have_basis) {
     // lam_hi from shifted power steps on the top eigenvector of the last full
     // refresh, carried along. The shift by |most negative Ritz value| makes
@@ -824,7 +890,8 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
     const lapack_int inc = 1;
     const float sh = (float)(1.05 * std::max(0.0, -(double)w.evalsf[0]));
     double rho = 0;
-    for (int it = 0; it < tight_lam; it++) {
+    const int psteps = w.since_refresh == 0 ? std::max(tight_lam, 4) : tight_lam;
+    for (int it = 0; it < psteps; it++) {
       F77(sgemv)("N", &K, &K, &one, Wf, &K, v, &inc, &zero, t, &inc, 1);
       double vt = 0, tt = 0;
       for (int i = 0; i < K; i++) {
@@ -846,22 +913,9 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
   const char *full_call = "ssytrd";
   if (full) { if (!w.have_basis || w.since_refresh >= refresh) w.ref_sched++; else w.ref_weyl++; }
   int nneg = 0;
-  lapack_int kb = w.kb;
-  float *X = w.Xs.data();
-  std::vector<float> &theta = w.evalsf;
-  // T = W Yin (K x kb): the five products of a filter step, on AMX when enabled
-  auto WY = [&](const float *Yin, float *Tout) {
-    double tg0 = thread_cpu();
-    if (w.use_amx) {
-      if (!w.amx_packed) { amx_pack_W(&w.amx, Wf); w.amx_packed = true; w.sp[2] += (thread_cpu() - tg0) * 1e3; tg0 = thread_cpu(); }
-      amx_gemm(&w.amx, Yin, (int)kb, Tout);
-    } else
-      F77(sgemm)("N", "N", &K, &kb, &K, &one, Wf, &K, Yin, &K, &zero, Tout, &K, 1, 1);
-    w.sp[3] += (thread_cpu() - tg0) * 1e3;
-  };
   while (true) {
     if (full) {
-      lapack_int lwork = (lapack_int)w.eworkf.size(), liwork = (lapack_int)w.eiwork.size(),
+      lapack_int lwork = lewf, liwork = (lapack_int)w.eiwork.size(),
                  info = 0;
       double tf0 = thread_cpu();
       memcpy(X, Wf, kk * sizeof(float));
@@ -876,16 +930,16 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
       // place of sstedc: on Accelerate both cost 4 to 14x sstedc's time, and ssytrd
       // is 67 to 80% of the refresh anyway, so the divide and conquer stays.
       {
-        float *Zt = w.Ts.data(), *e = w.trd_e.data(), *tau = w.trd_tau.data();   // Ts is free until form R
+        float *Zt = Ys_buf, *e = w.trd_e.data(), *tau = w.trd_tau.data();   // Ys_buf is in VRV, disjoint from ewf in T
         double tr = thread_cpu();
-        F77(ssytrd)("L", &K, X, &K, theta.data(), e, tau, w.eworkf.data(), &lwork, &info, 1);
+        F77(ssytrd)("L", &K, X, &K, theta.data(), e, tau, ewf, &lwork, &info, 1);
         w.rsp[0] += thread_cpu() - tr; tr = thread_cpu();
         if (info == 0) {
           full_call = "sstedc";
           // sstedc leaves the tridiagonal undefined when it fails: keep it for the QR algorithm
           memcpy(w.trd_d0.data(), theta.data(), (size_t)K * sizeof(float));
           memcpy(w.trd_e0.data(), e, (size_t)K * sizeof(float));
-          F77(sstedc)("I", &K, theta.data(), e, Zt, &K, w.eworkf.data(), &lwork,
+          F77(sstedc)("I", &K, theta.data(), e, Zt, &K, ewf, &lwork,
                       w.eiwork.data(), &liwork, &info, 1);
           if (info > 0) {
             // the same tridiagonal by implicit QR: the same eigenvalues (ascending) and vectors to rounding,
@@ -895,7 +949,7 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
             memcpy(theta.data(), w.trd_d0.data(), (size_t)K * sizeof(float));
             memcpy(e, w.trd_e0.data(), (size_t)K * sizeof(float));
             full_call = "ssteqr (after sstedc failed)";
-            F77(ssteqr)("I", &K, theta.data(), e, Zt, &K, w.eworkf.data(), &info, 1);
+            F77(ssteqr)("I", &K, theta.data(), e, Zt, &K, ewf, &info, 1);
             dc_fallback_note("sstedc", "ssteqr", (long)info_dc, (long)K, (long)info);
           }
         }
@@ -905,12 +959,12 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
           while (nneg < K && theta[nneg] < 0) nneg++;
           kb = std::min<lapack_int>(K, nneg + guard);
           full_call = "sormtr";
-          F77(sormtr)("L", "L", "N", &K, &kb, X, &K, tau, Zt, &K, w.eworkf.data(), &lwork, &info, 1, 1, 1);
+          F77(sormtr)("L", "L", "N", &K, &kb, X, &K, tau, Zt, &K, ewf, &lwork, &info, 1, 1, 1);
           if (info == 0 && tight_lam > 0 && kb < K) {
-            const lapack_int one = 1;
+            const lapack_int one_c = 1;
             full_call = "sormtr (top vector)";
-            F77(sormtr)("L", "L", "N", &K, &one, X, &K, tau, Zt + (size_t)(K - 1) * K, &K,
-                        w.eworkf.data(), &lwork, &info, 1, 1, 1);
+            F77(sormtr)("L", "L", "N", &K, &one_c, X, &K, tau, Zt + (size_t)(K - 1) * K, &K,
+                        ewf, &lwork, &info, 1, 1, 1);
           }
           w.rsp[2] += thread_cpu() - tr;
           if (info == 0) {
@@ -929,12 +983,18 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
       kb = std::min<lapack_int>(K, nneg + guard);
       w.lam_hi = theta[K - 1] + 1e-6 * (fabs(theta[K - 1]) + fabs(theta[0]));
       w.since_refresh = 0;
+      w.steps_since_grow = 1000;
       w.have_basis = true;
       break;
     }
+    int eff_deg = degree;
+    if (cheb_adapt == 1)
+      eff_deg = (w.since_refresh < 10 || w.steps_since_grow < 5) ? degree : std::min(degree, 2);
+    else if (cheb_adapt == 2)
+      eff_deg = (w.since_refresh < 10 || w.steps_since_grow < 5) ? degree : 1;
     // Chebyshev filter: Y_{j+1} = 2 (W - c) Y_j / h - Y_{j-1}, Y_0 = X
     double ts0 = thread_cpu();
-    float *Y = w.Ys.data(), *T = w.Ts.data(), *Yp = X;
+    float *Y = Ys_buf, *T = Ts_buf, *Yp = X;
     const float c = (float)(0.5 * (w.lam_hi + w.theta_top)),
                 h = (float)(0.5 * (w.lam_hi - w.theta_top));
     const size_t nb = (size_t)K * kb;
@@ -942,16 +1002,16 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
     double tc0 = thread_cpu();
     for (size_t t = 0; t < nb; t++) Y[t] = (T[t] - c * Yp[t]) / h;
     w.sp[4] += (thread_cpu() - tc0) * 1e3;
-    for (int d = 2; d <= degree; d++) {
+    for (int d = 2; d <= eff_deg; d++) {
       WY(Y, T);
       tc0 = thread_cpu();
       for (size_t t = 0; t < nb; t++) Yp[t] = 2 * (T[t] - c * Y[t]) / h - Yp[t];
       w.sp[4] += (thread_cpu() - tc0) * 1e3;
       std::swap(Y, Yp);
     }
-    // Y now holds the filtered block (in Ys or Xs); orthonormalize by one CholQR
+    // Y now holds the filtered block (in y_buf or Xs); orthonormalize by one CholQR
     // pass (a second pass was measured not worth it: node_speed.md trim d, Nov 8)
-    float *G = w.Hs.data();
+    float *G = Hs_buf;
     bool ok = true;
     tc0 = thread_cpu();
     do {
@@ -987,9 +1047,9 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
             0.5f * (G[(size_t)i * kb + j] + G[(size_t)j * kb + i]);
     w.sp[6] += (thread_cpu() - tc0) * 1e3; tc0 = thread_cpu();
     {
-      lapack_int lwork = (lapack_int)w.eworkf.size(), liwork = (lapack_int)w.eiwork.size(),
+      lapack_int lwork = lewf, liwork = (lapack_int)w.eiwork.size(),
                  info = 0;
-      F77(ssyevd)("V", "L", &kb, G, &kb, theta.data(), w.eworkf.data(), &lwork,
+      F77(ssyevd)("V", "L", &kb, G, &kb, theta.data(), ewf, &lwork,
                   w.eiwork.data(), &liwork, &info, 1, 1);
       if (info != 0) { w.ref_fail++; full = true; full_why = "a refresh after the subspace step's ssyevd failed"; continue; }
     }
@@ -1002,7 +1062,7 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
     nneg = 0;
     while (nneg < kb && theta[nneg] < 0) nneg++;
     w.prof[6] += thread_cpu() - ts0;
-    w.since_refresh++; w.n_sub++; w.sum_kb += kb; w.sum_nneg += nneg;
+    w.since_refresh++; w.steps_since_grow++; w.n_sub++; w.sum_kb += kb; w.sum_nneg += nneg;
     w.theta_top = theta[kb - 1];
     if (nneg > kb - (guard + 1) / 2) {
       // block too small: the negative count grew into the guard. Rather than
@@ -1020,6 +1080,7 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
       }
       kb += add;
       w.n_grow++;
+      w.steps_since_grow = 0;
     } else {
       kb = std::min<lapack_int>(kb, nneg + guard);   // keep the lowest Ritz vectors
     }
@@ -1039,7 +1100,7 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
   double tr0 = thread_cpu();
   lapack_int k = nneg;
   if (!cert_step && k > 0) {   // fp32 except on certificate iterations (speed/r32_noncert)
-    float *Ff = w.Hs.data(), *Rf = w.Ts.data();   // free after the filter step (K x K each)
+    float *Ff = Hs_buf, *Rf = Ts_buf;   // disjoint (VRV vs T), free after filter step
     for (int i = 0; i < nneg; i++) {
       const float sq = (float)sqrt(-(double)theta[i]);
       const float *x = X + (size_t)i * K;
@@ -1049,7 +1110,7 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
     w.sp[9] += (thread_cpu() - tr0) * 1e3; tr0 = thread_cpu();
     F77(ssyrk)("L", "N", &K, &k, &one, Ff, &K, &zero, Rf, &K, 1, 1);
     w.sp[10] += (thread_cpu() - tr0) * 1e3; tr0 = thread_cpu();
-    // lower triangle (column-major) of Rf holds F F'; R = W + it, both triangles
+    // lower triangle (column-major) of Rf holds F F'; R = W + it, both triangles (safe for Rout == Win)
     for (int c = 0; c < K; c++) {
       const float *rc = Rf + (size_t)c * K;
       Rout[(size_t)c * K + c] = Win[(size_t)c * K + c] + rc[c];
@@ -1062,14 +1123,14 @@ bool proj_psd_subspace(Work &w, const double *Win, double *Rout, int *npos, int 
     w.prof[7] += thread_cpu() - tr0;
     return true;
   }
-  double *F = w.F.data();
+  double *F = F_buf;
   for (int i = 0; i < nneg; i++) {
     double sq = sqrt(-(double)theta[i]);
     const float *x = X + (size_t)i * K;
     double *f = F + (size_t)i * K;
     for (int r = 0; r < K; r++) f[r] = sq * x[r];
   }
-  memcpy(Rout, Win, kk * sizeof(double));
+  if (Rout != Win) memcpy(Rout, Win, kk * sizeof(double));
   w.sp[9] += (thread_cpu() - tr0) * 1e3; tr0 = thread_cpu();
   const double done = 1;
   if (k > 0) F77(dsyrk)("L", "N", &K, &k, &done, F, &K, &done, Rout, &K, 1, 1);
@@ -1126,7 +1187,7 @@ static bool cert_lam(Work &w, const double *Zm, double scale, CertInfo &ci)
   double lam = HUGE_VAL;
   // (an integer exponent: repeated *= 10 can overshoot 1e-3 and skip the last try)
   int e = (int)floor(log10(std::max(1e-14, w.delta_rel / 10)) + 0.5);
-  double *A = w.W2.data();
+  double *A = w.T.data();   // forward() above is done with w.T; n1^2 > K^2
   for (e = std::max(e, -14); e <= -3 && lam == HUGE_VAL; e++) {
     const double rel = pow(10.0, e);
     double delta = rel * snorm + 1e-14 * znorm + 1e-300;
@@ -1297,6 +1358,83 @@ double certify(Work &w, const double *Zm, double scale, double sumabsL, int poly
   if (!std::isfinite(ci.lam) || !std::isfinite(val) || !std::isfinite(margin))
     return -HUGE_VAL;
   return val - margin;
+}
+
+// Shared integer certificate for a CP iterate and a frozen-pool exit.
+// Keep shift and the cut constant separate until the directed sum.
+struct RCBuilder {
+  const DNNParams &par;
+  const MAT *A, *B, *C;
+  double cutoff;
+  double high = -HUGE_VAL; // fresh GL history local to this CP call
+
+  bool pack_rc(const std::vector<double> &objective, const double *Zc, double scale,
+               double shift, double hsum, double assembly_error, int m, const CertInfo &ci,
+               RCCertificate &out, RCBound *search) const;
+  bool cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc, double scale, double beta,
+                      double shift, double sumabsL, RCCertificate &out, RCBound *search,
+                      RCProbe *probe = nullptr);
+};
+
+bool RCBuilder::pack_rc(const std::vector<double> &objective, const double *Zc, double scale,
+                        double shift, double hsum, double assembly_error, int m, const CertInfo &ci,
+                        RCCertificate &out, RCBound *search) const
+{
+  // Every selected entry has coefficient +1. Include the full rounding
+  // and spectral margin, subtract one further objective unit and round
+  // down. Publish only a complete, range-checked residual.
+  LowerSum base;
+  base.add(shift);
+  base.add(-hsum);
+  base.add(-ci.margin);
+  if (assembly_error) base.add(-assembly_error);
+  base.add(-1);
+  const double b = floor(base.lower());
+  if (!std::isfinite(b) || fabs(b) > RCCertificate::limit) return false;
+  // Stream only into a caller-owned search. No pointer into Work can outlive this call.
+  if (search && par.rc_compact) {
+    if (!search->init_packed(m, objective, Zc, scale, (long long)b, ci.poly, par.rc_auto_scale,
+                             A, B, C, shift, cutoff, &out.scale)) return false;
+  } else if (!out.pack(objective, Zc, scale, par.rc_auto_scale)) return false;
+  out.m = m;
+  out.offset = (long long)b;
+  out.poly = ci.poly;
+  return !search || par.rc_compact || search->init(out, A, B, C, shift, cutoff);
+}
+
+// One fresh check during CP or at handover. In particular, do not reuse the
+// margin of a running best, lazy check or pre-extrapolation iterate.
+// Any multiplier is valid with its own SDP penalty and any nonnegative
+// cut weights. Rebuild the objective and use them together in certify().
+bool RCBuilder::cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc, double scale, double beta,
+                               double shift, double sumabsL, RCCertificate &out, RCBound *search,
+                               RCProbe *probe)
+{
+  const size_t count = (size_t)w.n1 * w.n1;
+  std::fill(w.VRV.begin(), w.VRV.end(), 0.0);
+  double abs_add = 0, hsum = 0;
+  if (!cuts.cert_term(scale, beta, w.VRV.data(), abs_add, hsum) ||
+      !std::isfinite(hsum) || !std::isfinite(abs_add)) return false;
+  const double add_max = maxabs_of(w.VRV.data(), count);
+  for (size_t k = 0; k < count; ++k) w.VRV[k] += w.L[k];
+  sumabsL += abs_add + add_max;
+  const double saved_maxL = w.maxL_cert;
+  w.maxL_cert = saved_maxL + add_max;
+  CertInfo ci;
+  std::swap(w.L, w.VRV);
+  const double lb = certify(w, Zc, scale, sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
+  std::swap(w.L, w.VRV);
+  w.maxL_cert = saved_maxL;
+  if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return false;
+
+  if (probe) {
+    probe->gl = nextafter(nextafter(lb - hsum, -HUGE_VAL) + shift, -HUGE_VAL);
+    if (par.rc_probe_late) {
+      probe->skip = par.rc_policy.after_gl(cutoff, probe->gl, high);
+      if (probe->skip) return false;
+    }
+  }
+  return pack_rc(w.VRV, Zc, scale, shift, hsum, 0, w.m, ci, out, search);
 }
 
 // whether some permutation avoids every eliminated assignment (elim is m x m,
@@ -1573,6 +1711,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                     DNNWarm *save)
 {
   DNNResult res;
+  RCBuilder builder{par, A, B, C, cutoff};
+  if (par.rc_out) *par.rc_out = RCCertificate();
   res.lb = -HUGE_VAL; res.primal = HUGE_VAL; res.status = DNN_ERROR;
   res.iterations = 0; res.cpu = 0; res.certificates = 0; res.cert_failures = 0;
   res.refinements = 0;
@@ -1598,12 +1738,27 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   }
 
   Work w;
-  w.alloc(m);
+  const bool slim_sub = (par.eig_mode == DNN_EIG_SUBSPACE);
+  w.alloc(m, slim_sub);
   w.elim = par.elim;
   if (par.elim)
     for (int a = 0; a < m * m; a++) if (par.elim[a]) w.elim_idx.push_back(1 + a);
   if (par.eig_mode == DNN_EIG_SINGLE) w.alloc_single();
-  if (par.eig_mode == DNN_EIG_SUBSPACE) w.alloc_subspace();
+  if (par.eig_mode == DNN_EIG_SUBSPACE) {
+    w.alloc_subspace(par.tight_lam);
+    if (par.warm_basis && start && start->K == w.K && start->kb > 0 && start->kb <= w.K &&
+        start->Xs.size() >= (size_t)w.K * start->kb) {
+      memcpy(w.Xs.data(), start->Xs.data(), (size_t)w.K * start->kb * sizeof(float));
+      w.kb = start->kb;
+      w.theta_top = start->theta_top;
+      w.lam_hi = start->lam_hi;
+      w.evalsf[0] = (float)start->eval0;
+      if (start->vtop.size() == (size_t)w.K) w.vtop = start->vtop;
+      w.have_basis = true;
+      w.basis_recal = true;
+      w.since_refresh = 0;
+    }
+  }
   const int n1 = w.n1;
 
   // lifted objective, symmetrized: L_(ij),(kl) = (a_ik b_jl + a_ki b_lj)/2,
@@ -1709,7 +1864,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     res.status = DNN_ERROR; res.cpu = thread_cpu() - t0; return res;
   }
   double cp_cpu = 0;   // CPU seconds in the hook's projection
-  if (yc) { w.Ycp.assign((size_t)n1 * n1, 0.0); w.Lcp.assign((size_t)n1 * n1, 0.0); w.Lcp_add.assign((size_t)n1 * n1, 0.0); }
   {
     if (warm_call && bs.w > 0) bs.kind = 3;   // w: a fixed beta on warm-started calls
     // wc: the factor for the warm solve of a cut phase (par.cut_round, dnncut.C),
@@ -1789,11 +1943,12 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     bool check = regular || it == cross_at || first_extra;
     if (it == cross_at || first_extra) { cross_at = -1; cross_extra++; }
     bool rstep_cert = check && !par.prototype_cert;
+    double *R_ptr = slim_sub ? w.W.data() : w.R.data();
     bool okp = par.eig_mode == DNN_EIG_SUBSPACE
-                   ? proj_psd_subspace(w, w.W.data(), w.R.data(), &npos, par.refresh,
+                   ? proj_psd_subspace(w, w.W.data(), R_ptr, &npos, par.refresh,
                                        par.cheb_degree, std::max(8, w.K / guard_div), par.tight_lam,
-                                       rstep_cert)
-                   : proj_psd(w, w.W.data(), w.R.data(), &npos,
+                                       rstep_cert, par.cheb_adapt)
+                   : proj_psd(w, w.W.data(), R_ptr, &npos,
                               par.eig_mode == DNN_EIG_SINGLE, rstep_cert);
     if (!okp) {
       fprintf(stderr, "dnn: the solve stops with status error at iteration %d (m = %d, %s start)\n", it, m,
@@ -1802,7 +1957,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       break;
     }
     tq = thread_cpu(); w.prof[1] += tq - tp; tp = tq;
-    expand(w, w.R.data(), VRV);
+    expand(w, R_ptr, VRV);
     tq = thread_cpu(); w.prof[2] += tq - tp; tp = tq;
 
     // Y-step, Z-step (and the certificate multiplier Zc = Z + beta (Y - VRV)),
@@ -1810,10 +1965,37 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     long double pres2 = 0, dy2 = 0;
     long double pres2_0 = 0, dy2_0 = 0;   // the arrow's share (row and column 0), verbose only
     double *yn = w.tmp.data();
+    // Only regular checks use the residuals for convergence. Extra certificates
+    // test the cutoff alone. Keep the residuals on verbose checks for the log.
+    const bool need_norms = regular || (check && par.verbose);
+    auto update_row = [&](int r, const double *next, const double *vr, double *yr, double *zr) {
+      if (!need_norms) {
+        for (int c = 0; c < n1; c++) {
+          double y = next[c], res_ = y - vr[c];
+          zr[c] += gamma * beta * res_;
+          yr[c] = y;
+        }
+        return;
+      }
+      double *rs = w.tmp.data() + n1, *ds = rs + n1;
+      for (int c = 0; c < n1; c++) {
+        double y = next[c], res_ = y - vr[c];
+        zr[c] += gamma * beta * res_;
+        rs[c] = res_;
+        ds[c] = y - yr[c];
+        yr[c] = y;
+      }
+      pres2 += dot4(rs, rs, n1);
+      dy2 += dot4(ds, ds, n1);
+      if (par.verbose && !yc) {
+        if (r == 0) { pres2_0 += dot4(rs, rs, n1); dy2_0 += dot4(ds, ds, n1); }
+        else { pres2_0 += rs[0] * rs[0]; dy2_0 += ds[0] * ds[0]; }
+      }
+    };
     if (yc) {
       // CP-ADMM: Zc and the first dual step as below, X = VRV - (L/scale + Z)/beta
-      // (in T), its projection onto P and the cuts by the hook, then the Z-step
-      double *X = w.T.data(), *Yn = w.Ycp.data();
+      // (in T), projected in-place onto P and the cuts by the hook, then the Z-step
+      double *X = w.T.data(), *Yn = w.T.data();
       for (int r = 0; r < n1; r++) {
         const double *lr = L + (size_t)r * n1, *vr = VRV + (size_t)r * n1;
         double *yr = Y + (size_t)r * n1, *zr = Z + (size_t)r * n1, *cr = Zc + (size_t)r * n1;
@@ -1827,19 +2009,9 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       const double tc = thread_cpu();
       yc->project(X, Yn, beta, w.elim, it);
       cp_cpu += thread_cpu() - tc;
-      double *rs = w.tmp.data() + n1, *ds = rs + n1;
       for (int r = 0; r < n1; r++) {
-        const double *vr = VRV + (size_t)r * n1, *ynr = Yn + (size_t)r * n1;
-        double *yr = Y + (size_t)r * n1, *zr = Z + (size_t)r * n1;
-        for (int c = 0; c < n1; c++) {
-          double y = ynr[c], res_ = y - vr[c];
-          zr[c] += gamma * beta * res_;
-          rs[c] = res_;
-          ds[c] = y - yr[c];
-          yr[c] = y;
-        }
-        pres2 += dot4(rs, rs, n1);
-        dy2 += dot4(ds, ds, n1);
+        const size_t offset = (size_t)r * n1;
+        update_row(r, Yn + offset, VRV + offset, Y + offset, Z + offset);
       }
     } else   // the plain Y/Z step
     for (int r = 0; r < n1; r++) {
@@ -1869,20 +2041,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
           for (int a : w.elim_idx) yn[a] = 0;
         }
       }
-      double *rs = w.tmp.data() + n1, *ds = rs + n1;
-      for (int c = 0; c < n1; c++) {
-        double y = yn[c], res_ = y - vr[c];
-        zr[c] += gamma * beta * res_;
-        rs[c] = res_;
-        ds[c] = y - yr[c];
-        yr[c] = y;
-      }
-      pres2 += dot4(rs, rs, n1);
-      dy2 += dot4(ds, ds, n1);
-      if (par.verbose) {
-        if (r == 0) { pres2_0 += dot4(rs, rs, n1); dy2_0 += dot4(ds, ds, n1); }
-        else { pres2_0 += rs[0] * rs[0]; dy2_0 += ds[0] * ds[0]; }
-      }
+      update_row(r, yn, vr, yr, zr);
     }
     res.iterations = it;
     tq = thread_cpu(); w.prof[3] += tq - tp; tp = tq;
@@ -1892,29 +2051,44 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     CertInfo ci;
     double lbs;
     // CP-ADMM: this check's cut term G'mu goes into the objective the certificate
-    // reads (w.L, swapped back below) and h'mu into the shift; else shift_c == shift
+    // reads (assembled into dead w.VRV, swapped with w.L and restored below) and
+    // h'mu into the shift; else shift_c == shift
     double cp_hsum = 0, sumabsL_c = (double)sumabsL;
     bool cp_swapped = false;
     if (yc) {
       const size_t nn = (size_t)n1 * n1;
-      std::fill(w.Lcp_add.begin(), w.Lcp_add.end(), 0.0);
+      std::fill(w.VRV.begin(), w.VRV.end(), 0.0);
       double abs_add = 0;
-      if (yc->cert_term(scale, beta, w.Lcp_add.data(), abs_add, cp_hsum)) {
-        for (size_t t = 0; t < nn; t++) w.Lcp[t] = L[t] + w.Lcp_add[t];
-        const double add_max = maxabs_of(w.Lcp_add.data(), nn);
+      if (yc->cert_term(scale, beta, w.VRV.data(), abs_add, cp_hsum)) {
+        const double add_max = maxabs_of(w.VRV.data(), nn);
+        for (size_t t = 0; t < nn; t++) w.VRV[t] += L[t];
         sumabsL_c += abs_add + add_max;
         w.maxL_cert = maxabs + add_max;
-        std::swap(w.L, w.Lcp);   // L (the pointer) still reads the plain objective
+        std::swap(w.L, w.VRV);   // L (the pointer) still reads the plain objective (now in w.VRV)
         cp_swapped = true;
       } else cp_hsum = 0;
     }
+    // The lazy exit can certify a saved multiplier even after LAPACK fails.
+    // Restore the plain objective before it reuses VRV for that check's cuts.
+    auto restore_objective = [&]() {
+      if (!cp_swapped) return;
+      std::swap(w.L, w.VRV);
+      L = w.L.data();
+      VRV = w.VRV.data();
+      w.maxL_cert = maxabs;
+    };
     const double shift_c = yc ? shift - cp_hsum : shift;
     const double exact_above_c = !yc ? exact_above : (std::isfinite(cutoff) ? cutoff - gap - shift_c : HUGE_VAL);
     if (par.prototype_cert) {
       // dnn.py: Zt = Z - V P_psd(V'ZV) V' (extra eigendecomposition)
       forward(w, Z, w.W.data());
       int np2;
-      if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) { status = DNN_ERROR; break; }
+      if (w.R.size() < (size_t)w.K * w.K) w.R.assign((size_t)w.K * w.K, 0);
+      if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) {
+        restore_objective();
+        status = DNN_ERROR;
+        break;
+      }
       expand(w, w.R.data(), Zc);
       for (size_t t = 0; t < (size_t)n1 * n1; t++) Zc[t] = Z[t] - Zc[t];
     }
@@ -1927,9 +2101,10 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       // the cutoff the node cannot fathom at this check and Rump's test (forward +
       // dpotrf, about 130 of the certificate's 143 ms at K = 2117) is skipped. The
       // test runs at the first check, whenever the polyhedral value could fathom,
-      // at the last iteration, and (below) at the exit on the check that stopped the
-      // run and on the stored multiplier with the best polyhedral value, so the
-      // fathom decisions and the returned lb are those of certifying every check.
+      // at the last iteration, on a pending cp_extrap guard check, and (below) at
+      // the exit on the check that stopped the run and on the stored multiplier with
+      // the best polyhedral value, so the fathom decisions and the returned lb are
+      // those of certifying every check.
       // Under CP-ADMM the values are those of the cut-modified objective (w.L swapped
       // above): shift_c, sumabsL_c and exact_above_c, which equal shift, sumabsL and
       // exact_above without it.
@@ -1938,7 +2113,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                                    exact_above_c, exact_below, ci);
       const double proxy = val > -HUGE_VAL ? val - ci.margin_poly : -HUGE_VAL;
       const bool could_fathom = proxy > -HUGE_VAL && nextafter(proxy + shift_c, -HUGE_VAL) > cutoff;
-      if (res.certificates == 0 || it == par.max_iter || could_fathom || proxy == -HUGE_VAL) {
+      const bool ex_guard_due = ex_E > 0 && regular && ex_pending && it >= ex_it + par.cp_extrap_guard - 1;
+      if (res.certificates == 0 || it == par.max_iter || could_fathom || proxy == -HUGE_VAL || ex_guard_due) {
         // decisive: the full certificate, as without the switch
         if (!cert_lam(w, Zc, scale, ci)) lbs = -HUGE_VAL;
         else {
@@ -1975,22 +2151,30 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       // costs the fathom, project it in double: Z' <- Z' - V P_psd(V'Z'V) V'
       forward(w, Zc, w.W.data());
       int np2;
-      if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) { status = DNN_ERROR; break; }
-      expand(w, w.R.data(), VRV);   // VRV is free until the next R-step
-      for (size_t t = 0; t < (size_t)n1 * n1; t++) Zc[t] -= VRV[t];
+      if (w.R.size() < (size_t)w.K * w.K) w.R.assign((size_t)w.K * w.K, 0);
+      if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) {
+        restore_objective();
+        status = DNN_ERROR;
+        break;
+      }
+      std::vector<double> ref_vrv((size_t)n1 * n1);   // keep w.VRV intact when cp_swapped holds plain L
+      expand(w, w.R.data(), ref_vrv.data());
+      for (size_t t = 0; t < (size_t)n1 * n1; t++) Zc[t] -= ref_vrv[t];
       CertInfo c2;
       double l2 = certify(w, Zc, scale, sumabsL_c, par.poly, par.inner_lap,
                           exact_above_c, exact_below, c2);
       res.refinements++;
       if (l2 > lbs) { lbs = l2; ci = c2; if (w.want_red) red_cur = w.red; }
     }
-    if (cp_swapped) { std::swap(w.L, w.Lcp); w.maxL_cert = maxabs; }
+    restore_objective();
     // CP-ADMM: the bound of the cut-modified objective less h'mu (rounded up by
     // the hook), rounded down; lb = lbs + shift below rounds down once more
     if (cp_swapped && lbs > -HUGE_VAL) lbs = nextafter(lbs - cp_hsum, -HUGE_VAL);
     bool ex_revert = false;
     if (ex_E > 0 && regular) {
-      const double cur = lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL;
+      const double cur = lazy_this
+                             ? (lz_est > -HUGE_VAL ? nextafter(lz_est + shift, -HUGE_VAL) : -HUGE_VAL)
+                             : (lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL);
       if (ex_pending && it >= ex_it + par.cp_extrap_guard - 1) {
         ex_pending = false;
         if (cur < ex_ref) ex_revert = true;   // restored below, after this check's bookkeeping
@@ -2078,6 +2262,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       continue;
     }
     lbhist.push_back(lazy_this ? lz_est + shift : (lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL));
+    if (par.check_log) par.check_log->push_back({it, lbhist.back()});
 
     if (best > cutoff) { status = DNN_FATHOMED; break; }
     if (yc && yc->stop(it, best_rule)) { status = DNN_STALLED; break; }   // CP-ADMM: the caller's rule
@@ -2133,6 +2318,53 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         break;
       }
     }
+    // The scalar best can still be below the incoming frozen bound when
+    // the current pair costs already rule out every improving permutation.
+    // Try only after ordinary exits, on the current (not rolled back) state.
+    if (par.rc_probe_nodes > 0 && it < par.max_iter &&
+        yc && !ex_revert && !w.want_red && !par.elim && !par.L_add && !par.prototype_cert &&
+        m <= RCBound::max_free && std::isfinite(cutoff) && par.time_limit <= 0) {
+      for (size_t slot = 0; slot < rc_steps.size(); ++slot) {
+        if (rc_steps[slot] != it || (slot >= 2) != par.rc_probe_late) continue;
+        RCProbe &probe = res.probes[slot];
+        probe.iteration = it;
+        probe.best = best;
+        if (par.rc_probe_late && RCProbePolicy::wide(cutoff, best, par.rc_policy.cp_gap)) {
+          probe.skip = "cp";
+          break; // reconsider at the next eligible check, without observing a GL value
+        }
+        const double t = thread_cpu(), delta = w.delta_rel;
+        try {
+          RCCertificate cert;
+          RCBound rc;
+          probe.ready = builder.cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL,
+                                               cert, &rc, &probe);
+          if (probe.ready) {
+            probe.scale = cert.scale;
+            probe.gl_loss = rc.gl_loss;
+            auto result = rc.direct(par.rc_probe_nodes);
+            probe.proved = result.status == RCBound::ChildStatus::Excluded;
+            if (par.rc_probe_late && result.status == RCBound::ChildStatus::Solved && par.rc_accept &&
+                result.value >= best && par.rc_accept(result.value, result.permutation)) {
+              probe.solved = true;
+              best = result.value;
+            }
+          }
+          probe.visits = rc.nodes;
+          probe.leaves = rc.leaves;
+        } catch (const std::bad_alloc &) {
+          // A missing matrix is just a missed opportunity.
+        }
+        // certify uses scratch and adapts its next Cholesky shift. Restore
+        // that history even on allocation failure. No lazy snapshot is changed.
+        w.delta_rel = delta;
+        probe.cpu = thread_cpu() - t;
+        if (probe.proved) best = floor(cutoff) + 1;
+        if (probe.proved || probe.solved) status = DNN_FATHOMED;
+        break;
+      }
+      if (status == DNN_FATHOMED) break;
+    }
     cross_predict();
   }
   if (status < 0) status = DNN_ITER_LIMIT;
@@ -2155,16 +2387,16 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       bool sw = false;
       if (yc) {
         const size_t nn = (size_t)n1 * n1;
-        std::fill(w.Lcp_add.begin(), w.Lcp_add.end(), 0.0);
+        std::fill(w.VRV.begin(), w.VRV.end(), 0.0);
         double abs_add = 0;
-        const int got = yc->cert_term_at(pass, w.Lcp_add.data(), abs_add, hs);
+        const int got = yc->cert_term_at(pass, w.VRV.data(), abs_add, hs);
         if (got < 0) continue;   // not available: that check stays uncertified
         if (got > 0) {
-          for (size_t t = 0; t < nn; t++) w.Lcp[t] = L[t] + w.Lcp_add[t];
-          const double add_max = maxabs_of(w.Lcp_add.data(), nn);
+          const double add_max = maxabs_of(w.VRV.data(), nn);
+          for (size_t t = 0; t < nn; t++) w.VRV[t] += L[t];
           sab += abs_add + add_max;
           w.maxL_cert = maxabs + add_max;
-          std::swap(w.L, w.Lcp);
+          std::swap(w.L, w.VRV);
           sw = true;
           sh = shift - hs;
           ea = std::isfinite(cutoff) ? cutoff - gap - sh : HUGE_VAL;
@@ -2174,7 +2406,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       CertInfo ci;
       w.want_red = par.child_bounds && par.poly != DNN_POLY_BOX;
       double lbs = certify(w, Zx, scale, sab, par.poly, par.inner_lap, ea, exact_below, ci);
-      if (sw) { std::swap(w.L, w.Lcp); w.maxL_cert = maxabs; }
+      if (sw) { std::swap(w.L, w.VRV); L = w.L.data(); VRV = w.VRV.data(); w.maxL_cert = maxabs; }
       if (sw && lbs > -HUGE_VAL) lbs = nextafter(lbs - hs, -HUGE_VAL);
       res.certificates++;
       if (!ci.chol_ok) res.cert_failures++;
@@ -2188,6 +2420,57 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                pass == 0 ? "last check" : "stored best", lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL,
                ci.margin, ci.chol_ok ? "" : ", chol FAILED", best, lz_skipped);
     }
+  }
+  // After lazy exit checks, Zc still holds the final R-step multiplier.
+  // The inherited cuts are already in L. A fresh check must use their
+  // constant once, and the original shift for integer leaf evaluation.
+  if (par.frozen_rc && par.frozen_rc->visits > 0 && warm_call && par.warm_primal &&
+      par.L_add && !yc && !par.elim && !par.prototype_cert && !w.want_red &&
+      m <= RCBound::max_free && par.time_limit <= 0 && std::isfinite(cutoff) &&
+      res.iterations > 0 && status != DNN_ERROR && status != DNN_FATHOMED && best <= cutoff) {
+    const FrozenRC &f = *par.frozen_rc;
+    RCProbe &probe = res.frozen_probe;
+    probe.iteration = res.iterations;
+    probe.best = best;
+    const double t = thread_cpu();
+    try {
+      CertInfo ci;
+      const double lb = certify(w, Zc, scale, (double)sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
+      if (ci.chol_ok && std::isfinite(lb) && ci.margin >= 0) {
+        LowerSum gl;
+        gl.add(lb);
+        gl.add(-f.hsum);
+        gl.add(f.shift);
+        gl.add(-f.assembly_error);
+        probe.gl = gl.lower();
+        RCCertificate cert;
+        RCBound rc;
+        probe.ready = builder.pack_rc(w.L, Zc, scale, f.shift, f.hsum, f.assembly_error, m, ci, cert, &rc);
+        if (probe.ready) {
+          probe.scale = cert.scale;
+          probe.gl_loss = rc.gl_loss;
+        }
+        probe.proved = probe.ready && rc.fathom(f.visits);
+        probe.visits = rc.nodes;
+      }
+    } catch (const std::bad_alloc &) {
+      // Keep the ordinary result on failure, just as on a budget miss.
+    }
+    probe.cpu = thread_cpu() - t;
+    if (probe.proved) {
+      best = floor(cutoff) + 1;
+      status = DNN_FATHOMED;
+    }
+  }
+  if (par.rc_out && yc && m <= RCBound::max_free && !par.elim && !par.L_add && !par.prototype_cert &&
+      status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
+    const double t = thread_cpu();
+    try {
+      builder.cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, *par.rc_out, par.rc_exit);
+    } catch (const std::bad_alloc &) {
+      // The optional postprocessor cannot prove anything without its matrix.
+    }
+    par.rc_out->cpu = thread_cpu() - t;
   }
   if (par.verbose && cross_max > 0)
     printf("admm cross: %d extra certificates\n", cross_extra);
@@ -2227,8 +2510,21 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   if (save) {
     save->m = m;
     save->scale = scale;
-    save->Z.assign(Z, Z + (size_t)n1 * n1);
-    save->Y.assign(Y, Y + (size_t)n1 * n1);
+    save->Z = std::move(w.Z);
+    save->Y = std::move(w.Y);
+    if (par.save_basis && par.eig_mode == DNN_EIG_SUBSPACE && w.have_basis && w.kb > 0) {
+      save->K = w.K;
+      save->kb = w.kb;
+      save->theta_top = w.theta_top;
+      save->lam_hi = w.lam_hi;
+      save->eval0 = (double)w.evalsf[0];
+      save->Xs.assign(w.Xs.data(), w.Xs.data() + (size_t)w.K * w.kb);
+      save->vtop = std::move(w.vtop);
+    } else {
+      save->K = save->kb = 0;
+      save->Xs.clear(); save->Xs.shrink_to_fit();
+      save->vtop.clear(); save->vtop.shrink_to_fit();
+    }
   }
   res.cpu = thread_cpu() - t0;
   return res;

@@ -14,12 +14,15 @@ import sys
 def check(path):
     nodes, dup = {}, 0
     outcomes = collections.Counter()
+    lines = {}
     for line in gzip.open(path, 'rt'):
         f = line.split()
         if not f or f[0] != 'node':
             continue
         fixes = frozenset() if f[2] == '-' else frozenset(f[2].split(','))
         kids = int(f[10]) if f[7] == 'B' and f[10] != '-' else None
+        if kids is not None:
+            lines[fixes] = (f[2], f[9])
         if fixes in nodes:
             dup += 1
         nodes[fixes] = (int(f[1]), f[7], kids)
@@ -39,6 +42,10 @@ def check(path):
     short = extra = missing = 0
     for fixes, (d, k, kids) in nodes.items():
         if k == 'B' and kids is not None:
+            if found[fixes] != kids and short + extra < 5:
+                history, line = lines[fixes]
+                print(f"child count mismatch at depth {d}, fixes {history}, line {line}, "
+                      f"expected {kids}, found {found[fixes]}", file=sys.stderr)
             if found[fixes] < kids:
                 short += 1
                 missing += kids - found[fixes]

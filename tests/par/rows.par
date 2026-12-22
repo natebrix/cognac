@@ -1,0 +1,79 @@
+# nug18 for tests/rows_test.py: the pool, a 3:6 grid, cut phases, strong branching and a gap-gated
+# block, with cut.hyper and cut.swap unset (the test adds them).
+[settings]
+dnn.gamma1 = 1.0
+dnn.gamma = 1.0
+dnn.cheb = 3
+dnn.tight_lam = 2
+dnn.refresh = 40
+dnn.warm_y = 2
+dnn.ext = 20
+ship.bits = 64
+dnn.giveup = 40
+dnn.warm = 1
+pool.on = 1
+cut.side = 0
+cut.grid = 3:6
+cut.zone = 1
+cut.warmy = 1
+cut.rounds = 12
+cut.iters = 200
+cut.freeze = 0
+cut.cp = 50:300
+cut.cp_iters = 150
+cut.stall = 0
+sb.k = 2
+sb.iters = 40
+
+[qpb qpb150]
+qpb.kind = qp-param
+qpb.fw = 150
+qpb.fw_giveup = 100
+qpb.param_step = 30
+
+[qpb qpb100]
+qpb.kind = qp-param
+qpb.fw = 100
+qpb.fw_giveup = 50
+qpb.param_step = 30
+
+[branch r9-la25-c30]
+rule = 9
+lookahead_fw = 25
+candidates = 30
+
+[branch r9-la12-c3]
+rule = 9
+lookahead_fw = 12
+candidates = 3
+
+[branch r2]
+rule = 2
+
+[sb sb1]
+
+[block d0]
+when = depth 0
+branch = r9-la25-c30
+bounds = qpb150, dnn
+
+[block d1-3-gt0.12]
+when = depth 1:3, gap > 0.12
+branch = r9-la25-c30
+strong = sb1
+bounds = qpb150, dnn
+
+[block d1-3]
+when = depth 1:3
+branch = r9-la12-c3
+strong = sb1
+bounds = qpb100, dnn
+
+[block d4-6]
+when = depth 4:6
+branch = r9-la12-c3
+bounds = qpb100, dnn
+
+[block rest]
+branch = r2
+bounds = qpb100

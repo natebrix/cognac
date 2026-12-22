@@ -1,0 +1,7 @@
+2026-12-15T08:55:30Z start: run tai60b-probe2m, role worker, host i-0a8f4fd0587d55984
+2026-12-15T08:55:31Z machine: instance_type m7a.16xlarge az eu-north-1c lifecycle spot host i-0a8f4fd0587d55984 physical_cores 64 slots 64 run_slots 260 vcpus 64 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 246 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-15T08:56:03Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.0 
+2026-12-15T08:56:28Z build ok: 2d77d3fe 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f4251a00000) 
+2026-12-15T09:04:02Z gates: bruteforce pass 54s resume pass 12s parallel pass 16s regression pass 6s dnncheck pass 59s coord pass 307s 
+2026-12-15T09:04:03Z worker: 64 slots on run tai60b-probe2m (running)
+2026-12-15T10:55:57Z worker: run tai60b-probe2m finished (57 units)

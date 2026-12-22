@@ -1,0 +1,12 @@
+2026-12-15T23:26:57Z start: run sko49-est-rc, role all, host i-065402ab1cc176690
+2026-12-15T23:26:58Z machine: instance_type c7a.2xlarge az eu-north-1c lifecycle on-demand host i-065402ab1cc176690 physical_cores 8 slots 7 run_slots 295 vcpus 8 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 15 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-15T23:27:32Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.1 
+2026-12-15T23:27:57Z build ok: 335c554e 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f188e800000) 
+2026-12-15T23:35:23Z gates: bruteforce pass 53s resume pass 7s parallel pass 16s regression pass 6s dnncheck pass 57s coord pass 306s 
+2026-12-15T23:35:25Z init: run sko49-est-rc from the recipe launch.sh sent (runs/sko49-est-rc/recipe.sh on the laptop), incumbent 23388, 295 slots: the frontier pass
+2026-12-16T02:45:10Z init: frontier at depth 0 has 10 open nodes, 10 units, 295 slots
+2026-12-16T02:45:11Z coordinator and worker (7 slots) running
+2026-12-16T15:46:52Z worker exited (1) before the run finished; restart 1 of 5
+2026-12-16T16:47:05Z worker exited (1) before the run finished; restart 2 of 5
+2026-12-17T15:56:40Z estimate: estimated tree: 4,753,036 nodes (5-95%: 2,320,311 to 8,476,220), 33,106.6 CPU h (17,631.2 CPU h to 57,023.5 CPU h)
+2026-12-17T15:56:41Z the solve sko49-est-rc is paused in the store: qapctl resume sko49-est-rc goes on with it

@@ -1,0 +1,845 @@
+% Compile twice with pdflatex. All data and artwork are embedded.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.97in,top=0.97in,bottom=0.88in,headheight=22pt,headsep=17pt,footskip=28pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{mathpazo}
+\usepackage[scaled=.90]{helvet}
+\usepackage{microtype,booktabs}
+\usepackage{xcolor,tikz,fancyhdr,titlesec}
+\definecolor{ink}{HTML}{162B3C}
+\definecolor{accent}{HTML}{006963}
+\definecolor{muted}{HTML}{486170}
+\definecolor{rulecolor}{HTML}{A8BEC4}
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,
+    pdfborder={0 0 0},pdftitle={Fathoming quadratic assignment nodes with two levels of reduced costs},
+    pdfsubject={DNN+ certificates and finite search in Cognac},
+    pdfkeywords={quadratic assignment, Gilmore-Lawler, DNN, reduced costs, branch and bound}]{hyperref}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 0.5pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\arrayrulewidth}{.4pt}
+\setlength{\heavyrulewidth}{.75pt}
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulecolor}\leaders\hrule height .55pt\hfill}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{accent}COGNAC\quad\textcolor{muted}{RESEARCH NOTE}}
+\fancyhead[R]{\sffamily\small\color{muted}13 DECEMBER 2026}
+\fancyfoot[L]{\sffamily\small\color{muted}Quadratic assignment\quad\textcolor{rulecolor}{/}\quad Two-level reduced costs}
+\fancyfoot[R]{\sffamily\small\bfseries\color{accent}\thepage}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\sffamily\color{accent}\thesection}{.60em}{}
+\titlespacing*{\section}{0pt}{5pt}{4pt}
+\newcommand{\DNN}{\ensuremath{\mathrm{DNN}^{+}}}
+\newcommand{\LAP}{\operatorname{LAP}}
+\newcommand{\qap}[1]{\textsf{#1}}
+\newcommand{\lead}[1]{\textcolor{accent}{\bfseries #1}\enspace}
+\newcommand{\tabhead}[1]{\textsf{\bfseries\color{muted}#1}}
+\newcommand{\smalltext}[1]{{\small\color{muted}#1\par}}
+\newcommand{\source}[2]{\href{https://github.com/natebrix/cognac/tree/f1a5835887f5e12b11e6debb93a8e84a74b937ea/#1}{#2}}
+\newcommand{\filelink}[2]{\href{https://github.com/natebrix/cognac/blob/f1a5835887f5e12b11e6debb93a8e84a74b937ea/#1}{#2}}
+\newcommand{\squareend}{\unskip\nobreak\hfill\ensuremath{\square}}
+\newcommand{\newsection}[1]{\newpage\section{#1}}
+\raggedbottom
+\begin{document}
+\color{ink}
+{\fontsize{23}{26}\selectfont\bfseries
+Fathoming quadratic assignment nodes\\
+with two levels of reduced costs\par}
+\vspace{4pt}
+
+{\large
+The inner assignments in a Gilmore--Lawler (GL) certificate for \DNN{}
+can choose mutually incompatible partners. A permutation must resolve
+those conflicts. Retaining both levels of reduced costs lets us search
+only for permutations that fit a common budget.\par}
+
+Adding this search after cutting planes reduced the node count from
+5,085 to 924 on \qap{tai50b} and from 99,947 to 1,035 on \qap{tai60b}.
+On the same 1,035-node tree, a frozen test avoided 125 cutting-plane
+phases. Testing again during the remaining phases closed 143 nodes
+early and reduced total CPU time from 80.86 to 71.73 hours.
+
+\section{What the scalar certificate discards}
+
+Start with Proposition~6 and equations (11) and (17) of Brixius~\cite{dnn}.
+For related work on any-iterate GL certificates see Hou et al.~\cite{quads}.
+At a node with $m$ free assignments, let $s$
+be the reduced QAP's additive constant, $x=\operatorname{vec}(X^\top)$
+and $y=(1,x)^\top$. At one iterate take the implied R-step multiplier $Z'$,
+cut multipliers $\mu\ge0$ and a certified upper bound
+$\lambda\ge\lambda_{\max}(V^\top Z' V)$. Write
+$M=L+\sum_t\mu_t G_t+Z'$ and $d=(m+1)\lambda+\varepsilon_{\rm fp}$,
+where the numerical allowance includes error in assembling the cut terms.
+Every permutation has objective
+\begin{equation}
+ f(X)\ \ge\ s-\mu^\top h-d+y^\top M y .
+ \label{eq:point}
+\end{equation}
+This drops the nonnegative weighted cut slack. The multipliers still enter $M$.
+Set $q=256$, $Q=\lfloor q M\rfloor$ entrywise, and
+$b=\lfloor s-\mu^\top h-d-1\rfloor$. Each selected entry has coefficient $+1$,
+so $f(X)\ge b+y^\top Q y/q$. The extra unit in $b$ is a safety reserve.
+
+\lead{Two-level identity.}
+Index an assignment by $a=(i,j)$. For each $a$, solve the inner linear
+assignment problem (LAP) with entries $Q_{ac}$ on assignments $c=(k,l)$
+compatible with $a$, i.e., $k\ne i$ and $l\ne j$. Let $H_a$ be its value and
+$(\alpha^a,\beta^a)$ optimal integer dual potentials. The outer cost
+and the directed inner reduced costs are
+\[
+ w_a=Q_{a0}+Q_{0a}+Q_{aa}+H_a,
+ \qquad v_{ac}=Q_{ac}-\alpha^a_k-\beta^a_l .
+\]
+Set $G=Q_{00}+\LAP(w)$ and $u_a=w_a-\rho_i-\sigma_j$, where
+$(\rho,\sigma)$ are optimal integer dual potentials for the outer LAP.
+For every permutation with assignment set $S$,
+\begin{equation}
+ \boxed{\displaystyle y^\top Q y
+   =G+\sum_{a\in S}u_a+
+   \sum_{\{a,c\}\subseteq S}p_{ac}},
+   \qquad p_{ac}=v_{ac}+v_{ca}\ge0,\quad u_a\ge0 .
+ \label{eq:rc}
+\end{equation}
+
+\emph{Proof.}
+For $a\in S$, the assignments in $S\setminus\{a\}$ use each inner
+potential once. Their cost in row $a$ is $H_a+\sum_{c\in S\setminus\{a\}}v_{ac}$.
+Include the leading and diagonal terms and sum over $a$. This gives
+$Q_{00}+\sum_{a\in S}w_a$ plus the directed residuals. The outer matching
+also uses each potential once. Pairing the two directions gives~\eqref{eq:rc}.
+Dual feasibility gives nonnegativity.\squareend
+
+\lead{Numerical scope.}
+The scalar $b+G/q$ is the rounded GL bound. Identity~\eqref{eq:rc} is
+exact in integers. Its use to prune a node relies on the floating-point
+certificate and the backward-error allowances of~\cite[App.~A]{dnn}. A fresh check
+uses the current R-step multiplier, its cut weights, the Cholesky test
+and exact assignment solves. When inherited cut weights are frozen, the
+matrix already includes the cuts. Subtract the weighted right-hand sides
+once and use the original reduced objective at leaves.
+
+\newsection{A finite search for a stronger bound}
+
+Let $K$ be an integer target and assume integer objective values. By
+\eqref{eq:point}--\eqref{eq:rc}, every completion with $f(X)<K$ satisfies
+\begin{equation}
+ \underbrace{\sum_{a\in S}u_a+\sum_{\{a,c\}\subseteq S}p_{ac}}_{R(S)}
+     \ \le\ \underbrace{q(K-1-b)-G}_{B_K}.
+ \label{eq:budget}
+\end{equation}
+The budget $B_K$ counts ticks of $1/q$. A negative $B_K$ proves the
+target immediately. A separate visit limit bounds search effort.
+
+\lead{Search invariant.}
+For a partial matching $F$, charge $R(F)$ ticks and set
+\[
+ B=B_K-R(F),\qquad c_F(a)=u_a+\sum_{r\in F}p_{ra}.
+\]
+For every compatible extension $T$, the unpaid cost is exactly
+$\sum_{a\in T}c_F(a)+\sum_{\{a,c\}\subseteq T}p_{ac}$. Fixing $a$ deducts
+$c_F(a)$ from $B$ and adds $p_{ac}$ to every remaining compatible entry
+$c_F(c)$. This charges each pair exactly once.
+
+For each free row $i$ let $d_i$ be its least remaining cost and put
+$D=\sum_i d_i$. Prune if $D>B$. Otherwise an entry $(i,j)$ is affordable
+only if
+\[
+ c_F(i,j) \le B-D+d_i .
+\]
+If a row or column has no affordable entry, prune. Otherwise branch on a
+row with the fewest affordable entries. Cognac uses the inverse permutation
+in this search, so the rows here index the original locations.
+
+\lead{What a completed search proves.}
+Evaluate the original reduced QAP exactly at every surviving leaf. With
+$+\infty$ for an empty minimum, a complete traversal returns
+\begin{equation}
+ \min\!\left\{K,\ \min_{S\ {\rm surviving}} f(S)\right\}
+    =\min\!\left\{K,\ \min_{S}f(S)\right\}.
+ \label{eq:truncate}
+\end{equation}
+Every excluded completion violated a necessary condition for $f<K$.
+A completed search thus proves $K$ or finds an optimal completion below
+$K$. An interrupted stage proves nothing new. Completed lower targets
+remain valid.
+
+\lead{Staged bounds and child screening.}
+At the end of the cutting-plane phase (CP), let $\ell$ be the best available
+lower bound and $K_*=\lfloor\tau\rfloor+1$ for cutoff $\tau$. The first
+target is $\min\{K_*,\lceil\ell\rceil+100{,}000\}$, followed by increases
+of 50,000 up to $K_*$. These Taillard-scale increments share a single
+visit limit. The running best can choose a target, but every term in
+\eqref{eq:budget} must come from one and the same certificate.
+
+If the node remains open, the solver can screen assignments on the
+chosen branching line. Forcing $a$ makes its incident pair costs linear.
+The child is impossible below $K_*$ whenever
+\begin{equation}
+ u_a+\LAP\!\bigl((u_c+p_{ac})_{c\ \mathrm{compatible\ with}\ a}\bigr)>B_{K_*}.
+ \label{eq:child}
+\end{equation}
+This drops only the still-unfixed pairs. If the LAP is inconclusive,
+a limited search from $F=\{a\}$ can try again. The screen preserves the
+branching rule's choice of line. A completed search that proves a
+minimum below $K_*$ can close that child and supply a verified feasible
+upper bound for its parent.
+
+\smalltext{With cubic LAP solves the reduction takes $O(m^5)$ work and
+$O(m^4)$ storage. Search can be exponential. Cognac retains the ordinary
+bound on failed arithmetic or certificate checks, or if $m>60$.}
+
+\newsection{After cutting planes}
+
+\lead{Eight held-out nodes.}
+Four sibling pairs from \qap{tai50b} and \qap{tai60b}, with 40, 42, 45
+or 50 free assignments, were selected by historical gaps before evaluating
+their new certificates. They lie off the published solution paths. The
+archives supplied ordered fixings. Solving each immediate parent cold and
+transferring its state in single precision supplied a common warm start.
+
+From the same child CP handover, the staged search closed six of eight
+nodes. It raised the other two lower bounds by about 250,001 and 350,000.
+Continuing CP closed none. With all $p_{ac}$ set to zero, the search
+never finished its first target. Each discrete search had five seconds
+of wall time including setup. CP received five additional CPU seconds on
+one thread. Allowing its next check beyond that limit also closed none.
+
+In a \emph{separate} experiment, the archived branching lines of these
+eight nodes yielded 354 children. The table credits the first successful
+test on each child. The 13 that exhausted their limits stayed open.
+
+\begin{center}
+\small
+\begin{tabular*}{0.97\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+\tabhead{Test on the forced assignment}&\tabhead{New exclusions}&\tabhead{Total}\\
+\midrule
+Outer reduced cost alone & 37 & 37\\
+Constrained outer LAP & 3 & 40\\
+LAP including incident pair costs, \eqref{eq:child} & 261 & 301\\
+Search with at most 20,000 visits per child & 40 & 341\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+The screen cost 10.41 CPU seconds. The 341 exclusions represented
+only 43\% of the historical descendant CPU. On the two nodes left open
+by staged search, the screen eliminated 71 of 82 children but only
+5.2\% of historical CPU. Counting excluded children can be misleading.
+
+\lead{Complete searches.}
+On \qap{tai25b}, Cognac~\cite{solver} with post-CP search solved
+the instance at the root. The CP bound was 343,762,331.17. The search
+used 3,504 visits and 171 exact leaf evaluations to find and prove
+344,355,646. The control used 226 nodes. Total CPU fell from 205.18
+to 33.08 seconds in these two single-threaded runs.
+
+The \qap{tai50b} cloud pair started with upper bound 458,821,518 and the
+same QAPLIB guide. The reduced-cost (RC) treatment added visit limits of
+5,000,000 per parent and 20,000 per child. Both proved 458,821,517. The coordinator reported
+5,085 versus 924 nodes and 89.30 versus 47.50 CPU hours, a 46.8\% reduction.
+
+\begin{center}
+\begin{tikzpicture}[x=.130cm,y=1.18cm,font=\sffamily\small]
+\node[anchor=west,font=\sffamily\bfseries\small,text=muted] at (0,1.06) {Trace CPU hours};
+\fill[ink] (39,1) rectangle (41,1.16);
+\node[right] at (41.5,1.08) {Depth 0--4};
+\fill[accent] (68,1) rectangle (70,1.16);
+\node[right] at (70.5,1.08) {Depth 5 and deeper};
+\foreach \labelname/\heightname/\baseval/\tailval/\totalval in
+ {CP/.58/48.5/40.8/89.3,CP + RC/.10/43.2/4.3/47.5}{
+ \node[anchor=east] at (-1,\heightname) {\labelname};
+ \fill[ink] (0,\heightname-.17) rectangle (\baseval,\heightname+.17);
+ \fill[accent] (\baseval,\heightname-.17) rectangle (\totalval,\heightname+.17);
+ \node[white,font=\sffamily\small] at (\baseval/2,\heightname) {\baseval};
+ \ifdim\tailval pt>10pt
+ \node[white] at (\baseval+\tailval/2,\heightname) {\tailval};
+ \else
+ \node[anchor=west,text=accent] at (\totalval,\heightname) {\tailval};
+ \fi
+}
+\end{tikzpicture}
+\end{center}
+Most of the gain came below depth four. At depths five and deeper,
+the traces contain 3,857 versus 25 records. The hosts differed. Dividing
+the treatment CPU by its relative time per DNN iteration at depths 3--6
+(0.9175) gives 51.8 hours, a 42.0\% reduction. This
+sensitivity check uses the control iteration mix and is only approximate.
+
+\smalltext{See
+\source{experiments/triangle_slack/heldout}{held-out protocol and data},
+\source{experiments/triangle_slack/production}{local tests} and
+\filelink{infra/phase1/specs/tai50b-rc.spec}{cloud specification}. The
+\qap{tai50b} figures come from the collected coordinator summaries and
+depth traces for \textsf{tai50b-rc-cp} and \textsf{tai50b-rc-rc} at
+\textsf{c89b0cf7}. The traces count 5,111 and 924 records, including
+nodes discarded on pop.}
+
+\newsection{Before cutting planes}
+
+A warm child first solves with the inherited cut multipliers fixed. Call
+this the \emph{frozen solve}. The next phase updates those multipliers.
+CP can therefore start with a fresh scalar far below the incoming bound.
+In 15 selected deep \qap{tai60b} cases a direct search for $K_*$
+proved the node at CP step 10 or 50 while both the running CP best and
+the fresh scalar were below the frozen bound. Had the decisive information already been present
+before CP?
+
+\lead{Deep nodes.}
+Replaying 18 selected warm inputs with 14--25 free assignments answered
+yes for all 15 off-path cases. At frozen iteration 50 each closed within
+20,000 visits, with median 1,633 and maximum 10,843. The three controls
+containing the published solution stayed open. The budget was chosen
+after inspecting shorter runs on the same inputs. The paths were selected without the new parent screen.
+
+One subtree illustrates the role of the parent. With post-CP search
+disabled, early CP probes reduced this subtree from 195 nodes to 17.
+Enabling post-CP search closed the parent in both runs. Neither
+reached a warm child.
+
+\lead{Larger nodes after screening.}
+In the December 5 \qap{tai60b} run, nodes with 46--55 free assignments
+accounted for 77.8\% of CP CPU. That historical share motivated a different
+test. Four parents started cold at archived fixings and one further parent
+resumed a surviving optimum-path child. All five ran the full CP and
+exit-search policy. Every retained child then inherited its actual
+parent's matrices, prediction and cut pool.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{\tabhead{Parent screen}}&\multicolumn{1}{c}{\tabhead{Open at}}&
+\multicolumn{2}{c}{\tabhead{Probe CPU seconds}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){5-6}
+\tabhead{Free}& Candidates&Kept&50 and exit&Step 50&Frozen exit\\
+\midrule
+46, two parents&94&6&6&3.64&3.28\\
+49&50&6&6&5.41&5.06\\
+50&51&8&7&6.12&5.65\\
+55&56&56&20&27.47&26.65\\
+\midrule
+Total&251&76&39&42.63&40.65\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{Times include certification, integer reduction, a 20,000-visit
+attempt and, on exhaustion, a fresh 100,000-visit search on the same
+reduction. Totals use unrounded measurements.}
+
+Each child ran twice in alternating order. One run observed the
+certificate at step 50 and at normal exit, continuing unchanged even
+after a proof. The other ran without probes. All 76 pairs matched in
+bounds, iterations, status, certificate statistics, outgoing cut pool
+and bytewise primal and dual matrices.
+
+Thirty-seven children closed at iterations 20--44. The same 39 remained
+open at step 50 and at exit (step 110), including four solution-path
+controls. All 78 first attempts exhausted 20,000 visits. With the higher cap,
+\textbf{none closed at step 50 and one closed at exit}. Across the 39
+exit checks, certification cost 17.13 CPU seconds, integer reduction
+9.00, initial searches 2.73 and retries 11.79.
+
+The siblings with 55 free assignments account for 20 of those 39 checks. At exit, each
+had at least 43 affordable choices per location on outer costs alone.
+All 20 retries exhausted their limits without reaching a leaf. Siblings
+share the parent's state, so these observations are correlated.
+
+\smalltext{The \source{experiments/admm_loop/early_rc}{deep cases} and
+\source{experiments/admm_loop/early_rc/large}{large-node replays}
+use single-threaded BLAS. In the latter, both arms stop after the first
+pooled solve. CP time is measured separately on the one successful case.}
+
+\newsection{A proof emerges behind a flat bound}
+
+At the successful \qap{tai60b} child, 50 assignments remained free after
+the zero-based fixing $13\mapsto23$. The cutoff was 608,215,054.05, so
+$K_*=608{,}215{,}055$. A diagnostic replay asked for that target at every
+tenth step from 50 onward. Each attempt received one million visits.
+
+\begin{center}
+\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}rrrrl@{}}
+\toprule
+\tabhead{Step}&\tabhead{Frozen best}&\tabhead{Fresh GL}&\tabhead{Visits}&\tabhead{Proof}\\
+\midrule
+50&604,220,849&607,685,937&1,000,000&No\\
+60&604,220,849&607,745,018&1,000,000&No\\
+70&604,220,849&607,799,841&1,000,000&No\\
+80&604,220,849&607,836,060&1,000,000&No\\
+90&604,220,849&607,869,058&519,488&Yes\\
+100&604,220,849&607,900,306&159,830&Yes\\
+110&607,937,655&607,937,655&47,503&Yes\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{Scalars are shown to the nearest unit. The inherited bound
+was 607,107,004. A capped search is inconclusive.}
+
+Lazy certification let the reported frozen bound lag the current
+multiplier. Even after taking the maximum with the inherited bound,
+the node bound stayed flat through step 100. The first tested success
+came at step 90. By step 110 the proof took fewer than one tenth as many
+visits, with the fresh scalar still 277,399 below cutoff.
+
+\lead{Remove only the pairs.}
+At exit the rounded scalar was 607,937,648.2109375. The residual
+budget was therefore $256(608{,}215{,}054-607{,}937{,}648.2109375)
+=71{,}015{,}882$ ticks. Outer costs alone excluded 181 of 2,500 assignments. At a common 100,000-visit cap, keeping
+the pairs proved the node in 47,503 visits with zero leaf evaluations.
+Setting only $p_{ac}=0$ left the scalar and outer costs intact. That search
+evaluated 16,885 leaves and exhausted its budget without a proof.
+
+\lead{Act on the proof.}
+The ordinary solver spent 232.40 CPU seconds on 460 CP iterations
+to close the node. A single 100,000-visit exit test took 0.851 seconds and
+avoided CP. Total node CPU fell from 281.94 to 51.33 seconds on the same
+checkpoint. Both runs closed it without an incumbent update. The comparison
+credits no descendant savings.
+
+\lead{What must a probe earn?}
+Consider replaying a fixed set $E$ of eligible warm nodes at a common
+cutoff. Write $t_i$ for the extra CPU time spent on the test and $w_i$
+for the work that would follow the frozen solve at node $i$. Count
+only work at that node. Suppose a miss leaves the continuation unchanged.
+For a set $H\subseteq E$ of successful proofs, the local saving is
+\[
+    \sum_{i\in H} w_i - \sum_{i\in E} t_i .
+\]
+This lets us charge every miss, even when we have measured continuation
+time on only a subset of the hits. In the exploratory sample, one avoided
+CP phase cost 232.40 seconds, against 40.65 seconds for all 39 exit checks.
+That hit also had the smallest ordinary frozen gap. Choosing a gap
+threshold from this observation would fit a single example.
+
+This accounting holds the incoming states fixed. In a full search an
+earlier proof can remove a subtree, including probes that would have run
+inside it. Scheduling can also change when a better incumbent arrives.
+Only a complete solve measures the combined effect.
+
+\smalltext{\filelink{experiments/admm_loop/early_rc/large/detail.csv}{Checkpoint data},
+\filelink{experiments/admm_loop/early_rc/large/baseline.csv}{direct comparison}
+and \filelink{latest/rcbound.C}{integer implementation} are linked at
+Cognac revision \textsf{f1a58358}. The direct comparison used a temporary
+build and a single observation per arm.}
+
+\newsection{Testing the policy on new frontiers}
+
+Cognac now offers one 100,000-visit search for $K_*$ at frozen exit.
+A proof skips retries and CP. A miss preserves the bound and warm state.
+
+\lead{Selection.}
+Take every survivor of four new \qap{tai60b} parents started cold at
+depth 13. Separately, follow two paths from the root to depth two.
+From each frontier take the first two untested children in saved order
+and three children closed by cuts in the December 5 archive. The last
+group favors CP savings. Siblings share state.
+
+\begin{center}
+\small
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\tabhead{Children}&\tabhead{Free}&\tabhead{Pairs}&\tabhead{Probes}&\tabhead{Proofs}&\tabhead{Probe CPU s}\\
+\midrule
+All survivors&46&12&12&4&7.01\\
+First in order&57&4&0&0&0.00\\
+Historical CP closes&57&6&6&4&8.32\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{Each pair starts from one checkpoint. Both arms omit CP.
+Ordinary frozen closes skip the test. Times include certification,
+integer reduction and search, including misses.}
+
+\lead{A weaker scalar can still prove the node.}
+At the child $44\mapsto58,\ 43\mapsto45,\ 1\mapsto35$, the fresh GL
+value of 608,059,738 was 6,243 \emph{lower} than the frozen best at
+step 150. Its two-level search proved 608,215,055 in just 56 visits.
+A replay with pairs used no leaves. Removing pairs led to 20,437 leaf
+evaluations and no proof in 100,000 visits. With pairs the effort was
+nonmonotone. Step 120 needed 36 visits, step 130 exhausted one million
+and step 140 succeeded in 5,038 visits.
+
+At a different parent, with 46 assignments free in the child, the
+fresh scalar trailed the best by 83,154. Seven visits sufficed.
+Requiring an improved scalar at exit would have lost both proofs.
+
+\lead{Interaction with post-CP search.}
+All four \qap{tai25b} solves proved 344,355,646. Both runs with post-CP
+RC closed at the root without a probe. With post-CP RC disabled, 22 probes
+gave one proof, at $18\mapsto1$, in 1,667 visits. Removing 24 children
+cut the node count from 226 to 202 and CPU from 202.14 to 170.66 seconds.
+
+\lead{Local savings.}
+With 46 free assignments, the four proofs avoided 999 CP iterations
+and 310.70 CPU seconds. Charging all 12 attempts leaves 303.69 seconds
+saved. At 57 free, the first proof alone avoided another 170 iterations
+and 184.71 seconds. Only a full solve measures the tree-wide effect.
+
+Among the 57 eligible exits in both large-node studies, the nine proofs
+had the nine smallest frozen gaps. The largest was 277,399 versus 386,324
+for the closest miss. A gap threshold merits testing on new trees.
+
+\smalltext{\href{https://github.com/natebrix/cognac/tree/7c412db83512b518c99f77a01a5bb2a7b544f27c/experiments/admm_loop/early_rc/validation}{Paired results and reproduction scripts}
+for the optional \textsf{cut.rc\_frozen\_nodes} setting.}
+
+\newsection{A full solve of \qap{tai60b} with post-CP search}
+
+Both runs started at 608,215,055 without a guide and proved 608,215,054.
+The second used the post-CP budgets of Section~3, with no early probes.
+The tree shrank from \textbf{99,947 nodes to 1,035} and its maximum
+depth fell from 57 to 21. CPU time fell from 1,088.3 to 92.4 hours.
+
+\lead{An exact comparison of the trees.}
+Key each node by its ordered sequence of fixed assignments.
+Every node of the second tree occurs in the first. All 465 first-solve
+fathoms and 147 cut-phase fathoms in the common part of the original
+tree stayed closed. Of the 423 remaining common nodes, 250 changed
+from a branch to a cut-phase fathom. All 250 ended at the integer target.
+At each of the 173 nodes still branching, both runs chose the same
+row or column. Together those branches produced 8,600 children
+originally and 1,034 with RC, a reduction of 88.0\%.
+
+For each node missing from the second tree, walk up the original
+tree to its nearest surviving ancestor. Either the ancestor itself
+closed, or it branched and omitted the child on the path to that node.
+This partitions the old work without counting any subtree twice.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\tabhead{Original tree}&\tabhead{Nodes}&\tabhead{Original CPU h}&\tabhead{RC CPU h}\\
+\midrule
+Below a newly closed parent &78,638&749.84&\textemdash\\
+Omitted children and their descendants &20,274&214.09&\textemdash\\
+Present in both runs &1,035&124.25&92.40\\
+\midrule
+Total from node traces &99,947&1,088.18&92.40\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{Missing subtrees account for 96.8\% of the difference in
+traced CPU time. These are historical costs. Turning either RC feature
+off might change later decisions. Coordinator totals include additional
+overhead. Solver revisions and host mixes differed. The iteration-time
+adjustment of Section~3 gives 136.9 CPU hours for the RC run.}
+
+\lead{Cost by depth.}
+From depth five on, the node count fell from 98,675 to 577.
+Depths five through nine alone account for 448.4 CPU hours of the difference.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+\tabhead{Depth}&\tabhead{0--4}&\tabhead{5--9}&\tabhead{10--14}&\tabhead{15--19}&\tabhead{20 and deeper}\\
+\midrule
+Original nodes&1,272&22,506&31,440&26,115&18,614\\
+RC nodes&458&263&93&185&36\\
+Original CPU h&48.2&489.9&358.7&143.1&48.3\\
+RC CPU h&33.1&41.5&10.6&5.9&1.3\\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\lead{Finding the permutation.}
+The original solve reached the published optimum by enumeration at
+depth 57. With RC the path to that permutation ended at depth 20, with
+40 assignments still free. The RC search returned the optimum there.
+The coordinator verified it 137 seconds before finishing. No ordinary
+enumeration was needed.
+
+\lead{What limits elapsed time?}
+With 260 slots, coordinator wall time fell from 7 h 37 min to 3 h 26 min.
+Including the root, the two solves took 9 h 07 min and 4 h 55 min.
+In the second, the longest post-root chain cost 11,729 CPU seconds,
+close to the 12,338 seconds of coordinator wall time. The solution path
+cost 11,596 CPU seconds after the root. The paths coincide through
+depth 19, sharing 11,454 CPU seconds.
+
+\smalltext{Collected records for
+\href{https://github.com/natebrix/cognac/tree/d8aad228efec14f577dcdd323714294be961579c/infra/phase1/runs/tai60b-261205}{December 5, \textsf{73e2f382}}
+and \href{https://github.com/natebrix/cognac/tree/d8aad228efec14f577dcdd323714294be961579c/infra/phase1/runs/tai60b-rc}{December 12, \textsf{3b5567e4}}.
+All node counts refer to the outer branch-and-bound tree.}
+
+\newsection{Separating parent search from child screening}
+
+We ran a $2\times2$ experiment on one Mac with eight workers. The factors
+were staged search at the parent and screening on the selected branching
+line, with the limits of Section~3. A fifth run added the frozen probe to
+both. Each solve began one unit above the published optimum, without a
+guide. All ten returned the published permutation and passed tree checks.
+The objectives were 283,315,445 and 637,250,948.
+
+\begin{center}
+\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{\tabhead{tai35b}}&\multicolumn{4}{c}{\tabhead{tai40b}}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+\tabhead{CP plus}&\tabhead{Nodes}&\tabhead{Depth}&\tabhead{CPU s}&\tabhead{Wall s}
+&\tabhead{Nodes}&\tabhead{Depth}&\tabhead{CPU s}&\tabhead{Wall s}\\
+\midrule
+Neither&996&32&2,776&832&686&37&2,951&1,963\\
+Parent&422&5&2,061&524&41&1&746&467\\
+Screen&179&32&2,221&782&50&37&2,006&1,863\\
+\textbf{Both}&\textbf{148}&\textbf{5}&\textbf{1,869}&\textbf{510}&\textbf{14}&\textbf{1}&\textbf{586}&\textbf{447}\\
+Both + frozen&148&5&1,901&511&14&1&577&442\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{Depth is the deepest node of the outer tree. Times include the root.
+We timed each configuration once. We reversed the order of the four primary
+configurations on the second instance.}
+
+\lead{Where the two methods overlap.}
+On both instances, the set of ordered fixing histories with both features
+was exactly the intersection of the two sets obtained with one feature.
+Adding screening to parent search removed 274 and 27 nodes, respectively.
+All would have closed in the first DNN solve. Adding parent search to
+screening removed just 31 and 36 nodes, but those nodes had cost
+353 and 1,415 CPU seconds.
+
+\lead{A 50-node tree that still takes half an hour.}
+On \qap{tai40b} the screen alone excluded 636 of 685 candidates.
+The root kept 13. Every one of the 36 subsequent branches kept
+exactly one child. Most of the remaining computation was serial.
+
+\begin{center}
+\begin{tikzpicture}[x=.00395cm,y=.49cm,font=\sffamily\small]
+\node[anchor=west,text=muted,font=\sffamily\bfseries\small] at (-418,4.5) {tai40b};
+\fill[accent] (0,4.3) rectangle (62,4.68);
+\node[anchor=west] at (75,4.5) {Solution path};
+\fill[rulecolor] (1075,4.3) rectangle (1137,4.68);
+\node[anchor=west] at (1150,4.5) {Other nodes};
+\node[anchor=east,text=muted] at (3350,4.5) {CPU s};
+\foreach \labeltext/\y/\onpath/\total/\amount in {CP/3.4/1870.78/2950.6/{2,951},Screen/2.4/1849.65/2005.3/{2,005},Parent/1.4/439.4/745.9/{746},Both/0.4/438.65/586.2/{586}}{
+\node[anchor=west] at (-418,\y) {\labeltext};
+\fill[rulecolor] (0,\y-.30) rectangle (\total,\y+.30);
+\fill[accent] (0,\y-.30) rectangle (\onpath,\y+.30);
+\node[anchor=west] at (\total,\y) {\amount};
+}
+\end{tikzpicture}
+\end{center}
+\smalltext{Sum of node times on prefixes of the published permutation and on all
+other nodes. The traces omit a small amount of driver overhead.}
+
+\lead{The decisive search.}
+With both features, \qap{tai40b} closed at every child of the root.
+At $23\mapsto31$ (zero-based), the incoming post-CP bound was
+636,966,093.87. In 19,364 visits and 547 leaf evaluations the search
+found and proved the optimum with 39 assignments free. The RC work
+there took 0.103 CPU seconds, after CP. On \qap{tai35b}, the analogous
+search at depth five took 31,343 visits and 749 leaves with 30 free.
+
+\lead{Recovering a solution from the screen.}
+In a \href{https://github.com/natebrix/cognac/tree/d9d2db43f747281a9f05d8bd31490ef99629214f/experiments/triangle_slack/child_witness}{Linux replay}
+at $23\mapsto31$, screening alone proved 637,250,948 at $27\mapsto2$
+in 10,367 visits. Adopting the verified permutation closed the last child.
+At 1,000 CP steps instead of 2,400, the screen needed 87,878 visits,
+above the usual 20,000 cap. Total node CPU fell from 528 to 236 seconds.
+Parent search also closed this selected node at 1,000 steps in 234 seconds.
+
+\smalltext{Cognac \href{https://github.com/natebrix/cognac/tree/f9bdf6e52fe770302609cee082adf325919e87db}{\textsf{f9bdf6e5}}.
+The \textsf{tai50b\_cp} policy used each instance's combined regions and a
+last DNN depth of $n-2$. Only the three RC limits varied within an instance.
+The accompanying audit checks each permutation against the integer data.}
+
+\newsection{Frozen proofs in a complete \qap{tai60b} solve}
+
+We repeated the post-CP solve of Section~7 with the 100,000-visit test
+at every eligible frozen exit. The same 1,035 ordered fixing histories
+appeared, with identical branching lines and child counts. All 173
+branching nodes still branched. The solver again found 608,215,054 at
+depth 20. The probe \textbf{proved 125 nodes earlier}.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+\tabhead{Node outcome}&\tabhead{Nodes}&\tabhead{Post-CP only, CPU s}&\tabhead{With probe, CPU s}\\
+\midrule
+First solve in both&465&20,973&20,896\\
+CP in both&272&162,847&159,241\\
+CP moved to frozen exit&125&42,232&6,770\\
+Branched in both&173&106,594&104,146\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{The 125 transitions are the only changes in the printed node
+records after removing timings. Each of those nodes cost less with the probe.
+Node times include the probe where used.}
+
+The 569 attempts cost 466.69 CPU seconds in total. The 125 successful
+nodes account for 9.85 of the 11.55 CPU hours saved, or 85.3\% of the
+difference in the traces. Coordinator CPU fell from 92.41 to 80.86 hours.
+The new build also streamlined residual norms and cut projection.
+Host assignments differed. The matched costs describe two runs and
+cannot isolate the probe's timing effect.
+
+\lead{Would a gap threshold help?}
+The earlier replay suggested skipping probes if the frozen gap exceeded
+0.05\% of the absolute cutoff. On \qap{tai35b} and \qap{tai40b} none
+of 28 probes succeeded. They cost 4.04 seconds and the smallest gap
+was 0.104\%. The rule would skip all of them.
+
+On \qap{tai60b} the same rule would skip 334 probes costing 332.64 seconds,
+including five successful proofs. The archived gap report gives the
+number of losses by depth. To avoid guessing their identities, take
+the \emph{smallest} observed time differences among the successes at
+each affected depth. The three smallest at depth six sum to 1,096.03
+seconds. One each at depths eight and ten adds at least 251.62 and
+92.47 seconds. Even this conservative selection totals 1,440.12 seconds.
+This is a lower bound on the historical differences for those five nodes.
+It favors testing every eligible exit on this instance.
+
+\lead{Elapsed time.}
+The longest post-root chain fell from 11,729 to 11,429 node CPU seconds.
+Coordinator wall time fell from 12,338 to 12,034 seconds. Including the
+root, elapsed time fell from 4 h 55 min to 4 h 49 min. Most of the CPU
+saving was on branches that could run concurrently.
+
+\smalltext{The \href{https://github.com/natebrix/cognac/tree/5d0eb82c95a209a10092d23a90f79a81cbd670d2/infra/phase1/runs/tai60b-frozen}{December 13 solve}
+used revision \textsf{d8aad228}. The
+\href{https://github.com/natebrix/cognac/blob/5d0eb82c95a209a10092d23a90f79a81cbd670d2/infra/phase1/runs/tai60b-frozen/frozen.txt}{gap report}
+uses the incoming cutoff and frozen bound recorded before the probe.}
+
+\newsection{Testing the live certificate during CP}
+
+After an unsuccessful frozen test, can a later iterate prove the node
+before CP would ordinarily stop? We tested the current certificate after
+the ordinary stopping checks at CP steps 100, 250, 500, 750 and 1,000.
+Each attempt spent at most 200,000 visits on the final integer target.
+The staged search at exit retained its five million visits.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+\tabhead{Node}&\tabhead{CP steps}&\tabhead{Control CPU s}&\tabhead{Live CPU s}&\tabhead{Probe CPU s}\\
+\midrule
+\qap{tai60b} A55&$342\to100$&574.08&264.06&1.92\\
+\qap{tai60b} B55&$406\to406$&657.15&674.57&5.37\\
+\qap{tai60b} B33, capped&$270\to270$&438.44&476.80&4.84\\
+\qap{tai40b} T40&$2{,}400\to1{,}000$&538.99&243.70&1.79\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{One Linux replay per arm from identical warm inputs, without
+a guide. Total node CPU includes the first solve and all searches.
+The last column is included in the live total. In the first three rows,
+A fixes $(44,43)$ to $(58,45)$ and B to $(45,58)$. The suffix gives
+the location of facility 1. All indices are zero-based.}
+
+\lead{A proof below the cutoff.}
+A55 and B55 were the two depth-three frozen misses among six historical
+CP closures in an earlier sample. At step 100 on A55 the GL bound was
+607,799,575, still 415,479 short of the cutoff. The two-level search
+proved the node in 32,027 visits without reaching a leaf. On B55
+both attempts exhausted their budgets. CP stopped at the same bound
+and iteration. The first solve alone took 16.60 seconds longer in the
+live arm, before either attempt. Combined CPU fell 23.8\% on the pair.
+
+\lead{A miss on the solution path.}
+We capped B33 at 270 CP steps to check the effect of two misses
+before branching. The CP bound history, all 25 surviving children and their warm states matched the control.
+
+\lead{Finding the optimum.}
+At the decisive $23\mapsto31$ node from Section~8, neither arm used
+a frozen test. Four misses cost 1.50 CPU seconds. At step 1,000 the
+search took 87,911 visits and 0.29 seconds to return the same
+permutation of cost 637,250,948 as the control at exit. The solver
+restored all fixed assignments and verified the full cost before
+accepting the solution and closing the node.
+
+\smalltext{These \href{https://github.com/natebrix/cognac/tree/9d20ab9e27007dfa80b8c9086a21563b8253ae3d/experiments/admm_loop/early_rc/late}{selected replays}
+establish the mechanism. Section~9's solve spent 64.68 CPU hours in
+444 non-root CP calls. Section~11 measures the cost of testing throughout
+that tree, including every failed attempt.}
+
+\newsection{Live proofs in a complete \qap{tai60b} solve}
+
+Adding the live tests of Section~10 to the frozen policy of Section~9
+reduced total solver CPU from \textbf{80.86 to 71.73 hours} (11.3\%).
+Both runs proved 608,215,054. All 1,035 ordered fixing histories matched,
+as did the first bounds, node outcomes, branching lines and child counts.
+The frozen test again closed 125 of 569 nodes before CP.
+
+\begin{center}
+\small
+\begin{tabular*}{.98\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+\toprule
+\tabhead{CP step}&\tabhead{Attempts}&\tabhead{Cutoff proofs}&\tabhead{Exact optima}&\tabhead{Misses}&\tabhead{Probe CPU s}\\
+\midrule
+100&443&19&0&424&500.05\\
+250&418&0&0&418&538.31\\
+500&409&58&0&351&451.98\\
+750&351&65&1&285&338.74\\
+\midrule
+Total&1,621&142&1&1,478&1,829.08\\
+\bottomrule
+\end{tabular*}
+\end{center}
+\smalltext{A cutoff proof excludes every improving permutation. The exact
+search at step 750 returned the optimal permutation, which Cognac verified.
+Ordinary exits take priority. No node attempted the step 1,000 test.}
+
+\lead{Where the saving arose.}
+Live tests closed 143 of the 272 nodes fathomed during CP. Total node
+CPU on those 272 fell from 44.23 to 35.21 hours. The 173 branching nodes
+cost 28.93 and 28.97 hours, respectively. Depths four through six alone
+account for 7.67 of the 9.13 CPU hours saved.
+
+Across all nodes the cut phase fell from 65.96 to 57.12 hours, including
+1,696 CPU seconds spent on misses. Steps 500 and 750 supplied 124 of the
+143 proofs. Step 250 used 29\% of probe CPU without a proof.
+
+\lead{Why the node traces undercount early proofs.}
+Only 45 final bounds changed, all to 608,215,055. A live proof and an
+exit search can both return the same integer target. Comparing just the
+final bounds misses the work saved by reaching that target earlier.
+The \href{https://github.com/natebrix/cognac/blob/8ff72fc6da9c95ad3969a333684f69a8f6a29687/infra/phase1/runs/tai60b-live/live.txt}{probe counts}
+above record each test at the step where it ran.
+
+\lead{Elapsed time.}
+At 260 slots, coordinator wall time after the root rose from 12,034 to
+12,296 seconds. The longest chain of dependent nodes after the root took
+11,429 and 11,502 CPU seconds, respectively. Closing other branches sooner
+left that chain almost unchanged.
+
+\smalltext{The \href{https://github.com/natebrix/cognac/tree/8ff72fc6da9c95ad3969a333684f69a8f6a29687/infra/phase1/runs/tai60b-frozen}{frozen}
+and \href{https://github.com/natebrix/cognac/tree/8ff72fc6da9c95ad3969a333684f69a8f6a29687/infra/phase1/runs/tai60b-live}{live}
+solves used revisions \textsf{d8aad228} and \textsf{fc0c8de2}. Total CPU
+includes the root. Each policy ran once on different hosts. Scaling the
+live node times by relative first-solve iteration speed at depths 3--6
+gives an 8.9\% reduction, a sensitivity check on the observed difference.}
+
+\begingroup
+\renewcommand{\refname}{References}
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\setlength{\parsep}{0pt}
+\bibitem{dnn} N.\,W. Brixius.
+\emph{An extended doubly nonnegative bound for the quadratic assignment problem}.
+\href{https://arxiv.org/abs/2612.09820v1}{arXiv:2612.09820v1}, 2026.
+
+\bibitem{solver} N.\,W. Brixius and J.-P. Goux.
+\emph{Solving large quadratic assignment problems with extended doubly
+nonnegative bounds}.
+\href{https://arxiv.org/abs/2612.09816v1}{arXiv:2612.09816v1}, 2026.
+
+\bibitem{quads} D. Hou, T.\,P.\,D. Nguyen and K.-C. Toh.
+\emph{QUADS: an SDP-based branch-and-bound solver for the quadratic
+assignment problem}. \href{https://arxiv.org/abs/2611.37131}{arXiv:2611.37131}, 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

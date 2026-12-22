@@ -225,10 +225,20 @@ Resolved R;
 std::string values_text(const SettingValues &v, SettingScope scope, bool diff_only, const char *sep)
 {
   std::vector<std::pair<std::string, std::string>> kv;   // by key, so that the text does not depend on the table's order
+  bool swap_on = false;   // cut.swap > 0: cut.swap_eff has no effect without it
+  for (const Setting &s : v.v) swap_on = swap_on || (s.key && !strcmp(s.key, "cut.swap") && s.i > 0);
   for (size_t k = 0; k < v.v.size(); k++) {
     const Setting &s = v.v[k];
     if (!s.key || settings_scope(s) != scope) continue;
     const std::string val = canon_value(s);
+    // Keep existing checkpoints compatible when geographic screening is off.
+    if (!diff_only && !strcmp(s.key, "dnn.packet_geo") && !s.i) continue;
+    if (!diff_only && (!strcmp(s.key, "cut.pent") || !strcmp(s.key, "dnn.cheb_adapt") ||
+                       !strcmp(s.key, "cut.warm_basis")) && !s.i) continue;
+    if (!diff_only && !strcmp(s.key, "cut.cc") && val.empty()) continue;
+    // The same for the count rows and the interchange rows (Dec 20, 2026): off, they are not hashed.
+    if (!diff_only && !strcmp(s.key, "cut.hyper") && val.empty()) continue;
+    if (!diff_only && !swap_on && (!strcmp(s.key, "cut.swap") || !strcmp(s.key, "cut.swap_eff"))) continue;
     if (diff_only && val == canon_value(R.base.v[k])) continue;
     kv.push_back({s.key, val.empty() ? "\"\"" : val});
   }
@@ -555,6 +565,11 @@ void params_read(const char *path, BNBParameters *&params, int &nblock)
   bool strong_any = false;
   for (const BNBParameters &b : R.blocks) strong_any = strong_any || b.sb;
   if (strong_any && !setting_i("dnn.warm")) fail(0, "strong branching needs dnn.warm = 1 in [settings]");
+  if (!setting_i("dnn.warm") || !setting_i("pool.on")) {
+    bool geo = R.ext.v.i("dnn.packet_geo");
+    for (const auto &b : R.blocks) geo = geo || (b.dnn && b.dnn->v.i("dnn.packet_geo"));
+    if (geo) fail(0, "dnn.packet_geo needs dnn.warm = 1 and pool.on = 1 in [settings]");
+  }
   check_reachable(R.blocks, lines);
   for (const BNBParameters &b : R.blocks)
     if (b.dnn) R.anchor = std::max(R.anchor, b.catch_all ? INT_MAX : b.dmax);

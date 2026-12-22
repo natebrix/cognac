@@ -1,0 +1,9 @@
+2026-12-15T07:17:08Z start: run sko42-rc-probe-auto, role worker, host i-056956af446471bf1
+2026-12-15T07:17:08Z machine: instance_type c7a.12xlarge az eu-north-1c lifecycle spot host i-056956af446471bf1 physical_cores 48 slots 48 run_slots 55 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 92 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-15T07:17:42Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.0 
+2026-12-15T07:18:07Z build ok: 0465322c 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007fe3abc00000) 
+2026-12-15T07:25:39Z gates: bruteforce pass 55s resume pass 11s parallel pass 16s regression pass 6s dnncheck pass 58s coord pass 306s 
+2026-12-15T07:25:40Z worker: 48 slots on run sko42-rc-probe-auto (running)
+2026-12-15T10:56:21Z Spot interruption notice {"action":"terminate","time":"2026-12-15T10:58:17Z"}: draining the worker
+2026-12-15T10:57:54Z worker: stopped (1295 units)
+2026-12-15T10:57:54Z end (exit 0)

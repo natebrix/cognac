@@ -10,6 +10,9 @@
 #   make sb            DNN strong branching (sb.*): statistics, trace, progress file, parallel totals (~80 s)
 #   make dnntest       latest/dnntest, the DNN bound's driver (needs LAPACK, see latest/makefile)
 #   make dnncheck      validate the DNN bound (tests/dnn_test.py, ~2 min)
+#   make rows         count, interchange and mixed-cluster cuts against dense projection and enumeration
+#   make transform    extended cut tests, a tai25b solve and a Linux tai40b peak memory check
+#   make rcboundcheck   two-level reduced costs and end-to-end CP pruning vs enumeration
 #   make continuationcheck  same-node DNN continuation and exact-bound checks
 #   make nodetrace     the node trace (QAP_NODE_TRACE) against the statistics, parallel.py and the coordinator (~1 min)
 #   make paramsv1run   a coordinator run made under git tag params-v1, converted by qapctl params-v2 and finished
@@ -19,14 +22,14 @@
 
 PYTHON ?= python3
 
-.PHONY: all solver test bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck shipcheck nodetrace paramsv1run
+.PHONY: all solver test bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 clean dnntest dnncheck rcboundcheck shipcheck nodetrace paramsv1run
 
 all: solver
 
 solver:
 	$(MAKE) -C latest
 
-test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10
+test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 rcboundcheck rows
 
 bruteforce: solver
 	$(PYTHON) tests/brute_force.py
@@ -43,6 +46,9 @@ parallel: solver
 coord: solver
 	$(PYTHON) tests/coord_init_test.py
 	$(PYTHON) tests/coord_test.py
+	$(PYTHON) tests/level_sample_test.py
+	$(PYTHON) tests/dives_replay_test.py
+	$(PYTHON) tests/row_sample_test.py
 
 # guided search order (coord/guide.py, QAP_GUIDE_FILE, prio lane)
 guide: solver
@@ -74,6 +80,17 @@ estimate: solver
 # DNN strong branching (sb.*, latest/bnb.C)
 sb: solver
 	$(PYTHON) tests/sb_test.py
+# the count rows and the interchange rows of the cut phase (cut.hyper, cut.swap), about 2 minutes
+rows: solver
+	$(MAKE) -C latest mixed_projection
+	./latest/mixed_projection
+	$(PYTHON) tests/rows_test.py
+	$(PYTHON) tests/mixed_cuts_test.py
+
+.PHONY: rows transform
+transform: solver
+	$(PYTHON) tests/tai80b_transform_test.py
+
 dnntest:
 	$(MAKE) -C latest dnntest
 
@@ -100,7 +117,20 @@ clean:
 	$(MAKE) -C latest clean
 	rm -f latest/bnbdrv
 
+# Simulate a failed eigensolver call without changing the production solver.
+.PHONY: lapackcheck
+lapackcheck:
+	$(MAKE) -C latest lapack_failure
+	./latest/lapack_failure
+
 .PHONY: continuationcheck
 continuationcheck:
 	$(MAKE) -C latest dnncontinuation
 	./latest/dnncontinuation
+
+rcboundcheck: solver
+	$(PYTHON) tests/geo_test.py
+	$(MAKE) -C latest rcbound_test rcbound_packed_test
+	./latest/rcbound_test
+	./latest/rcbound_packed_test
+	$(PYTHON) tests/rcbound_integration.py

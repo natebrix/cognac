@@ -364,6 +364,7 @@ if [ "$ST" = none ] && [ -n "$DIVES" ]; then
   IFS=: read -r DV_S DV_B DV_SAMPLE DV_W <<< "$DIVES"
   dargs=(dives "$FROM" --as "$RUN" --backend "$BK" --budget "$DV_S" --dive-b "${DV_B:-0.4}" --dive-sample "${DV_SAMPLE:-1}"
          --dive-weights "${DV_W:-unif}")
+  [ -n "${QAP_REPLAY_DIVES:-}" ] && dargs+=(--replay-dives "$QAP_REPLAY_DIVES")
   for kv in $(env | grep -E '^QAP_EST_[A-Z_]+=[^ ]*$' | grep -vE '^QAP_EST_(SURV|SAMPLE|SAMPLE_W|BUDGET|DIVES|SEED)=' || true); do
     dargs+=(--dive-env "$kv")
   done
@@ -434,6 +435,14 @@ if [ -n "$DIVES" ]; then   # a dives run of FROM: its results are the estimate
   exit 0
 fi
 step "finished: $(grep -E 'Nodes:|best objective' "$OUT/results.txt" | tr -s ' ' | tr '\n' ' ')"
+if [[ $SAMPLE == rows:* ]]; then
+  step "measured competing lines and sampled descendants. The source run remains separate."
+  exit 0
+fi
+if [[ $SAMPLE == level:* ]]; then
+  step "measured one level from $FROM. The source run remains separate."
+  exit 0
+fi
 if [ -n "$SAMPLE" ]; then   # a sampled run's results are its sampled subtrees', not a solve of the problem
   step "a sampled run of $FROM's open nodes: no acceptance check (compare the arms: experiments/estimates_nov19/paired.py)"
   exit 0

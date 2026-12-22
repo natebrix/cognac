@@ -49,7 +49,7 @@ LA_RULES = {3, 4, 7, 8, 9, 10, 11, 12}   # rules that read lookahead_fw and cand
 V1_ONLY = {'dnn.depths', 'sb.depths', 'cut.maxdepth', 'cut.giveup_depth'}
 # run-wide keys: a node's value reaches another node's computation beyond the bound it hands down
 RUN_WIDE = {'ship.bits', 'dnn.warm', 'dnn.ext', 'pool.on', 'dnn.amx', 'cut.grid', 'cut.side', 'cut.regions',
-            'cut.regions.hash', 'dnn.warm_y', 'est.xbar', 'est.xbar_mix', 'par.hash'}
+            'cut.regions.hash', 'cut.clusters', 'cut.clusters.hash', 'dnn.warm_y', 'est.xbar', 'est.xbar_mix', 'par.hash'}
 # version 1's entries for the keys version 2 retired (V1_ONLY) or changed (one value per [sb] section,
 # not a list by depth): latest/settings.C at git tag params-v1. REG is the registry as it is now.
 V1_REG = {'dnn.depths': ('s', ''), 'sb.depths': ('s', ''), 'cut.maxdepth': ('i', '1073741824'),
@@ -533,6 +533,9 @@ class V2Model:
         if any(v['sb'] is not None for _, _, v in self.blocks) and not default('dnn.warm'):
             raise V2Error(f'{where}: strong branching needs dnn.warm = 1')
         self.ext_dnn = {k: default(k) for k in keys_of('dnn')}
+        if not (default('dnn.warm') and default('pool.on')) and (self.ext_dnn['dnn.packet_geo'] or any(
+                v['dnn'] and v['dnn']['dnn.packet_geo'] for _, _, v in self.blocks)):
+            raise V2Error(f'{where}: dnn.packet_geo needs dnn.warm = 1 and pool.on = 1')
         self.run = {k: default(k) for k in keys_of('run') if k != 'par.hash'}
         self._unreachable()
 

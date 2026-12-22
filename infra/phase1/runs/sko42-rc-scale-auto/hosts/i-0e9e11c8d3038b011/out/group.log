@@ -1,0 +1,12 @@
+{
+    "Activity": {
+        "ActivityId": "9d0689c8-0606-6ef8-807d-aa2f06783b34",
+        "AutoScalingGroupName": "qap-sko42-rc-scale-auto",
+        "Description": "Terminating EC2 instance: i-0e9e11c8d3038b011",
+        "Cause": "At 2026-12-14T00:43:51Z instance i-0e9e11c8d3038b011 was taken out of service in response to a user request, shrinking the capacity from 1 to 0.",
+        "StartTime": "2026-12-14T00:43:51.067000+00:00",
+        "StatusCode": "InProgress",
+        "Progress": 0,
+        "Details": "{\"Availability Zone ID\":\"eun1-az3\",\"Subnet ID\":\"subnet-0e92391ba7e594384\",\"Availability Zone\":\"eu-north-1c\"}"
+    }
+}

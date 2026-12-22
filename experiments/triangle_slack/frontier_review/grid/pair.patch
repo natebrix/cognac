@@ -1,0 +1,33 @@
+--- a/latest/bnb.C
++++ b/latest/bnb.C
+@@ -310,6 +310,30 @@
+       int local_r = 0, local_c = 0;
+       for (int j = 0; j < r; ++j) local_r += parent.p[j] == NONE;
+       for (int j = 0; j < c; ++j) local_c += parent.pinv[j] == NONE;
++      // Diagnostic only. Time both orders per candidate on exactly the
++      // same immutable RC data. Discard the extra counters before running
++      // the ordinary screen which alone determines the solver frontier.
++      if (!retry && std::getenv("GRID_PAIR")) {
++        for (int order = 0; order < 2; ++order) {
++          for (int pass = 0; pass < 2; ++pass) {
++            const bool both = (order != pass);
++            const auto n0 = search.nodes, l0 = search.leaves;
++            const clock_t t0 = clock();
++            const auto res = both ? search.retry(local_r, local_c, visits)
++                                  : search.screen(local_r, local_c, visits);
++            const double sec = double(clock() - t0) / CLOCKS_PER_SEC;
++            const char *outcome =
++              res.status == Status::Excluded ? "excluded" :
++              res.status == Status::Limited ? "limited" :
++              res.status == Status::Solved ? "solved" : "invalid";
++            std::printf("PAIR %d %d %d %d %s %lld %lld %.6f\n", r, c,
++                        order, int(both), outcome, search.nodes - n0,
++                        search.leaves - l0, sec);
++            search.nodes = n0;
++            search.leaves = l0;
++          }
++        }
++      }
+       auto result = retry ? search.retry(local_r, local_c, retry_budget)
+                           : search.screen(local_r, local_c, visits);
+       if (result.status != Status::Solved) return result.status;

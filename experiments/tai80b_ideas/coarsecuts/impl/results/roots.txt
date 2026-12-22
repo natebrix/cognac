@@ -1,0 +1,79 @@
+# root.sh: bnbdrv -d 0, production recipe (../par/rootN.par), certified bounds; off = the Phase-1 roots (unpatched build), on = cut.hyper = 300:6
+tai35b off: depth 0 fixes | first lb 261459829.1122 primal 236867760.2336 status hopeless iters 190 cpu 15.10 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 280789962.1796 rounds 61 iters 6000 cpu 645.20 status iter_limit cp 1 active 2393 stalled 0 gaveup 0 | cutoff 283315445.0500 fathomed 0 pool_out 81962
+tai35b on:  depth 0 fixes | first lb 261459829.1122 primal 236867760.2336 status hopeless iters 190 cpu 18.11 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 282450105.2106 rounds 61 iters 6000 cpu 690.86 status iter_limit cp 1 active 3711 stalled 0 gaveup 0 hyper 4048 active 1502 | cutoff 283315445.0500 fathomed 0 pool_out 136508
+tai40b off: depth 0 fixes | first lb 598691925.7573 primal 544919748.2123 status hopeless iters 470 cpu 79.16 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 635055622.4768 rounds 31 iters 3000 cpu 678.28 status iter_limit cp 1 active 3041 stalled 0 gaveup 0 | cutoff 637250948.0500 fathomed 0 pool_out 103991
+tai40b on:  depth 0 fixes | first lb 598691925.7573 primal 544919748.2123 status hopeless iters 470 cpu 87.80 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 636322848.3053 rounds 31 iters 3000 cpu 679.46 status iter_limit cp 1 active 4382 stalled 0 gaveup 0 hyper 3967 active 1500 | cutoff 637250948.0500 fathomed 0 pool_out 159704
+instance steps off on gain gap_off gap_on share_of_gap
+tai35b 100 271169051.1559 271150031.8998 -19019 12146394 12165413 -0.2%
+tai35b 200 275067915.9777 275062248.4833 -5667 8247529 8253197 -0.1%
+tai35b 300 276576746.1183 276695398.6583 +118653 6738699 6620046 1.8%
+tai35b 500 277906114.8910 278138023.6807 +231909 5409330 5177421 4.3%
+tai35b 1000 279315082.8977 279896715.4249 +581633 4000362 3418730 14.5%
+tai35b 1500 279891163.4482 280652533.6739 +761370 3424282 2662911 22.2%
+tai35b 2000 280162401.4401 281093528.2053 +931127 3153044 2221917 29.5%
+tai35b 3000 280452828.5233 281668378.2020 +1215550 2862617 1647067 42.5%
+tai35b 4000 280612962.9859 282042239.1901 +1429276 2702482 1273206 52.9%
+tai35b 5000 280717224.5080 282276712.8170 +1559488 2598221 1038732 60.0%
+tai35b 6000 280789962.1796 282450105.2106 +1660143 2525483 865340 65.7%
+tai40b 100 604385178.7296 604382524.8304 -2654 32865769 32868423 -0.0%
+tai40b 200 613542174.0446 614211150.6479 +668977 23708774 23039797 2.8%
+tai40b 300 619124875.0580 620517791.4020 +1392916 18126073 16733157 7.7%
+tai40b 500 625745338.3938 627363452.3754 +1618114 11505610 9887496 14.1%
+tai40b 1000 631278813.7674 633054217.8966 +1775404 5972134 4196730 29.7%
+tai40b 1500 633078560.2663 634785817.2091 +1707257 4172388 2465131 40.9%
+tai40b 2000 634022226.5706 635599548.2284 +1577322 3228721 1651400 48.9%
+tai40b 2500 634633557.6587 636057256.4416 +1423699 2617390 1193692 54.4%
+tai40b 3000 635055622.4768 636322848.3053 +1267226 2195326 928100 57.7%
+# tai50b (par/root50.par, 61 regions), run after the patch was applied to latest/: both arms the patched build, off = cut.hyper unset; 3,000 steps and 6,000 steps are separate runs (the 6,000-step arms ran side by side)
+tai50b off (3000): depth 0 fixes | first lb 417845879.2995 primal 367616467.1783 status hopeless iters 470 cpu 278.62 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 454790908.4293 rounds 31 iters 3000 cpu 2078.38 status iter_limit cp 1 active 5746 stalled 0 gaveup 0 | cutoff 458821517.0500 fathomed 0 pool_out 198021 |
+tai50b on (3000): depth 0 fixes | first lb 417845879.2995 primal 367616467.1783 status hopeless iters 470 cpu 259.05 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 455609921.8309 rounds 31 iters 3000 cpu 2088.60 status iter_limit cp 1 active 7409 stalled 0 gaveup 0 hyper 4898 active 2054 | cutoff 458821517.0500 fathomed 0 pool_out 267677 |
+tai50b off (6000): depth 0 fixes | first lb 417845879.2995 primal 367616467.1783 status hopeless iters 470 cpu 280.57 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 455451614.5799 rounds 61 iters 6000 cpu 4066.71 status iter_limit cp 1 active 6242 stalled 0 gaveup 0 | cutoff 458821517.0500 fathomed 0 pool_out 214690 |
+tai50b on (6000): depth 0 fixes | first lb 417845879.2995 primal 367616467.1783 status hopeless iters 470 cpu 287.44 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 456513610.0590 rounds 61 iters 6000 cpu 4015.51 status iter_limit cp 1 active 8663 stalled 0 gaveup 0 hyper 6854 active 2944 | cutoff 458821517.0500 fathomed 0 pool_out 315990 |
+tai50b 100 427111168.6004 427102564.8788 -8604 31710348 31718952 -0.0%
+tai50b 200 435401040.6838 435430925.1987 +29885 23420476 23390592 0.1%
+tai50b 300 442110314.8025 442486807.0817 +376492 16711202 16334710 2.3%
+tai50b 500 448129017.3291 448645432.2677 +516415 10692500 10176085 4.8%
+tai50b 1000 452452377.7161 452974579.1994 +522201 6369139 5846938 8.2%
+tai50b 1500 453624170.9632 454155470.3280 +531299 5197346 4666047 10.2%
+tai50b 2000 454198062.2337 454841375.5686 +643313 4623455 3980141 13.9%
+tai50b 2500 454548788.5174 455273686.2690 +724898 4272729 3547831 17.0%
+tai50b 3000 454790908.4293 455609921.8309 +819013 4030609 3211595 20.3%
+tai50b 4000 455108329.2247 456036815.8741 +928487 3713188 2784701 25.0%
+tai50b 5000 455311256.0105 456308062.4369 +996806 3510261 2513455 28.4%
+tai50b 6000 455451614.5799 456513610.0590 +1061995 3369902 2307907 31.5%
+# tai50b, 3,000 steps, larger rows (300:6 above: 455609921.8309)
+tai50b on 300:10 (3000): cut 1 best 455562030.3359 rounds 31 iters 3000 cpu 1974.26 status iter_limit cp 1 active 7342 hyper 4944 active 1994
+tai50b on 300:16 (3000): cut 1 best 455563598.0472 rounds 31 iters 3000 cpu 1956.34 status iter_limit cp 1 active 7298 hyper 5127 active 2029
+# tai60b, Dec 21: infra/phase1/recipes/tai60b.par (cut.regions set to the recipe's file by full path), bnbdrv -u 608215055 -d 0, one core, 3,000 steps;
+# the two parameter files differ only in cut.hyper.
+tai60b off:  first lb 581315105.7725 primal 533247679.4725 status hopeless iters 470 cpu 658.97 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 605315696.6445 rounds 31 iters 3000 cpu 4464.76 status iter_limit cp 1 active 7622 stalled 0 gaveup 0 
+tai60b on 10000:6:1000:  first lb 581315105.7725 primal 533247679.4725 status hopeless iters 470 cpu 564.33 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 606566822.5028 rounds 31 iters 3000 cpu 4555.54 status iter_limit cp 1 active 13859 stalled 0 gaveup 0 hyper 57135 active 8325 
+# tai60b, Dec 21: infra/phase1/recipes/tai60b_hyper.par (tai60b_probe2m.par with cut.hyper = 10000:6:1000), -d 0, one core, total 4,980 s:
+node 0 - 410082479.4743 581315105.7725 606816823.0000 608215054.0500 B 0 r44 45 4980.416013
+pid 2472 depth 0 m 60 ready 1 base 606566822.50276327 bound 606816823 parent_nodes 5000000 parent_leaves 0 children 60 excluded 15 child_nodes 900509 child_leaves 0 cpu 20.286622 updated 0 scale 256 gl_loss 7.2436110973358154 retry_count 0 retry_visits 0 retry_leaves 0 retry_cpu 0.000000 retry_excluded 0 retry_solved 0 retry_limited 0 retry_invalid 0 child_solved 0 child_limited 45 child_invalid 0 child_updated 0 fix
+# the baseline on record, infra/phase1/runs/tai60b-geo-base: node 0 - 410082479.4743 581315105.7725 605515697.0000 608215054.0500 B 0 r44 52 5254.559590
+# Dec 21: tai60b level by level with infra/phase1/recipes/tai60b_hyper.par from the root above (606,816,823 after RC, 45 children)
+lv level 1 exit 0: nodes 45 branched 2 open after 19 |  Total Time: 11828.5 seconds
+lv level 2 exit 0: nodes 19 branched 2 open after 12 |  Total Time: 15713.5 seconds
+# branching at depth 1: 44:45 (606,775,065 -> 607,431,427, 11 children), 44:58 (606,629,278 -> 607,497,889, 8 children); node CPU 6,848 s
+# branching at depth 2: 44:58,43:45 (607,747,889, 6 children), 44:45,43:58 (607,787,237, 6 children); node CPU 3,885 s
+# tai60b-geo-base: depth 1 52 nodes / 4 branching / 118 children (10,443 s); depth 2 118 / 3 / 114 (10,538 s); depth 3 114 / 12 / 79 (19,481 s)
+lv level 3 exit 0: nodes 12 branched 5 open after 51 |  Total Time: 28872.9 seconds (the level: 13,159.4 node CPU s)
+   3 44:45,43:58,1:19 606964552.8074 608215055.0000 C - 937.773681
+   3 44:45,43:58,1:24 606964939.2355 608215055.0000 C - 1343.511560
+   3 44:45,43:58,1:29 607752804.0964 608215055.0000 C - 753.389257
+   3 44:45,43:58,1:33 606774527.4536 607506702.4674 B 22 1286.082418
+   3 44:45,43:58,1:39 607238434.0941 608129687.0000 B 3 1151.504251
+   3 44:45,43:58,1:59 607442534.8985 608215055.0000 C - 706.382993
+   3 44:58,43:45,1:19 606891712.3016 608215055.0000 C - 1059.248463
+   3 44:58,43:45,1:24 606987397.1388 608209259.0000 B 1 1383.882245
+   3 44:58,43:45,1:29 607604003.5762 608215055.0000 C - 773.153118
+   3 44:58,43:45,1:33 606777353.1178 607847889.0000 B 22 1350.598238
+   3 44:58,43:45,1:39 607247552.0635 608144764.0000 B 3 1288.380066
+   3 44:58,43:45,1:59 607432417.9717 608215055.0000 C - 1125.528863
+lv level 4 exit 0: nodes 51 branched 6 open after 17 |  Total Time: 50745.8 seconds (the level: 21,872.9 node CPU s)
+# branching at depth 4, all under 1:33: 44:58,43:45,1:33,22:9 (608,049,340, 2 children), 22:31 (607,713,698, 5), 22:48 (607,947,889, 1); 44:45,43:58,1:33,22:9 (608,055,387, 2), 22:31 (607,937,237, 5), 22:48 (607,937,237, 2)
+# tai60b-geo-base: depth 4 79 / 14 / 105 (39,080 s); depth 5 105 / 12 / 27 (39,410 s); depths 6 to 21: 271 nodes, 84,992 s
+lv level 5 exit 0: nodes 17 branched 9 open after 16 |  Total Time: 65776.4 seconds (the level: 15,030.6 node CPU s)
+lv level 6 exit 0: nodes 16 branched 12 open after 12 |  Total Time: 78174.7 seconds (the level: 12,398.3 node CPU s)
+# depth 6: 4 closed in the phase, 12 branch with one child each (lines r7, c53, r25, r21), all under 1:33

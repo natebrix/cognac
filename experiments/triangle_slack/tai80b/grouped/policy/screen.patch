@@ -1,0 +1,8 @@
+--- a/latest/bnb.C
++++ b/latest/bnb.C
+@@ -152,0 +153,3 @@
++#ifdef HAVE_DNN
++#include "geo_screen.h"
++#endif
+@@ -2095,0 +2099 @@
++	geo_screen(q, node, warm, kid, kids, loc_kept, s->getObjective() - DELTA);

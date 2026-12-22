@@ -1,0 +1,15 @@
+# d1.sh: tai35b depth-one children of the 6,000-step roots; first solve with the root's pool (dnn.giveup 100), phase capped at 400 steps
+# off: root and children without the rows; on: cut.hyper = 300:6 at root and children; inherit: the on root, children with cut.hyper unset
+n35.off        children  35  fathomed: first solve 31, phase  0; open  4 (gap sum 5692705, mean 1423176, largest 2611390) | first solves 1400 iters 99 s | phases 4: 1600 iters 141 s | inherited rows 76576, of 4+ members 0
+n35.on         children  35  fathomed: first solve 31, phase  1; open  3 (gap sum 2004352, mean 668117, largest 971057) | first solves 1430 iters 114 s | phases 4: 1520 iters 150 s | inherited rows 121757, of 4+ members 50011
+n35.inherit    children  35  fathomed: first solve 31, phase  1; open  3 (gap sum 2017023, mean 672341, largest 984281) | first solves 1430 iters 109 s | phases 4: 1510 iters 139 s | inherited rows 121757, of 4+ members 50011
+n35.on - n35.off: 35 children in both; first solve missed in both: 4 (first-solve bound mean +1345470, better in 4); missed only in n35.off: 0, only in n35.on: 0; final bound over the 3 open in both: mean +952258, better in 2
+   19:12  n35.off: first 280634035 (110 it) best 281504969 (400 it) fathomed 0 | n35.on: first 282160073 (140 it) best 282726727 (400 it) fathomed 0
+   19:26  n35.off: first 280635557 (110 it) best 280704055 (400 it) fathomed 0 | n35.on: first 282269531 (110 it) best 282344388 (400 it) fathomed 0
+   19:33  n35.off: first 281444387 (110 it) best 282876184 (400 it) fathomed 0 | n35.on: first 282459745 (110 it) best 282870868 (400 it) fathomed 0
+   19:8   n35.off: first 281207651 (110 it) best 282483867 (400 it) fathomed 0 | n35.on: first 282414159 (110 it) best 283344186 (320 it) fathomed 1
+n35.inherit - n35.off: 35 children in both; first solve missed in both: 4 (first-solve bound mean +1345470, better in 4); missed only in n35.off: 0, only in n35.inherit: 0; final bound over the 3 open in both: mean +948035, better in 2
+   19:12  n35.off: first 280634035 (110 it) best 281504969 (400 it) fathomed 0 | n35.inherit: first 282160073 (140 it) best 282729964 (400 it) fathomed 0
+   19:26  n35.off: first 280635557 (110 it) best 280704055 (400 it) fathomed 0 | n35.inherit: first 282269531 (110 it) best 282331164 (400 it) fathomed 0
+   19:33  n35.off: first 281444387 (110 it) best 282876184 (400 it) fathomed 0 | n35.inherit: first 282459745 (110 it) best 282868184 (400 it) fathomed 0
+   19:8   n35.off: first 281207651 (110 it) best 282483867 (400 it) fathomed 0 | n35.inherit: first 282414159 (110 it) best 283316138 (310 it) fathomed 1

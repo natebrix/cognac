@@ -69,7 +69,7 @@ cd "$R"
 # --- a spec file (--spec): its keys answer the questions; a key it does not set takes the default.
 # It is sourced (a committed file of this repository, as recipes/*.sh), and must be committed as it
 # is, so that the run's record names a file anyone can read at that commit
-SPEC_KEYS="PROBLEM RUN PARAMS ARMS ARMS_ENV FROM DIVES SAMPLE SAMPLE_BY SAMPLE_SEED INCUMBENT GUIDE DATA FLAGS UNITS VISIBILITY ESTIMATE ESTIMATE_ENV ESTIMATE_DECIDE WORKERS WORKER_TYPE WORKER_TYPES MARKET WORKER_SLOTS COORD_TYPE COORD_SLOTS HOURS DISK"
+SPEC_KEYS="PROBLEM RUN PARAMS ARMS ARMS_ENV FROM DIVES REPLAY_DIVES SAMPLE SAMPLE_BY SAMPLE_SEED INCUMBENT GUIDE DATA FLAGS UNITS VISIBILITY ESTIMATE ESTIMATE_ENV ESTIMATE_DECIDE WORKERS WORKER_TYPE WORKER_TYPES MARKET WORKER_SLOTS COORD_TYPE COORD_SLOTS HOURS DISK"
 NOASK=$YES
 SPECREL=""
 unknown_keys() {   # the keys a spec sets that start.sh does not know (a function: macOS's bash 3.2
@@ -93,13 +93,17 @@ if [ -n "$SPEC" ]; then
   [ -z "${S_ARMS:-}" ] || [ -z "${S_PARAMS:-}" ] || { echo "$SPECREL: PARAMS or ARMS, not both"; exit 2; }
   echo "spec: $SPECREL"
 fi
-# --- a run from a paused run, FROM=SRC (a spec's): a second estimate of its frontier, DIVES=DIVE_SECONDS
+# --- a run from another run, FROM=SRC (a spec's): a second estimate of its frontier, DIVES=DIVE_SECONDS
 # [:B[:SAMPLE[:unif|qpb]]] (coord/dives.py; FROM's own params and incumbent), or a sampled run of its open
 # nodes, SAMPLE=DEPTH:COUNT,... with PARAMS or ARMS (coord/sample.py: the arms of an A/B solve the same
 # nodes, side by side; SAMPLE_BY the dives run whose estimates size them, SAMPLE_SEED the draw's seed)
-FROM=${S_FROM:-}; DIVES=${S_DIVES:-}; SAMPLE=${S_SAMPLE:-}
+FROM=${S_FROM:-}; DIVES=${S_DIVES:-}; SAMPLE=${S_SAMPLE:-}; LEVEL_SAMPLE=0
+if [ -n "${S_REPLAY_DIVES:-}" ]; then
+  [ -n "$DIVES" ] && [[ $S_REPLAY_DIVES =~ ^[A-Za-z0-9_-]{1,58}$ ]] \
+    || { echo "REPLAY_DIVES needs DIVES and the name of a finished estimate"; exit 2; }
+fi
 if [ -n "$FROM$DIVES$SAMPLE${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ]; then
-  [ -n "$FROM" ] || { echo "$SPECREL: DIVES or SAMPLE needs FROM (the paused run)"; exit 2; }
+  [ -n "$FROM" ] || { echo "$SPECREL: DIVES or SAMPLE needs FROM (the source run)"; exit 2; }
   [[ $FROM =~ ^[A-Za-z0-9_-]{1,60}$ ]] || { echo "FROM: $FROM is not a run name"; exit 2; }
   if [ -n "$DIVES" ] && [ -n "$SAMPLE" ] || [ -z "$DIVES$SAMPLE" ]; then echo "$SPECREL: FROM with DIVES or SAMPLE, one of them"; exit 2; fi
   [ -z "${S_ESTIMATE:-}${S_ESTIMATE_DECIDE:-}" ] || { echo "$SPECREL: FROM and ESTIMATE do not go together"; exit 2; }
@@ -108,7 +112,19 @@ if [ -n "$FROM$DIVES$SAMPLE${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ]; then
       || { echo "$SPECREL: a dives run takes FROM's params and incumbent: no PARAMS, ARMS, INCUMBENT or SAMPLE_*"; exit 2; }
     [[ $DIVES =~ ^[0-9]+(:[ka]?[0-9.]+(:[0-9.]+(:(unif|qpb))?)?)?$ ]] || { echo "DIVES: DIVE_SECONDS[:B[:SAMPLE[:unif|qpb]]]"; exit 2; }
   else
-    [[ $SAMPLE =~ ^[0-9]+:[0-9]+(,[0-9]+:[0-9]+)*$ ]] || { echo "SAMPLE: DEPTH:COUNT,... (e.g. 3:150,4:150)"; exit 2; }
+    if [[ $SAMPLE == level:* || $SAMPLE == rows:* ]]; then
+      if [[ $SAMPLE == rows:* ]]; then
+        [[ $SAMPLE =~ ^rows:[0-9]+:[0-9]+(,[0-9]+)*:[0-9rc.,]+:[1-9][0-9]*$ ]] || { echo "SAMPLE needs rows:FIRST:COLUMNS:RIVALS:FOLLOW"; exit 2; }
+        python3 -B -c 'import sys; from coord.row_sample import design; design(sys.argv[1], sys.argv[2], 1)' "$SAMPLE" "$FROM"
+      else
+        [[ $SAMPLE =~ ^level:[1-9][0-9]*:[1-9][0-9]*$ ]] || { echo "SAMPLE: level:DEPTH:PER_PARENT"; exit 2; }
+      fi
+      [ -z "${S_SAMPLE_BY:-}${S_ARMS:-}${S_ARMS_ENV:-}" ] || { echo "A depth survey takes no SAMPLE_BY or ARMS"; exit 2; }
+      [ "${S_VISIBILITY:-}" = private ] || { echo "A depth survey needs VISIBILITY=private"; exit 2; }
+      LEVEL_SAMPLE=1
+    else
+      [[ $SAMPLE =~ ^[0-9]+:[0-9]+(,[0-9]+:[0-9]+)*$ ]] || { echo "SAMPLE: DEPTH:COUNT,... (e.g. 3:150,4:150)"; exit 2; }
+    fi
     [[ ${S_SAMPLE_SEED:-1} =~ ^[0-9]+$ ]] || { echo "SAMPLE_SEED: a whole number"; exit 2; }
     [[ ${S_SAMPLE_BY:-x} =~ ^[A-Za-z0-9_-]{1,60}$ ]] || { echo "SAMPLE_BY: a run name"; exit 2; }
   fi
@@ -154,6 +170,7 @@ grid() {   # STEP and GRIDWHAT for $DAT: the step of the objective's grid, by th
 ubnote() {   # UBNOTE: what the incumbent UB means against the best known BEST
   local d
   UBNOTE=""
+  if [ "$LEVEL_SAMPLE" = 1 ]; then UBNOTE=" (starting bound for the sample)"; return 0; fi
   [ -n "$UB" ] && [ -n "$BEST" ] || return 0
   d=$((UB - BEST))
   if [ "$d" -le 0 ]; then UBNOTE=" (not above the best known $BEST: the run cannot find it, only prove that nothing better than $UB exists)"
@@ -264,7 +281,25 @@ done
 
 if [ -n "$FROM" ]; then
   FST=$(python3 "$D/bk.py" "$BK" status "$FROM" 2> /dev/null || echo none)
-  case $FST in paused|stopped) ;; *) echo "FROM: run $FROM is $FST: a paused run (its units back, queued) is needed"; exit 1 ;; esac
+  if [ "$LEVEL_SAMPLE" = 1 ]; then
+    # A fleet timeout leaves the ledger marked running, with outstanding leases.
+    # Check both the coordinator and the worker group before reading that snapshot.
+    case $FST in running|paused|stopped) ;; *) echo "Cannot sample the frontier of $FROM (status $FST)"; exit 1 ;; esac
+    LIVE=$(aws ec2 describe-instances --filters "Name=tag:qap-phase1,Values=$FROM" \
+      Name=instance-state-name,Values=pending,running,shutting-down,stopping \
+      --query 'Reservations[].Instances[].InstanceId' --output text)
+    DESIRED=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "qap-$FROM" \
+      --query 'sum(AutoScalingGroups[].DesiredCapacity)' --output text)
+    if [ -n "$LIVE" ] || [ "$DESIRED" != 0 ]; then
+      echo "Wait for $FROM's scheduled shutdown, then retry when its instances are gone and its group wants zero workers."
+      exit 1
+    fi
+  else
+    case $FST in paused|stopped) ;; *) echo "FROM: run $FROM is $FST: a paused run (its units back, queued) is needed"; exit 1 ;; esac
+  fi
+  if [ -n "${S_REPLAY_DIVES:-}" ] && [ "$(python3 "$D/bk.py" "$BK" status "$S_REPLAY_DIVES")" != finished ]; then
+    echo "REPLAY_DIVES: $S_REPLAY_DIVES has to be finished"; exit 1
+  fi
   if [ -n "${S_SAMPLE_BY:-}" ] && [ "$(python3 "$D/bk.py" "$BK" kind "$S_SAMPLE_BY" 2> /dev/null || echo none)" != dives ]; then
     echo "SAMPLE_BY: $S_SAMPLE_BY is not a dives run"; exit 1
   fi
@@ -328,8 +363,8 @@ fi
 # --- the instances: a coordinator on demand (the root bound and the merges: never reclaimed, so a
 # run is never lost with its root; docs/review_nov18_runs.md) and a group of workers that EC2 Auto
 # Scaling keeps at N, Spot by default, replacing a reclaimed one (launch.sh --workers)
-# c7a.12xlarge since Dec 4 (c7a.16xlarge before): the Spot quota is 300 vCPUs, six 48-core workers (288 slots)
-# where four 64-core ones left 44 vCPUs idle (256 slots)
+# c7a.12xlarge since Dec 4. At 48 vCPUs each, ten fit the Dec 13 eu-north-1 Spot quota
+# of 500 if free. quota_room below checks the current regional quota and usage.
 TYPE=${DEF_TYPE:-c7a.12xlarge}; MARKET=spot
 while :; do
   ask TYPE "Worker instance type" "$TYPE"
@@ -469,6 +504,9 @@ if yesno "Change the other settings (data file, solver flags, disk, units, publi
     fi
     ask EXTRA "Solver flags (paths relative to latest/; none for no flags)" "${EXTRA:-none}"; [ "$EXTRA" = none ] && EXTRA=""
     ask COORD "Unit sizing (qapctl init)" "$COORD"
+    if [ "$LEVEL_SAMPLE" = 1 ] && [[ " $COORD " != *" --trace "* ]]; then
+      echo "A depth survey needs --trace in UNITS"; exit 2
+    fi
     ask VIS "Public or private status" "$VIS"
     # an estimate run (docs/estimates_plan.md): the solve for SOLVE_HOURS of its wall time, then
     # DIVE_SECONDS of survivor dives per open unit; the solve stays paused, resumable
@@ -564,7 +602,16 @@ if [ "$MODE" = new ]; then
   [ -z "$DIVES" ] && note "incumbent  ${UB:-none}$UBNOTE"
   [ -n "$GUIDE" ] && note "guide      $GUIDE (path prioritized until incumbent reaches ${BEST:-target})"
   [ -n "$DIVES" ] && note "dives      run $RUN: $FROM's paused frontier dived again, $DIVES (DIVE_SECONDS[:B[:SAMPLE[:W]]])${EST_MORE:+, $EST_MORE}; $FROM is read, not changed"
-  [ -n "$SAMPLE" ] && note "sample     of $FROM's open nodes: $SAMPLE (depth:count), sized by ${S_SAMPLE_BY:-the dives run of $FROM}, seed ${S_SAMPLE_SEED:-1}; every arm the same nodes"
+  [ -n "${S_REPLAY_DIVES:-}" ] && note "replay     keep first attempts from $S_REPLAY_DIVES and repeat interrupted units with their original seeds"
+  if [[ $SAMPLE == rows:* ]]; then
+    IFS=: read -r _ FIRST COLUMNS_DRAW ROWS_DRAW FOLLOW <<< "$SAMPLE"
+    note "sample     $FROM read only, lines $ROWS_DRAW under $FIRST:{$COLUMNS_DRAW}, all depth 2, up to $FOLLOW per survivor at depth 3, seed ${S_SAMPLE_SEED:-1}"
+  elif [ "$LEVEL_SAMPLE" = 1 ]; then
+    IFS=: read -r _ DEPTH PER_PARENT <<< "$SAMPLE"
+    note "sample     $FROM read only, depth $DEPTH only, up to $PER_PARENT remaining nodes per parent, seed ${S_SAMPLE_SEED:-1}"
+  elif [ -n "$SAMPLE" ]; then
+    note "sample     of $FROM's open nodes: $SAMPLE (depth:count), sized by ${S_SAMPLE_BY:-the dives run of $FROM}, seed ${S_SAMPLE_SEED:-1}; every arm the same nodes"
+  fi
   note "units      $COORD"
   note "status     $VIS"
   [ -n "$EST_ENV" ] && note "estimate   the solve for ${EH} h of its wall time, then $ED s of dives a unit as run $RUN-dives (${EST_ENV}); the solve stays paused"
@@ -589,6 +636,7 @@ COMMON=(--region "$REGION" --limit $((HOURS * 60)) --disk "$DISK" --no-reference
 [ "$DRY" = 1 ] && COMMON+=(--dry-run)
 CENV="QAP_SLOTS=$CSLOTS"; [ -n "$EST_ENV" ] && CENV="$CENV $EST_ENV${EST_MORE:+ $EST_MORE}"   # node.sh: the coordinator's slots; an estimate's flow and settings
 [ -n "$FROM" ] && CENV="$CENV QAP_FROM=$FROM${DIVES:+ QAP_DIVES=$DIVES}${SAMPLE:+ QAP_SAMPLE=$SAMPLE}${S_SAMPLE_BY:+ QAP_SAMPLE_BY=$S_SAMPLE_BY}${S_SAMPLE_SEED:+ QAP_SAMPLE_SEED=$S_SAMPLE_SEED}${DIVES:+${EST_MORE:+ $EST_MORE}}"   # a run from a paused run
+[ -n "${S_REPLAY_DIVES:-}" ] && CENV="$CENV QAP_REPLAY_DIVES=$S_REPLAY_DIVES"
 GROUP=(--workers "$N" --worker-types "$WTYPES"); [ "$SLOTS" = "$CORES" ] || GROUP+=(--worker-slots "$SLOTS")
 [ "$MARKET" = on-demand ] && GROUP+=(--workers-on-demand)
 [ -n "$EST_ENV" ] && GROUP+=(--worker-env "$EST_ENV")

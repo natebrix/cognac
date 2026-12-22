@@ -1,0 +1,23 @@
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -2271,4 +2271,11 @@
+     printf("refresh reasons: scheduled %d  weyl bound %d  block too small %d  factorization failed %d  (block grown %d times)\n",
+            w.ref_sched, w.ref_weyl, w.ref_small, w.ref_fail, w.n_grow);
++  printf("profile phase=%s forward=%.7f eig=%.7f expand=%.7f yz=%.7f project=%.7f certify=%.7f refresh=%.7f filter=%.7f mirror=%.7f nref=%d steps=%d mean_kb=%.2f mean_neg=%.2f\n",
++         yc ? "cut" : "plain", w.prof[0], w.prof[1], w.prof[2], w.prof[3] - cp_cpu, cp_cpu, w.prof[4], w.prof[5], w.prof[6], w.prof[7],
++         w.n_refresh, w.n_sub, w.n_sub ? (double)w.sum_kb / w.n_sub : 0.0,
++         w.n_sub ? (double)w.sum_nneg / w.n_sub : 0.0);
++  printf("spectral phase=%s multiply=%.7f cheb=%.7f qr=%.7f rrform=%.7f rreig=%.7f rotate=%.7f syrk=%.7f\n",
++         yc ? "cut" : "plain", w.sp[3] / 1000, w.sp[4] / 1000, w.sp[5] / 1000,
++         w.sp[6] / 1000, w.sp[7] / 1000, w.sp[8] / 1000, w.sp[10] / 1000);
+   res.status = status;
+   res.lb = best;
+--- a/latest/dnncut.C
++++ b/latest/dnncut.C
+@@ -1146,4 +1146,6 @@
+     }
+   }
++  printf("projection pstep=%.7f hpass=%.7f nproj=%d npass=%d\n",
++         pj.t_p, pj.t_h, pj.n_p, pj.n_h);
+   *warm = save;
+   out.cpu = CutProjector::tcpu() - t0;

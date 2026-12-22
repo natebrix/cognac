@@ -1,0 +1,50 @@
+Stored search CPU s, including the first pass on every line. No DNN or descendant work.
+Lines tried and cells tried count only retries. Excluded and solved count new completions.
+Limited counts cells still capped. Complete counts lines with no capped cell.
+
+Archived branching lines
+600 cells on 17 lines. Median CPU across three runs. First-pass limits by line
+  t60m40.34-1       2/40  newly excluded 1
+  h60m40.34-46      1/40  newly excluded 1
+  h60m40.34-16     10/40  newly excluded 8
+  h60m50.27-16      1/50  newly excluded 1
+  h50m42.25-48      1/42  newly excluded 0
+ pct   cap   lines   cells  excluded  solved  limited  complete    CPU s
+   0    10       0       0         0       0       15        12    0.912
+  10    10       4       5         3       0       12        14    1.948
+  15    10       4       5         3       0       12        14    1.948
+  20    10       4       5         3       0       12        14    1.948
+  24    10       4       5         3       0       12        14    1.948
+  25     9       4       5         3       0       12        14    1.948
+  25    10       5      15        11       0        4        14    5.975
+  25     -       5      15        11       0        4        14    5.975
+  26    10       5      15        11       0        4        14    5.975
+  30    10       5      15        11       0        4        14    5.975
+  32    10       5      15        11       0        4        14    5.975
+  40    10       5      15        11       0        4        14    5.975
+  50    10       5      15        11       0        4        14    5.975
+  50     -       5      15        11       0        4        14    5.975
+ 100    10       5      15        11       0        4        14    5.975
+ 100     -       5      15        11       0        4        14    5.975
+
+Earlier CP, all rows and columns
+9,828 cells on 18 snapshots. One run, 840 alternatives counting every cell twice.
+ pct   cap   lines   cells  excluded  solved  limited  complete    CPU s
+   0    10       0       0         0       0     1172       629    9.290
+  10    10     114     139        88      43     1041       739   12.281
+  15    10     123     166        90      44     1038       740   16.450
+  20    10     130     197        93      44     1035       740   21.251
+  24    10     131     203        95      44     1033       740   21.828
+  25     9     131     203        95      44     1033       740   21.828
+  25    10     131     203        95      44     1033       740   21.828
+  25     -     131     203        95      44     1033       740   21.828
+  26    10     131     203        95      44     1033       740   21.828
+  30    10     131     203        95      44     1033       740   21.828
+  32    10     143     299        95      44     1033       740   32.309
+  40    10     161     470       120      44     1008       740   49.613
+  50    10     161     470       120      44     1008       740   49.613
+  50     -     179     669       128      44     1000       740   74.455
+ 100    10     161     470       120      44     1008       740   49.613
+ 100     -     211    1172       232      44      896       740  132.913
+
+Dash means no absolute cap. All ten original rows match joint/retry.txt.

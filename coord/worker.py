@@ -43,7 +43,7 @@ from .common import LANES, ROOT, SOLVER, State, local_name, run_key, unit_key
 
 def traced_nodes(state):
     """the node-trace lines (bnb.C, QAP_NODE_TRACE) a state file accounts for:
-    the nodes counted plus those discarded when popped (pop_f_level), which
+    the nodes counted plus discards at pop or stack cleanup (pop_f_level), which
     the node counter leaves out; the header lines only (no warm starts read)"""
     node = popped = 0
     with open(state) as f:
@@ -73,7 +73,7 @@ def keep_lines(src, dst, k):
 
 class Worker:
     def __init__(self, backend, run_id, slots, solver=SOLVER, workdir=None, log=print,
-                 exit_when_idle=None, grace=90.0, follow=False):
+                 exit_when_idle=None, grace=90.0, follow=False, draining=None):
         self.b = backend
         self.follow = follow   # a run paused for its estimate: return, for qapctl to go on with its dives run
         self.run_id = run_id
@@ -86,7 +86,9 @@ class Worker:
         self.workdir = os.path.abspath(workdir or os.path.join("/tmp", f"qapworker-{run_id}-{os.getpid()}"))
         os.makedirs(self.workdir, exist_ok=True)
         self.name = f"{socket.gethostname()}/{os.getpid()}"
-        self.draining = threading.Event()
+        # set by SIGTERM or SIGINT (drain); qapctl worker --follow passes one event to every Worker it makes, so a
+        # signal between two runs still drains the next
+        self.draining = draining if draining is not None else threading.Event()
         self.lock = threading.Lock()
         self.run = self.b.get_run(run_id)
         if self.run is None:
@@ -254,7 +256,14 @@ class Worker:
         resumed = self.b.get_file(ckpt_key, inp)
         if not resumed and not self.b.get_file(unit["in_key"], inp):
             raise RuntimeError(f"unit {uid}: no {unit['in_key']}")
-        warm.fetch(self.b, self.run_id, inp, log=self.log)   # the parents its nodes start from
+        survey = self.cfg.get("sample", {})
+        level = survey.get("level")
+        follow = survey.get("follow") and unit["depth_min"] == level
+        if survey.get("follow") and not follow:
+            level += 1
+        missing = warm.fetch(self.b, self.run_id, inp, log=self.log)
+        if level and (missing or unit["by_depth"] != {str(level): 1}):
+            raise RuntimeError(f"unit {uid}: level sample requires one warm node at depth {level}")
         if trace and resumed:
             # the trace up to that checkpoint (it may run past it: it goes up first)
             want = traced_nodes(inp)
@@ -277,6 +286,8 @@ class Worker:
             k = flags.index("-F")
             del flags[k:k + 2]
         cmd = [self.solver, "-p", self.params] + flags
+        if level:
+            cmd += ["-d", str(level)]
         ub = min(x for x in (self.sol.get("ub"), inc.get("obj")) if x is not None) \
             if (self.sol.get("ub") is not None or inc.get("obj") is not None) else None
         if ub is not None and ub < 1e99:
@@ -341,7 +352,7 @@ class Worker:
                                       expect={"status": "leased", "attempt": attempt}) is None:
                     proc.kill()                 # the lease is gone: someone else runs it
                     killed = True
-                elif now - last_ckpt >= self.cfg.get("ckpt_upload_s", 300) and os.path.exists(out):
+                elif not level and now - last_ckpt >= self.cfg.get("ckpt_upload_s", 300) and os.path.exists(out):
                     # the solver's -k checkpoint, for a later attempt to resume from
                     m = os.stat(out).st_mtime_ns
                     if m != ckpt_mtime:
@@ -395,6 +406,10 @@ class Worker:
             outcome = "failed"
         if outcome in ("done", "returned") and not have_out:
             outcome = "failed"
+        if level and outcome in ("done", "returned"):
+            # An interrupted attempt may have returned its unprocessed input.
+            # Only a measured node completes this single-node unit.
+            outcome = "done" if traced_nodes(out) == 1 and os.path.exists(nodesf) else "failed"
         if outcome != "done" and os.path.exists(progf) and os.stat(progf).st_mtime_ns != prog_mtime:
             try:                          # the solves since the last upload, for the next attempt
                 self.b.put_file(prog_key, progf)
@@ -411,10 +426,11 @@ class Worker:
         if have_out and outcome in ("done", "returned"):
             try:
                 state = State(out)
-                if outcome == "done" and state.nodes:
+                if outcome == "done" and state.nodes and not level:
                     raise ValueError("worker exited successfully with open nodes")
                 cpu = state.times[0]
-                del state
+                if not follow:
+                    del state
             except (OSError, ValueError, IndexError, StopIteration) as e:
                 self.log(f"worker {self.name}: invalid output for unit {uid}: {e}")
                 outcome = "failed"
@@ -422,8 +438,15 @@ class Worker:
                   "outcome": outcome, "wall": wall, "cpu": cpu, "killed": killed, "resumed_from_ckpt": resumed,
                   "host": self.host, "finished_at": time.time()}
         # results before the ledger: the store is the truth
+        extra = {}
         if have_out and outcome in ("done", "returned"):
-            warm.push(self.b, self.run_id, out, self._pushed, log=self.log)
+            if follow:
+                # Keep the eligible paths so the exported draw can be checked
+                # even after GC removes the parent state and screened children.
+                from .sample import node_key
+                extra["survey_frame"] = [node_key(t, state.n) for t, _ in state.nodes]
+            if not level or follow:   # retain warm starts for the follow-up draw
+                warm.push(self.b, self.run_id, out, self._pushed, log=self.log)
             self.b.put_file(prefix + "/out.state", out)
         self.b.put_file(prefix + "/solver.log", logf)
         if os.path.exists(tracef):
@@ -436,7 +459,7 @@ class Worker:
         if outcome is not None:
             ok = self.b.update_unit(self.run_id, uid, {"status": outcome, "rc": rc, "wall": wall, "cpu": cpu,
                                                        "finished_at": result["finished_at"], "host": self.host,
-                                                       "resumed_from_ckpt": resumed},
+                                                       "resumed_from_ckpt": resumed, **extra},
                                     expect={"status": "leased", "attempt": attempt})
             if ok is None:
                 self.log(f"worker {self.name}: unit {uid} attempt {attempt} lost its lease; result discarded")
@@ -453,7 +476,10 @@ class Worker:
         inp, divesf, logf = (os.path.join(wd, x) for x in ("in.state", "dives.jsonl", "solver.log"))
         if not self.b.get_file(unit["in_key"], inp):
             raise RuntimeError(f"unit {uid}: no {unit['in_key']}")
-        warm.fetch(self.b, self.cfg.get("source_run", self.run_id), inp, log=self.log)
+        replay = self.cfg.get("dive", {}).get("replay")
+        missing = warm.fetch(self.b, self.cfg.get("source_run", self.run_id), inp, log=self.log)
+        if replay and missing:
+            raise RuntimeError(f"unit {uid}: replay missing {len(missing)} warm parent(s)")
         flags = list(self.sol["flags"])
         while "-F" in flags:
             k = flags.index("-F")
@@ -469,7 +495,7 @@ class Worker:
                     "QAP_EST_SAMPLE": str(self.cfg.get("dive", {}).get("sample", 1.0)),
                     "QAP_EST_SAMPLE_W": str(self.cfg.get("dive", {}).get("weights", "unif")),
                     "QAP_EST_BUDGET": str(unit["budget"]), "QAP_EST_DIVES": divesf,
-                    "QAP_EST_SEED": str(dive_seed(self.run_id, uid, attempt))})
+                    "QAP_EST_SEED": str(dive_seed(replay or self.run_id, uid))})
         # the dives run's other estimator settings (estimate-flow --dive-env: QAP_EST_MIN_DIVES,
         # QAP_EST_SAMPLE_DEPTHS, ...), the run's own, so every unit of it dives alike
         env.update({k: str(v) for k, v in self.cfg.get("dive", {}).get("env", {}).items()})
@@ -523,12 +549,13 @@ class Worker:
         outcome = None if lost else ("done" if rc == 0 and os.path.exists(divesf) else "failed")
         cpu = 0.0
         if os.path.exists(divesf):
-            for line in open(divesf):
-                try:
-                    x = json.loads(line)
-                    cpu += x.get("setup_cpu", 0.0) + x.get("cost", 0.0)
-                except ValueError:
-                    pass
+            with open(divesf) as rows:
+                for line in rows:
+                    try:
+                        x = json.loads(line)
+                        cpu += x.get("setup_cpu", 0.0) + x.get("cost", 0.0)
+                    except ValueError:
+                        pass
         prefix = unit_key(self.run_id, uid, f"a{attempt}")
         result = {"uid": uid, "attempt": attempt, "worker": self.name, "slot": slot, "rc": rc, "outcome": outcome,
                   "wall": wall, "cpu": cpu, "killed": killed, "host": self.host, "finished_at": time.time()}

@@ -1,0 +1,9 @@
+2026-12-13T19:55:04Z start: run sko42-rc-scale-auto, role worker, host i-0e9e11c8d3038b011
+2026-12-13T19:55:05Z machine: instance_type c7a.12xlarge az eu-north-1c lifecycle spot host i-0e9e11c8d3038b011 physical_cores 48 slots 48 run_slots 55 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 92 kernel 6.18.65-133.195.amzn2023.x86_64 
+2026-12-13T19:55:38Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.44.23 
+2026-12-13T19:56:03Z build ok: d3acbce3 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007fd45de00000) 
+2026-12-13T20:03:35Z gates: bruteforce pass 55s resume pass 11s parallel pass 15s regression pass 6s dnncheck pass 58s coord pass 307s 
+2026-12-13T20:03:36Z worker: 48 slots on run sko42-rc-scale-auto (running)
+2026-12-14T00:43:50Z worker: run sko42-rc-scale-auto finished (2891 units)
+2026-12-14T00:43:50Z end (exit 0)
+2026-12-14T00:43:51Z left the worker group qap-sko42-rc-scale-auto

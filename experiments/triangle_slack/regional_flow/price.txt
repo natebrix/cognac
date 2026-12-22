@@ -1,0 +1,8 @@
+Solver SHA-256 d85262d3405f4b19d039f1759603925e6c49f893215f05d69273dc2a7db59a1a, settings 839740acae6c0a8e. The last line records both raw traces.
+tai80b root, 60 DNN + 12 CP steps, RC off. Bounds include the offset.
+Lifted max |L| is 8215830.0 then 7444548.0. The ADMM normalization changes.
+weight     offset             QPB             DNN         CP best      CPU s  line kids
+     0          0  610181274.1633  454784539.8119  539704392.8488    330.576   c49   80
+   301   55780718  630313784.8892  470307295.2222  546116544.6760    317.750   c49   80
+change              +20132510.7259  +15522755.4103   +6412151.8272
+["d85262d3405f4b19d039f1759603925e6c49f893215f05d69273dc2a7db59a1a", {"settings": "839740acae6c0a8e", "solver_cpu_s": 330.576495, "node": "node 0 - 610181274.1633 454784539.8119 539704392.8488 818415043.0500 B 0 c49 80 330.573750", "dnn": "pid 83155 depth 0 fixes | first lb 454784539.8119 primal 207794318.1052 status hopeless iters 60 cpu 231.87 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 539704392.8488 rounds 1 iters 12 cpu 93.83 status iter_limit cp 1 active 235 stalled 0 gaveup 0 | cutoff 818415043.0500 fathomed 0 pool_out 8711 | hist 10:522660179.4661 12:539704392.8488"}, {"settings": "839740acae6c0a8e", "solver_cpu_s": 317.749511, "node": "node 0 - 574533066.8892 414526577.2222 490335826.6760 762634325.0500 B 0 c49 80 317.749365", "dnn": "pid 80111 depth 0 fixes | first lb 414526577.2222 primal 191854741.2854 status hopeless iters 60 cpu 222.25 warm 0 pool 0 kept 0 dropped 0 | cut 1 best 490335826.6760 rounds 1 iters 12 cpu 90.07 status iter_limit cp 1 active 237 stalled 0 gaveup 0 | cutoff 762634325.0500 fathomed 0 pool_out 8803 | hist 10:475384161.9601 12:490335826.6760"}]

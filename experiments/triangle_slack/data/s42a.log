@@ -1,0 +1,126 @@
+settings 85 hash 368472907ce7e76d
+setting dnn.maxgap 1 default policy
+setting dnn.giveup 0 flag policy
+setting dnn.warm 0 default policy
+setting dnn.giveup_warm 0 default policy
+setting dnn.ext 20 default policy
+setting dnn.gamma1 1 flag policy
+setting dnn.gamma 1 flag policy
+setting dnn.cheb 3 flag policy
+setting dnn.tight_lam 2 flag policy
+setting dnn.gap_ratio 0 default policy
+setting dnn.gu_zone 0 default policy
+setting dnn.beta 0.3 default policy
+setting dnn.refresh 40 flag policy
+setting dnn.warm_y 2 default policy
+setting dnn.beta_sched w=0.36 default policy
+setting dnn.cross 2 default policy
+setting dnn.cross_first 0 default policy
+setting dnn.lazycert 1 default policy
+setting dnn.amx 0 default policy
+setting ship.bits 32 default policy
+setting cut.zone 0 default policy
+setting cut.side 0 default policy
+setting cut.grid "" default policy
+setting cut.regions "" default policy
+setting cut.regions.hash "" default policy
+setting cut.rounds 12 default policy
+setting cut.iters 300 default policy
+setting cut.k 1000 default policy
+setting cut.stall 3 default policy
+setting cut.freeze 600 default policy
+setting cut.warmy 0 default policy
+setting cut.cp 100:1000 default policy
+setting cut.giveup "" default policy
+setting cut.cp_iters 0 default policy
+setting cut.handover "" default policy
+setting cut.cp_sweeps 1:1 default policy
+setting cut.cp_extrap "" default policy
+setting cut.cp_wc_gap 0 default policy
+setting cut.cp_wc_deficit 0 default policy
+setting cut.cp_lazycert 0 default policy
+setting cut.xbar 0 default policy
+setting pool.on 0 default policy
+setting dnn.retry 0 default policy
+setting branch.weighted 1 default policy
+setting branch.weight 0.5 default policy
+setting branch.xbar_lines 1 default policy
+setting branch.la_exp 0 default policy
+setting sb.k 4 default policy
+setting sb.shortlist xbar default policy
+setting sb.all 0 default policy
+setting sb.iters 150 default policy
+setting sb.screen "" default policy
+setting sb.power 1 default policy
+setting sb.exp "" default policy
+setting sb.early 0 default policy
+setting sb.reuse 0 default policy
+setting sb.gap 0 default policy
+setting est.xbar 0 default policy
+setting est.xbar_mix 0.1 default policy
+setting par.hash "" default policy
+setting QAP_EST_SEED "" default run
+setting QAP_EST_SURV "" default run
+setting QAP_EST_SAMPLE 1 default run
+setting QAP_EST_ALLOC auto default run
+setting QAP_EST_SAMPLE_W unif default run
+setting QAP_EST_BUDGET 0 default run
+setting QAP_EST_MIN_DIVES 1 default run
+setting QAP_EST_SAMPLE_DEPTHS "" default run
+setting QAP_EST_WARM_KEEP 8 default run
+setting QAP_EST_SPILL_MB 1000 default run
+setting QAP_EST_DIVES "" default run
+setting QAP_EST_DNN_TRACE 0 default run
+setting QAP_SB_PROGRESS "" default run
+setting QAP_DNN_WARM_DIR "" default run
+setting QAP_GUIDE_FILE "" default run
+setting QAP_ALLOW_UNKNOWN 0 default run
+setting par.file "" default run
+setting QAP_DNN_TRACE "" default diagnostic
+setting QAP_DNN_TRACE_HIST 0 default diagnostic
+setting QAP_NODE_TRACE "" default diagnostic
+setting QAP_SB_TRACE "" default diagnostic
+setting QAP_DNN_POOL_CHECK 0 default diagnostic
+setting QAP_EST_HIST dive_history_nug25_2.txt default diagnostic
+setting QAP_EST_CHILD_QPB 0 default diagnostic
+setting QAP_XBAR_DEBUG 0 default diagnostic
+objective values are even integers: fathoming tolerance 1.95
+instance /workspace/cognac/qaplib/sko42t.dat n=42 lapack=OpenBLAS (prefix 'scipy_')
+admm cross 2
+bsched kind 3 beta 4.76 (base 3.4) f 1.6667 t 60 w 1.4
+it    50 lb 15733.1600 (cert 15733.1600, margin 5.95e-07) primal 15716.2397 pres 3.80e-02 dY 6.53e-02 npos 769 cpu 4.56
+cp it    50 cert 15733.160033478853 hsum 158.334 cpcpu 0.26 cuts 1000 active 553 sum_nu 0.756508 viol 777 (max 1.090e-03/||G||, rnorm 1.270e-02) dstep 1.906e-03 | ms pstep 2.50 (100) hpass 0.10 (50) | pool 1000 sep 1 (last: violated 3512 max 0.0816 added 1000; total added 1000) sep 0.0 s
+it   100 lb 15747.9532 (cert 15747.9532, margin 5.87e-07) primal 15743.7129 pres 3.21e-02 dY 5.72e-02 npos 770 cpu 9.10
+cp it   100 cert 15747.953208167046 hsum 248.331 cpcpu 0.52 cuts 2000 active 579 sum_nu 1.1465 viol 613 (max 8.703e-04/||G||, rnorm 8.289e-03) dstep 1.176e-03 | ms pstep 2.53 (200) hpass 0.09 (100) | pool 2000 sep 2 (last: violated 2615 max 0.0239 added 1000; total added 2000) sep 0.0 s
+it   150 lb 15758.0841 (cert 15758.0841, margin 5.79e-07) primal 15750.6971 pres 2.93e-02 dY 5.26e-02 npos 774 cpu 13.64
+cp it   150 cert 15758.084145797979 hsum 334.143 cpcpu 0.79 cuts 2000 active 975 sum_nu 1.60078 viol 1029 (max 8.237e-04/||G||, rnorm 7.907e-03) dstep 9.589e-04 | ms pstep 2.54 (300) hpass 0.11 (150) | pool 2000 sep 2 (last: violated 2615 max 0.0239 added 1000; total added 2000) sep 0.0 s
+it   200 lb 15765.6459 (cert 15765.6459, margin 5.74e-07) primal 15762.5372 pres 2.66e-02 dY 4.81e-02 npos 776 cpu 18.16
+cp it   200 cert 15765.64592087957 hsum 394.743 cpcpu 1.06 cuts 2328 active 995 sum_nu 1.89118 viol 946 (max 7.630e-04/||G||, rnorm 6.402e-03) dstep 8.143e-04 | ms pstep 2.57 (400) hpass 0.12 (200) | pool 2328 sep 3 (last: violated 1274 max 0.0172 added 328; total added 2328) sep 0.0 s
+it   250 lb 15771.3462 (cert 15771.3462, margin 5.70e-07) primal 15769.1529 pres 2.52e-02 dY 4.52e-02 npos 774 cpu 22.30
+cp it   250 cert 15771.346157415988 hsum 445.851 cpcpu 1.31 cuts 2328 active 1100 sum_nu 2.13745 viol 1128 (max 6.722e-04/||G||, rnorm 5.801e-03) dstep 7.332e-04 | ms pstep 2.54 (500) hpass 0.12 (250) | pool 2328 sep 3 (last: violated 1274 max 0.0172 added 328; total added 2328) sep 0.0 s
+it   300 lb 15776.5036 (cert 15776.5036, margin 5.67e-07) primal 15775.1361 pres 2.36e-02 dY 4.29e-02 npos 778 cpu 26.45
+cp it   300 cert 15776.503581590559 hsum 487.465 cpcpu 1.57 cuts 2424 active 1118 sum_nu 2.33155 viol 1063 (max 5.626e-04/||G||, rnorm 4.931e-03) dstep 5.903e-04 | ms pstep 2.51 (600) hpass 0.13 (300) | pool 2424 sep 4 (last: violated 1159 max 0.0140 added 96; total added 2424) sep 0.0 s
+it   350 lb 15780.7552 (cert 15780.7552, margin 5.65e-07) primal 15780.6370 pres 2.23e-02 dY 4.08e-02 npos 781 cpu 30.88
+cp it   350 cert 15780.755157823349 hsum 522.567 cpcpu 1.85 cuts 2424 active 1173 sum_nu 2.49293 viol 1071 (max 4.674e-04/||G||, rnorm 4.335e-03) dstep 5.615e-04 | ms pstep 2.55 (700) hpass 0.14 (350) | pool 2424 sep 4 (last: violated 1159 max 0.0140 added 96; total added 2424) sep 0.0 s
+it   400 lb 15784.0256 (cert 15784.0256, margin 5.63e-07) primal 15784.8947 pres 2.15e-02 dY 3.96e-02 npos 780 cpu 35.33
+cp it   400 cert 15784.025636154896 hsum 552.613 cpcpu 2.13 cuts 2506 active 1205 sum_nu 2.62955 viol 1003 (max 4.061e-04/||G||, rnorm 3.827e-03) dstep 5.259e-04 | ms pstep 2.56 (800) hpass 0.14 (400) | pool 2506 sep 5 (last: violated 1085 max 0.0119 added 82; total added 2506) sep 0.0 s
+it   450 lb 15786.7752 (cert 15786.7752, margin 5.61e-07) primal 15788.2148 pres 2.08e-02 dY 3.84e-02 npos 782 cpu 39.66
+cp it   450 cert 15786.775182014288 hsum 579.094 cpcpu 2.40 cuts 2506 active 1235 sum_nu 2.74924 viol 1010 (max 3.800e-04/||G||, rnorm 3.444e-03) dstep 4.882e-04 | ms pstep 2.56 (900) hpass 0.14 (450) | pool 2506 sep 5 (last: violated 1085 max 0.0119 added 82; total added 2506) sep 0.0 s
+it   500 lb 15788.9652 (cert 15788.9652, margin 5.60e-07) primal 15790.4755 pres 2.02e-02 dY 3.71e-02 npos 785 cpu 43.86
+cp it   500 cert 15788.965190930188 hsum 602.502 cpcpu 2.65 cuts 2536 active 1260 sum_nu 2.85501 viol 967 (max 3.535e-04/||G||, rnorm 3.193e-03) dstep 4.611e-04 | ms pstep 2.54 (1000) hpass 0.15 (500) | pool 2536 sep 6 (last: violated 997 max 0.0119 added 30; total added 2536) sep 0.0 s
+it   550 lb 15791.1020 (cert 15791.1020, margin 5.58e-07) primal 15792.7753 pres 1.94e-02 dY 3.58e-02 npos 786 cpu 47.93
+cp it   550 cert 15791.101984968594 hsum 623.203 cpcpu 2.90 cuts 2536 active 1287 sum_nu 2.94914 viol 938 (max 3.670e-04/||G||, rnorm 2.889e-03) dstep 4.006e-04 | ms pstep 2.53 (1100) hpass 0.15 (550) | pool 2536 sep 6 (last: violated 997 max 0.0119 added 30; total added 2536) sep 0.0 s
+it   600 lb 15792.7919 (cert 15792.7919, margin 5.57e-07) primal 15795.4388 pres 1.88e-02 dY 3.47e-02 npos 787 cpu 52.16
+cp it   600 cert 15792.791910668842 hsum 641.738 cpcpu 3.16 cuts 2573 active 1304 sum_nu 3.03354 viol 890 (max 3.653e-04/||G||, rnorm 2.630e-03) dstep 3.449e-04 | ms pstep 2.52 (1200) hpass 0.15 (600) | pool 2573 sep 7 (last: violated 927 max 0.0125 added 37; total added 2573) sep 0.0 s
+it   650 lb 15794.4038 (cert 15794.4038, margin 5.56e-07) primal 15797.6734 pres 1.81e-02 dY 3.35e-02 npos 785 cpu 56.12
+cp it   650 cert 15794.403788596042 hsum 658.478 cpcpu 3.41 cuts 2573 active 1327 sum_nu 3.11003 viol 888 (max 3.601e-04/||G||, rnorm 2.414e-03) dstep 3.019e-04 | ms pstep 2.51 (1300) hpass 0.15 (650) | pool 2573 sep 7 (last: violated 927 max 0.0125 added 37; total added 2573) sep 0.0 s
+it   700 lb 15795.5827 (cert 15795.5827, margin 5.55e-07) primal 15799.8195 pres 1.78e-02 dY 3.26e-02 npos 780 cpu 60.23
+cp it   700 cert 15795.582655241969 hsum 673.676 cpcpu 3.67 cuts 2603 active 1340 sum_nu 3.17982 viol 849 (max 3.505e-04/||G||, rnorm 2.282e-03) dstep 3.013e-04 | ms pstep 2.51 (1400) hpass 0.15 (700) | pool 2603 sep 8 (last: violated 879 max 0.0119 added 30; total added 2603) sep 0.0 s
+it   750 lb 15797.0257 (cert 15797.0257, margin 5.55e-07) primal 15800.0731 pres 1.71e-02 dY 3.14e-02 npos 790 cpu 64.43
+cp it   750 cert 15797.025676814392 hsum 687.698 cpcpu 3.93 cuts 2603 active 1350 sum_nu 3.2445 viol 848 (max 3.361e-04/||G||, rnorm 2.122e-03) dstep 2.864e-04 | ms pstep 2.51 (1500) hpass 0.16 (750) | pool 2603 sep 8 (last: violated 879 max 0.0119 added 30; total added 2603) sep 0.0 s
+it   800 lb 15798.2013 (cert 15798.2013, margin 5.54e-07) primal 15801.7283 pres 1.65e-02 dY 3.05e-02 npos 791 cpu 68.58
+cp it   800 cert 15798.201321346824 hsum 700.547 cpcpu 4.19 cuts 2625 active 1352 sum_nu 3.30385 viol 829 (max 3.223e-04/||G||, rnorm 1.972e-03) dstep 2.846e-04 | ms pstep 2.51 (1600) hpass 0.16 (800) | pool 2625 sep 9 (last: violated 851 max 0.0110 added 22; total added 2625) sep 0.0 s
+admm cross: 0 extra certificates
+cutlb=15798.20132135 iters=800 active=1352 cpu=68.65
+dumped Y (1338649 doubles, m=34) to /tmp/sko42-data/s42a.Y.bin
+RESULT node=0 m=34 lb=15723.514645978577 primal=15754.345811437011 status=iter_limit iters=300 cpu=23.042 ms_per_iter=76.81 certs=2 cert_fail=0 refine=0 margin=6.08e-07 fathomed=0

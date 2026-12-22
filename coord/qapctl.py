@@ -33,7 +33,9 @@ files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
         units' messages. Terminate its instances apart: infra/phase1/cleanup.sh)
   python3 -m coord.qapctl unpublish RUN --backend B   (a finished or stopped run that should not be
         listed: out of the catalog, its public files deleted, marked private; its record stays)
-  python3 -m coord.qapctl purge-states RUN --backend B   (a stopped or finished run: delete its
+  python3 -m coord.qapctl retain-states RUN --backend B   (a paused, drained solve: keep remaining
+        unit files and warm parents through resume and finish, without releasing the queue)
+  python3 -m coord.qapctl purge-states RUN --backend B [--include-retained]   (a stopped or finished run: delete its
         unit state files, the bulk of its store; ledger, totals, results, logs, traces stay)
   python3 -m coord.qapctl results RUN --backend B   (a paused or stopped solve: its RESULTS block as
         far as it went, results.txt's format, to runs/RUN/results_partial.txt and stdout; the estimate
@@ -74,6 +76,7 @@ import os
 import shlex
 import subprocess
 import sys
+import threading
 import time
 
 if __package__ in (None, ""):
@@ -102,10 +105,12 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["init", "coordinator", "worker", "status", "pause", "resume", "local",
                                        "aws-setup", "requeue-leased", "revive", "publish", "unpublish", "nodes", "export", "stop",
-                                       "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results",
+                                       "retain-states", "purge-states", "dives", "estimate", "estimate-flow", "readout", "dives-export", "results",
                                        "params-v2"])
     p.add_argument("run", nargs="?")
     p.add_argument("--backend", required=True)
+    p.add_argument("--include-retained", action="store_true",
+                   help="purge-states: explicitly delete states protected by retain-states")
     p.add_argument("--instance")
     p.add_argument("--params", default="PARAM/default.par", help="relative to latest/")
     p.add_argument("--extra", default="", help="solver flags, e.g. '-s SYM/nug20.sym -F 19:7'")
@@ -118,7 +123,9 @@ def main(argv=None):
                         "prioritized via the prio lane and QAP_GUIDE_FILE until the incumbent reaches its objective")
     p.add_argument("--frontier-depth", type=int, default=0)
     p.add_argument("--sample-from", metavar="SRC", help="init: a sampled run of the paused run SRC's open nodes")
-    p.add_argument("--sample", metavar="D:N,...", help="init --sample-from: how many open nodes at each depth")
+    p.add_argument("--sample", metavar="D:N,...|level:D:K|rows:I:JS:RS:K", help="init --sample-from: subtree counts by depth, "
+                   "level:D:K for up to K children per parent or rows:I:JS:RS:K for rival rows RS under I:JS with K follow-ups. "
+                   "RS may also give one list per parent, recorded row first, e.g. rows:6:20,36:r75.r11.c49,r9.r75.c7:2")
     p.add_argument("--sample-by", metavar="DIVES_RUN", help="init --sample-from: the dives run whose estimates size "
                                                              "the nodes (default SRC's own)")
     p.add_argument("--sample-seed", type=int, default=1)
@@ -155,6 +162,8 @@ def main(argv=None):
     p.add_argument("--out", help="nodes: the file to write (.gz: gzipped); export: the directory to write "
                                  "nodes.txt.gz, dnn.txt.gz and manifest.json in (coord/export.py)")
     p.add_argument("--as", dest="as_run", help="dives: the new run's name")
+    p.add_argument("--replay-dives", metavar="ORIGINAL",
+                   help="dives: reuse first attempts and repeat interrupted units with ORIGINAL's first seeds")
     p.add_argument("--dive-b", default="0.4",
                    help="dives: b of the survivor weights exp(b x), x = shortfall / the depth's median (0: uniform); "
                         "aBETA: survivor weights exp(beta s), s the absolute shortfall (experiments/estimator_replay/dnn_law.py); "
@@ -186,6 +195,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.allow_legacy_state and a.command != "params-v2" and not (a.command in ("init", "local") and a.sample_from):
         p.error("--allow-legacy-state requires params-v2 or --sample-from")
+    if a.include_retained and a.command != "purge-states":
+        p.error("--include-retained is only for purge-states")
     b = open_backend(a.backend)
 
     if a.command == "aws-setup":
@@ -204,9 +215,24 @@ def main(argv=None):
             from coord.sample import parse_plan
             if not a.sample:
                 p.error("--sample-from needs --sample D:N,...")
-            sample = {"src": a.sample_from, "by": a.sample_by, "plan": parse_plan(a.sample),
-                      "seed": a.sample_seed, "mix": a.sample_mix, "power": a.sample_power,
-                      "allow_legacy_state": a.allow_legacy_state}
+            if a.sample.startswith("rows:"):
+                from coord.row_sample import design
+                if a.sample_by:
+                    p.error("rows requires no --sample-by")
+                sample = design(a.sample, a.sample_from, a.sample_seed)
+            elif a.sample.startswith("level:"):
+                fields = a.sample.split(":")[1:]
+                if len(fields) != 2 or not all(x.isdecimal() and int(x) > 0 for x in fields) or a.sample_by:
+                    p.error("expected level:DEPTH:COUNT with positive integers, without --sample-by")
+                sample = {"src": a.sample_from, "level": int(fields[0]), "per_parent": int(fields[1]),
+                          "seed": a.sample_seed}
+            else:
+                sample = {"src": a.sample_from, "by": a.sample_by, "plan": parse_plan(a.sample),
+                          "seed": a.sample_seed, "mix": a.sample_mix, "power": a.sample_power}
+            if a.allow_legacy_state:
+                sample["allow_legacy_state"] = True
+        elif a.sample:
+            p.error("--sample requires --sample-from")
         init_run(b, a.run, a.instance, a.params, shlex.split(a.extra), env, a.ub, cfg_from(a),
                  a.solver, a.frontier_depth, log=log, visibility=a.visibility, sample=sample,
                  guide_sln=a.guide)
@@ -246,39 +272,65 @@ def main(argv=None):
         return 0 if out is not None else 3
     if a.command == "worker":
         run = a.run
+        # one drain for every run this worker goes through (--follow): a SIGTERM or SIGINT while it waits
+        # between two runs sets it (the last Worker's handler), and it exits before going on to any run
+        stop = threading.Event()
         while True:
             w = Worker(b, run, a.slots, solver=a.solver, workdir=a.workdir, log=log,
-                       exit_when_idle=a.exit_when_idle, follow=a.follow)
+                       exit_when_idle=a.exit_when_idle, follow=a.follow, draining=stop)
             w.run_forever()
             r = b.get_run(run) or {}
             nxt = r.get("dives_run")
             dec = r.get("decision") if r.get("config", {}).get("kind") == "dives" else None
-            if a.follow and not w.draining.is_set() and r.get("status") == "stopped" and dec \
+            if a.follow and not stop.is_set() and r.get("status") == "stopped" and dec \
                     and dec.get("verdict") == "solve":
                 # the estimate's decision point stopped the dives for the solve (coord/dives.py): back
                 # to the source run, which the estimate-flow resumed before stopping this one
-                src = r["config"]["source_run"]
+                src, st = r["config"]["source_run"], None
                 for _ in range(720):
-                    if (b.get_run(src) or {}).get("status") == "running":
+                    st = (b.get_run(src) or {}).get("status")
+                    # finished: resumed with nothing open, the solve finished at once, between two looks
+                    # here (its tree closed while it was paused: its workers take its queued units until
+                    # their next look at it, every 10 s); waiting for running, a worker waited an hour
+                    if st in ("running", "finished", "stopped") or stop.is_set():
                         break
                     time.sleep(5)
                 else:
                     log(f"worker: {run} stopped for the solve, but {src} did not resume in an hour")
                     return 1
+                if stop.is_set():
+                    return 0
+                if st != "running":
+                    log(f"worker: {run}'s estimate decided to solve, but {src} is {st} already: nothing to go back to")
+                    return 0
                 log(f"worker: {run}'s estimate decided to solve: back to {src}")
                 run = src
                 continue
-            if not a.follow or w.draining.is_set() or r.get("status") != "paused" or not nxt:
+            if not a.follow or stop.is_set() or r.get("status") != "paused" or not nxt:
                 return 0
             # --follow: the run paused for an estimate (qapctl estimate-flow): on to its dives run,
             # which exists once the run's units have returned and merged
+            st = None
             for _ in range(720):
                 if b.get_run(nxt) is not None:
+                    break
+                # no dives run if the paused run's tree closed while its units returned (estimate-flow
+                # finishes it), or if it was resumed or stopped meanwhile
+                st = (b.get_run(run) or {}).get("status")
+                if st != "paused" or stop.is_set():
                     break
                 time.sleep(5)
             else:
                 log(f"worker: {run} paused for {nxt}, which did not appear in an hour")
                 return 1
+            if stop.is_set():
+                return 0                  # drained while it waited, whatever came of the run meanwhile
+            if b.get_run(nxt) is None:
+                if st == "running":
+                    log(f"worker: {run} resumed before {nxt} was made: back to it")
+                    continue
+                log(f"worker: {run} paused for {nxt}, but is {st} without it")
+                return 0
             log(f"worker: {run} paused for its estimate: on to {nxt}")
             run = nxt
     if a.command == "dives-export":
@@ -328,7 +380,7 @@ def main(argv=None):
         if not a.as_run:
             p.error("dives: --as NEW is required")
         init_dives(b, a.run, a.as_run, dive_b=a.dive_b, budget=a.budget, log=log, sample=a.dive_sample,
-                   weights=a.dive_weights, env=dive_env(a, p))
+                   weights=a.dive_weights, env=dive_env(a, p), replay=a.replay_dives)
         return 0
     if a.command == "estimate":
         from coord.dives import estimate_run
@@ -341,8 +393,10 @@ def main(argv=None):
         return export_run(b, a.run, a.out, log=log)
     if a.command == "stop":
         return stop_run(b, a.run, log=log)
+    if a.command == "retain-states":
+        return retain_states(b, a.run, log=log)
     if a.command == "purge-states":
-        return purge_states(b, a.run, log=log)
+        return purge_states(b, a.run, log=log, include_retained=a.include_retained)
     if a.command == "results":
         return partial_results(b, a.run, log=log)
     if a.command == "requeue-leased":
@@ -437,7 +491,27 @@ def partial_results(b, run_id, log=print):
     return 0
 
 
-def purge_states(b, run_id, log=print):
+def retain_states(b, run_id, log=print):
+    """Keep the remaining state files of one solve, before resuming it."""
+    run = b.get_run(run_id)
+    if not run or run.get("status") != "paused" or run["config"].get("kind") == "dives":
+        log(f"run {run_id}: retain-states requires a paused solve")
+        return 1
+    counts = b.count_by_status(run_id)
+    if not counts.get("queued") or any(n for s, n in counts.items() if s not in ("queued", "merged")):
+        log(f"run {run_id}: expected queued work and all other units merged, got {counts}")
+        return 1
+    # A separate run field survives restarts without replacing config or being copied to dives.
+    b.update_run(run_id, {"retain_states": True})
+    saved = b.get_run(run_id)
+    if not saved.get("retain_states") or saved.get("status") != "paused":
+        log(f"run {run_id}: could not confirm retention on a paused solve")
+        return 1
+    log(f"run {run_id}: retention enabled for unit and parent states, still paused")
+    return 0
+
+
+def purge_states(b, run_id, log=print, include_retained=False):
     """delete a stopped or finished run's unit state files (in.state, each
     attempt's out.state, checkpoints) and parent states (warm/): the bulk of
     its store, which nothing reads once the run is over. The ledger, the
@@ -446,12 +520,17 @@ def purge_states(b, run_id, log=print):
     if run is None or run.get("status") not in ("stopped", "finished"):
         log(f"run {run_id} is {run and run.get('status')}: purge-states is for a stopped or finished run")
         return 1
+    if run.get("retain_states") and not include_retained:
+        log(f"run {run_id}: retained states protected, use --include-retained to delete them")
+        return 1
     keys = [k for k in b.list(run_key(run_id, "units") + "/")
             if k.endswith(".state") or k.endswith("ckpt.nodes.txt") or k.endswith("ckpt.trace.txt")]
     keys += b.list(run_key(run_id, "warm") + "/")   # the parent states (coord/warm.py)
-    b.delete_many(keys)
-    log(f"run {run_id}: {len(keys)} unit state files and parent states deleted")
-    return 0
+    failed = b.delete_many(keys) or []
+    log(f"run {run_id}: {len(keys) - len(failed)} unit state files and parent states deleted"
+        + (f"; {len(failed)} not deleted (first {failed[0][0]}: {failed[0][1]}): run purge-states again"
+           if failed else ""))
+    return 1 if failed else 0
 
 
 def write_nodes(b, run_id, out, log=print):

@@ -118,11 +118,49 @@ def decision_text(d):
     return f"decision check: {cost}, within the {d['frac']:.0%} an estimate may cost: the dives go on"
 
 
+def _replay_units(b, src, original, cfg, units, totals, solver):
+    """Reuse only first draws from an estimate made with per-attempt seeds."""
+    check_queue_name(original)
+    old = b.get_run(original) or {}
+    prior = old.get("config", {})
+    if (old.get("status") != "finished" or prior.get("kind") != "dives" or prior.get("source_run") != src
+            or prior.get("dive", {}).get("replay") or old.get("solver") != solver):
+        raise SystemExit(f"dives: {original} must be an original finished estimate of {src} with the same solver")
+    if (json.loads(b.get_bytes(run_key(original, "source_totals.json")) or b"{}") != totals
+            or any(b.get_bytes(run_key(src, f)) != b.get_bytes(run_key(original, f))
+                   for f in ("params.par", "instance.dat", "incumbent.json"))):
+        raise SystemExit("dives: source totals, inputs or incumbent have changed")
+    if (any(cfg["dive"][k] != prior["dive"].get(k) for k in ("b", "weights", "sample", "env"))
+            or cfg["budget"] != prior["budget"] or "QAP_EST_SEED" in cfg["dive"]["env"]):
+        raise SystemExit("dives: replay requires the same dive settings and budget, with per-unit seeds")
+    previous = {u["uid"]: u for u in b.all_units(original)}
+    if set(previous) != {u["uid"] for u in units}:
+        raise SystemExit("dives: the queued frontier differs from the original estimate")
+    for u in units:
+        a = previous[u["uid"]]
+        if (a["status"] != "merged" or a["attempt"] < 1 or a.get("warm", []) != u.get("warm", [])
+                or any(a.get(k) != u.get(k) for k in ("in_key", "nodes", "by_depth"))):
+            raise SystemExit(f"dives: incomplete or changed unit {u['uid']}")
+    return previous
+
+
+def _reuse(b, original, new, doc, trace):
+    """Keep statistical cost in the sample but charge no new worker CPU or wall time."""
+    uid = doc["uid"]
+    for name in (["dives.jsonl", "trace.txt"] if trace else ["dives.jsonl"]):
+        data = b.get_bytes(unit_key(original, uid, "a1", name))
+        if data is None or (name == "dives.jsonl" and not data.strip()):
+            raise SystemExit(f"dives: missing {original}/{uid}/a1/{name}")
+        b.put_bytes(unit_key(new, uid, "a1", name), data)
+    doc.update(status="done", attempt=1, cpu=0.0, wall=0.0, reused=True)
+
+
 def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, weights="unif", env=None,
-               decide=None):
+               decide=None, replay=None):
     """create run NEW: a dives unit for every queued unit of SRC (paused, nothing leased). env: more
     estimator settings for every unit (QAP_EST_* only), kept in the run's config; decide: the decision
-    point's share (estimate_flow), kept there too, for the readouts"""
+    point's share (estimate_flow), kept there too, for the readouts. replay: reuse original first
+    attempts and repeat interrupted units in that same seed namespace."""
     env = dict(env or {})
     bad = [k for k in env if not DIVE_ENV.match(k)]
     if bad:
@@ -149,23 +187,28 @@ def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, we
                 "dive": {"b": str(dive_b), "sample": sample, "weights": weights, "env": env, "decide": decide}})
     if budget is not None:
         cfg["budget"] = budget
-    for name in ("instance.dat", "params.par", "incumbent.json"):
-        data = b.get_bytes(run_key(src, name))
-        if data is not None:
-            b.put_bytes(run_key(new, name), data)
     meta = json.loads(b.get_bytes(run_key(src, "totals.json")) or b"{}")
     expected = expected_units(s, meta)
     if expected is not None and len(units) + meta.get("units_merged", 0) != expected:
         raise SystemExit(f"dives: {src} has an incomplete queue, retry after its status index catches up")
     tk = meta.get("totals_key", run_key(src, "totals.state"))
+    totals = {"src": src, "totals_key": tk, "last_seq": meta.get("last_seq", 0)}
+    if replay:
+        if not s.get("dives_run"):
+            raise SystemExit("dives: replay requires an existing primary estimate")
+        previous = _replay_units(b, src, replay, cfg, units, totals, s["solver"])
+        reuse = sum(a["attempt"] == 1 for a in previous.values())
+        cfg["dive"].update(replay=replay, reused=reuse, units=len(units), open=sum(u["nodes"] for u in units))
+        log(f"dives: reusing {reuse} units of {replay}, repeating {len(units) - reuse} original draws")
+    for name in ("instance.dat", "params.par", "incumbent.json"):
+        data = b.get_bytes(run_key(src, name))
+        if data is not None:
+            b.put_bytes(run_key(new, name), data)
     b.put_bytes(run_key(new, "totals.state"), b.get_bytes(tk))     # SRC's work so far, for the status
     b.put_bytes(run_key(new, "totals.json"), json.dumps({"last_seq": 0}).encode())
-    b.put_bytes(run_key(new, "source_totals.json"), json.dumps({"src": src, "totals_key": tk,
-                                                                "last_seq": meta.get("last_seq", 0)}).encode())
+    b.put_bytes(run_key(new, "source_totals.json"), json.dumps(totals).encode())
     inc = json.loads(b.get_bytes(run_key(src, "incumbent.json")) or b"{}")
     b.create_queues(new)
-    if not s.get("dives_run"):      # (estimate-flow sets it at the pause; a hand-made dives run, here)
-        b.update_run(src, {"dives_run": new})
     now = time.time()
     # in a random order, in one lane: every dives unit takes about the same wall time (its budget), and a
     # dives run read part-way then has a random part of SRC's units done, whose open nodes stand for
@@ -179,12 +222,19 @@ def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, we
                                  "in_key") if k in u}
         doc.update({"run": new, "status": "queued", "attempt": 0, "budget": cfg["budget"], "created": now,
                     "lane": "large", "warm": u.get("warm", []), "pilot": i < npilot})
+        if replay:
+            prior = previous[u["uid"]]
+            doc["pilot"] = prior.get("pilot", False)
+            if prior["attempt"] == 1:
+                _reuse(b, replay, new, doc, env.get("QAP_EST_DNN_TRACE") == "1")
         plan.append(doc)
     # A restarted coordinator must see exactly this sample and pilot, including any
     # entries that had not yet reached the ledger when the initializer was interrupted.
     b.put_bytes(run_key(new, "initial.json"), json.dumps(plan).encode())
     b.put_run(new, {"run_id": new, "status": "initializing", "initial_units": None, "created": now,
                     "incumbent": inc, "visibility": "private", "queues": "run", "config": cfg, "solver": s["solver"]})
+    if not s.get("dives_run"):
+        b.update_run(src, {"dives_run": new})
     from .coordinator import Coordinator
     Coordinator(b, new, log=log)
     log(f"dives: run {new} from {src}: {len(units)} units, {sum(u['nodes'] for u in units)} open nodes, "
@@ -207,15 +257,21 @@ def queue_dives(b, run_id, plan):
             have = b.get_unit(run_id, uid)
             if not have or any(have[k] != doc[k] for k in ("in_key", "nodes", "pilot")):
                 raise ValueError(f"unit {uid} does not match its initial dives plan")
+            if have.get("reused", False) != doc.get("reused", False):
+                raise ValueError(f"unit {uid} has inconsistent replay status")
             if have.get("sent_at"):
                 continue
+        if doc.get("reused"):
+            continue   # archived first draw already staged, nothing to send
         b.send(run_id, doc["lane"], {"run": run_id, "uid": uid})
         b.update_unit(run_id, uid, {"sent_at": time.time()})
     return len(plan)
 
 
-def dive_seed(run_id, uid, attempt):
-    return zlib.crc32(f"{run_id}/{uid}/{attempt}".encode())
+def dive_seed(run_id, uid):
+    # A fresh draw on retry favors work that finishes before the next drain.
+    # Preserve the old first draw, including its literal attempt-one suffix.
+    return zlib.crc32(f"{run_id}/{uid}/1".encode())
 
 
 def read_lines(text, samples=None):
@@ -336,6 +392,10 @@ def report(e):
         f"{e['strata']} open nodes ({e['with_survivors']} with children that branch), {e['dives']} dives in "
         f"{e['dived']} of them, deepest dive node at depth {e['deepest_dive']}; estimator {_cpu(e['estimator_cpu'])}",
     ]
+    if e.get("replay"):
+        lines.append(f"Reused {e['reused']} first draws from {e['replay']}. "
+                     f"New merged work took {_cpu(e['estimator']['merged_cpu'])}. "
+                     "The estimator total includes reused records.")
     if e.get("open_nodes") and e.get("open_sampled", 0) < e["open_nodes"]:
         lines.append(f"{e['open_sampled']:,} of the {e['open_nodes']:,} open nodes sampled (each weighted 1/pi)")
     if e.get("jackknife_cpu") is not None:
@@ -583,6 +643,10 @@ def estimate_run(b, run_id, out=None, log=print, save=True, cache=None, decide=N
     samples = []
     merged, keys, pending_open = [], {}, {}
     units = b.all_units(run_id)
+    plan = r["config"].get("dive", {})
+    if plan.get("replay") and (len(units) != plan["units"] or
+                               sum(u.get("reused", False) for u in units) != plan["reused"]):
+        raise RuntimeError("dives: incomplete replay ledger")
     # what the estimator has spent: the merged units' CPU (the decision point; its pilot below)
     spend = {"merged": sum(1 for u in units if u.get("status") == "merged"),
              "merged_cpu": sum(float(u.get("cpu") or 0.0) for u in units if u.get("status") == "merged")}
@@ -597,6 +661,8 @@ def estimate_run(b, run_id, out=None, log=print, save=True, cache=None, decide=N
                 if cache is not None and data is not None:
                     cache[ck] = data
         if data is None:
+            if plan.get("replay") and u.get("status") == "merged":
+                raise RuntimeError(f"dives: missing merged result for {u['uid']}")
             for d, n in _open_by_depth(u).items():
                 pending_open[d] = pending_open.get(d, 0) + n
             continue
@@ -613,6 +679,10 @@ def estimate_run(b, run_id, out=None, log=print, save=True, cache=None, decide=N
         e["open_sampled"] = sum(x.get("kept", 0) for x in samples)
     pending = len(units) - len(merged)
     e["units"], e["units_pending"] = len(units), pending
+    if plan.get("replay"):
+        e.update(replay=plan["replay"], reused=plan["reused"])
+        if not pending and (e.get("open_nodes") != plan["open"] or e.get("open_sampled") != len(strata)):
+            raise RuntimeError("dives: replay counts disagree with the original frontier")
     # the pending units still running are not a random part: a unit runs longer when its open nodes
     # branch (setup bounds every child, then dives), so the last to merge hold the large subtrees
     # (tai50b-est-261119 at 06:05: its 7 pending units were the 7 depth-4 nodes that branch, under which

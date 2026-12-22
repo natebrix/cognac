@@ -1,0 +1,34 @@
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -2192,4 +2192,22 @@
+       }
+     }
++    // Only observe the decision. Complete all 300 iterations, including
++    // after a successful proof, and compare the exported states with no probe.
++    if (it == 50 && par.rc_out && par.L_add && !yc && !par.elim &&
++        !par.prototype_cert && !w.want_red && m <= RCBound::max_free) {
++      const double begin = thread_cpu(), delta = w.delta_rel;
++      RCCertificate candidate;
++      CertInfo fresh;
++      const double value = certify(w, Zc, scale, (double)sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, fresh);
++      if (!fresh.chol_ok || !std::isfinite(value) || !(fresh.margin >= 0)) abort();
++      extract_rc(w, w.L, Zc, scale, par.frozen_shift, par.frozen_hsum, fresh, candidate);
++      w.delta_rel = delta;
++      RCBound search;
++      if (!search.init(candidate, A, B, C, par.frozen_shift, cutoff)) abort();
++      const bool proof = search.improve(floor(cutoff), 20000) > cutoff;
++      printf("shadow best=%.17g gl=%.17g fixed_gl=%.17g visits=%lld leaves=%lld closed=%d "
++             "before_s=%.6f probe_s=%.6f\n", best, nextafter(value + shift, -HUGE_VAL), search.fixed_gl,
++             search.nodes, search.leaves, (int)proof, begin-t0, thread_cpu()-begin);
++    }
+     cross_predict();
+   }
+--- a/latest/save.C
++++ b/latest/save.C
+@@ -43,5 +43,5 @@
+     int kept = 0;
+     DNNResult f;
+-    for (int cap : {10, 50, 110, 300}) {
++    for (int cap : {300}) {
+       c.p.max_iter = cap;
+       RCCertificate cert;

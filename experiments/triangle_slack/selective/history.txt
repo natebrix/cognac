@@ -1,0 +1,10 @@
+tai60b-live historical node trace. Narrow means 1 to min(10, m//4) recorded children.
+Direct child CPU only. A leaf is a child with no descendants.
+free     branches  narrow  children  leaves   leaf h  branches below   branch h
+58-60           8       1         5       5     0.23               0       0.00
+57             12       4        21      21     2.31               0       0.00
+51-56          63      58       161     108    14.28              53       9.27
+41-50          88      82       177     108     4.50              69       6.01
+40              2       2         6       6     0.08               0       0.00
+all           173     147       370     248    21.41             122      15.29
+Narrow branches with exactly one child 65

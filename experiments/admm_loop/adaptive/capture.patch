@@ -1,0 +1,26 @@
+--- a/latest/bnb.C
++++ b/latest/bnb.C
+@@ -1731,6 +1731,23 @@
+             if ((rc_visits || rc_child_visits) && DELTA > 0 && m <= RCBound::max_free)
+               dp.rc_out = &cert;
+             DNNWarm *wc = new DNNWarm(*save);
++	    if (const char *file = getenv("SAVE_CP_INPUT")) {
++              const size_t nn = (size_t)(m*m+1)*(m*m+1);
++              if (m != 57 || wc->m!=m || wc->Y.size()!=nn || wc->Z.size()!=nn ||
++                  !cp.pool_in || !pool_kept || cp.pool_in->cuts.empty()) exit(3);
++              const std::string txt = dnn_pool_encode(*cp.pool_in);
++              FILE *f = fopen(file, "wbx");
++              if (!f || fwrite(&m,sizeof(int),1,f)!=1 ||
++                  fwrite(&r.lb,sizeof(double),1,f)!=1 ||
++                  fwrite(&r.primal,sizeof(double),1,f)!=1 ||
++                  fwrite(&wc->scale,sizeof(double),1,f)!=1 ||
++                  fwrite(wc->Y.data(),sizeof(double),nn,f)!=nn ||
++                  fwrite(wc->Z.data(),sizeof(double),nn,f)!=nn ||
++                  fwrite(txt.data(),1,txt.size(),f)!=txt.size() || fclose(f)) exit(4);
++              fprintf(stderr, "CAPTURE m=%d lb=%.17g primal=%.17g scale=%.17g it=%d cpu=%.6f pool=%zu kept=%d bytes=%zu cutoff=%.17g shift=%.17g\n",
++                      m,r.lb,r.primal,wc->scale,r.iterations,r.cpu,cp.pool_in->cuts.size(),pool_kept,txt.size(),inc-DELTA,qr->shift);
++              exit(0);
++            }
+             DNNCutResult cr = dnn_cut_cp(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, cp, wc, r.lb, r.primal);
+             if (dp.rc_out && cr.status != DNN_ERROR && cr.iterations > 0 && cr.best_lb <= inc - DELTA)
+               rc.apply(cert, *qr, node, q, s, rc_visits, cr);

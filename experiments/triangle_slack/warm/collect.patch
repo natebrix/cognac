@@ -1,0 +1,171 @@
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -1734,6 +1734,8 @@
+                        !par.child_bounds && (!par.ycuts || cp_lazy_env > 0);
+   std::vector<double> lz_Z;                 // the stored multiplier with the best polyhedral estimate
+   bool lz_have = false, lz_exit = false;    // stored; the run stopped on a check that skipped the test
++  const int sample_at = yc && getenv("SAMPLE_FILE") ? atoi(getenv("SAMPLE_IT")) : 0;
++  double sample_time = -1;
+   double lz_pen = 0;                        // the semidefinite penalty of the last full certificate
+   double lz_est = -HUGE_VAL;                // this check's estimate (unshifted)
+   double lz_best_proxy = -HUGE_VAL, lz_best_est = -HUGE_VAL;   // running maxima (shifted)
+@@ -1984,6 +1986,23 @@
+       res.refinements++;
+       if (l2 > lbs) { lbs = l2; ci = c2; if (w.want_red) red_cur = w.red; }
+     }
++    // Optional integer residual for a second offline diagnostic. Take the
++    // modified objective before restoring L. Skip a refined or lazy iterate.
++    if (sample_at && it == sample_at && getenv("DUMP_RESIDUAL")) {
++      if (!cp_swapped || lazy_this || !ci.chol_ok || res.refinements ||
++          !std::isfinite(ci.poly) || fabs(ci.poly) >= 1e12) abort();
++      const size_t count = (size_t)n1 * n1;
++      std::vector<long long> M(count);
++      for (size_t u = 0; u < count; u++) {
++        const double x = w.L[u] + scale * Zc[u];
++        if (!std::isfinite(x) || fabs(x) >= 1e12) abort();
++        M[u] = (long long)floor(256 * x);
++      }
++      const std::string path = std::string(getenv("SAMPLE_FILE")) + ".residual";
++      FILE *f = fopen(path.c_str(), "wbx");
++      if (!f || fwrite(M.data(), sizeof(long long), count, f) != count || fclose(f)) abort();
++      printf("RESIDUAL poly %.17g shift %.17g margin %.17g\n", ci.poly, shift_c, ci.margin);
++    }
+     if (cp_swapped) { std::swap(w.L, w.Lcp); w.maxL_cert = maxabs; }
+     // CP-ADMM: the bound of the cut-modified objective less h'mu (rounded up by
+     // the hook), rounded down; lb = lbs + shift below rounds down once more
+@@ -2029,6 +2048,19 @@
+       const double cv = lbs > -HUGE_VAL ? nextafter(lbs + shift, -HUGE_VAL) : -HUGE_VAL;
+       printf("cp it %5d cert %.17g hsum %.6g cpcpu %.2f %s\n", it, cv, cp_hsum, cp_cpu, t.c_str());
+     }
++    // Pair the multipliers with this check before a possible guard restore.
++    if (sample_at && it >= sample_at) {
++      if (lazy_this) abort();
++      if (it == sample_at) {
++        sample_time = thread_cpu() - t0;
++        yc->snapshot(0, scale, beta);
++      }
++      const double elapsed = thread_cpu() - t0;
++      printf("CHECK %d current %.17g best %.17g hsum %.17g cpu %.9f\n", it,
++             nextafter(lbs + shift, -HUGE_VAL), best, cp_hsum, elapsed);
++      fflush(stdout);
++      if (sample_time >= 0 && elapsed - sample_time >= 6) { status = DNN_STALLED; break; }
++    }
+     if (ex_revert) {
+       // the jump lost: back to the state of before it, half the factor
+       memcpy(Y, ex_Ysg.data(), (size_t)n1 * n1 * sizeof(double));
+--- a/latest/dnncut.C
++++ b/latest/dnncut.C
+@@ -1113,6 +1113,20 @@
+     out.cpu = CutProjector::tcpu() - t0;
+     return out;
+   }
++  if (getenv("SAMPLE_FILE") && pj.snapped[0]) {
++    // Further separations only append cuts. Ignore everything after the snapshot.
++    std::vector<Cut> ex;
++    for (size_t t = 0; t < pj.snap_nu[0].size(); t++) {
++      Cut c = pj.pool[pj.cuts[t].src];
++      c.mu = (double)(pj.snap_f[0] * (long double)pj.snap_nu[0][t]);
++      if (c.mu > 0) ex.push_back(c);
++    }
++    DNNPool sampled;
++    export_pool(ex, regions, free_orig, *cp.other_orig, cp.side, sampled);
++    FILE *fp = fopen(getenv("SAMPLE_FILE"), "wx");
++    if (!fp || fprintf(fp, "%s\n", dnn_pool_encode(sampled).c_str()) < 0 || fclose(fp)) abort();
++    printf("SNAPSHOT cuts %zu regions %zu\n", sampled.cuts.size(), sampled.regions.size());
++  }
+   out.iterations = res.iterations;
+   out.rounds = pj.n_sep;
+   out.best_lb = std::max(first_lb, res.lb);
+--- a/latest/dnntest.C
++++ b/latest/dnntest.C
+@@ -71,6 +71,9 @@
+ #include "assign.h"
+ #include "util.h"
+ #include "dnn.h"
++#include "dnncut.h"
++#include <fstream>
++#include <sstream>
+ #include "settings.h"
+ #include <iostream>
+
+@@ -138,6 +141,37 @@
+   reduceQAP(q, &qr, node);
+   // eliminated assignments (original indices), as an m x m mask in local ones
+   DNNParams par = par0;
++  par.beta_sched = "w=0.36,wc=2.88";
++  par.lazycert = par.cp_lazycert = 0;
++  const int hand = n == 50 ? 2400 : 1000;
++  DNNCutParams cp;
++  cp.warm_primal = 1;
++  cp.cp_iters = hand;
++  if (n == 50) {
++    cp.cp_sweeps = 2;
++    cp.cp_wc_gap = 150000;
++    cp.cp_extrap = 100;
++  }
++  if (!getenv("REGIONS") || !getenv("PREFIX") || child.empty()) return false;
++  std::ifstream reg(getenv("REGIONS"));
++  for (std::string line; std::getline(reg, line); ) {
++    std::istringstream is(line);
++    std::vector<int> v;
++    for (int i; is >> i; ) v.push_back(i);
++    if (!v.empty()) cp.regions.push_back(v);
++  }
++  if (cp.regions.empty()) return false;
++  std::vector<int> rows, cols;
++  auto indices = [&]() {
++    rows.clear(); cols.clear();
++    for (int i = 0; i < n; i++) {
++      if (node.p[i] == NONE) rows.push_back(i);
++      if (node.pinv[i] == NONE) cols.push_back(i);
++    }
++    cp.other_orig = &cols;
++  };
++  indices();
++  unsetenv("SAMPLE_FILE");
+   std::vector<unsigned char> mask;
+   if (elims != "-" && !elims.empty()) {
+     const int m = n - node.nfix;
+@@ -190,6 +224,13 @@
+   if (parent_iters > 0 && !child.empty()) { ppar.max_iter = parent_iters; ppar.hopeless_after = 0; }
+   DNNResult r = dnn_bound(qr.A, qr.B, qr.C, qr.shift - ext_const, cutoff, ppar, NULL,
+                           (child.empty() && !print_xbar && dumpy.empty()) ? NULL : &warm);
++  DNNPool parent;
++  cp.pool_out = &parent;
++  auto phase = dnn_cut_cp(qr.A, qr.B, qr.C, qr.shift, cutoff, ppar, rows, n, cp, &warm, r.lb, r.primal);
++  printf("PARENT first %.17g best %.17g iterations %d pool %zu cpu %.6f cutoff %.17g\n",
++         r.lb, phase.best_lb, phase.iterations, parent.cuts.size(), phase.cpu, cutoff);
++  fflush(stdout);
++  if (phase.status == DNN_ERROR || parent.cuts.empty()) return false;
+   if (!dumpy.empty() && !warm.Y.empty()) {
+     std::string path = dumpy + ".Y.bin";
+     FILE *f = fopen(path.c_str(), "wb");
+@@ -273,7 +314,27 @@
+     pass++;
+     printf("CHILD-PASS %d start=%c\n", pass, mode);
+     fflush(stdout);
+-    DNNResult rc = dnn_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, pc, mode == 'c' ? NULL : &cw);
++    if (mode != 'b' || cw.Y.empty()) return false;
++    indices();
++    DNNWarm save;
++    DNNPool mid;
++    cp.pool_in = &parent;
++    cp.pool_out = &mid;
++    int kept = 0, dropped = 0;
++    auto rc = dnn_pool_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, pc, rows, n, cp, &cw, &save, &kept, &dropped);
++    printf("FROZEN %s bound %.17g kept %d dropped %d cpu %.6f\n", one.c_str(), rc.lb, kept, dropped, rc.cpu);
++    if (rc.status == DNN_ERROR) return false;
++    if (rc.status != DNN_FATHOMED) {
++      if (!kept) cp.pool_in = NULL;
++      cp.pool_out = NULL;
++      cp.cp_iters = hand + 4000;
++      std::string tag = std::string(getenv("PREFIX")) + "." + std::to_string(ci) + "-" + std::to_string(cj);
++      setenv("SAMPLE_FILE", (tag + ".pool").c_str(), 1);
++      setenv("SAMPLE_IT", std::to_string(hand).c_str(), 1);
++      auto cr = dnn_cut_cp(qc.A, qc.B, qc.C, qc.shift, cutoff, pc, rows, n, cp, &save, rc.lb, rc.primal);
++      printf("PHASE %s best %.17g iterations %d cpu %.6f\n", one.c_str(), cr.best_lb, cr.iterations, cr.cpu);
++      if (cr.status == DNN_ERROR) return false;
++    }
+     printf("RESULT node=%d m=%d lb=%.17g primal=%.17g status=%s iters=%d cpu=%.3f"
+            " warm=%c\n", pass, n - node.nfix, rc.lb, rc.primal, dnn_status_name(rc.status),
+            rc.iterations, rc.cpu, mode);

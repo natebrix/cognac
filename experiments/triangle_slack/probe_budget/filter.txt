@@ -1,0 +1,40 @@
+tai60b  1258 checks  357 nodes  135 hits
+Measured probe CPU h includes setup. Removing a hit censors the rest of that path.
+step   hits   hits over 200k  max CP gap %   max GL gap %   no new high hits/total
+ 100     31              23       0.10727        0.07728              0/0
+ 250      0               0             -              -              0/321
+ 500     62              33       0.05124        0.06900              0/109
+ 750     42              29       0.06058        0.06520              0/44
+skip if                      checks    hits      exact    miss h
+frozen gap > 0.1%               535      63          0     0.8751
+CP gap > 0.050%                 756      26          0     1.1613
+CP gap > 0.075%                 400       1          0     0.7073
+CP gap > 0.100%                 332       1          0     0.6050
+CP gap > 0.125%                 192       0          0     0.3676
+CP gap > 0.150%                 112       0          0     0.2240
+CP gap > 0.200%                  43       0          0     0.0939
+GL gap > 0.1%                   530       0          0     0.9265
+no fresh GL high                474       0          0     0.7211
+additional after CP 0.125%      476       0          0     0.7040
+all misses                     1123       0          0     1.5899
+
+sko42 (original trace)  5409 checks  2858 nodes  844 hits
+Measured probe CPU h includes setup. Removing a hit censors the rest of that path.
+step   hits   hits over 200k  max CP gap %   max GL gap %   no new high hits/total
+ 100    500             190       0.08274        0.08274              0/0
+ 250    195             116       0.07466        0.07466              0/1
+ 500     91              70       0.03395        0.03395              0/0
+ 750     38              32       0.01721        0.01831              0/0
+1000     20              20       0.00806        0.00806              0/0
+skip if                      checks    hits      exact    miss h
+frozen gap > 0.1%              5080     605          0     6.2552
+CP gap > 0.050%                3759      29          1     5.0839
+CP gap > 0.075%                3254       4          0     4.4556
+CP gap > 0.100%                2848       0          0     3.9339
+CP gap > 0.125%                2497       0          0     3.4746
+CP gap > 0.150%                2221       0          0     3.1008
+CP gap > 0.200%                1824       0          0     2.5466
+GL gap > 0.1%                  2843       0          0     3.9294
+no fresh GL high                  1       0          0     0.0020
+additional after CP 0.125%      346       0          0     0.4548
+all misses                     4565       0          0     6.3643

@@ -1,0 +1,24 @@
+--- a/latest/dnn.C
++++ b/latest/dnn.C
+@@ -2210 +2210,18 @@
+-            auto result = rc.direct(par.rc_probe_nodes);
++            // Research replay only. Compare fresh GL shortfalls within this CP phase.
++            int cap = par.rc_probe_nodes;
++            if (const char *value = std::getenv("TEST_RC_CEILING")) {
++              const int ceiling = std::atoi(value);
++              if (ceiling < cap || ceiling > 100000000) std::abort();
++              for (size_t i = 0; i < slot; ++i) {
++                const RCProbe &first = res.probes[i];
++                if (!first.ready || !std::isfinite(first.gl)) continue;
++                const double ref = cutoff - first.gl, now = cutoff - probe.gl;
++                if (ref > 0 && std::isfinite(ref) && std::isfinite(now))
++                  cap = now <= 0 ? ceiling :
++                    (int)std::clamp(cap * (ref / now), 1., (double)ceiling);
++                break;
++              }
++            }
++            std::printf("trial step %d cap %d\n", it, cap);
++            auto result = rc.direct(cap);
++            std::printf("after_walk %d %.9f\n", it, thread_cpu() - t0);
+@@ -2382,0 +2400 @@
++  if (par.rc_probe_nodes && yc) std::printf("cp_end %.9f\n", res.cpu);

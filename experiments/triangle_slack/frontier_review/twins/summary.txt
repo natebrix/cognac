@@ -1,0 +1,31 @@
+Source, row 22 assignment, CP step (exit = final), own and transferred initial bounds
+Each search column gives visits to prove, or a dash if capped. CPU seconds include misses.
+src  col step      own LB   twin LB    own-0   twin-0    own-6   twin-6   twin-6 CPU
+a24  31  100  607407997 607006061        -        -        -        -        3.022
+a24  48  100  607650136 607305505        -        -        -        -        2.081
+b24  31  100  607504632 607120035        -        -        -        -        2.569
+b24  48  100  607683577 607152944        -        -        -        -        2.302
+  proofs 0 0 0 0   walk seconds 3.444 4.360 7.576 9.974   transfer seconds 0.275
+a24  31  250  607116730 606588817        -        -        -        -        2.352
+a24  48  250  607469523 606982794        -        -        -        -        2.676
+b24  31  250  607258297 606698023        -        -        -        -        2.517
+b24  48  250  607450963 606764570        -        -        -        -        2.511
+  proofs 0 0 0 0   walk seconds 3.771 3.708 9.356 10.055   transfer seconds 0.180
+a24  31  500  607750859 607037420        -        -        -        -       61.135
+a24  48  500  607910273 607375469   695190  3377232  1067688  4969986       42.426
+b24  31  500  607826985 607180599        -        -  1086060        -       66.065
+b24  48  500  607924388 607190035   200140        -   216265  2677454       29.421
+  proofs 2 1 3 2   walk seconds 40.721 75.563 56.431 199.047   transfer seconds 0.206
+a24  31  750  607886563 607166333        -        -  3860866        -       51.723
+a24  48  750  608002030 607454033    17110   175765    60152   213362        1.949
+b24  31  750  607951960 607306251    51707        -    19078        -       57.008
+b24  48  750  608021858 607271130    19848  4229744   108905   374789        4.653
+  proofs 3 2 4 2   walk seconds 9.957 59.284 18.080 115.332   transfer seconds 0.472
+a24  31 exit  607954500 607219145   678217        -   740349        -       45.059
+  proofs 1 0 1 0   walk seconds 1.138 15.740 3.405 45.059   transfer seconds 0.104
+
+Unmodified production direct search at step 500, four own certificates
+cap  proofs  CPU s excluding common setup
+ 200000  0  3.103
+ 400000  1  5.139
+1000000  2  11.103

@@ -1,0 +1,10 @@
+tai40b: optimum 637250948, clusters [9, 7, 12, 12], inter-cluster share 0.9487
+root lb 607057717.8 gap 4.738% iters 310 cpu 57.6
+full optimal membership: 418 of 1600 cells allowed
+  optimal-membership round 1: lb 636091532.3  lb - cutoff -1159415.8  gap to optimum +0.1819%  iters 310 cpu 141.7
+  optimal-membership round 2: lb 636519497.5  lb - cutoff -731450.6  gap to optimum +0.1148%  iters 620 cpu 368.0
+swap facilities 17 (cluster 3) and 21 (cluster 1), root mass product 0.0747
+  swap-17-21 round 1: lb 635474858.8  lb - cutoff -1776089.2  gap to optimum +0.2787%  iters 310 cpu 198.9  best found in mask 637674705 (lb/ub gap 0.3450%)
+  swap-17-21 round 2: lb 636717694.1  lb - cutoff -533253.9  gap to optimum +0.0837%  iters 620 cpu 411.6  best found in mask 637674705 (lb/ub gap 0.1501%)
+swap facilities 21 (cluster 1) and 25 (cluster 3), root mass product 0.0674
+  swap-21-25 round 1: lb 636456642.3  lb - cutoff -794305.7  gap to optimum +0.1246%  iters 310 cpu 135.4  best found in mask 637859338 (lb/ub gap 0.2199%)

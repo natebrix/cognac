@@ -1,0 +1,9 @@
+2026-12-19T06:18:04Z start: run tai60b-geo-on, role worker, host i-0c611e1e73a4981b1
+2026-12-19T06:18:04Z machine: instance_type m7a.12xlarge az eu-north-1c lifecycle spot host i-0c611e1e73a4981b1 physical_cores 48 slots 48 run_slots 100 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 184 kernel 6.18.65-135.195.amzn2023.x86_64 
+2026-12-19T06:18:40Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.5 
+2026-12-19T06:19:05Z build ok: 0631fb59 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007fe67ea00000) 
+2026-12-19T06:26:38Z gates: bruteforce pass 55s resume pass 11s parallel pass 15s regression pass 6s dnncheck pass 59s coord pass 306s 
+2026-12-19T06:26:39Z worker: 48 slots on run tai60b-geo-on (running)
+2026-12-19T09:56:54Z worker: run tai60b-geo-on finished (397 units)
+2026-12-19T09:56:54Z end (exit 0)
+2026-12-19T09:56:54Z left the worker group qap-tai60b-geo-on

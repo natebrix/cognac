@@ -1,0 +1,46 @@
+{
+ "run": "sko42-rc-probe-live",
+ "status": "finished",
+ "updated": 1797336256.0736885,
+ "wall_s": 17118.660511016846,
+ "units": {
+  "merged": 3284
+ },
+ "queue": {
+  "prio": 0,
+  "large": 0,
+  "small": 0
+ },
+ "nodes": 38231,
+ "fathomed": 36854,
+ "dnn_nodes": 38231,
+ "dnn_fathomed": 34372,
+ "cpu_s": 754299.2832529987,
+ "busy_wall_s": 754395.2626757622,
+ "units_merged": 3284,
+ "busy_fraction_merged": 0.8012471241174776,
+ "incumbent": 15812.0,
+ "coordinator": {
+  "waiting": 0,
+  "merge_round_units": 1,
+  "merge_round_s": 0.3,
+  "capped": false,
+  "merge_budget_s": 60,
+  "tick_s": 0.3,
+  "merge_round_parts": {
+   "mark": 0.01,
+   "fetch": 0.04,
+   "apply": 0.0,
+   "new_units": 0.0,
+   "save": 0.21
+  },
+  "tick_parts": {
+   "merge": 0.28,
+   "repair": 0.01,
+   "counts": 0.03,
+   "status": 0.02,
+   "cleanup": 0.0,
+   "publish": 0.0
+  }
+ }
+}

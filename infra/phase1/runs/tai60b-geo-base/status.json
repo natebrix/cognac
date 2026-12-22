@@ -1,0 +1,45 @@
+{
+ "run": "tai60b-geo-base",
+ "status": "finished",
+ "updated": 1797674243.6240308,
+ "wall_s": 13210.840797901154,
+ "units": {
+  "merged": 734
+ },
+ "queue": {
+  "large": 0,
+  "small": 0
+ },
+ "nodes": 740,
+ "fathomed": 569,
+ "dnn_nodes": 740,
+ "dnn_fathomed": 380,
+ "cpu_s": 209225.88420199993,
+ "busy_wall_s": 204185.98730778694,
+ "units_merged": 734,
+ "busy_fraction_merged": 0.15455941861037836,
+ "incumbent": 608215054.0,
+ "coordinator": {
+  "waiting": 0,
+  "merge_round_units": 1,
+  "merge_round_s": 0.3,
+  "capped": false,
+  "merge_budget_s": 60,
+  "tick_s": 0.3,
+  "merge_round_parts": {
+   "mark": 0.01,
+   "fetch": 0.03,
+   "apply": 0.0,
+   "new_units": 0.0,
+   "save": 0.2
+  },
+  "tick_parts": {
+   "merge": 0.25,
+   "repair": 0.01,
+   "counts": 0.02,
+   "status": 0.02,
+   "cleanup": 0.0,
+   "publish": 0.0
+  }
+ }
+}

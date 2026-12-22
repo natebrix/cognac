@@ -1,0 +1,14 @@
+--- a/latest/rcbound.C
++++ b/latest/rcbound.C
+@@ -35,0 +36,5 @@
++int last(Word x) { return 63 - __builtin_clzll(x); }
++int last(Wide x) {
++  const Word hi = static_cast<Word>(x >> 64);
++  return hi ? 64 + last(hi) : last(static_cast<Word>(x));
++}
+@@ -335,2 +340,3 @@
+-    for (Bits h = options; h; h &= h - 1, ++done[k]) {
+-      int j = first(h);
++    for (Bits h = options; h; ++done[k]) {
++      int j = last(h);
++      h ^= Bits(1) << j;
