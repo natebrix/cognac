@@ -249,6 +249,7 @@ DNNParams::DNNParams()
   hopeless_zone = 0;
   hopeless_delay = 100;
   L_add = NULL;
+  check_log = NULL;
   beta_sched = NULL;
   cross = cross_first = -1;
   lazycert = cp_lazycert = -1;
@@ -2158,6 +2159,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       continue;
     }
     lbhist.push_back(lazy_this ? lz_est + shift : (lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL));
+    if (par.check_log) par.check_log->push_back({it, lbhist.back()});
 
     if (best > cutoff) { status = DNN_FATHOMED; break; }
     if (yc && yc->stop(it, best_rule)) { status = DNN_STALLED; break; }   // CP-ADMM: the caller's rule

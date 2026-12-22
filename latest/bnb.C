@@ -1799,6 +1799,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  static const int pool_check = (int)setting_i("QAP_DNN_POOL_CHECK");
 	  static const char *dnn_trace = *setting_s("QAP_DNN_TRACE") ? setting_s("QAP_DNN_TRACE") : NULL;
 	  static const int dnn_trace_hist = (int)setting_i("QAP_DNN_TRACE_HIST");
+	  static const int dnn_trace_first = (int)setting_i("QAP_DNN_TRACE_FIRST");
 	  static const int cut_side = (int)setting_i("cut.side");
 	  std::vector<int> free_orig, other_orig, other_at(n);   // other_at: where the other side's fixed elements are
 	  for (int a = 0; a < n; a++) {
@@ -1823,6 +1824,9 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  dp.rc_compact = rc_enabled && db->v.i("cut.rc_compact") != 0;
 	  dp.rc_auto_scale = rc_enabled && db->v.i("cut.rc_auto_scale") != 0;
 	  DNNResult r;
+	  // QAP_DNN_TRACE_FIRST: the first solve's value at each check (a retry's checks follow the failed solve's)
+	  std::vector<std::pair<int, double>> first_hist;
+	  if (dnn_trace && dnn_trace_first) dp.check_log = &first_hist;
 	  if (have_pool) {
 	    DNNCutParams pc;
 	    pc.side = cut_side; pc.pool_in = &pool_in; pc.pool_out = &pool_mid;
@@ -1881,6 +1885,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	                                << " against the inherited " << node.bound << "; cold " << r.lb << std::endl;
 	  }
 	  dp.warm_primal = 0;   // the cut phase below sets its own
+	  dp.check_log = NULL;  // the first solve's only: the phase has its own history
 	  DNNWarm *cut_state = NULL;   // the cut phase's state for the children (QAP_DNN_POOL)
 	  DNNCutResult cr_trace;
 	  bool cut_ran = false;
@@ -2029,6 +2034,11 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	        // the phase's running best at each check, for replaying stop rules offline
 	        fprintf(tf, " | hist");
 	        for (const auto &h : cr_trace.hist) fprintf(tf, " %d:%.4f", h.first, h.second);
+	      }
+	      if (!first_hist.empty()) {
+	        // the first solve's value at each check: how far a warm child has climbed back when it stops
+	        fprintf(tf, " | fhist");
+	        for (const auto &h : first_hist) fprintf(tf, " %d:%.4f", h.first, h.second);
 	      }
 	      // Include any packet proof in this node's one DNN trace record.
 	      if (db->v.i("dnn.packet_geo")) geo_trace = tf;

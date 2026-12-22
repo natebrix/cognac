@@ -236,6 +236,9 @@ struct DNNParams {
                        // objective L (unscaled, row-major), e.g. multiplier-weighted
                        // valid inequalities; the caller adjusts the shift for their
                        // constants. NULL: none (default)
+  std::vector<std::pair<int, double>> *check_log;   // diagnostic (QAP_DNN_TRACE_FIRST): each regular check appends
+                       // (iteration, its value): the certified bound, or under dnn.lazycert the
+                       // estimate of a check that skipped the test. NULL: off (default)
   double L_add_abs;    // sum of the magnitudes of the terms in L_add, for the
                        // rounding margin (0)
   int cut_round;       // 1: this call is a cut phase (dnncut.C's dnn_cut_cp), not
