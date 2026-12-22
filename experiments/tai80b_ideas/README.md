@@ -221,15 +221,26 @@ The same recipe level by level here (one core, `level.sh`, Dec 21), beside the b
 | tai60b, `tai60b_probe2m.par` | depth 1 | depth 2 | depth 3 |
 |---|---:|---:|---:|
 | baseline on record: nodes / branching | 52 / 4 | 118 / 3 | 114 / 12 |
-| with `10000:6:1000`: nodes / branching | 45 / 2 | 19 / 2 | 12 / running |
+| with `10000:6:1000`: nodes / branching | 45 / 2 | 19 / 2 | 12 / 5 |
+| baseline: children left | 118 | 114 | 79 |
+| with `10000:6:1000`: children left | 19 | 12 | 51 |
 | baseline: node CPU s | 10,443 | 10,538 | 19,481 |
-| with `10000:6:1000`: node CPU s | 6,848 | 3,885 | |
+| with `10000:6:1000`: node CPU s | 6,848 | 3,885 | 13,159 |
 
 The two branching children at depth one are two of the baseline's four (`44:45`, `44:58`), and
 the reduced-cost screening then keeps 11 and 8 of their children where the baseline keeps 38 to
 40 of each: the tighter bound and the screening multiply. At depth two the branching nodes are `44:58,43:45` and
 `44:45,43:58`, two of the baseline's three, with 6 children each where the baseline generates 57
 and 53.
+
+Depth three (Dec 21 to 22): the 12 nodes are the baseline's 12 branching nodes of that depth,
+row 1 at 19, 24, 29, 33, 39 and 59 under each of the two parents, and they cost the same there
+and here (about 1,100 s each; the baseline's other 102 nodes are fathomed at 40 s apiece). With
+the rows 7 of the 12 are closed (no child survives the reduced-cost screening) and 5 branch,
+leaving 51 children against the baseline's 79 from all of depth three. The rows do not win at every node: `1:33`
+has the lower bound here under both parents (606.77M and 606.78M against 607.05M) and keeps 22
+children each time where the baseline keeps 11. Through depth three: 76 nodes and 23,892 CPU s
+against 284 and 40,462. Depth four is running.
 
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
@@ -558,7 +569,8 @@ So the rows with 400-step phases are a quarter of the cost a node and leave half
 nodes for depth five: through depth four 1,012 nodes and 44,501 CPU s against 1,398 and 193,268,
 and 1,150 against 782 to come. Which tree ends cheaper is not known from this; the arm that
 would say what the rows are worth at depth is the baseline's own recipe with `cut.hyper` added
-(as on tai60b below), not this one. Level five was restarted after the container restart.
+(as on tai60b below), not this one. Level five (1,150 nodes) was stopped on Dec 21 after 23 nodes: it
+would not have finished in the 12 hours it was given, and the machine's memory was needed.
 
 Not run: a tree at n >= 50 past its first level (about 80 s a node here; a job for the
 coordinator); a recipe with the reduced-cost keys on a real instance. (The four small-recipe trees
