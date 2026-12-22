@@ -4,6 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
+| [sko42-admm-fast](runs/sko42-admm-fast/readout.md) | running | **RUNNING**: 899 of 1060 units merged | - | 2026-12-22 07:17 | - |
 | [tai80b-nbest](runs/tai80b-nbest/readout.md) | finished | **COMPLETE** | - | 2026-12-21 04:19 | 2026-12-21 14:14 |
 | [tai80b-rows](runs/tai80b-rows/readout.md) | finished | **COMPLETE** | - | 2026-12-20 17:56 | 2026-12-21 01:04 |
 | [tai80b-depth2](runs/tai80b-depth2/readout.md) | finished | **COMPLETE**: measured 270 nodes at depth 2 from tai80b-frontier. Descendants remain outside this sample. | - | 2026-12-20 06:15 | 2026-12-20 09:38 |
@@ -66,7 +67,6 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [21-3_34-0](runs/21-3_34-0/readout.md) | finished | **COMPLETE**: solved, best objective 48818 | - | 2026-11-24 05:03 | 2026-11-24 05:06 |
 | [21-0_45-13](runs/21-0_45-13/readout.md) | finished | **COMPLETE**: solved, best objective 48818 | - | 2026-11-24 04:56 | 2026-11-24 05:00 |
 | [tho40-261122](runs/tho40-261122/readout.md) | finished | **COMPLETE**: solved, best objective 240516 | - | 2026-11-22 20:13 | 2026-11-23 23:47 |
-| [sko42-est2-261122](runs/sko42-est2-261122/readout.md) | finished | **COMPLETE**: the estimate (sko42-est2-261122 finished) | HEAVY TAIL, WIDE | 2026-11-22 05:38 | 2026-11-22 06:54 |
 | [sko42-est-261121b](runs/sko42-est-261121b/readout.md) | paused | **COMPLETE**: the estimate (sko42-est-261121b-dives finished) | - | 2026-11-21 04:50 | - |
 | [tai50b-est-261119](runs/tai50b-est-261119/readout.md) | paused | **COMPLETE**: the estimate (tai50b-est-261119-dives finished) | HEAVY TAIL, FEW DIVES, SETUP-BOUND, WIDE | 2026-11-19 03:37 | - |
 | [tho40-est2-261119](runs/tho40-est2-261119/readout.md) | paused | **COMPLETE**: the estimate (tho40-est2-261119-dives finished) | - | 2026-11-19 02:26 | - |
