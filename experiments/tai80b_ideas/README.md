@@ -430,7 +430,11 @@ How many of a node's children close cheaply decides the tree, and this study's o
 looked off the best known permutation. The plain recipe's survey of Dec 19 to 20 had
 (`tai80b-frontier`, `tai80b-depth2`, `../triangle_slack/tai80b/README.md`): 70 of the root's 80
 children branch, `6:0` is the sixth hardest of them (12.39M short), and 2,034 (± 128) of the
-5,457 depth-two nodes branch, into about 143,000 depth-three nodes that no run has bounded.
+5,457 depth-two nodes branch, into about 143,000 depth-three nodes. Depth three is sampled
+under five hard parents (`tai80b-rows`, `tai80b-nbest`, Dec 20 to 21,
+`../triangle_slack/tai80b/choices/`): under `6:20` and `6:36` on row 75, 76% of 5,762
+depth-three nodes close in the first solve, at 23 CPU minutes a node, and hand on about
+22,900 depth-four nodes.
 The local `6:0` (805,766,494 after the reduced-cost step, 79 children on row 11; its root is
 the plain 3,000-step one and its own phase 300 steps, so it is 3.86M under the Mac's `6:0` and
 0.26M under the survey's) and every 13th of its children, each alone, the pilot's recipe with
@@ -478,7 +482,15 @@ about 2,400 CPU s a child):
   parent's 7,305. One of six is a wide reading (a 95% interval for the branching share of 0.4%
   to 64%). Taken at face value, this depth-two node's subtree is its own 2.0 hours, 19 hours of
   depth three (77 nodes) and about 13 branching nodes handing on some 950 depth-four nodes of
-  unknown cost. `75:7` with the recipe's full phase is running.
+  unknown cost. `75:7` with the recipe's full phase is running. The plain recipe's samples
+  read the same at depth three (76% closed by the first solve, 23 CPU minutes a node), so
+  these six show no gain from count rows put on under a plain root.
+- **The run that would show the gain** is the Dec 19 to 20 pair again with count rows from the
+  root: `infra/phase1/specs/tai80b-hyper-frontier.spec`, then `tai80b-hyper-depth2.spec`
+  (`infra/phase1/recipes/tai80b_hyper.par`, the frontier's recipe plus `cut.hyper`; same
+  machines, hours and seed). Drafted Dec 22, not launched. Count rows had not been through
+  the coordinator before: nug18 with them closes at 1,930 in its local mode (235 nodes, 108
+  units, 199 of 221 traced nodes inheriting rows from another unit; 239 nodes without).
 - The Mac's `6:0` is at 809.63M with a 1,000-step phase behind it. If its children sit the same
   3.86M higher, the two best of these seven would close by step 200, `11:7` would be 2.0M
   short and the median 3.2M. That is an assumption, not a measurement: the Mac's children

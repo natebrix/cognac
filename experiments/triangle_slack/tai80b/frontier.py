@@ -1,4 +1,4 @@
-"""Summarize an exported tai80b-frontier run offline, including partial exports."""
+"""Summarize an exported tai80b frontier run offline, including partial exports."""
 from collections import Counter
 import gzip
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 
 RUN = 'tai80b-frontier'
+RUNS = (RUN, 'tai80b-hyper-frontier')
 
 
 def kids(row):
@@ -22,8 +23,8 @@ def gap(row):
 
 def report(folder):
     m = json.loads((folder / 'manifest.json').read_text())
-    if m['run'] != RUN or m['instance'] != 'tai80b.dat' or not m['trace']:
-        sys.exit(f'Expected a traced {RUN} export.')
+    if m['run'] not in RUNS or m['instance'] != 'tai80b.dat' or not m['trace']:
+        sys.exit(f"Expected a traced export of {' or '.join(RUNS)}.")
     if m['units_without_nodes'] or m['dnn_missing']:
         sys.exit('Missing traces in merged units. Check manifest.json and collect again.')
 
@@ -69,7 +70,7 @@ def report(folder):
     if expected:
         sys.exit('Incomplete DNN trace.')
 
-    print(f"{RUN}   {m['generated_at']}   ledger {m['status']}")
+    print(f"{m['run']}   {m['generated_at']}   ledger {m['status']}")
     print(f"Frontier and {m['units_merged']} merged units only, {m['units_not_merged']} units unmerged.")
     print('A partial tree favors jobs that finish early. No extrapolation to the whole solve.')
     print(f'{len(nodes)} records, {sum(float(r[11]) for r in nodes.values())/3600:.3f} node CPU h including packets.')
