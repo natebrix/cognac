@@ -1,0 +1,12 @@
+# tai80b's root from scratch on Nathan's Mac with the wider count-row searches, Dec 21-22, 2026, the two side by side
+# (terminal output as reported; the DNN traces were not uploaded):
+#   python3 -I experiments/triangle_slack/tai80b/pilot.py ~/Downloads/tai80b-h200 root --full --hyper 3000:6:200
+rc 0 wall_s 12103.4775 process_s 10162.4162 peak_rss_KiB 4459296
+Solver CPU 10161.193 s, 80 open children
+node 0 - 610181274.1633 766115002.6947 805593994.0000 818415043.0500 B 0 r6 80 10161.192087
+pid 76248 depth 0 m 80 ready 1 base 805493993.17112458 bound 805593994 parent_nodes 5000000 parent_leaves 0 children 80 excluded 0 child_nodes 1600000 child_leaves 0 cpu 82.982562 updated 0 scale 256 gl_loss 12.803033351898193 child_solved 0 child_limited 80 child_invalid 0 child_updated 0 fixes -
+#   python3 -I experiments/triangle_slack/tai80b/pilot.py ~/Downloads/tai80b-h1000 root --full --hyper 10000:6:1000
+rc 0 wall_s 12119.0150 process_s 10224.1988 peak_rss_KiB 4722464
+Solver CPU 10223.156 s, 80 open children
+node 0 - 610181274.1633 766115002.6947 806638649.0000 818415043.0500 B 0 r6 80 10223.155653
+pid 76445 depth 0 m 80 ready 1 base 806538648.06774795 bound 806638649 parent_nodes 5000000 parent_leaves 0 children 80 excluded 0 child_nodes 1600000 child_leaves 0 cpu 84.747792 updated 0 scale 256 gl_loss 12.957349061965942 child_solved 0 child_limited 80 child_invalid 0 child_updated 0 fixes -

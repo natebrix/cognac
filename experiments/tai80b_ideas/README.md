@@ -8,7 +8,7 @@ folder has its own README with the tables, the commands and what is certified.
 
 | Folder | Idea | Verdict |
 |---|---|---|
-| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. Those shares are a weak separator's: with 125 times the search tai50b's share at 3,000 steps goes from 20% to 40%, at the same CPU. **tai80b from scratch (the Mac, `300:6`, 3,000 steps): 803,901,282 against 801,860,630, +2.04M, 804,051,282 after the reduced-cost step.** On tai80b's own plain root, 1,000 more steps: +70 thousand over the control with 300 rows a round, +502 thousand with 1,000, +1.43M with 3,000 and five times the search (803,784,653), rising 6 times as fast as the control at the end |
+| `coarsecuts/` | Exact cluster-level inequalities; rows on more than three facilities | **Lead, in the solver.** Count rows on the existing regions close 66% of tai35b's root gap, 58% of tai40b's and 31% of tai50b's, certified, and halve the tai35b tree level by level. Those shares are a weak separator's: with 125 times the search tai50b's share at 3,000 steps goes from 20% to 40%, at the same CPU. **tai80b from scratch (the Mac, 3,000 steps): 806,538,648 with `10000:6:1000` against 801,860,630, +4.68M, gap 1.45% from 2.02%; 803,901,282 with `300:6`.** On tai80b's own plain root, 1,000 more steps: +70 thousand over the control with 300 rows a round, +502 thousand with 1,000, +1.43M with 3,000 and five times the search (803,784,653), rising 6 times as fast as the control at the end |
 | `landscape/` | What any exact method has to refute on tai80b (no bound involved) | **Explains the tree.** About 1e9 memberships inside the 2.0% gap, about 2,500 inside 0.5% |
 | `swapcuts/` | Cuts that say "no exchange improves the optimum" | **In the solver, off by default.** Halve the tai35b tree at the small recipe (5,573 to 2,614 nodes); limited on tai80b by real local optima |
 | `membership/` | Branch on cluster membership, nodes that keep a mask | Loses as a tree; pays as "shaving" with a mask the node keeps |
@@ -221,7 +221,7 @@ for a weak separator. Running when this was written: tai50b's first level below 
 root with `10000:6:5000`, to set beside the 16 branching children of `300:6` and the 24 without
 rows.
 
-### tai80b from scratch (Nathan's Mac, Dec 21): +2.04M at 3,000 steps with `300:6`
+### tai80b from scratch (Nathan's Mac, Dec 21 to 22): +2.04M at 3,000 steps with `300:6`, +4.68M with the wide search
 
 The full pilot's root with `--hyper 300:6`, against the same recipe without count rows on the same
 machine (`experiments/triangle_slack/tai80b`, "Full pilot on the Mac"; the first solves are
@@ -244,6 +244,29 @@ identical, 766,115,002.6947 at 370 iterations; `coarsecuts/impl/results/mac_tai8
   that has already run 3,000 steps without them and gain 70 thousand in 1,000 steps at the same
   setting. From scratch the rows work from step 250. The continuation arms are a comparison of
   doses, not a measure of what a dose is worth from scratch.
+**The wider searches, from scratch on the same Mac (Dec 21 to 22, the two run side by side):**
+
+| root, 3,000 steps | bound | ahead of no rows | gap | after the reduced-cost step |
+|---|---:|---:|---:|---:|
+| no count rows | 801,860,630 | | 2.023% | 801,960,631 |
+| `300:6` | 803,901,282 | +2,040,651 | 1.773% | 804,051,282 |
+| `3000:6:200` | 805,493,993 | +3,633,363 | 1.579% | 805,593,994 |
+| `10000:6:1000` | **806,538,648** | **+4,678,018** | **1.451%** | **806,638,649** (1.439%) |
+
+- 28% of the root gap in the same 3,000 steps. The root is now above where the plain recipe's
+  child on the published permutation's path ends (`6:0`, 806,012,956 at its give-up, a shortfall
+  of 12.40M; `experiments/triangle_slack/tai80b`, "Full pilot on the Mac"): the rows are worth
+  more than a level of branching at the top.
+- From scratch is the efficient way: 806.54M is what the continuation reaches 2,000 steps after
+  3,000 plain ones (806,567,833 at 5,000 steps in all, below).
+- All 80 children are kept in every arm; the reduced-cost step adds 100 to 150 thousand.
+- Both chose row 6, as the plain root did, so the children are comparable one for one.
+- Solver CPU 10,161 and 10,223 s against 6,916 for `300:6`, but these two shared the machine, so
+  the difference is not a measured cost of the search (on one core here the wide search costs
+  the control's CPU per step, tai50b, tai60b and the continuation). Peak 4.5 and 4.7 GB.
+- Next on this root: the same two children the plain pilot ran (`pilot.py DIR path` and
+  `sibling`, with the root's `--hyper`), for the shortfall at `6:0` against 12.40M.
+
 - A state written with `cut.hyper` set by a build between `4b00721b` and `2991373d` (Dec 20,
   5:28 PM to Dec 21, 12:46 AM Pacific) hashes the unset `cut.swap` keys too: the current solver
   refuses it without `--allow-settings-change`. Children of such a root: keep that build's binary.
