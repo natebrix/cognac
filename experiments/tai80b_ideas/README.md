@@ -358,6 +358,61 @@ The trace gave only where a first solve stopped. With its value at every check
   --variant long --set dnn.giveup=600 --set dnn.giveup_warm=600 --set cut.giveup=100:0` (the
   root's folder and build; writes `long.*` beside the child's files).
 
+### Where a node's steps go after the first solve (Dec 22)
+
+Three suspects for the steps a node spends below a value it already had, each tried on a node
+that finishes in minutes to an hour (`results/firstsolve.txt`):
+
+| suspect | test | result |
+|---|---|---|
+| the first solve is cut off too early | tai80b `6:0,11:37`, first solve to 600 iterations | 807.80M at 600 (806.84M at 110); at the CPU of the recipe's 110 + 200 phase steps, 807.50M against the phase's 807.35M. The 100-step phase after it adds nothing |
+| the scheduled full eigendecomposition (`dnn.refresh = 120`) | the same first solve, and a tai50b child's, with `dnn.refresh = 1000000` (and 40 on tai50b) | **nothing.** The check after a refresh reads lower (tai80b: 1.12M at iteration 130, 0.55M at 250; tai50b 0.06M) and the two runs agree again 40 iterations later (0.001M apart at 240; tai50b 459.591M, 459.590M and 459.593M at 600) |
+| the change of penalty between first solve and phase (`w=0.36` to `wc=2.88`) | `dnn.beta_sched = w=2.88,wc=2.88` on tai60b depth-3 node `44:45,43:58,1:19` and on tai80b `6:0,11:37` | **mixed: a shorter phase on the tai60b node, a lower bound on tai80b.** See below |
+
+- The long first solve says what frozen rows are worth on that node: about 2.4M over the parent
+  (805.37M), most of it by iteration 300. A phase is still what moves a far node (the Mac's
+  `6:0` ended 2.8M over its parent after 1,000 steps and was still climbing); a longer first
+  solve is not a substitute.
+- The refresh's setback is in the value a check reads, for 30 to 40 iterations. It explains the
+  plateaus every 120 steps in the Mac child's running best, and costs a solve nothing unless it
+  stops inside one.
+
+**The phase starts below the first solve it follows.** In the tai60b tree with rows, every
+node but one that runs a phase has the phase's own value at step 100 below its first solve's
+(32 of 33 nodes at depths 1 to 4; mean 0.09M to 0.20M below), and at depth 4 a third are still
+below at step 250. The phases there run 600 to 1,000 steps, so the first 100 to 250 regain what
+110 iterations at `w` had reached. The solver's own comment says as much for near phases
+(`cut.cp_wc_gap`: "the change of penalty costs the first 30-150 iterations").
+
+Both ways on two nodes (first solve 110 iterations in each; the phase's running best, M):
+
+| phase step | first solve | 50 | 100 | 200 | 300 | 500 | 750 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| tai60b node, `w=0.36,wc=2.88` | 606.96 | 606.96 | 606.96 | 607.09 | 607.36 | 607.77 | 607.91 |
+| tai60b node, `w=2.88,wc=2.88` | 605.72 | 606.47 | 607.03 | 607.50 | 607.75 | 607.87 | 607.98 |
+| tai80b `6:0,11:37`, `w=0.36,wc=2.88` | 806.84 | 806.84 | 806.84 | **807.35** | | | |
+| tai80b `6:0,11:37`, `w=2.88,wc=2.88` | 803.24 | 804.80 | 806.00 | 806.96 | | | |
+
+- At the phase's penalty the first solve is worse on both (tai60b: it starts at 410M, not 564M,
+  and ends 1.24M lower; tai80b 705M, not 790M, and 3.60M lower), and the phase that follows has
+  no flat start.
+- On the tai60b node that is worth a quarter to a third of the steps: the phase reaches the
+  recipe's step-500 value near step 310 and its step-750 value near step 570. Both runs fathom
+  at the same reduced-cost probe (step 750; the probes come at 100, 250, 500, 750), so there the
+  lead bought nothing.
+- On tai80b it loses: 3.6M behind after the first solve, the phase is still 0.39M behind at
+  step 200 (806.96M against 807.35M; 807,312,133 against 807,652,434 after the reduced-cost
+  step), at the same CPU (2,367 s and 2,460 s). The recipe's flat 160 steps are not idle: its
+  phase's own value at step 100 is 806.80M, 0.04M under the first solve.
+- So the low start of a child is not the change of penalty (the parent's phase ended at `wc`
+  and the child starts lower there), and the recipe's two penalties stand for tai80b. It would
+  not be a free setting on tai60b either: at depth 4 half the children fathom in their first
+  solve at `w` (18 of 35 so far, in 43 to 164 iterations), and they share their parent's
+  inherited bound with the ones that need 1,000 steps.
+- What is left of the flat start on tai80b is the rows: at equal iterations the frozen first
+  solve is ahead of the phase (807.56M at iteration 310 against 807.35M at 110 + 200), as in the
+  root's continuation below, where each round of new rows costs before it pays.
+
 ### tai80b itself: 1,000 more steps from the 3,000-step root
 
 The root of this session's own run (801,882,800 at step 3,000, before the reduced-cost step),
