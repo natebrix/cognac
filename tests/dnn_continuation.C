@@ -66,6 +66,14 @@ static void norm_checks(Matrix &A, Matrix &B, Matrix &C, const DNNWarm &start,
       if (cuts) {
         auto r = dnn_cut_cp(&A.a,&B.a,&C.a,shift,HUGE_VAL,p,free,A.a.m,cp,&w,first.lb,first.primal);
         require(r.status == DNN_ITER_LIMIT, "cut convergence with skipped norms");
+        if (interval == 1) {
+          DNNWarm parent = start, out;
+          auto split = dnn_cut_cp(&A.a,&B.a,&C.a,shift,HUGE_VAL,p,free,A.a.m,cp,
+                                  &parent,first.lb,first.primal,&out);
+          require(parent.Y == start.Y && parent.Z == start.Z, "cut phase changed parent state");
+          require(split.status == r.status && split.best_lb == r.best_lb &&
+                  out.Y == w.Y && out.Z == w.Z, "separate cut state differs from in-place result");
+        }
       } else {
         auto r = dnn_bound(&A.a,&B.a,&C.a,shift,HUGE_VAL,p,&start,&w);
         require(r.status == DNN_ITER_LIMIT, "early convergence with skipped norms");

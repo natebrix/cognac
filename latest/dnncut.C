@@ -776,7 +776,6 @@ public:
   int ho_w = 0, ho_kids = 0, ho_t0 = -1;
   double ho_n0 = 0, ho_a = 0, ho_b = 0, ho_phi = 1.5, ho_unit = 1, ho_p = 2, ho_kappa = 0;
   std::vector<std::pair<int, double>> best_hist;
-  std::vector<std::vector<int>> rloc;
   std::vector<CPCut> cuts;
   std::vector<CPTerm> terms;
   std::vector<double> nu;          // Dykstra corrections: nu_t G_t, nu_t >= 0
@@ -1089,8 +1088,7 @@ public:
     }
     std::vector<std::vector<char>> in(R, std::vector<char>(m, 0));
     for (int s = 0; s < R; s++) {
-      rloc.push_back(regions[s].loc);
-      for (int a : rloc.back()) in[s][a] = 1;
+      for (int a : regions[s].loc) in[s][a] = 1;
     }
     // Block signatures and overlap counts use the same membership test.
     std::map<std::vector<int>, int> sid;
@@ -2214,7 +2212,7 @@ static double cp_lifted_scale(const MAT *A, const MAT *B, const MAT *C, int m)
 DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
                         const DNNParams &base, const std::vector<int> &free_orig,
                         int n_orig, const DNNCutParams &cp, DNNWarm *warm,
-                        double first_lb, double first_primal)
+                        double first_lb, double first_primal, DNNWarm *output)
 {
   if (cp.pool_out && !cp.other_orig)
     fprintf(stderr, "%s: a pool was asked for without the other side's indices (other_orig); none is exported\n",
@@ -2341,8 +2339,8 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
            first_lb - first_primal, par.cut_round == 2 ? "w (kept)" : "wc if set");
   par.cp_extrap = cp.cp_extrap; par.cp_extrap_gamma = cp.cp_extrap_gamma;
   par.cp_extrap_guard = cp.cp_extrap_guard; par.cp_extrap_mode = cp.cp_extrap_mode;
-  // dnn_bound reads the initial state before replacing it.
-  DNNResult res = dnn_bound(A, B, C, shift, cutoff, par, warm, warm);
+  if (!output) output = warm;
+  DNNResult res = dnn_bound(A, B, C, shift, cutoff, par, warm, output);
   if (res.status == DNN_ERROR && res.iterations == 0) {   // a setting the CP solve refuses (dnn_bound)
     fprintf(stderr, "dnn_cut_cp: dnn_bound refused the CP solve\n");
     out.status = DNN_ERROR;
@@ -2370,8 +2368,8 @@ DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
     // on with the final state; a phase that did not inherit hands on a pool only when
     // its solve beat the uncut bound
     *cp.pool_out = DNNPool();
-    if ((inherited || res.lb > first_lb) && warm->scale > 0) {
-      const long double f = (long double)warm->scale * (long double)pj.beta_last;
+    if ((inherited || res.lb > first_lb) && output->scale > 0) {
+      const long double f = (long double)output->scale * (long double)pj.beta_last;
       std::vector<Cut> ex;
       for (size_t t = 0; t < pj.cuts.size(); t++) {
         if (pj.cuts[t].s < 0) continue;   // an interchange row: below

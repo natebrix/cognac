@@ -50,6 +50,9 @@
 // without larger rows is written as before, and the solver before cut.hyper
 // drops a row it does not know. A child that fixed a member x keeps the row
 // without it, with k - b_x if x went inside the region (DNNCutParams::other_at).
+// P1 also carries fixed-size five-member rows (10..25) and mixed triangles
+// (30..33) or five-member rows (40..55). For a mixed row, region is the first
+// cluster and mem interleaves each subsequent cluster before its member.
 enum { DNN_POOL_ROW = 4 };
 struct DNNPoolCut { int type, region, b; double mu; std::vector<int> mem; };
 struct DNNPool {
@@ -202,11 +205,12 @@ struct DNNCutResult {
 // iterations on its projected Y. Stops at the cutoff, at its iteration limit
 // (DNNCutParams::cp_iters), or by cut.giveup, cut.handover or the stall rule.
 // Every value is certified. pool_out = the cuts with nu > 0 at the final mu_D;
-// *warm = the final state.
+// A completed phase moves its final state into output (default: replace *warm).
+// Passing separate storage keeps the first state without copying either matrix.
 DNNCutResult dnn_cut_cp(MAT *A, MAT *B, MAT *C, double shift, double cutoff,
                         const DNNParams &base, const std::vector<int> &free_orig,
                         int n_orig, const DNNCutParams &cp, DNNWarm *warm,
-                        double first_lb = -HUGE_VAL, double first_primal = HUGE_VAL);
+                        double first_lb = -HUGE_VAL, double first_primal = HUGE_VAL, DNNWarm *output = nullptr);
 
 // The node's bound with cp.pool_in remapped to it at the inherited multipliers
 // (frozen): one dnn_bound(par, start, save) on the modified problem; every
