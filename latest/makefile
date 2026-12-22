@@ -38,7 +38,7 @@ OBJS = qpbnd.o qpbnd2.o dlap.o qap.o assign.o link1.o \
 all:    bnb
 
 clean:
-	rm -f *.o *.d *~ a.out dnntest dnncontinuation rcbound_test rcbound_packed_test
+	rm -f *.o *.d *~ a.out dnntest dnncontinuation mixed_projection rcbound_test rcbound_packed_test
 
 .C.o:	
 	$(CPP) $(CFLAGS) $(INCLUDES) -c $<
@@ -105,3 +105,7 @@ rcbound_test: rcbound.o dnn.h ../tests/rcbound_test.C
 
 rcbound_packed_test: rcbound.o ../tests/rcbound_packed_test.C
 	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/rcbound_packed_test.C rcbound.o -o $@ $(LDLIBS)
+
+# The dense oracle includes dnncut.C so its internal projector stays private.
+mixed_projection: $(OBJS) $(filter-out dnncut.o,$(DNN_CORE)) ../tests/mixed_projection.C dnncut.C
+	$(CPP) $(CFLAGS) $(INCLUDES) ../tests/mixed_projection.C $(OBJS) $(filter-out dnncut.o,$(DNN_CORE)) -o $@ $(LDLIBS) $(DNN_LAPACK)

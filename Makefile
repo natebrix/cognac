@@ -10,6 +10,8 @@
 #   make sb            DNN strong branching (sb.*): statistics, trace, progress file, parallel totals (~80 s)
 #   make dnntest       latest/dnntest, the DNN bound's driver (needs LAPACK, see latest/makefile)
 #   make dnncheck      validate the DNN bound (tests/dnn_test.py, ~2 min)
+#   make rows         count, interchange and mixed-cluster cuts against dense projection and enumeration
+#   make transform    extended cut tests, a tai25b solve and a Linux tai40b peak memory check
 #   make rcboundcheck   two-level reduced costs and end-to-end CP pruning vs enumeration
 #   make continuationcheck  same-node DNN continuation and exact-bound checks
 #   make nodetrace     the node trace (QAP_NODE_TRACE) against the statistics, parallel.py and the coordinator (~1 min)
@@ -80,6 +82,8 @@ sb: solver
 	$(PYTHON) tests/sb_test.py
 # the count rows and the interchange rows of the cut phase (cut.hyper, cut.swap), about 2 minutes
 rows: solver
+	$(MAKE) -C latest mixed_projection
+	./latest/mixed_projection
 	$(PYTHON) tests/rows_test.py
 	$(PYTHON) tests/mixed_cuts_test.py
 

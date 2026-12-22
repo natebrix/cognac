@@ -1,7 +1,7 @@
 // A small dense reference for the grouped cut projection, including both
 // directions of a mixed pair. Compile this translation unit instead of
 // dnncut.o to keep the projector private to the solver.
-// Linux: c++ -std=c++17 -O1 -ffunction-sections -Ilatest tests/mixed_projection.C latest/mat.C -Wl,--gc-sections -o mixed_projection
+// make -C latest mixed_projection && ./latest/mixed_projection
 #include "dnncut.C"
 #ifdef NDEBUG
 #error These checks require assertions.
