@@ -218,14 +218,14 @@ baseline arm); not launched.
 
 The same recipe level by level here (one core, `level.sh`, Dec 21), beside the baseline's trace:
 
-| tai60b, `tai60b_probe2m.par` | depth 1 | depth 2 | depth 3 |
-|---|---:|---:|---:|
-| baseline on record: nodes / branching | 52 / 4 | 118 / 3 | 114 / 12 |
-| with `10000:6:1000`: nodes / branching | 45 / 2 | 19 / 2 | 12 / 5 |
-| baseline: children left | 118 | 114 | 79 |
-| with `10000:6:1000`: children left | 19 | 12 | 51 |
-| baseline: node CPU s | 10,443 | 10,538 | 19,481 |
-| with `10000:6:1000`: node CPU s | 6,848 | 3,885 | 13,159 |
+| tai60b, `tai60b_probe2m.par` | depth 1 | depth 2 | depth 3 | depth 4 |
+|---|---:|---:|---:|---:|
+| baseline on record: nodes / branching | 52 / 4 | 118 / 3 | 114 / 12 | 79 / 14 |
+| with `10000:6:1000`: nodes / branching | 45 / 2 | 19 / 2 | 12 / 5 | 51 / 6 |
+| baseline: children left | 118 | 114 | 79 | 105 |
+| with `10000:6:1000`: children left | 19 | 12 | 51 | **17** |
+| baseline: node CPU s | 10,443 | 10,538 | 19,481 | 39,080 |
+| with `10000:6:1000`: node CPU s | 6,848 | 3,885 | 13,159 | 21,873 |
 
 The two branching children at depth one are two of the baseline's four (`44:45`, `44:58`), and
 the reduced-cost screening then keeps 11 and 8 of their children where the baseline keeps 38 to
@@ -240,7 +240,14 @@ the rows 7 of the 12 are closed (no child survives the reduced-cost screening) a
 leaving 51 children against the baseline's 79 from all of depth three. The rows do not win at every node: `1:33`
 has the lower bound here under both parents (606.77M and 606.78M against 607.05M) and keeps 22
 children each time where the baseline keeps 11. Through depth three: 76 nodes and 23,892 CPU s
-against 284 and 40,462. Depth four is running.
+against 284 and 40,462.
+
+Depth four (Dec 22): of the 51 nodes 28 are fathomed in their first solve, 17 in the phase, and 6
+branch, all under `1:33` (row 22 at 9, 31 and 48 under each parent), with 1 to 5 children each:
+17 children for depth five where the baseline has 105 (its depth five is its dearest level,
+39,410 s). Through depth four: 127 nodes and 45,765 CPU s against 363 and 79,542, and the
+baseline's tree has 376 more nodes below (17 more levels, 124,400 CPU s). Depth five is
+running.
 
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
@@ -379,7 +386,7 @@ that finishes in minutes to an hour (`results/firstsolve.txt`):
 
 **The phase starts below the first solve it follows.** In the tai60b tree with rows, every
 node but one that runs a phase has the phase's own value at step 100 below its first solve's
-(32 of 33 nodes at depths 1 to 4; mean 0.09M to 0.20M below), and at depth 4 a third are still
+(41 of 42 nodes at depths 1 to 4; mean 0.09M to 0.20M below), and at depth 4 a fifth are still
 below at step 250. The phases there run 600 to 1,000 steps, so the first 100 to 250 regain what
 110 iterations at `w` had reached. The solver's own comment says as much for near phases
 (`cut.cp_wc_gap`: "the change of penalty costs the first 30-150 iterations").
@@ -407,7 +414,7 @@ Both ways on two nodes (first solve 110 iterations in each; the phase's running 
 - So the low start of a child is not the change of penalty (the parent's phase ended at `wc`
   and the child starts lower there), and the recipe's two penalties stand for tai80b. It would
   not be a free setting on tai60b either: at depth 4 half the children fathom in their first
-  solve at `w` (18 of 35 so far, in 43 to 164 iterations), and they share their parent's
+  solve at `w` (28 of 51), and they share their parent's
   inherited bound with the ones that need 1,000 steps.
 - What is left of the flat start on tai80b is the rows: at equal iterations the frozen first
   solve is ahead of the phase (807.56M at iteration 310 against 807.35M at 110 + 200), as in the
