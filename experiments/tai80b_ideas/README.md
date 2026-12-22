@@ -424,12 +424,16 @@ Both ways on two nodes (first solve 110 iterations in each; the phase's running 
   solve is ahead of the phase (807.56M at iteration 310 against 807.35M at 110 + 200), as in the
   root's continuation below, where each round of new rows costs before it pays.
 
-### Seven children of one tai80b node: none closes in 200 steps (Dec 22)
+### Seven children of one tai80b node: none closes in 200 steps; five of six grandchildren close (Dec 22)
 
-How many of a node's children close cheaply decides the tree, and no run here had looked off the
-best known permutation. The local `6:0` (805,766,494 after the reduced-cost step, 79 children
-on row 11; its root is the plain 3,000-step one and its own phase 300 steps, so it is 3.86M
-under the Mac's `6:0`) and every 13th of its children, each alone, the pilot's recipe with
+How many of a node's children close cheaply decides the tree, and this study's own runs had not
+looked off the best known permutation. The plain recipe's survey of Dec 19 to 20 had
+(`tai80b-frontier`, `tai80b-depth2`, `../triangle_slack/tai80b/README.md`): 70 of the root's 80
+children branch, `6:0` is the sixth hardest of them (12.39M short), and 2,034 (± 128) of the
+5,457 depth-two nodes branch, into about 143,000 depth-three nodes that no run has bounded.
+The local `6:0` (805,766,494 after the reduced-cost step, 79 children on row 11; its root is
+the plain 3,000-step one and its own phase 300 steps, so it is 3.86M under the Mac's `6:0` and
+0.26M under the survey's) and every 13th of its children, each alone, the pilot's recipe with
 `10000:6:1000`, the phase stopped at step 200 (`coarsecuts/impl/results/children_tai80b.txt`,
 about 2,400 CPU s a child):
 
@@ -444,7 +448,10 @@ about 2,400 CPU s a child):
 | `11:37` (the best known permutation) | 806.84 | 806.84 | 807.35 | 807.65 | 10.76 | 78 |
 
 - No child closes, and the reduced-cost screening excludes at most 7 of a child's 78 lines: at
-  this parent and this phase length the node count is multiplied by about 75 a level.
+  this parent and this phase length the node count is multiplied by about 75 a level. The
+  survey says the same of this parent without count rows (4 of 4 drawn children branch, 76.5
+  children each), so rows on the children alone, under a parent no stronger, change nothing
+  at depth two.
 - The children differ by 8M, and the one on the best known permutation is the weakest of the
   seven and the slowest (0.51M in 200 steps where the others gain 1.4M to 3.8M). Runs along
   that path, which is all this study had for tai80b below the root, understate the other children.
@@ -454,18 +461,35 @@ about 2,400 CPU s a child):
   814.05M after the reduced-cost step, 4.36M short, 77 of its 78 children left, 7,305 CPU s.
   The last 200 steps add 0.36M, so a longer phase would not close it at any cost worth
   paying. Under this parent a typical depth-two node costs two hours and hands on 77
-  children. If every depth-one node were like this parent, depth two would be 6,320 such
-  nodes (about 12,600 CPU hours) and depth three 487,000 nodes, whose cost is what decides. A sample of `11:20`'s own children
-  (every 13th, 200 steps) is running, to see where the leaves are.
+  children.
+- **Depth three is where the leaves start.** Every 13th of `11:20`'s 77 children after its
+  full phase (they inherit 814.05M), the phase again stopped at step 200:
+
+  | child of `6:0,11:20` | first solve | step 200 | after the reduced-cost step | outcome | CPU s |
+  |---|---:|---:|---:|---|---:|
+  | `75:48` | 820.92 | | | closed by the first solve | 234 |
+  | `75:22` | 818.53 | | | closed by the first solve | 336 |
+  | `75:35` | 818.45 | | | closed by the first solve | 679 |
+  | `75:61` | 818.49 | | | closed by the first solve | 767 |
+  | `75:74` | 816.75 | 818.36 | closed | closed at step 200 (0.05M short, then every line excluded) | 1,653 |
+  | `75:7` | 813.94 | 814.56 | 815.01 | 3.41M short, 74 children | 1,678 |
+
+  Five of six close, four of them without a phase, at 891 CPU s a node on average against the
+  parent's 7,305. One of six is a wide reading (a 95% interval for the branching share of 0.4%
+  to 64%). Taken at face value, this depth-two node's subtree is its own 2.0 hours, 19 hours of
+  depth three (77 nodes) and about 13 branching nodes handing on some 950 depth-four nodes of
+  unknown cost. `75:7` with the recipe's full phase is running.
 - The Mac's `6:0` is at 809.63M with a 1,000-step phase behind it. If its children sit the same
   3.86M higher, the two best of these seven would close by step 200, `11:7` would be 2.0M
   short and the median 3.2M. That is an assumption, not a measurement: the Mac's children
   have not been run off the path.
-- The Mac's two children of the root say the same of depth one: `6:1` starts at 815.10M and
-  closes at phase step 170, the best known permutation's `6:0` starts at 802.24M and ends
-  1,000 steps 8.79M short. Whether `6:1` or `6:0` is the usual child of that root decides
-  what the tree costs, and only two of its 80 children have been run. The pilot takes any of
-  them since Dec 22: `pilot.py FOLDER sibling --full --hyper 10000:6:1000 --pick N` runs the
+- The Mac has run two children of its root with count rows: `6:1` starts at 815.10M and closes
+  at phase step 170, the best known permutation's `6:0` starts at 802.24M and ends 1,000
+  steps 8.79M short, against 12.39M in the survey. `6:1` is one of the ten children that
+  close without count rows too, so its closing says nothing about them; `6:0`'s 3.6M is the
+  one paired reading of what the rows (root and child) give at depth one. The survey's
+  gaps for the 70 children that branch are the other half of such pairs. The pilot takes any child since
+  Dec 22: `pilot.py FOLDER sibling --full --hyper 10000:6:1000 --pick N` runs the
   root's N-th child off the path (from 0; `6:N+1` on this root) as `sibling-N`, beside the
   files of the others.
 
