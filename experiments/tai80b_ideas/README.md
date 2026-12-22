@@ -449,7 +449,13 @@ about 2,400 CPU s a child):
   seven and the slowest (0.51M in 200 steps where the others gain 1.4M to 3.8M). Runs along
   that path, which is all this study had for tai80b below the root, understate the other children.
 - All seven are still climbing when stopped (0.25M to 0.38M over the last 20 steps), so 200
-  steps is a floor. The recipe's phase is 1,000; the median child `11:20` with it is running.
+  steps is a floor. The recipe's phase is 1,000, and the median child `11:20` with it does not
+  close either: 813.80M at step 1,000 (811.52M at 300, 812.49M at 500, 813.25M at 750),
+  814.05M after the reduced-cost step, 4.36M short, 77 of its 78 children left, 7,305 CPU s.
+  The last 200 steps add 0.36M, so no phase length closes this node. Under this parent a
+  typical depth-two node costs two hours and hands on 77 children: three levels of that are
+  80 x 79 x 78 nodes, which no machine count pays for. A sample of `11:20`'s own children
+  (every 13th, 200 steps) is running, to see where the leaves are.
 - The Mac's `6:0` is at 809.63M with a 1,000-step phase behind it. If its children sit the same
   3.86M higher, the two best of these seven would close by step 200, `11:7` would be 2.0M
   short and the median 3.2M. That is an assumption, not a measurement: the Mac's children
