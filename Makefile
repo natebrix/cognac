@@ -117,6 +117,12 @@ clean:
 	$(MAKE) -C latest clean
 	rm -f latest/bnbdrv
 
+# Simulate a failed eigensolver call without changing the production solver.
+.PHONY: lapackcheck
+lapackcheck:
+	$(MAKE) -C latest lapack_failure
+	./latest/lapack_failure
+
 .PHONY: continuationcheck
 continuationcheck:
 	$(MAKE) -C latest dnncontinuation

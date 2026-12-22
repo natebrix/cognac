@@ -38,7 +38,7 @@ OBJS = qpbnd.o qpbnd2.o dlap.o qap.o assign.o link1.o \
 all:    bnb
 
 clean:
-	rm -f *.o *.d *~ a.out dnntest dnncontinuation mixed_projection rcbound_test rcbound_packed_test
+	rm -f *.o *.d *~ a.out dnntest dnncontinuation lapack_failure mixed_projection rcbound_test rcbound_packed_test
 
 .C.o:	
 	$(CPP) $(CFLAGS) $(INCLUDES) -c $<
@@ -94,6 +94,10 @@ dnntest: $(OBJS) $(DNN_CORE) dnntest.o
 	$(CPP) $(CFLAGS) $(OBJS) $(DNN_CORE) dnntest.o -o dnntest $(LDLIBS) $(DNN_LAPACK)
 
 -include $(wildcard *.d)
+
+# Match the BLAS symbol prefix to intercept the refinement in this test only.
+lapack_failure: $(OBJS) $(DNN_CORE) ../tests/lapack_failure.C
+	$(CPP) $(CFLAGS) $(DNN_LAPACK_DEFS) $(INCLUDES) ../tests/lapack_failure.C $(OBJS) $(DNN_CORE) -o $@ $(LDLIBS) $(DNN_LAPACK)
 
 # Same-node continuation identity, rescaling, and exact-bound checks.
 dnncontinuation: $(OBJS) $(DNN_CORE) ../tests/dnn_continuation.C
