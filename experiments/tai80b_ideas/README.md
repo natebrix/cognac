@@ -311,9 +311,10 @@ by side; `coarsecuts/impl/results/mac_tai80b_wide.txt`):**
 - The child starts low. Its first solve (802.24M) is the plain child's, 4.30M below its own
   parent's bound, and the phase is back at the parent's level only at step 250. It is stopped
   by `cut.giveup = 1000:0` while still adding 0.51M in 250 steps (the plain child 0.28M). On
-  tai50b and tai60b the children with rows start at the parent's level at their first solve
+  tai50b and tai60b the children with rows end their first solve at the parent's level
   (457.1 to 457.3M under a root of 457.27M; 606.6 to 606.8M under 606.57M). Why this child does
-  not is open, and is the next thing to find: a third of its budget re-earns what its parent had.
+  not is still open (next section): 44% of its CPU (the first solve's 772 s and about 265 phase
+  steps at 2.4 s) re-earns what its parent had.
 - In the depth-two sample's terms (`infra/phase1/runs/tai80b-depth2/depth2.txt`: 3.6% of the
   children branch under a parent gap below 5M, 34% from 5 to 10M, 67% above), 8.79M is in the
   middle band and 12.40M in the top one.
@@ -323,6 +324,39 @@ by side; `coarsecuts/impl/results/mac_tai80b_wide.txt`):**
 - A state written with `cut.hyper` set by a build between `4b00721b` and `2991373d` (Dec 20,
   5:28 PM to Dec 21, 12:46 AM Pacific) hashes the unset `cut.swap` keys too: the current solver
   refuses it without `--allow-settings-change`. Children of such a root: keep that build's binary.
+
+### A child's first solve climbs back from far below (Dec 22)
+
+The trace gave only where a first solve stopped. With its value at every check
+(`QAP_DNN_TRACE_FIRST=1`, `| fhist` in the DNN trace; `results/firstsolve.txt`):
+
+| first solve, value at check | 10 | 20 | 40 | 60 | 80 | 100 | 110 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| tai50b depth 2, triangles in the pool (parent 456.4M) | 429.2 | 448.6 | 457.9 | | | | |
+| tai50b depth 2, `10000:6:5000` rows in the pool | 417.5 | 444.0 | 453.7 | 456.1 | 457.2 | 457.8 | 458.1 |
+| tai80b `6:0`, plain root (801.86M), triangles | 764.3 | 783.5 | 794.9 | 798.5 | 800.5 | 801.6 | 802.05 |
+| tai80b `6:0,11:37` under a 300-step phase with rows (805.37M) | 790.2 | 799.1 | 804.1 | 805.6 | 806.4 | 806.7 | 806.84 |
+
+- Every warm child starts 2 to 9% below its parent at the first check and climbs back; the
+  bound it reports is where the give-up rule (`dnn.giveup_warm = 100`) stops the climb. On
+  tai80b the plain child passes its parent near iteration 105, just as the rule first looks.
+- The Mac's `6:0` under the `10000:6:1000` root stopped at 802.24M after 150 iterations with
+  its primal value at 780.85M, below its own bound: a climb cut off far from the end. Its
+  converged value cannot be below the parent's 806.54M (the rows a child drops say nothing
+  once the row is fixed, `remap_pool`). **Not reproduced here:** the local grandchild, with
+  12,414 inherited rows, passes its parent at iteration 60, sooner than the plain child.
+- Not the scale of the solve (`poolscale.py`): with the Mac root's 23,489 rows priced in, the
+  objective's largest entry is 1.165 times the plain one; tai60b's root 1.176, the local plain
+  root 1.73. What does differ is the pool: on the Mac root the rows of four or more members
+  carry 48% of the multiplier weight (425M of 882M, constant 207M), in the local child 15%
+  (110M of 732M, constant 38M). tai60b's root has the heavy kind too (constant 128M) and its
+  children are back at their parent by iteration 110, so that is a difference, not a cause.
+- The phase after the first solve has its own flat start: its running best first passes the
+  first solve's value at step 60 (Mac `6:0`), 70 (local `6:0`) and 170 of 200 (local
+  grandchild). In the grandchild the phase's 1,632 s bought 0.51M over the first solve.
+- To see the Mac child's climb itself: `pilot.py FOLDER path --full --hyper 10000:6:1000
+  --variant long --set dnn.giveup=600 --set dnn.giveup_warm=600 --set cut.giveup=100:0` (the
+  root's folder and build; writes `long.*` beside the child's files).
 
 ### tai80b itself: 1,000 more steps from the 3,000-step root
 
