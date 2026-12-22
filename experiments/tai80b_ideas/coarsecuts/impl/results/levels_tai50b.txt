@@ -61,3 +61,7 @@ n50.s5k      depth  3: nodes  288  B   6 D  282 C   0 Q   0 E  0 P  0 | first so
 # The recorded baseline, infra/phase1/runs/tai50b-261211-base (tai50b.par, children's phases to 2,400 steps), nodes/branching by depth:
 # d1 50/10 d2 490/12 d3 576/6 d4 282/17 d5 782/14 d6 630/11 d7 484/10 ... 6,633 node lines; node CPU s d1 28,009 d2 65,949 d3 30,478.
 # Its six branching nodes at depth three are the same six; gap left 4,210,670; about 1,300 CPU s each (250 here).
+# Dec 21: the wide-search arm's fourth level (n50.s5k, cut.hyper = 10000:6:5000, phases to 400 steps)
+n50.s5k level 4 exit 0: nodes 282 branched 25 open after 1150 |  Total Time: 49025.6 seconds
+# node CPU of the level 16,345 s; the 25 branching nodes leave 5,669,180 of gap, 534,473 at most.
+# tai50b-261211-base at depth 4: 282 nodes, 17 branching, 782 children, node CPU 68,832 s, gap left 2,549,400, 414,768 at most.

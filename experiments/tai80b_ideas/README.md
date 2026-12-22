@@ -216,6 +216,21 @@ leaves **45 children, 15 excluded**, against 52 and 8. The whole tree is a run f
 (`infra/phase1/specs/tai60b-hyper.spec`, both arms at one commit, about 58 CPU h for the
 baseline arm); not launched.
 
+The same recipe level by level here (one core, `level.sh`, Dec 21), beside the baseline's trace:
+
+| tai60b, `tai60b_probe2m.par` | depth 1 | depth 2 | depth 3 |
+|---|---:|---:|---:|
+| baseline on record: nodes / branching | 52 / 4 | 118 / 3 | 114 / 12 |
+| with `10000:6:1000`: nodes / branching | 45 / 2 | 19 / 2 | 12 / running |
+| baseline: node CPU s | 10,443 | 10,538 | 19,481 |
+| with `10000:6:1000`: node CPU s | 6,848 | 3,885 | |
+
+The two branching children at depth one are two of the baseline's four (`44:45`, `44:58`), and
+the reduced-cost screening then keeps 11 and 8 of their children where the baseline keeps 38 to
+40 of each: the tighter bound and the screening multiply. At depth two the branching nodes are `44:58,43:45` and
+`44:45,43:58`, two of the baseline's three, with 6 children each where the baseline generates 57
+and 53.
+
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
 root with `10000:6:5000`, to set beside the 16 branching children of `300:6` and the 24 without
@@ -367,7 +382,17 @@ hold at 25 random permutations; 25,891 CPU s, the control's cost per step. Each 
 0.62, 0.68, 0.72 of what the 500 before added. At a constant 0.72 the arm would level near
 808.2M (gap 1.25%); the ratio is rising, so that is a floor on where it levels, not an estimate.
 Either way the rows alone leave tai80b well short of the 0.5% of the landscape section (814.3M).
-The control's 3,000 steps were running when this was written.
+The control at equal steps (it had reached step 2,000 when the container restarted on Dec 21;
+its last 1,000 steps were not run again):
+
+| step | 500 | 1,000 | 1,500 | 2,000 |
+|---|---:|---:|---:|---:|
+| control, no count rows | 802,176,820 | 802,353,502 | 802,508,533 | 802,620,568 |
+| long arm | 802,726,868 | 804,806,283 | 805,894,636 | 806,567,833 |
+| ahead | 550,048 | 2,452,781 | 3,386,103 | **3,947,265** |
+
+The control adds about 25K per 100 steps by then, so the plain root has levelled and what the
+long arm adds after step 2,000 (0.78M) is the rows'.
 
 Not known: a tree at n >= 50 past its first level.
 
@@ -517,9 +542,23 @@ Both trees arrive at the same six nodes at depth three: facilities 31, 33 and 32
 (0.49M at most), at about 250 CPU s a node against 1,300. So through depth three the rows give a
 third fewer nodes and a quarter of the CPU, and the baseline's other 5,517 nodes all lie under
 these six, where the comparison is still to come (the baseline has 17, 14, 11, 10 branching nodes
-at depths 4 to 7). The levels from four on were running when this was written. With reduced-cost
+at depths 4 to 7). With reduced-cost
 screening of children the recorded tree is 924 nodes and 47.5 CPU h (`tai50b-rc-rc`); no arm here
 has those keys.
+
+Depth four (Dec 21) is where the short phases of the arm here show. The same 282 nodes in both
+trees:
+
+| depth 4 | branching | children generated | gap the branching nodes leave | node CPU s |
+|---|---:|---:|---:|---:|
+| baseline on record (phases to 2,400 steps) | 17 | 782 | 2.55M (0.41M at most) | 68,832 |
+| wide search, here (phases to 400 steps) | 25 | 1,150 | 5.67M (0.53M at most) | 16,345 |
+
+So the rows with 400-step phases are a quarter of the cost a node and leave half again as many
+nodes for depth five: through depth four 1,012 nodes and 44,501 CPU s against 1,398 and 193,268,
+and 1,150 against 782 to come. Which tree ends cheaper is not known from this; the arm that
+would say what the rows are worth at depth is the baseline's own recipe with `cut.hyper` added
+(as on tai60b below), not this one. Level five was restarted after the container restart.
 
 Not run: a tree at n >= 50 past its first level (about 80 s a node here; a job for the
 coordinator); a recipe with the reduced-cost keys on a real instance. (The four small-recipe trees
