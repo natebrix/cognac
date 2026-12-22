@@ -251,7 +251,11 @@ baseline's tree has 376 more nodes below (17 more levels, 124,400 CPU s).
 Depth five (Dec 22): 17 nodes, 8 closed and 9 branching (one of them with no child left), 16
 children for depth six where the baseline has 27. From here the two trees are the same width
 (the baseline's levels below are 27, 35, 32, 10, 15, ...), so what the rows saved is in depths
-one to five: 144 nodes and 60,796 CPU s against 468 and 118,952. Depth six is running.
+one to five: 144 nodes and 60,796 CPU s against 468 and 118,952.
+
+Depth six (Dec 22): 16 nodes, 4 closed and 12 branching with one child each, so 12 nodes for
+depth seven where the baseline has 35. 12,398 CPU s for the level; through depth six, 160 nodes
+and 73,194 CPU s against the baseline's 495 nodes. Depth seven is running.
 
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step
