@@ -77,7 +77,8 @@ def _draw(rows, pending, depth, per_parent, seed):
     return [x for wave in waves.values() for x in wave], {"parents": parents}
 
 
-def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_plan=None):
+def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_plan=None, *,
+                   problem, allow_legacy=False):
     s = b.get_run(src)
     if (not s or s["status"] not in ("running", "paused", "stopped") or
             not s["config"].get("trace") or s["config"].get("sample") or s["config"].get("kind") == "dives"):
@@ -93,6 +94,14 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
     def filename(uid):
         return os.path.join(tmp, "source-" + local_name(uid, ".state"))
 
+    def read_state(uid):
+        st = State(filename(uid))
+        try:
+            st.bind_problem(problem, allow_legacy)
+        except ValueError as e:
+            raise SystemExit(f"level: unit {uid}: {e}") from e
+        return st
+
     def load(u):
         uid = u["uid"]
         if u["status"] == "merged":
@@ -101,7 +110,7 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
             raise SystemExit(f"level: {src} has unfinished work above depth {depth} in {uid}")
         if not b.get_file(u["in_key"], filename(uid)):
             raise SystemExit(f"level: missing source input {u['in_key']}")
-        st = State(filename(uid))
+        st = read_state(uid)
         if not st.settings or st.settings[0] != record[0] or st.obj != ub:
             raise SystemExit(f"level: settings hash or incumbent mismatch in {uid}")
         counts = Counter(str(node_depth(node)) for node in st.nodes)
@@ -133,7 +142,7 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
     _check(rows, pending, depth)
     if row_plan:
         from .row_sample import frontier
-        return frontier(b, row_plan, rows, pending, filename, tmp, log)
+        return frontier(b, row_plan, rows, pending, read_state, tmp, log)
     picked, summary = _draw(rows, pending, depth, per_parent, seed)
     if not picked:
         raise SystemExit(f"level: no pending nodes at depth {depth}")
@@ -142,7 +151,7 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
     selected = {}
     wanted = {x["key"] for x in picked}
     for uid in sorted({x["uid"] for x in picked}):
-        st = State(filename(uid))
+        st = read_state(uid)
         for text, w in st.nodes:
             key = node_key(text, st.n)
             if key in wanted:

@@ -33,7 +33,7 @@ import random
 import subprocess
 
 from . import warm
-from .common import State, local_name, run_key, unit_key
+from .common import State, local_name, require_initialized, run_key, unit_key
 
 
 def node_key(text, n):
@@ -144,13 +144,15 @@ def settings_record(solver, sdir, params, flags, env):
     return rec
 
 
-def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0.5, strategies=None):
+def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0.5, strategies=None,
+                    *, problem, allow_legacy=False):
     """write tmp/frontier.state (its parents in tmp/warm) with the sampled open nodes of SRC; returns the
     sample (draw()) with each node's line found. strategies: the arm's number of blocks (its statistics by
     strategy are sized by it; SRC's may differ, as a run from before params version 2 has its levels)"""
     s = b.get_run(src)
     if s is None:
         raise SystemExit(f"sample: no run {src}")
+    require_initialized(s)
     busy = {k: v for k, v in b.count_by_status(src).items() if k in ("leased", "done", "returned", "failed") and v}
     if s.get("status") not in ("paused", "stopped") or busy:
         raise SystemExit(f"sample: {src} is {s.get('status')} with {busy or 'nothing'} in flight: a paused run, its units back")
@@ -177,6 +179,10 @@ def sample_frontier(b, src, dv, plan, seed, mix, tmp, record, log=print, power=0
             raise SystemExit(f"sample: no {u['in_key']}")
         warm.fetch(b, src, path, log=log)          # its parents into tmp/warm, beside the frontier
         st = State(path)
+        try:
+            st.bind_problem(problem, allow_legacy)
+        except ValueError as e:
+            raise SystemExit(f"sample: unit {uid}: {e}") from e
         template = template or st
         for text, w in st.nodes:
             k = node_key(text, st.n)

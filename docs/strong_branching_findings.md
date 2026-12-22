@@ -1,6 +1,6 @@
 # Strong Branching & Cheap-Branch Findings — December 1, 2026
 
-Summary of all results from branch `cheap-branch` (through `6112e3ba`), evaluating both Part (b) cheap branching rules and Part (a) DNN strong branching (`dnn_strong_branch` in `latest/bnb.C`), with the clean porting record for `cognac`.
+The [archived branch](https://github.com/natebrix/cognac/tree/archive/cheap-branch) contains the cheap branching and DNN strong branching experiments. This report covers results through `6112e3ba` and records which changes went into `cognac`.
 
 **Porting status (Dec 1, 2026):** Both Piece 1 (**Rule 12 `BRANCH_HYBRID_LA`** + `bench/parallel.py` relative `--params` fix) and Piece 2 (`sb.shortlist`, `sb.exp = auto[:eps]`, `sb.screen = I:K`) have been ported cleanly onto `cognac` (dropping experimental Rules 12–14 from `cheap-branch`, which stays archived for recipe/log reproducibility).
 
@@ -129,7 +129,7 @@ A complete, honest look at total CPU across all M2 Pro runs (`[m]`):
 
 ## 5. Clean Porting Plan for `cognac`
 
-Branch `cheap-branch` is kept intact as-is so every committed `.par` recipe and log remains reproducible. When porting to `cognac` on a clean branch, we recommend splitting into two crisp, independent pieces:
+The tag `archive/cheap-branch` preserves every committed `.par` recipe and log. When porting to `cognac` on a clean branch, we recommend splitting into two crisp, independent pieces:
 
 ### Piece 1: Cheap Branching Rule (High Confidence — Ready to Port)
 - **Add Rule 12 (`BRANCH_HYBRID_LA = 12`)** in `latest/util.h`, `latest/branch.h`, `latest/branch.C`, `latest/bnb.C`, `latest/driver.C`, `RUNNING.md`:

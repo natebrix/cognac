@@ -44,7 +44,7 @@ files) or aws:BUCKET[/PREFIX][?region=R&name=N] (S3, SQS, DynamoDB).
   python3 -m coord.qapctl estimate NEW --backend B [--out DIR]   (SRC's work so far plus the
         dives' estimate of the rest, by depth: estimate.txt and estimate.json; results_estimate.txt,
         the estimated tree in results.txt's layout)
-  python3 -m coord.qapctl params-v2 RUN --backend B [--to V2.par]   (a paused or stopped run from before
+  python3 -m coord.qapctl params-v2 RUN --backend B --allow-legacy-state [--to V2.par]   (a paused or stopped run from before
         params version 2, Dec 6, 2026: its params file and the states it will read again converted in place,
         the version-1 files kept under runs/RUN/params-v1/, so that this solver resumes, dives and samples it;
         coord/params_v1.py. coordinator, worker, resume, dives and estimate-flow refuse such a run until then)
@@ -81,7 +81,7 @@ if __package__ in (None, ""):
     __package__ = "coord"
 
 from coord.backend import open_backend  # noqa: E402
-from coord.common import ROOT, SOLVER, run_key, unit_key  # noqa: E402
+from coord.common import ROOT, SOLVER, require_initialized, run_key, unit_key  # noqa: E402
 from coord.coordinator import Coordinator, drop_queues, ensure_queues, init_run  # noqa: E402
 from coord.worker import Worker  # noqa: E402
 
@@ -180,11 +180,16 @@ def main(argv=None):
     p.add_argument("--decide", type=float, default=None,
                    help="estimate-flow: stop the dives and solve when they would cost over this share of the "
                         "estimated rest (default 0.15, coord/dives.py DECIDE; 0: off)")
+    p.add_argument("--allow-legacy-state", action="store_true",
+                   help="params-v2 or --sample-from: accept old states with no problem ID only after checking "
+                        "the original instance and symmetry restrictions")
     p.add_argument("--to", metavar="V2.par", help="params-v2: the version-2 params file to convert to (relative to "
                                                     "latest/; default: the translation of the run's own)")
     p.add_argument("--exit-when-idle", type=float)
     p.add_argument("--max-wall", type=float)
     a = p.parse_args(argv)
+    if a.allow_legacy_state and a.command != "params-v2" and not (a.command in ("init", "local") and a.sample_from):
+        p.error("--allow-legacy-state requires params-v2 or --sample-from")
     b = open_backend(a.backend)
 
     if a.command == "aws-setup":
@@ -193,6 +198,8 @@ def main(argv=None):
         return 0
     if not a.run:
         p.error("RUN is required")
+    if a.command in ("publish", "requeue-leased", "revive", "pause", "resume"):
+        require_initialized(b.get_run(a.run) or {})
 
     if a.command in ("init", "local"):
         env = dict(kv.split("=", 1) for kv in a.env)
@@ -215,6 +222,8 @@ def main(argv=None):
             else:
                 sample = {"src": a.sample_from, "by": a.sample_by, "plan": parse_plan(a.sample),
                           "seed": a.sample_seed, "mix": a.sample_mix, "power": a.sample_power}
+            if a.allow_legacy_state:
+                sample["allow_legacy_state"] = True
         elif a.sample:
             p.error("--sample requires --sample-from")
         init_run(b, a.run, a.instance, a.params, shlex.split(a.extra), env, a.ub, cfg_from(a),
@@ -246,7 +255,10 @@ def main(argv=None):
         require_v2(b, a.run, a.command)
     if a.command == "params-v2":
         from coord.params_v1 import convert_run
-        convert_run(b, a.run, params=a.to, solver=a.solver, log=log)
+        try:
+            convert_run(b, a.run, params=a.to, solver=a.solver, log=log, allow_legacy_state=a.allow_legacy_state)
+        except ValueError as exc:
+            raise SystemExit(f"params-v2: {exc}")
         return 0
     if a.command == "coordinator":
         out = Coordinator(b, a.run, log=log).loop(poll=a.poll, max_wall=a.max_wall)

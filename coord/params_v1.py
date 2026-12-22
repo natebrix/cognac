@@ -1,7 +1,7 @@
 """A run from before params version 2 (Dec 6, 2026; git tag params-v1), brought to version 2 in place, so that
 the solver on main resumes it, dives it and samples it (docs/params_v2_design.md, "Runs from before it").
 
-    python3 -m coord.qapctl params-v2 RUN --backend B [--params V2.par]
+    python3 -m coord.qapctl params-v2 RUN --backend B --allow-legacy-state [--to V2.par]
 
 What version 1 left in a run that version 2 reads otherwise:
   - runs/RUN/params.par, a version-1 file: replaced by its translation (tools/params_v1_to_v2.py), or by --params
@@ -9,8 +9,9 @@ What version 1 left in a run that version 2 reads otherwise:
   - every state file the run will read again (each unmerged unit's input and checkpoint, and the totals): the
     header's strategy count (levels then, blocks now), the statistics by strategy (n_strat by depth, t_strat by
     strategy) and the settings record (its hash is what the solver checks on -r).
-The node lines, the warm starts and the parent states (runs/RUN/warm/) are the same in both versions, and a state
-file's other lines are left as they are, byte for byte. The statistics by strategy move from a level to the block
+A legacy checkpoint has no record of its problem. After the operator verifies the original data and symmetry
+rules, --allow-legacy-state binds it to that problem. Any existing identity must match. The same State writer as
+the coordinator preserves warm starts and references to runs/RUN/warm/. Statistics by strategy move to the block
 that takes the same nodes at that depth (the translator's two models: at depth d, the nodes of level i are those of
 block j); a level's CPU, which a state keeps by strategy alone, is shared among its blocks by their nodes.
 
@@ -27,7 +28,7 @@ import sys
 import tempfile
 import time
 
-from .common import ROOT, SOLVER, run_key, unit_key
+from .common import ROOT, SOLVER, State, run_key, solver_problem_id, unit_key
 
 
 def _translator():
@@ -41,8 +42,8 @@ def _translator():
     return params_v1_to_v2
 
 BUSY = ("leased", "done", "returned", "failed")
-NEEDS = ("(a run from before params version 2, Dec 6, 2026: `qapctl params-v2 {run}` converts it for this "
-         "solver, or run it from git tag params-v1)")
+NEEDS = ("(a run from before params version 2, Dec 6, 2026. Verify its original data and symmetry before "
+         "`qapctl params-v2 {run} --allow-legacy-state`, or run it from git tag params-v1)")
 
 
 def is_v2(text):
@@ -89,33 +90,12 @@ def strategy_map(v1_path, v2_path, rows):
     return len(v1.levels), len(v2.blocks), {k: min(v) for k, v in seen.items()}
 
 
-def _fmt(x):
-    return repr(float(x))
-
-
-def convert_text(text, m1, m2, mapping, record):
-    """a state file's text with its strategy count, statistics by strategy and settings record those of the
-    version-2 file; None when it is so already. The other lines are kept as they are."""
-    lines = text.split("\n")
-    hdr = lines[1].split()
-    if len(hdr) != 6 or hdr[0] != "n" or hdr[2] != "levels" or hdr[4] != "strategies":
-        raise ValueError(f"not a state file's header: {lines[1][:80]!r}")
-    rows, m = int(hdr[3]) + 1, int(hdr[5])
-    at = {}
-    for k, line in enumerate(lines[2:], 2):
-        tag = line.split(" ", 1)[0]
-        if tag in ("settings", "n_strat", "t_strat"):
-            at[tag] = k
-        if tag in ("warm_starts", "nodes"):
-            break
-    if "settings" not in at:
-        raise ValueError("a state without a settings record (version 7 or older): not converted")
-    if m == m2 and lines[at["settings"]].split()[1:] == record:
-        return None
-    if m != m1:
-        raise ValueError(f"{m} strategies, where the version-1 file has {m1} levels")
-    ns = [int(x) for x in lines[at["n_strat"]].split()[1:]]
-    ts = [float(x) for x in lines[at["t_strat"]].split()[1:]]
+def convert_stats(st, m1, m2, mapping, record):
+    """Move statistics from levels to blocks just once, including after an interrupted conversion."""
+    if st.strategies != m1:
+        raise ValueError(f"{st.strategies} strategies, where the version-1 file has {m1} levels")
+    rows = st.levels + 1
+    ns, ts = st.arrays["n_strat"], st.arrays["t_strat"]
     if len(ns) != rows * m1 or len(ts) != m1:
         raise ValueError(f"n_strat holds {len(ns)} and t_strat {len(ts)}, not {rows} x {m1} and {m1}")
     new_ns, new_ts = [0] * (rows * m2), [0.0] * m2
@@ -140,11 +120,8 @@ def convert_text(text, m1, m2, mapping, record):
             total = 1
         for j, c in nodes.items():
             new_ts[j] += ts[i] * c / total
-    lines[1] = f"n {hdr[1]} levels {hdr[3]} strategies {m2}"
-    lines[at["settings"]] = " ".join(["settings"] + record)
-    lines[at["n_strat"]] = " ".join(["n_strat"] + [str(x) for x in new_ns])
-    lines[at["t_strat"]] = " ".join(["t_strat"] + [_fmt(x) for x in new_ts])
-    return "\n".join(lines)
+    st.strategies, st.settings = m2, record
+    st.arrays["n_strat"], st.arrays["t_strat"] = new_ns, new_ts
 
 
 def _backup_key(run_id, key):
@@ -152,7 +129,7 @@ def _backup_key(run_id, key):
     return run_key(run_id, "params-v1", key[len(base):] if key.startswith(base) else key.replace("/", "_"))
 
 
-def convert_run(b, run_id, params=None, solver=SOLVER, log=print, threads=16):
+def convert_run(b, run_id, params=None, solver=SOLVER, log=print, threads=16, allow_legacy_state=False):
     """convert run RUN in place (the module's docstring); returns 0, or 1 when there was nothing to do"""
     from .sample import settings_record
     pv = _translator()
@@ -190,6 +167,16 @@ def convert_run(b, run_id, params=None, solver=SOLVER, log=print, threads=16):
                          + "\n  ".join(bad[:10]))
     sol = run.get("solver", {})
     flags = list(sol.get("flags", []))
+    # The solver looks for a default symmetry file by the original instance basename.
+    if not sol.get("instance"):
+        raise SystemExit(f"params-v2: no original instance filename for {run_id}")
+    with tempfile.TemporaryDirectory(dir=tmp) as data:
+        inst = os.path.join(data, os.path.basename(sol["instance"]))
+        if not b.get_file(run_key(run_id, "instance.dat"), inst):
+            raise SystemExit(f"params-v2: no instance for {run_id}")
+        problem = solver_problem_id(solver, inst, flags)
+        with open(inst) as f:
+            n = int(f.read().split()[0])
     env = dict(os.environ)
     env.update(sol.get("env", {}))
     record = settings_record(solver, sdir, v2_path, flags, env)
@@ -208,9 +195,15 @@ def convert_run(b, run_id, params=None, solver=SOLVER, log=print, threads=16):
     first = os.path.join(tmp, "first.state")
     if not b.get_file(keys[0], first):
         raise SystemExit(f"params-v2: no {keys[0]}")
-    with open(first) as f:
-        f.readline()
-        rows = int(f.readline().split()[3]) + 1
+
+    def load(path):
+        st = State(path)
+        if st.n != n:
+            raise ValueError(f"state has size {st.n} but the problem has size {n}")
+        st.bind_problem(problem, allow_legacy_state)
+        return st
+
+    rows = load(first).levels + 1
     m1, m2_model, mapping = strategy_map(v1_path, v2_path, rows)
     if m2_model != m2:
         raise SystemExit(f"params-v2: the solver reads {m2} blocks, the translator's model {m2_model}")
@@ -218,15 +211,23 @@ def convert_run(b, run_id, params=None, solver=SOLVER, log=print, threads=16):
         f"{len(keys)} state files ({len(units)} units and the totals)")
 
     def one(key):
-        data = b.get_bytes(key)
-        if data is None:
-            return "missing"
-        new = convert_text(data.decode(), m1, m2, mapping, record)
-        if new is None:
-            return "done before"
-        b.put_bytes(_backup_key(run_id, key), data)
-        b.put_bytes(key, new.encode())
-        return "converted"
+        with tempfile.TemporaryDirectory(dir=tmp) as work:
+            path = os.path.join(work, "input.state")
+            if not b.get_file(key, path):
+                return "missing"
+            st = load(path)
+            # Match settings_check_record. The translator's temporary path in a comment
+            # changes the diagnostic par.hash on retry, even when the policy is identical.
+            if st.strategies != m2 or st.settings[0] != record[0]:
+                convert_stats(st, m1, m2, mapping, record)
+            elif st.magic[1] == "11":
+                return "done before"
+            backup = _backup_key(run_id, key)
+            if not b.exists(backup):
+                b.put_file(backup, path)
+            st.write(path)
+            b.put_file(key, path)
+            return "converted"
 
     counts = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=threads) as ex:
@@ -237,7 +238,7 @@ def convert_run(b, run_id, params=None, solver=SOLVER, log=print, threads=16):
     b.put_bytes(_backup_key(run_id, run_key(run_id, "params.par")), cur)
     with open(v2_path, "rb") as f:
         b.put_bytes(run_key(run_id, "params.par"), f.read())   # last: a conversion cut short runs again
-    b.update_run(run_id, {"params_v2": {"at": time.time(), "levels": m1, "blocks": m2, "hash": record[0],
+    b.update_run(run_id, {"params_v2": {"at": time.time(), "levels": m1, "blocks": m2, "hash": record[0], "problem": problem,
                                         "params": params or "translation", "states": counts,
                                         "backup": run_key(run_id, "params-v1")}})
     log(f"params-v2: run {run_id}: " + ", ".join(f"{v} {k}" for k, v in sorted(counts.items()))

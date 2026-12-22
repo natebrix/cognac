@@ -16,6 +16,7 @@
 
 import argparse
 import os
+from pathlib import Path
 import re
 import signal
 import subprocess
@@ -61,12 +62,74 @@ def dnn_tree(text):
     return totals(text)[:2], d.groups() if d else None, tables
 
 
+def checkpoint_guards():
+    """Reject a stale successful worker and validate resumes even when there are no tasks."""
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        state = work / "result.state"
+        instance = Path(ROOT, "qaplib/nug12.dat")
+        sym = Path(ROOT, "latest/SYM/nug12.sym")
+
+        def run(*args, error="", data=instance):
+            p = subprocess.run([sys.executable, PAR, data, "--jobs", "1", *args],
+                               text=True, capture_output=True, timeout=180)
+            if bool(p.returncode) != bool(error) or error not in p.stderr:
+                raise AssertionError(f"{args}: {p.returncode} {p.stdout[-500:]} {p.stderr[-500:]}")
+            return p.stdout
+
+        # Simulate an old driver returning success without touching the task.
+        fake = work / "fake"
+        fake.write_text(f'#!{sys.executable}\nimport os, sys\n'
+                        f'if "-r" not in sys.argv:\n    os.execv({SOLVER!r}, [{SOLVER!r}] + sys.argv[1:])\n')
+        fake.chmod(0o700)
+        run("--solver", fake, "--workdir", work / "tasks", "--params", Path(ROOT, "latest/PARAM/default.par"),
+            "--extra", f"-s {sym}", "--checkpoint", state, error="successfully with open nodes")
+        assert not state.exists() and (work / "tasks/task1.state").is_file()
+
+        # A real -d pass may leave open nodes. Keep them for a later resume.
+        copy = work / "moved.dat"
+        copy.write_bytes(instance.read_bytes())
+        run("--extra", f"-d 0 -s {sym}", "--checkpoint", state, data=copy)
+        open_state = state.read_text()
+        assert "nodes 4\n" in open_state
+        resume = ["--resume", state, "--checkpoint", state]
+        run(*resume, data=copy, error="different problem or symmetry")
+        assert state.read_text() == open_state
+        out = run(*resume, "--extra", f"-s {sym}", data=copy)
+        closed = state.read_text()
+        assert "nodes 0\n" in closed and "\nlevel " in out
+        assert closed.splitlines()[:2] == open_state.splitlines()[:2]
+        run(*resume, "--extra", f"-s {sym} --allow-settings-change", "--allow-legacy-state",
+            data=instance.with_name("had12.dat"), error="different problem or symmetry")
+        assert state.read_text() == closed
+
+        # The same file in the previous non-strong-branching format.
+        old = closed.replace("QAP-STATE 11", "QAP-STATE 9").splitlines()
+        old[1] = old[1].split(" problem ")[0]
+        state.write_text("".join(l + "\n" for l in old if not l.startswith("sb_")))
+        run(*resume, error="no problem identity")
+        run(*resume, "--allow-legacy-state", data=instance.with_name("nug14.dat"),
+            error="different instance size")
+        run(*resume, "--allow-legacy-state")
+        assert state.read_text().splitlines()[:2] == closed.splitlines()[:2]
+
+        # A depth-limited task's warm payload must outlive its temporary store.
+        options = ["--params", Path(ROOT, "tests/par/default_ship64_d2-4.par"), "--extra", "-d 2"]
+        run(*options, "--ub", "586", "--checkpoint", state)
+        refs = re.findall(r"@(warm/\S+)", state.read_text())
+        assert refs and all((work / ref).is_file() for ref in refs)
+        run(*options, *resume, "--checkpoint-inline")
+        assert " dnn64:" in state.read_text() and "@warm/" not in state.read_text()
+    print("ok   parallel checkpoint guards, depth limits and explicit migration")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--jobs", type=int, default=4)
     args = p.parse_args()
     fails = 0
+    checkpoint_guards()
 
     for name, ub in (("nug15", 1150), ("tai12b", 39464925), ("had14", 2724)):
         s, q = serial(name, ub), parallel(name, args.jobs, "--ub", str(ub))

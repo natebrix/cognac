@@ -11,7 +11,7 @@ import re
 import struct
 
 from . import warm
-from .common import State, node_depth
+from .common import node_depth
 from .sample import node_key
 
 
@@ -70,7 +70,7 @@ def _signals(parent, m, path, picked):
         item["xbar"] = struct.unpack_from("=f", data, 4*(size + r))[0]
 
 
-def frontier(b, plan, traces, pending, filename, tmp, log):
+def frontier(b, plan, traces, pending, read_state, tmp, log):
     """Recover the common, pre-fix state from a complete set of pending siblings."""
     arms, parents = [], []
     for parent in plan["parents"]:
@@ -95,7 +95,7 @@ def frontier(b, plan, traces, pending, filename, tmp, log):
         max_prediction = -math.inf
         seen = set()
         for uid in sorted(set(paths.values())):
-            st = State(filename(uid))
+            st = read_state(uid)
             n = st.n
             if (largest >= n or int(entry[10]) != n - 1 or len(paths) != n - 1
                     or (parents and (st.n, st.root_bound) != (template.n, template.root_bound))):

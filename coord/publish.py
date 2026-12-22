@@ -12,7 +12,7 @@ the store:
                  finished a minute, its last merge round and whether
                  merge_budget_s cut it short, and when this coordinator
                  started, so a restart shows); the names of the other files
-  totals.state   the merged statistics (QAP-STATE 7, no open nodes): every
+  totals.state   the merged statistics (no open nodes): every
                  per-level table of the solver's report, the DNN ones too
   report.txt     the solver's report for them: the RESULTS head, the
                  solver's own tables, the coordinator's line

@@ -36,7 +36,7 @@ import time
 import zlib
 
 from .backend import check_queue_name
-from .common import State, run_key, unit_key
+from .common import State, expected_units, require_initialized, run_key, unit_key
 
 
 DIVE_ENV = re.compile(r"^QAP_EST_[A-Z_]+$")
@@ -153,7 +153,6 @@ def _reuse(b, original, new, doc, trace):
             raise SystemExit(f"dives: missing {original}/{uid}/a1/{name}")
         b.put_bytes(unit_key(new, uid, "a1", name), data)
     doc.update(status="done", attempt=1, cpu=0.0, wall=0.0, reused=True)
-    b.put_unit(new, doc)
 
 
 def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, weights="unif", env=None,
@@ -169,6 +168,7 @@ def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, we
     s = b.get_run(src)
     if s is None:
         raise SystemExit(f"no run {src}")
+    require_initialized(s)
     if b.get_run(new):
         raise SystemExit(f"run {new} exists")
     check_queue_name(new)
@@ -188,6 +188,9 @@ def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, we
     if budget is not None:
         cfg["budget"] = budget
     meta = json.loads(b.get_bytes(run_key(src, "totals.json")) or b"{}")
+    expected = expected_units(s, meta)
+    if expected is not None and len(units) + meta.get("units_merged", 0) != expected:
+        raise SystemExit(f"dives: {src} has an incomplete queue, retry after its status index catches up")
     tk = meta.get("totals_key", run_key(src, "totals.state"))
     totals = {"src": src, "totals_key": tk, "last_seq": meta.get("last_seq", 0)}
     if replay:
@@ -213,6 +216,7 @@ def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, we
     # end were all small and deep (tho40-est-dives, Nov 18)
     random.Random(zlib.crc32(new.encode())).shuffle(units)
     npilot = pilot_size(len(units))      # the decision point's pilot (decision()): the first of the shuffle
+    plan = []
     for i, u in enumerate(units):
         doc = {k: u[k] for k in ("uid", "parent", "nodes", "depth_min", "depth_max", "by_depth", "min_bound",
                                  "in_key") if k in u}
@@ -223,15 +227,16 @@ def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, we
             doc["pilot"] = prior.get("pilot", False)
             if prior["attempt"] == 1:
                 _reuse(b, replay, new, doc, env.get("QAP_EST_DNN_TRACE") == "1")
-                continue
-        b.put_unit(new, doc)
-        b.send(new, doc["lane"], {"run": new, "uid": doc["uid"]})
-        b.update_unit(new, doc["uid"], {"sent_at": time.time()})
-    # Publish only when the messages and all reused samples are staged.
+        plan.append(doc)
+    # A restarted coordinator must see exactly this sample and pilot, including any
+    # entries that had not yet reached the ledger when the initializer was interrupted.
+    b.put_bytes(run_key(new, "initial.json"), json.dumps(plan).encode())
+    b.put_run(new, {"run_id": new, "status": "initializing", "initial_units": None, "created": now,
+                    "incumbent": inc, "visibility": "private", "queues": "run", "config": cfg, "solver": s["solver"]})
     if not s.get("dives_run"):
         b.update_run(src, {"dives_run": new})
-    b.put_run(new, {"run_id": new, "status": "running", "created": time.time(), "incumbent": inc,
-                    "visibility": "private", "queues": "run", "config": cfg, "solver": s["solver"]})
+    from .coordinator import Coordinator
+    Coordinator(b, new, log=log)
     log(f"dives: run {new} from {src}: {len(units)} units, {sum(u['nodes'] for u in units)} open nodes, "
         f"{cfg['budget']:g} s each, " + (f"Knuth's dives, g^{str(dive_b)[1:]}" if str(dive_b).startswith("k")
                                          else f"survivor dives, weights exp({str(dive_b)[1:]} s)" if str(dive_b).startswith("a")
@@ -240,6 +245,27 @@ def init_dives(b, src, new, dive_b="0.4", budget=None, log=print, sample=1.0, we
         "".join(f", {k}={v}" for k, v in sorted(env.items())) +
         (f"; the dives stop for the solve if they would cost over {decide:.0%} of the estimated rest" if decide else ""))
     return new
+
+
+def queue_dives(b, run_id, plan):
+    """Initial send or replay of the saved shuffle. Duplicate messages cannot take a unit twice."""
+    if not plan:
+        raise ValueError(f"run {run_id}: empty initial dives plan")
+    for doc in plan:
+        uid = doc["uid"]
+        if not b.put_unit(run_id, doc):
+            have = b.get_unit(run_id, uid)
+            if not have or any(have[k] != doc[k] for k in ("in_key", "nodes", "pilot")):
+                raise ValueError(f"unit {uid} does not match its initial dives plan")
+            if have.get("reused", False) != doc.get("reused", False):
+                raise ValueError(f"unit {uid} has inconsistent replay status")
+            if have.get("sent_at"):
+                continue
+        if doc.get("reused"):
+            continue   # archived first draw already staged, nothing to send
+        b.send(run_id, doc["lane"], {"run": run_id, "uid": uid})
+        b.update_unit(run_id, uid, {"sent_at": time.time()})
+    return len(plan)
 
 
 def dive_seed(run_id, uid):
@@ -599,6 +625,7 @@ def estimate_run(b, run_id, out=None, log=print, save=True, cache=None, decide=N
     r = b.get_run(run_id)
     if r is None or r.get("config", {}).get("kind") != "dives":
         raise SystemExit(f"{run_id} is not a dives run")
+    require_initialized(r)
     src = json.loads(b.get_bytes(run_key(run_id, "source_totals.json")))
     tmp = tempfile.mkdtemp(prefix=f"qapest-{run_id}-")
     p = os.path.join(tmp, "src.state")
@@ -828,6 +855,8 @@ def estimate_flow(b, run_id, solve_wall, dive_budget, dive_b="0.4", poll=2.0, lo
     r = b.get_run(run_id)
     if r is None:
         raise SystemExit(f"no run {run_id}")
+    if r.get("status") == "stopped":
+        raise SystemExit(f"estimate-flow: {run_id} was stopped")
     if r.get("status") == "finished":
         log(f"estimate-flow: {run_id} is finished: the tree closed, the solve is the answer")
         return b.get_bytes(run_key(run_id, "results.txt")).decode()
@@ -837,14 +866,16 @@ def estimate_flow(b, run_id, solve_wall, dive_budget, dive_b="0.4", poll=2.0, lo
         log(f"estimate-flow: {run_id}'s estimate decided to solve: coordinating the solve")
         return Coordinator(b, run_id, log=log).loop(poll=poll)
     if not r.get("dives_run"):
-        if r.get("status") == "running":
+        if r.get("status") in ("running", "initializing"):
             out = Coordinator(b, run_id, log=log).loop(poll=poll, max_wall=solve_wall)
             if out is not None:
                 log(f"estimate-flow: {run_id} finished inside its {solve_wall:g} s: no estimate needed")
                 return out
             if b.get_run(run_id).get("status") == "stopped":
                 raise SystemExit(f"estimate-flow: {run_id} was stopped")
-        b.update_run(run_id, {"status": "paused", "dives_run": new})
+        if not b.update_run(run_id, {"status": "paused", "dives_run": new},
+                            expect={"status": ("running", "paused")}):
+            raise SystemExit(f"estimate-flow: {run_id} changed before the pause")
         log(f"estimate-flow: {run_id} paused after {solve_wall:g} s; its units return, then {new}")
     c = Coordinator(b, run_id, log=log)
     while True:

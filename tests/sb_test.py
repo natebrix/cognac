@@ -9,7 +9,7 @@ have strong = an [sb] section):
  * QAP_SB_TRACE has one line per strong-branching node, and its solves and iterations add up
    to the statistics';
  * a second run over the first's QAP_SB_PROGRESS file solves no child again and has the same tree;
- * a state file is version 10 once strong branching chose a line and version 9 otherwise;
+ * a version 11 state has nonzero strong-branching counts only once it chose a line;
  * with dnn.retry = 1 and no failed child solve (none ends below QPB's bound for the child) the
    tree and the child solves are the same;
  * bench/parallel.py's totals (state version 10: the strong-branching counts by level) equal
@@ -145,14 +145,15 @@ def main():
         check(rc0 == 0 and rc1 == 0 and nodes(o0) == nodes(o1) and sb_line(o1) is None and sb_line(o0) is None,
               f"{name} with sb.gap out of reach: nodes {nodes(o1)}, without strong branching {nodes(o0)}")
 
-        # a state file is version 10 only once strong branching chose a line: 9 without it
+        # All states carry the arrays. Only a line chosen by strong branching counts.
         heads = []
         for label, pf in (("on", par), ("gated", gated), ("off", off)):
             st = os.path.join(tmp, f"{name}.{label}.state")
             solve(solver, pf, opt, name, extra=("-d", "1", "-o", st))
             text = open(st).read() if os.path.exists(st) else ""
-            heads.append((text.split("\n")[0], "sb_n_level" in text))
-        check(heads == [("QAP-STATE 10", True), ("QAP-STATE 9", False), ("QAP-STATE 9", False)],
+            counts = next((l.split()[1:] for l in text.splitlines() if l.startswith("sb_n_level ")), [])
+            heads.append((text.split("\n")[0], any(map(int, counts)) if counts else None))
+        check(heads == [("QAP-STATE 11", True), ("QAP-STATE 11", False), ("QAP-STATE 11", False)],
               f"{name} state files with strong branching, gated off, without: {heads}")
 
         # dnn.retry = 1: a child solve that ends below QPB's bound for it is solved again, and the count says

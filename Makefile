@@ -42,6 +42,7 @@ parallel: solver
 # coordinator restart and a drain; the AWS scenario runs when boto3 and moto
 # are importable (else it is skipped)
 coord: solver
+	$(PYTHON) tests/coord_init_test.py
 	$(PYTHON) tests/coord_test.py
 	$(PYTHON) tests/level_sample_test.py
 

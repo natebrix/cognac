@@ -8,6 +8,9 @@ Each case is solved once straight through and once in slices: run with
 fathomed, enumerated and Frank-Wolfe counts, root bound, objective and
 per-level node counts must be identical. One case runs without an upper
 bound, so the incumbent has to survive the restarts.
+
+Also check that failed writes and incompatible restarts preserve the
+last good checkpoint, and that legacy files require explicit consent.
 """
 
 import argparse
@@ -16,6 +19,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -47,6 +51,82 @@ def run(solver, args):
     return r.returncode, r.stdout + r.stderr
 
 
+def checkpoint_checks(solver, tmp):
+    nug = Path(ROOT, "qaplib", "nug12.dat")
+    had = nug.with_name("had12.dat")
+    sym = Path(solver).parent / "SYM/nug12.sym"
+    state = tmp / "frontier"
+    base = ["-p", "PARAM/default.par"]
+
+    def check(args, code=0, message=""):
+        rc, output = run(solver, args)
+        if rc != code or message not in output:
+            raise AssertionError(f"{args} exited {rc}, expected {code} and {message!r}\n{output[-500:]}")
+        return output
+
+    check(base + ["-d", "0", "-o", state, nug])
+    saved = state.read_bytes()
+    lines = saved.decode().splitlines()
+    assert lines[0] == "QAP-STATE 11" and "nodes 4" in lines
+    identity = lines[1].split(" problem ")[1]
+    assert re.fullmatch("[0-9a-f]{16}", identity)
+    resume = base + ["-r", state, "-o", state]
+
+    # The worker reuses its input path. A blocked temp file must fail
+    # the job, even when stopping on a time limit or writing periodically.
+    blocked = tmp / "frontier.tmp"
+    blocked.mkdir()
+    for flags in ([], ["-t", "1e-8"], ["-k", "1e-8"]):
+        out = check(resume + flags + [nug], 1, "write_state: cannot write")
+        assert out.count("write_state:") == 1 and state.read_bytes() == saved
+    blocked.rmdir()
+    if Path("/dev/full").exists():  # opens successfully, fails on write or flush
+        blocked.symlink_to("/dev/full")
+        check(resume + [nug], 1, "write_state: error writing")
+        blocked.unlink()
+        assert state.read_bytes() == saved
+    target = tmp / "directory"
+    target.mkdir()
+    check(base + ["-d", "0", "-o", target, nug], 1, "write_state: cannot rename")
+
+    # Vary data and restrictions separately, even with both overrides.
+    overrides = ["--allow-settings-change", "--allow-legacy-state"]
+    check(resume + ["-s", sym, had], 1, "different problem")
+    check(resume + overrides + ["-s", sym, had], 1, "different problem")
+    check(resume + overrides + ["-s", tmp / "absent.sym", nug], 1, "different problem")
+    copy, restrictions = tmp / "copy.dat", tmp / "copy.sym"
+    copy.write_text(" ".join(nug.read_text().split()))
+    restrictions.write_text(" ".join(sym.read_text().split()))
+    check(["--print-problem-id", "-s", restrictions, copy], 0, "problem " + identity)
+    check(base + ["-r", state, "-s", restrictions, copy], 0, "resumed:")
+    restrictions.write_text("4 1 2 5 6 0")  # unchanged J1, omitted J2/J3
+    check(resume + overrides + ["-s", restrictions, copy], 1, "different problem")
+    # With the same two files, changing just one entry in A, B or C
+    # must suffice. The omitted linear matrix equals an all-zero one.
+    terms = nug.read_text().split() + ["0"] * 144
+    copy.write_text(" ".join(terms))
+    check(["--print-problem-id", "-s", sym, copy], 0, "problem " + identity)
+    for first in (1, 145, 289):
+        changed = terms.copy()
+        changed[first] = str(int(changed[first]) + 1)
+        copy.write_text(" ".join(changed))
+        check(resume + ["-s", sym, copy], 1, "different problem")
+    assert state.read_bytes() == saved
+
+    # A v10 file has the same arrays but no problem identity. Successful
+    # migration binds subsequent saves to the verified instance.
+    legacy = tmp / "legacy"
+    lines[0] = "QAP-STATE 10"
+    lines[1] = lines[1].split(" problem ")[0]
+    legacy.write_text("\n".join(lines) + "\n")
+    check(base + ["-r", legacy, "--allow-settings-change", nug], 1, "--allow-legacy-state")
+    check(base + ["-r", legacy, "--allow-legacy-state", "-o", state, nug], 0, "identity unverified")
+    upgraded = state.read_text().splitlines()
+    assert upgraded[:2] == saved.decode().splitlines()[:2] and "nodes 0" in upgraded
+    check(resume + overrides + ["-s", sym, had], 1, "different problem")
+    print("ok   checkpoint writes, instance and symmetry identity, legacy migration")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -54,6 +134,8 @@ def main():
     p.add_argument("--slice", type=float, default=0.2, help="CPU seconds per slice")
     args = p.parse_args()
     solver = os.path.abspath(args.solver)
+    with tempfile.TemporaryDirectory(prefix="qap-checkpoint-") as work:
+        checkpoint_checks(solver, Path(work))
     tmp = tempfile.mkdtemp(prefix="qap-resume-")
 
     failures = 0

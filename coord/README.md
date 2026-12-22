@@ -31,10 +31,37 @@ shared two queues, and another run's large units kept a run's small ones unread
 are gone, gets them when its coordinator starts, which sends its queued units to
 them (`ensure_queues`; a unit sent twice is harmless).
 
+**Interrupted initialization.** If the run record says `initializing`, restart
+the coordinator with `python3 -m coord.qapctl coordinator RUN --backend B`.
+For an estimate, repeat the original `estimate-flow` command on the source run.
+If there is no run record yet, repeat `init` with the original arguments.
+
+Before the run becomes visible, the coordinator saves the frontier or the
+ordered dives plan. Workers wait while it creates and queues the initial units.
+A restart fills in missing units from that same split without bounding the root
+again. Once the run is ready, the coordinator records the initial unit count
+and removes the extra copy. A count of zero means the frontier pass closed
+the tree. The coordinator tracks further splits alongside the merge totals so
+an empty queue index alone cannot end the run.
+
+For older solves, a restart checks the original split plan against the ledger.
+If the plan or a planned unit is missing, start a new run with a new ID.
+Those runs have no saved frontier from which to recover missing work.
+
+**Legacy checkpoints.** State version 11 records the instance and effective
+symmetry restrictions. For a paused or stopped run from before params
+version 2, verify both against the original run before converting. Then use
+`python3 -m coord.qapctl params-v2 RUN --backend B --allow-legacy-state`.
+The converter uses the stored instance, its original filename and the run's
+symmetry flags. It saves the originals under `runs/RUN/params-v1/`. To sample
+a legacy source without changing it, add the same flag to `init --sample-from`.
+The flag only permits files that lack an identity. An existing identity must
+match in either case.
+
 The readout (`coord/readout.py`, Nov 19): one Markdown page per run, `runs/RUN/readout.md`, which
 the coordinator writes when the run finishes or is stopped (a dives run's finish writes its
 source's: an estimate run's readout is its estimate) and `qapctl readout RUN [--save] [--out F]`
-makes at any time. Its first line is the verdict (COMPLETE, PART-WAY, RUNNING, PAUSED, STOPPED);
+makes at any time. Its first line is the verdict (COMPLETE, PART-WAY, INITIALIZING, RUNNING, PAUSED, STOPPED);
 the warnings follow: a status not written for 15 minutes, dead units, and an estimate's flags
 (`coord/dives.py`, `flags`): PART-WAY (pending dives units imputed), GAP, HEAVY TAIL (the 10 largest
 dives over half the rest), FEW DIVES (most strata one dive), SETUP-BOUND (setup over the dives'
