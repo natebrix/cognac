@@ -420,6 +420,36 @@ Both ways on two nodes (first solve 110 iterations in each; the phase's running 
   solve is ahead of the phase (807.56M at iteration 310 against 807.35M at 110 + 200), as in the
   root's continuation below, where each round of new rows costs before it pays.
 
+### Seven children of one tai80b node: none closes in 200 steps (Dec 22)
+
+How many of a node's children close cheaply decides the tree, and no run here had looked off the
+best known permutation. The local `6:0` (805,766,494 after the reduced-cost step, 79 children
+on row 11; its root is the plain 3,000-step one and its own phase 300 steps, so it is 3.86M
+under the Mac's `6:0`) and every 13th of its children, each alone, the pilot's recipe with
+`10000:6:1000`, the phase stopped at step 200 (`coarsecuts/impl/results/children_tai80b.txt`,
+about 2,400 CPU s a child):
+
+| child of `6:0` | first solve | phase, step 100 | step 200 | after the reduced-cost step | short of 818.42M | children |
+|---|---:|---:|---:|---:|---:|---:|
+| `11:72` | 812.37 | 813.72 | 815.50 | 816.00 | 2.41 | 71 |
+| `11:46` | 812.92 | 813.43 | 814.79 | 815.24 | 3.17 | 75 |
+| `11:7` | 808.17 | 810.18 | 811.96 | 812.51 | 5.90 | 76 |
+| `11:20` | 808.89 | 809.69 | 810.78 | 811.33 | 7.08 | 78 |
+| `11:59` | 807.65 | 807.91 | 809.08 | 809.58 | 8.84 | 78 |
+| `11:33` | 806.65 | 807.11 | 808.03 | 808.48 | 9.94 | 78 |
+| `11:37` (the best known permutation) | 806.84 | 806.84 | 807.35 | 807.65 | 10.76 | 78 |
+
+- No child closes, and the reduced-cost screening excludes at most 8 of a child's 79 lines: at
+  this parent and this phase length the node count is multiplied by about 75 a level.
+- The children differ by 8M, and the one on the best known permutation is the weakest of the
+  seven and the slowest (0.51M in 200 steps where the others gain 1.4M to 3.8M). Runs along
+  that path, which is all this study had for tai80b below the root, understate the other children.
+- All seven are still climbing when stopped (0.25M to 0.38M over the last 20 steps), so 200
+  steps is a floor. The recipe's phase is 1,000; the median child `11:20` with it is running.
+- The Mac's `6:0` is at 809.63M with a 1,000-step phase behind it. If its children sit the same
+  3.86M higher, the two best of these seven would be within 0 to 1.5M at step 200 and the
+  median 3.2M short.
+
 ### tai80b itself: 1,000 more steps from the 3,000-step root
 
 The root of this session's own run (801,882,800 at step 3,000, before the reduced-cost step),
