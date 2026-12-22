@@ -1,0 +1,22 @@
+[SELFTEST] ALL PASSED: truth tables (8 + 32x18), lifted symmetry & 2000 perms (worst=-2.568e+01), exact pstep/g2/value/Hildreth (maxerr=1.421e-14)
+symmetrized B (objective values are unchanged)
+
+================================================================================
+INSTANCE tai35b (m=35, opt=283315445) | preset=tai80 | warm=300 | cp=500 | K=5 (UPGMA) | comb=42 regs | line4+top=126 regs
+================================================================================
+FIRST_SOLVE (300 iters): lb=266082907.00 primal=256442461.77 status=iter_limit cpu=38.6s
+RUN 0_comb_baseline (100:1000)       | @100   273347758 | @250   276258891 | @500   278094335 | gap   5221110 (1.84%, closed 69.7%) | pool 5014+0 act 2092 | cpu 71.3s (p=3.9 h=0.3 sep=0.0)
+
+--- VIOLATION ORACLE @ tai35b FIRST_SOLVE (uncut) (m=35) ---
+  [comb 42 regions] tri: cnt=13996 max=0.15568 (0.00s) | pent32: cnt=239155 max=0.14133 | pent41: cnt=238252 max=0.18468 | k5_50: cnt=133436 max=0.26171 | k5_12: cnt=3267 max=0.06738 | k5_34: cnt=529619 max=0.34107 (0.18s)
+  [CC UPGMA K=3 sizes=18,2,15] same: cnt=4300 max=0.15363 | 2+1: cnt=15462 max=0.19452 | 3-dist: cnt=2560 max=0.09627 (0.00s) | cc_pent32: cnt=0 max=0.00000 | cc_pent41: cnt=10 max=0.15310 | cc_k5: cnt=603 max=0.32518 (0.06s)
+  [CC UPGMA K=5 sizes=18,2,9,3,3] same: cnt=2333 max=0.14300 | 2+1: cnt=6608 max=0.10665 | 3-dist: cnt=1948 max=0.03568 (0.01s) | cc_pent32: cnt=468 max=0.12699 | cc_pent41: cnt=211 max=0.14491 | cc_k5: cnt=232 max=0.24363 (0.11s)
+  [CC UPGMA K=6 sizes=18,2,5,3,4,3] same: cnt=2182 max=0.14300 | 2+1: cnt=6181 max=0.08297 | 3-dist: cnt=2170 max=0.02625 (0.01s) | cc_pent32: cnt=460 max=0.13879 | cc_pent41: cnt=183 max=0.17091 | cc_k5: cnt=187 max=0.24363 (0.14s)
+  [CC UPGMA K=7 sizes=18,2,2,3,4,3,3] same: cnt=2167 max=0.14300 | 2+1: cnt=6873 max=0.08297 | 3-dist: cnt=2705 max=0.02016 (0.02s) | cc_pent32: cnt=405 max=0.12061 | cc_pent41: cnt=185 max=0.17091 | cc_k5: cnt=171 max=0.24363 (0.17s)
+
+--- VIOLATION ORACLE @ tai35b COMB_EXIT (after 500 CP) (m=35) ---
+  [comb 42 regions] tri: cnt=1991 max=0.01191 (0.00s) | pent32: cnt=12489 max=0.04414 | pent41: cnt=9831 max=0.04617 | k5_50: cnt=12904 max=0.05480 | k5_12: cnt=943 max=0.04015 | k5_34: cnt=59607 max=0.06007 (0.14s)
+  [CC UPGMA K=3 sizes=18,2,15] same: cnt=735 max=0.01838 | 2+1: cnt=3718 max=0.02179 | 3-dist: cnt=933 max=0.01614 (0.00s) | cc_pent32: cnt=118 max=0.05662 | cc_pent41: cnt=252 max=0.05780 | cc_k5: cnt=168 max=0.05796 (0.06s)
+  [CC UPGMA K=5 sizes=18,2,9,3,3] same: cnt=413 max=0.02476 | 2+1: cnt=1691 max=0.01435 | 3-dist: cnt=1107 max=0.01321 (0.01s) | cc_pent32: cnt=831 max=0.04271 | cc_pent41: cnt=263 max=0.04782 | cc_k5: cnt=60 max=0.05796 (0.10s)
+  [CC UPGMA K=6 sizes=18,2,5,3,4,3] same: cnt=345 max=0.02476 | 2+1: cnt=1634 max=0.01430 | 3-dist: cnt=1327 max=0.00973 (0.01s) | cc_pent32: cnt=735 max=0.04271 | cc_pent41: cnt=213 max=0.04782 | cc_k5: cnt=47 max=0.05796 (0.12s)
+  [CC UPGMA K=7 sizes=18,2,2,3,4,3,3] same: cnt=335 max=0.02476 | 2+1: cnt=1994 max=0.01430 | 3-dist: cnt=2229 max=0.00982 (0.02s) | cc_pent32: cnt=832 max=0.04271 | cc_pent41: cnt=188 max=0.04782 | cc_k5: cnt=38 max=0.05796 (0.14s)

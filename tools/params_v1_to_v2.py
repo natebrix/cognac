@@ -49,7 +49,7 @@ LA_RULES = {3, 4, 7, 8, 9, 10, 11, 12}   # rules that read lookahead_fw and cand
 V1_ONLY = {'dnn.depths', 'sb.depths', 'cut.maxdepth', 'cut.giveup_depth'}
 # run-wide keys: a node's value reaches another node's computation beyond the bound it hands down
 RUN_WIDE = {'ship.bits', 'dnn.warm', 'dnn.ext', 'pool.on', 'dnn.amx', 'cut.grid', 'cut.side', 'cut.regions',
-            'cut.regions.hash', 'dnn.warm_y', 'est.xbar', 'est.xbar_mix', 'par.hash'}
+            'cut.regions.hash', 'cut.clusters', 'cut.clusters.hash', 'dnn.warm_y', 'est.xbar', 'est.xbar_mix', 'par.hash'}
 # version 1's entries for the keys version 2 retired (V1_ONLY) or changed (one value per [sb] section,
 # not a list by depth): latest/settings.C at git tag params-v1. REG is the registry as it is now.
 V1_REG = {'dnn.depths': ('s', ''), 'sb.depths': ('s', ''), 'cut.maxdepth': ('i', '1073741824'),

@@ -1,0 +1,8 @@
+[SELFTEST] ALL PASSED: truth tables (8 + 32x18), lifted symmetry & 2000 perms (worst=-2.568e+01), exact pstep/g2/value/Hildreth (maxerr=1.421e-14)
+symmetrized B (objective values are unchanged)
+
+================================================================================
+INSTANCE tai35b (m=35, opt=283315445) | preset=tai80 | warm=300 | cp=500 | K=5 (UPGMA) | comb=42 regs | line4+top=126 regs
+================================================================================
+FIRST_SOLVE (loaded logs/tai35b_t80.warm): lb=266082907.00 primal=256442461.77
+RUN 3a_comb_hiCap (100:2500)         | @100   273696415 | @250   276690198 | @500   278181401 | gap   5134044 (1.81%, closed 70.2%) | pool 8237+0 act 2247 | cpu 71.7s (p=4.0 h=0.5 sep=0.0)

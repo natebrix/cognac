@@ -1,0 +1,10 @@
+2026-12-22T15:23:30Z start: run sko42-admm-base2, role all, host i-04a8f69d4510bf755
+2026-12-22T15:23:31Z machine: instance_type c7a.2xlarge az eu-north-1c lifecycle on-demand host i-04a8f69d4510bf755 physical_cores 8 slots 7 run_slots 55 vcpus 8 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 15 kernel 6.18.65-135.196.amzn2023.x86_64 
+2026-12-22T15:24:06Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.6 
+2026-12-22T15:24:36Z build ok: 8dd4a2e4 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f2ee9200000) 
+2026-12-22T15:32:03Z gates: bruteforce pass 53s resume pass 8s parallel pass 15s regression pass 6s dnncheck pass 58s coord pass 307s 
+2026-12-22T15:32:04Z init: run sko42-admm-base2 from the recipe launch.sh sent (runs/sko42-admm-base2/recipe.sh on the laptop), incumbent 15814, 55 slots: the frontier pass
+2026-12-22T16:53:07Z init: frontier at depth 0 has 12 open nodes, 12 units, 55 slots
+2026-12-22T16:53:09Z coordinator and worker (7 slots) running
+2026-12-22T21:24:59Z finished:  Nodes: 38458 / 37049 / 1 coordinator: 55 slots, 3179 units, wall 16298.91 s, CPU 724708.69 s (x44.46), slots busy 80.5%, best objective 15812 
+2026-12-22T21:25:00Z check: PASS: the optimum 
