@@ -73,7 +73,7 @@ def keep_lines(src, dst, k):
 
 class Worker:
     def __init__(self, backend, run_id, slots, solver=SOLVER, workdir=None, log=print,
-                 exit_when_idle=None, grace=90.0, follow=False):
+                 exit_when_idle=None, grace=90.0, follow=False, draining=None):
         self.b = backend
         self.follow = follow   # a run paused for its estimate: return, for qapctl to go on with its dives run
         self.run_id = run_id
@@ -86,7 +86,9 @@ class Worker:
         self.workdir = os.path.abspath(workdir or os.path.join("/tmp", f"qapworker-{run_id}-{os.getpid()}"))
         os.makedirs(self.workdir, exist_ok=True)
         self.name = f"{socket.gethostname()}/{os.getpid()}"
-        self.draining = threading.Event()
+        # set by SIGTERM or SIGINT (drain); qapctl worker --follow passes one event to every Worker it makes, so a
+        # signal between two runs still drains the next
+        self.draining = draining if draining is not None else threading.Event()
         self.lock = threading.Lock()
         self.run = self.b.get_run(run_id)
         if self.run is None:

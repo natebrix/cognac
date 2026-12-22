@@ -11,10 +11,16 @@
 # goes to runs/RUN/ (each host's out/ under hosts/HOST/). Safe to run at any time.
 # It ends with the run's readout (runs/RUN/readout.md, coord/readout.py: where the run stands and what
 # it found) and a one-line verdict on the collect itself, also in runs/RUN/collect.txt: complete, or
-# what is missing (docs/review_nov18_runs.md, item 4: a missing trace said only in passing).
+# what is missing (docs/review_nov18_runs.md, item 4: a missing trace said only in passing). That file
+# stays the one line (research/triangle-slack's finish.py reads it whole); the collect's time by step, the
+# evidence for making it faster (docs/coordinator_throughput.md, Dec 15), is runs/RUN/collect_times.txt.
 set -euo pipefail
 D=$(cd "$(dirname "$0")" && pwd)
 MISSING=()   # what this collect could not fetch, for the verdict
+# the time by step: lap NAME adds the seconds since the last lap (or the start) to TIMES (bash's own
+# SECONDS: macOS's date has no %N and its bash is 3.2)
+TL=$SECONDS; TIMES=()
+lap() { TIMES+=("$1 $((SECONDS - TL))"); TL=$SECONDS; }
 RUN=${1:-$(ls -1t "$D/runs" 2> /dev/null | head -1)}
 L=$D/runs/$RUN
 EXPORTS=${QAP_EXPORT_DIR:-$D/exports}
@@ -129,6 +135,7 @@ fi
 # A readout-only retry above can use the coordinator's copy via the CLI.
 # A full collect needs Python to fetch the traces. Check before downloads.
 RUN_KIND=$(run_lookup kind "$RUN")
+lap "sign-in"
 echo "instances of $RUN:"
 # with why a stopped one stopped (StateReason: a Spot reclaim reads Server.SpotInstanceTermination,
 # so an interruption is not taken for a hang; docs/review_nov18_runs.md, item 3)
@@ -147,6 +154,7 @@ if [ "$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names 
     --query 'length(Activities[?contains(Cause, `Spot`) || contains(Description, `interruption`)])' --output text 2> /dev/null || echo 0)
   [ "${N_SPOT:-0}" != 0 ] && echo "  Spot interruptions the group answered: $N_SPOT"
 fi
+lap "instances"
 get() { aws s3 cp --only-show-errors "s3://$B/runs/$RUN/$1" "$L/$1" 2> /dev/null; }
 if get status.json; then
   python3 - "$L/status.json" << 'EOF'
@@ -162,6 +170,7 @@ else
 fi
 # the incumbent the coordinator accepted, with its permutation (coord/coordinator.py _candidate)
 get incumbent.json || true
+lap "status"
 for h in $(aws s3 ls "s3://$B/runs/$RUN/hosts/" | awk '/PRE/ {print $2}' | tr -d /); do
   mkdir -p "$L/hosts/$h"
   aws s3 cp --only-show-errors "s3://$B/runs/$RUN/hosts/$h/out.tgz" "$L/hosts/$h/out.tgz" \
@@ -169,6 +178,7 @@ for h in $(aws s3 ls "s3://$B/runs/$RUN/hosts/" | awk '/PRE/ {print $2}' | tr -d
   echo "host $h, last steps:"
   tail -3 "$L/hosts/$h/out/steps.txt" | cut -c1-300 | sed 's/^/  /'
 done
+lap "hosts"
 get results.txt && { echo; cat "$L/results.txt"; }
 # a solve its operation left unfinished (paused for an estimate, stopped): its RESULTS block as far as it
 # went (coord/coordinator.py, write_partial)
@@ -181,6 +191,7 @@ if aws s3 cp --only-show-errors "s3://$B/runs/$RUN-dives/results.txt" "$L/estima
   aws s3 cp --only-show-errors "s3://$B/runs/$RUN-dives/results_estimate.txt" "$L/results_estimate.txt" 2> /dev/null \
     && { echo; cat "$L/results_estimate.txt"; }
 fi
+lap "results"
 # an estimate run's dives, for analysis (dives.jsonl.gz and units.tsv under runs/RUN/dives/): part-way too;
 # a dives run of its own (a re-dive of a paused frontier: start.sh FROM= DIVES=), its results and dives
 DV=$RUN-dives
@@ -200,6 +211,7 @@ if [ "$DIVE_STATUS" != none ]; then
   fi
   rm -f "$L/dives.log"
 fi
+lap "dives"
 # a --trace run's node and DNN traces (qapctl export, coord/export.py) go to QAP_EXPORT_DIR/RUN
 # (default infra/phase1/exports/RUN, kept out of git; the GitHub workflow keeps them as the job's
 # artifact), whatever their size. Finished or not: part-way (still running, or ended by its
@@ -228,6 +240,7 @@ else
   rm -rf "${EXPORTS:?}/$RUN"
 fi
 rm -f "$EXPORTS.$RUN.log"
+lap "traces"
 # and the node trace (the tree viewer's input) with its records when it is small enough for git,
 # else it stays in the store and the export. From the export when it has it (the same lines from the
 # same units: a second read of every unit took tai60b's collect 74 minutes, then timed out); else
@@ -260,8 +273,13 @@ if [ -f "$L/results.txt" ] || [ -f "$L/results_partial.txt" ]; then
     rm -f "$NLOG"
   fi
 fi
+lap "node trace"
 get compare.txt && { echo; cat "$L/compare.txt"; }
 echo
 echo "logs: $L/hosts/*/out/ (node.log, coordinator.log, worker.log, gate_*.log)"
 echo
 finish_collect
+lap "readout"
+# the time by step, the steps of a second or more
+PARTS=$(printf '%s\n' ${TIMES[@]+"${TIMES[@]}"} | awk '$NF >= 1 { n = $NF; $NF = ""; sub(/ $/, ""); printf "%s%s %d s", (k++ ? ", " : ""), $0, n }')
+echo "collect took $SECONDS s${PARTS:+: $PARTS}" | tee "$L/collect_times.txt"
