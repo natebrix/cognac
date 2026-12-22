@@ -1,0 +1,12 @@
+Hamming 2: 925 signatures, 1.8 s
+Hamming 3: 15360 signatures, 2.7 s
+Hamming 4 (two swaps): 363543 signatures, 26.8 s
+  additivity over 13800 swap pairs with summed excess <= 4%: mean (joint - sum) -14464, mean |joint - sum| 602383
+Hamming 4 (four-cycles): 165024 signatures, 37.0 s
+
+signatures within 1.25% after the descent were polished by 100 within-cluster tabu moves; counts at 2% and at a gap above 1% use the descent only
+thresholds (% of reference): 0.05 0.1 0.25 0.5 1 2 gap=1.1483
+ENUM d=2 total 925 minexcess 930545 within: 0 0 2 9 30 122 37
+ENUM d=3 total 15360 minexcess 2847282 within: 0 0 0 0 11 101 14
+ENUM d=4 total 528567 minexcess 75402 within: 1 1 1 1 53 1028 82
+nothing below the reference 458821517

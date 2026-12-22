@@ -225,12 +225,17 @@ Resolved R;
 std::string values_text(const SettingValues &v, SettingScope scope, bool diff_only, const char *sep)
 {
   std::vector<std::pair<std::string, std::string>> kv;   // by key, so that the text does not depend on the table's order
+  bool swap_on = false;   // cut.swap > 0: cut.swap_eff has no effect without it
+  for (const Setting &s : v.v) swap_on = swap_on || (s.key && !strcmp(s.key, "cut.swap") && s.i > 0);
   for (size_t k = 0; k < v.v.size(); k++) {
     const Setting &s = v.v[k];
     if (!s.key || settings_scope(s) != scope) continue;
     const std::string val = canon_value(s);
     // Keep existing checkpoints compatible when geographic screening is off.
     if (!diff_only && !strcmp(s.key, "dnn.packet_geo") && !s.i) continue;
+    // The same for the count rows and the interchange rows (Dec 20, 2026): off, they are not hashed.
+    if (!diff_only && !strcmp(s.key, "cut.hyper") && val.empty()) continue;
+    if (!diff_only && !swap_on && (!strcmp(s.key, "cut.swap") || !strcmp(s.key, "cut.swap_eff"))) continue;
     if (diff_only && val == canon_value(R.base.v[k])) continue;
     kv.push_back({s.key, val.empty() ? "\"\"" : val});
   }

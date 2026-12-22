@@ -1,0 +1,67 @@
+# level.sh: the tai50b production-recipe tree below the two 6,000-step roots (off 455,451,615, on 456,513,610), children's phases capped at 400 steps; incumbent 458,821,518.
+# off: no rows of 4+ members, no swap rows; on: cut.hyper = 300:6; both: and cut.swap = 50. Branch build, three arms side by side (and beside a tai80b solve for the first 90 minutes).
+# Stopped by hand after depth one (depth two: about 600 to 1,200 nodes an arm at about 80 s each). The depth-two lines are the first children only.
+n50.off      depth  1: nodes   50  B  24 D   16 C  10 Q   0 E  0 P  0 | first solves   7282 it  3312.1 s | phases  34:  11753 it  5984.3 s | inherited rows of 4+       0
+n50.off      total: nodes 50, DNN iterations 19035, DNN CPU 9296 s
+n50.on       depth  1: nodes   50  B  16 D   26 C   8 Q   0 E  0 P  0 | first solves   7703 it  3550.0 s | phases  24:   8585 it  4387.5 s | inherited rows of 4+  140358
+n50.on       depth  2: nodes   17  B   0 D   16 C   1 Q   0 E  0 P  0 | first solves   2625 it  1149.3 s | phases   1:    356 it   168.7 s | inherited rows of 4+   35741 | UNFINISHED level
+n50.on       total: nodes 67, DNN iterations 19269, DNN CPU 9256 s
+n50.both     depth  1: nodes   50  B  13 D   26 C  11 Q   0 E  0 P  0 | first solves   7703 it  3544.3 s | phases  24:   7815 it  3969.2 s | inherited rows of 4+  140358
+n50.both     depth  2: nodes   22  B   1 D   20 C   1 Q   0 E  0 P  0 | first solves   3167 it  1430.4 s | phases   2:    756 it   346.9 s | inherited rows of 4+   46251 | UNFINISHED level
+n50.both     total: nodes 72, DNN iterations 19441, DNN CPU 9291 s
+# depth one, the children that branch and the gap they leave (incumbent - their bound):
+# off   24 branch, gap left: sum 27949854, mean 1164577, largest 2470111; 31:0 31:2 31:4 31:5 31:7 31:9 31:11 31:12 31:15 31:16 31:17 31:19 31:24 31:28 31:29 31:32 31:34 31:36 31:37 31:40 31:42 31:43 31:46 31:47
+# on    16 branch, gap left: sum 12230639, mean 764415, largest 1664728; 31:0 31:2 31:4 31:5 31:7 31:11 31:15 31:16 31:17 31:24 31:29 31:32 31:37 31:40 31:42 31:43
+# both  13 branch, gap left: sum 10606823, mean 815909, largest 1474292; 31:0 31:4 31:5 31:7 31:15 31:16 31:17 31:29 31:32 31:37 31:40 31:42 31:43
+# both: 59 swap rows in 24 phases, 56 priced, in 12 phases.
+# Depth two again, Dec 21 (tree50d2.sh: each arm from its d1.state, beside a 7 GB tai80b solve, marked to be killed first for memory).
+# off: killed for memory at 130 of 1,176 nodes (B 9); its first two parents, 31:47 and 31:46: 98 children, none branches, 2,305 s. The count-row arm did not branch either parent.
+# on: stopped at its budget of 6.5 hours, 467 of 784 nodes, 9 of 16 parents whole (levels_summary.py, parents by hand):
+n50.on       depth  2: nodes  467  B  25 D  436 C   6 Q   0 E  0 P  0 | first solves  39771 it 17596.5 s | phases  31:  11671 it  5338.1 s | inherited rows of 4+  954849 | UNFINISHED level
+# parent children B  gap left  cpu s
+# 31:43   49  4    463,369  5,155
+# 31:42   49  8  4,058,417  4,192
+# 31:40   49  0          0  2,326
+# 31:37   49  0          0    849
+# 31:32   49  2  1,905,271  1,397
+# 31:29   49  0          0  1,017
+# 31:24   49  0          0    926
+# 31:17   49 11  6,807,365  4,606
+# 31:16   49  0          0  1,712
+# 31:15   26 of 49, B 0 (unfinished); 31:11 31:7 31:5 31:4 31:2 31:0 not started
+# nine whole parents: 441 children, 25 branch (5.7%), gap left 13,234,422 (mean 529,377, largest 1,046,022), 22,180 s
+# Dec 21, the wide search: the 6,000-step root with cut.hyper = 10000:6:5000 (457,271,859.41, CPU 4,265.72 s, 76,345 count rows, 7,803 active),
+# then depth one with the same setting (tree50s.sh in the session's work folder: root.sh, then level.sh as the arms above).
+n50.s5k      depth  1: nodes   50  B   8 D   39 C   3 Q   0 E  0 P  0 | first solves   9373 it  4670.1 s | phases  11:   4017 it  2283.9 s | inherited rows of 4+  380358
+n50.s5k      total: nodes 50, DNN iterations 13390, DNN CPU 6954 s
+# s5k    8 branch, gap left: sum 4579845, mean 572481, largest 1073126; 31:0 31:7 31:15 31:17 31:32 31:40 31:42 31:43
+# Dec 21, depth two under the wide search, whole (level.sh from n50.s5k's d1.state, cut.hyper = 10000:6:5000; total time 27,481 s beside two other jobs):
+n50.s5k      depth  2: nodes  392  B   6 D  385 C   1 Q   0 E  0 P  0 | first solves  33274 it 14347.7 s | phases   7:   2784 it  1330.9 s | inherited rows of 4+ 2789495
+# parent children B  gap left  cpu s (node trace)
+# 31:43   49  0          0  2,434
+# 31:42   49  0          0  2,133
+# 31:40   49  0          0  2,659
+# 31:32   49  2    691,894  1,294
+# 31:17   49  0          0  2,476
+# 31:15   49  0          0  1,828
+# 31:7    49  2  1,262,598  1,839
+# 31:0    49  2    913,818  1,293
+# 8 parents: 392 children, 6 branch (1.5%), gap left 2,868,310 (largest 646,483); 288 children open after the level.
+# the six: 31:32,33:0  31:32,33:7  31:7,33:0  31:7,33:32  31:0,33:7  31:0,33:32
+# Dec 21, depth three under the wide search, whole (total time 32,681 s beside two other jobs):
+n50.s5k      depth  3: nodes  288  B   6 D  282 C   0 Q   0 E  0 P  0 | first solves  12262 it  3958.9 s | phases   6:   2400 it  1055.6 s | inherited rows of 4+ 2030051
+# parent      children B  gap left  cpu s
+# 31:0,33:32   48  1  345,706    910
+# 31:0,33:7    48  1  177,307    720
+# 31:7,33:32   48  1  486,938  1,026
+# 31:7,33:0    48  1  325,570    704
+# 31:32,33:7   48  1  216,856    936
+# 31:32,33:0   48  1  189,269    904
+# 6 parents: 288 children, 6 branch, gap left 1,741,647 (largest 486,938). The six: 31, 33, 32 on sites 0, 7, 32 in every order.
+# The recorded baseline, infra/phase1/runs/tai50b-261211-base (tai50b.par, children's phases to 2,400 steps), nodes/branching by depth:
+# d1 50/10 d2 490/12 d3 576/6 d4 282/17 d5 782/14 d6 630/11 d7 484/10 ... 6,633 node lines; node CPU s d1 28,009 d2 65,949 d3 30,478.
+# Its six branching nodes at depth three are the same six; gap left 4,210,670; about 1,300 CPU s each (250 here).
+# Dec 21: the wide-search arm's fourth level (n50.s5k, cut.hyper = 10000:6:5000, phases to 400 steps)
+n50.s5k level 4 exit 0: nodes 282 branched 25 open after 1150 |  Total Time: 49025.6 seconds
+# node CPU of the level 16,345 s; the 25 branching nodes leave 5,669,180 of gap, 534,473 at most.
+# tai50b-261211-base at depth 4: 282 nodes, 17 branching, 782 children, node CPU 68,832 s, gap left 2,549,400, 414,768 at most.

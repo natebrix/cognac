@@ -1,0 +1,94 @@
+# tai80b: 1,000 more steps from the saved 3,000-step root (801,882,799.97 before the reduced-cost step),
+# the continuation prototype (coarsecuts/cont.C with a bound printed every 100 steps), Dec 20-21, 2026.
+# Cutoff 818415044.05, regions experiments/triangle_slack/tai80b/tai80b.comb7.txt, one core, 7.05 GB.
+#   cont DAT root.state CUTOFF REGIONS 1000 1 300   with CONT_HYP_MAX=6   (count rows, 300 per round)
+#   cont DAT root.state CUTOFF REGIONS 1000 1 1000  with CONT_HYP_MAX=6   (count rows, 1,000 per round)
+#   cont DAT root.state CUTOFF REGIONS 1000 0 0                           (control)
+
+## count rows, 300 per round, 4 to 6 members
+symmetrized B (objective values are unchanged)
+root pool: 11712 cuts kept, 0 dropped, 138 regions
+hyper it 100 found 1486 worst -0.39263 added 300 total 300 active 0
+hyper it 200 found 1385 worst -0.24256 added 300 total 600 active 63
+hyper it 300 found 1219 worst -0.14729 added 300 total 900 active 118
+hyper it 400 found 1058 worst -0.10025 added 300 total 1200 active 206
+hyper it 500 found 1024 worst -0.09419 added 300 total 1500 active 310
+hyper it 600 found 971 worst -0.07756 added 300 total 1800 active 355
+hyper it 700 found 917 worst -0.11152 added 300 total 2100 active 480
+hyper it 800 found 930 worst -0.08917 added 300 total 2400 active 616
+hyper it 900 found 893 worst -0.08960 added 300 total 2700 active 709
+hyper it 1000 found 859 worst -0.08285 added 300 total 3000 active 845
+mode 1 steps 1000 best 802423479.7945 primal 802262253.4 status iter_limit cpu 8270.3  rows 24712 active 13964  hyper rows 3000 active 845
+validity at 25 random permutations: largest <G,y> - h over all 24712 rows 0, over the 3000 hypermetric rows 0 (positive = an invalid row); hypermetric rows tight per permutation 2699.4
+hypermetric rows by support (rows/active): 4:109/83 5:114/92 6:2777/670
+checks 100=801928632.3 200=801935039.7 300=801977367.7 400=802049056.8 500=802049056.8 600=802163991.1 700=802196665.4 800=802291830.3 900=802337260.2 1000=802423479.8
+
+## control
+symmetrized B (objective values are unchanged)
+root pool: 11712 cuts kept, 0 dropped, 138 regions
+mode 0 steps 1000 best 802353501.5381 primal 800296266.7 status iter_limit cpu 8666.5  rows 16535 active 12036  hyper rows 0 active 0
+validity at 25 random permutations: largest <G,y> - h over all 16535 rows 0, over the 0 hypermetric rows -inf (positive = an invalid row); hypermetric rows tight per permutation 0.0
+checks 100=801928632.3 200=801976968.0 300=802043914.7 400=802126612.1 500=802176819.6 600=802227868.6 700=802227868.6 800=802270698.4 900=802313317.8 1000=802353501.5
+
+## count rows, 1,000 per round, 4 to 6 members
+symmetrized B (objective values are unchanged)
+root pool: 11712 cuts kept, 0 dropped, 138 regions
+hyper it 100 found 1486 worst -0.39263 added 1000 total 1000 active 0
+hyper it 200 found 1168 worst -0.17152 added 1000 total 2000 active 164
+hyper it 300 found 1043 worst -0.11211 added 985 total 2985 active 434
+hyper it 400 found 907 worst -0.09617 added 868 total 3853 active 768
+hyper it 500 found 839 worst -0.08435 added 799 total 4652 active 1137
+hyper it 600 found 753 worst -0.08319 added 706 total 5358 active 1349
+hyper it 700 found 771 worst -0.09081 added 717 total 6075 active 1639
+hyper it 800 found 807 worst -0.07168 added 738 total 6813 active 1958
+hyper it 900 found 740 worst -0.08616 added 667 total 7480 active 2160
+hyper it 1000 found 674 worst -0.09549 added 603 total 8083 active 2440
+mode 1 steps 1000 best 802855911.4989 primal 802731431.9 status iter_limit cpu 8486.0  rows 29795 active 15386  hyper rows 8083 active 2440
+validity at 25 random permutations: largest <G,y> - h over all 29795 rows 0, over the 8083 hypermetric rows 0 (positive = an invalid row); hypermetric rows tight per permutation 6707.5
+hypermetric rows by support (rows/active): 4:1153/609 5:791/450 6:6139/1381
+checks 100=801928632.3 200=801928632.3 300=801928632.3 400=801928632.3 500=802099739.4 600=802330702.9 700=802486865.4 800=802616117.6 900=802722435.6 1000=802855911.5
+
+## count rows, 200 descents a region (CONT_HYP_STARTS=200), 3,000 per round, 4 to 6 members
+symmetrized B (objective values are unchanged)
+root pool: 11712 cuts kept, 0 dropped, 138 regions
+hyper it 100 found 7423 worst -0.41461 added 3000 total 3000 active 0
+hyper it 200 found 6083 worst -0.17504 added 3000 total 6000 active 184
+hyper it 300 found 5011 worst -0.10561 added 3000 total 9000 active 449
+hyper it 400 found 4425 worst -0.09142 added 3000 total 12000 active 1035
+hyper it 500 found 4200 worst -0.11597 added 3000 total 15000 active 1874
+hyper it 600 found 3830 worst -0.08029 added 2897 total 17897 active 2355
+hyper it 700 found 3522 worst -0.10372 added 2637 total 20534 active 3293
+hyper it 800 found 3424 worst -0.07677 added 2412 total 22946 active 4120
+hyper it 900 found 3409 worst -0.06397 added 2100 total 25046 active 4764
+hyper it 1000 found 2730 worst -0.06330 added 1831 total 26877 active 5343
+mode 1 steps 1000 best 803784652.5062 primal 804109960.1 status iter_limit cpu 8579.9  rows 48589 active 17840  hyper rows 26877 active 5343
+validity at 25 random permutations: largest <G,y> - h over all 48589 rows 0, over the 26877 hypermetric rows 0 (positive = an invalid row); hypermetric rows tight per permutation 22966.2
+hypermetric rows by support (rows/active): 4:2717/1302 5:1940/1010 6:22220/3031
+checks 100=801928632.3 200=801928632.3 300=801928632.3 400=801928632.3 500=802262996.6 600=802683746.7 700=802988604.0 800=803251348.8 900=803543732.2 1000=803784652.5
+# Dec 21, the long arm: cont3, 1,000 descents a region, at most 10,000 rows a round, 3,000 steps from the plain 3,000-step root (chain6.sh):
+mode 1 steps 3000 best 807350824.7558 primal 807274406.7 status iter_limit cpu 25890.9  rows 153868 active 29449  hyper rows 119612 active 16424
+validity at 25 random permutations: largest <G,y> - h over all 153868 rows 0, over the 119612 hypermetric rows 0 (positive = an invalid row); hypermetric rows tight per permutation 101911.7
+hypermetric rows by support (rows/active): 4:14542/4472 5:11534/4488 6:93536/7464
+checks 100=801928632.3 200=801928632.3 300=801928632.3 400=801958137.2 500=802726868.1 600=803442711.7 700=803866587.7 800=804193475.9 900=804537693.2 1000=804806282.6 1100=805155614.2 1200=805439256.9 1300=805615054.8 1400=805760730.3 1500=805894635.8 1600=806075227.8 1700=806267527.8 1800=806395628.6 1900=806495528.9 2000=806567833.3 2100=806680425.2 2200=806797453.1 2300=806910940.9 2400=806986108.0 2500=807023304.6 2600=807086345.5 2700=807178965.0 2800=807254709.2 2900=807317475.9 3000=807350824.8
+# The control of the long arm (offL: 3,000 steps from the same plain root, no count rows), certified every 100 steps.
+# It was at step 2,000 when the container restarted (Dec 22 03:44 UTC); the last 1,000 steps were not run again.
+check 100 best 801928632.3
+check 200 best 801976968.0
+check 300 best 802043914.7
+check 400 best 802126612.1
+check 500 best 802176819.6
+check 600 best 802227868.6
+check 700 best 802227868.6
+check 800 best 802270698.4
+check 900 best 802313317.8
+check 1000 best 802353501.5
+check 1100 best 802390642.2
+check 1200 best 802425797.6
+check 1300 best 802442000.9
+check 1400 best 802475160.2
+check 1500 best 802508532.7
+check 1600 best 802539215.9
+check 1700 best 802567886.9
+check 1800 best 802574815.6
+check 1900 best 802595636.6
+check 2000 best 802620568.0

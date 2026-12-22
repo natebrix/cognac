@@ -216,6 +216,9 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `cut.freeze` | `[settings]` or `[dnn]` | integer | `600` | 0..1000000 | policy | F: see cut.rounds |
 | `cut.warmy` | `[settings]` or `[dnn]` | integer | `0` | 0..1 | policy | 1: the phase starts from the first solve's Y as well as its Z |
 | `cut.cp` | `[settings]` or `[dnn]` | text | `100:1000` | text | policy | k:K: the phase, one CP-ADMM solve, separates K triangles every k iterations |
+| `cut.hyper` | `[settings]` or `[dnn]` | text | unset | text | policy | K:S[:T]: at each separation the phase also adds up to K rows (b.z - k)(b.z - k - 1) >= 0 on 4 to S members of a region, b = +-1 (the triangles are the 3-member rows), found by T searches a region (40 when not given); pool.on hands them to the children, which keep a row whose member they fix (unset: off) |
+| `cut.swap` | `[settings]` or `[dnn]` | integer | `0` | 0..100000 | policy | K: interchange rows (optimality cuts: no exchange with one of the node's assignments improves a global optimum), the K most violated added at each separation of the phase; they travel in the pool (0: none) |
+| `cut.swap_eff` | `[settings]` or `[dnn]` | number | `0.01` | 0..1 | policy | cut.swap adds only the rows violated by more than this times the norm of the row's matrix |
 | `cut.giveup` | `[settings]` or `[dnn]` | text | unset | text | policy | T:G,...: from iteration T the phase stops when its gap to the cutoff is still above G (unset: the stall rule only) |
 | `cut.cp_iters` | `[settings]` or `[dnn]` | integer | `0` | 0..100000000 | policy | CP-ADMM iteration limit (0: rounds x iters + freeze) |
 | `cut.handover` | `[settings]` or `[dnn]` | text | unset | text | policy | N0:A:B[:PHI[:W[:P[:KAPPA]]]]: the phase stops when PHI x gap / rate, the iterations it still needs at the rate of its last W, exceeds C = m x (N0 + A g + B g^P), its children's cost at gap g in 0.1% of the cutoff, and (KAPPA > 0) rate x dC/dgap < KAPPA (unset: the stall rule) |
@@ -282,6 +285,7 @@ copy differs; `tests/settings_doc.py --update` rewrites it):
 | `par.file` | `-p` | text | unset | text | run | -p: the params file |
 | `QAP_DNN_TRACE` | environment | text | unset | text | diagnostic | append a line per DNN node to this file |
 | `QAP_DNN_TRACE_HIST` | environment | integer | `0` | 0..1 | diagnostic | 1: the trace line carries the CP cut phase's running best at each check (| hist it:best ...) |
+| `QAP_DNN_TRACE_FIRST` | environment | integer | `0` | 0..1 | diagnostic | 1: the trace line carries the first solve's value at each check (| fhist it:value ...; under dnn.lazycert a skipped check's estimate) |
 | `QAP_NODE_TRACE` | environment | text | unset | text | diagnostic | append a line per node taken off the stack (fixes, bounds, how it ended, the branching line; bnb.C) to this file |
 | `QAP_RC_TRACE` | environment | text | unset | text | diagnostic | append one line of reduced-cost bound and child screening results per attempted node to this file |
 | `QAP_SB_TRACE` | environment | text | unset | text | diagnostic | append a line per strong-branching node (the line chosen, every candidate's score, solves, iterations, CPU; bnb.C) to this file |
@@ -823,7 +827,37 @@ first and `cut.cp = k:K` (`100:1000`) K more every k iterations, up to
 names kept from the earlier form); `cut.grid = R:C` the grid whose row and
 column prefixes are the regions (wil50 `5:10`; nug30 `5:6` with
 `cut.side = 1`, the second matrix). Every value stays certified
-(experiments/wil50_feasibility/stronger_bounds, roadmap/admm/cpadmm). The
+(experiments/wil50_feasibility/stronger_bounds, roadmap/admm/cpadmm).
+`cut.hyper = K:S[:T]` (unset: off; tried at `300:6` and up to `10000:6:5000`)
+adds up to K more rows at each separation, on 4 to S members of a region: with
+z the members' 0/1 memberships in the region, signs b = +-1 and an integer k,
+`(b.z - k)(b.z - k - 1) >= 0`. The triangles are the three-member rows. The
+rows are found by T greedy searches a region from random starts (40 when T is
+not given): on tai50b's root the gain doubles from T = 40 to T = 5000 at no
+measurable cost, and K has to grow with T. With
+`pool.on` a child inherits these rows and keeps one whose member it fixes
+(experiments/tai80b_ideas/coarsecuts, Dec 20, 2026). The setting governs
+separation only: a block that leaves it unset adds no such rows, and still
+prices and hands on those already in the pool, as it does the triangles.
+`cut.swap = K` (0: off) adds the K most violated interchange rows at each
+separation of a node below the root: for an assignment r:a of the node and a
+free cell (s,b), "with b at s, exchanging the two must not lower the cost".
+These are optimality cuts, true at every global optimum and not at every
+permutation. A fathom stays valid; a bound the traces report with
+`cut.swap` on is NOT the node's minimum, so keep it out of runs whose
+bounds are analysed as node minima. The DNN trace marks a first solve that
+priced inherited rows with `kept_swap N` and a phase with `swap A/N`; the
+node trace has no mark, and a child's inherited bound carries none either.
+A block with `cut.swap = 0` drops the interchange rows of the pool it
+inherits (unlike the count rows). `cut.swap_eff` (0.01) is the least
+violation, as a share of the row's norm, that adds a row
+(experiments/tai80b_ideas/swapcuts, Dec 20, 2026). Two limits, neither
+tried: the rows' coefficients are plain double sums, exact for integer data
+(every QAPLIB instance here) and not rounded down for any other; and with
+the reduced-cost keys a completion cheaper than the node's bound, possible
+only with these rows, is discarded as inconsistent, which loses that
+incumbent and the node's child screening but no optimum. Unset, neither
+setting enters the settings hash, so state files written before them resume. The
 earlier form, rounds of solves with a Polyak step on the cut multipliers
 (`cut.delta`, `cut.k5`, `cut.k7`, `cut.kbox`, `cut.pgate`, `cut.nocap`,
 `cut.damp1`, `cut.equip`, `cut.sub7`), was removed on Dec 3, 2026: every

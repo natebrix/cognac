@@ -1,0 +1,24 @@
+tai35b: cutoff 283315445.05, root bound 280224281 (gap 1.091%), continued 200 steps on the frozen pool 280341209; lb0 280341209, gap 2974236
+| kind | split | moment | gain yes | gain no | optimum on | min | product | nodes | CPU s |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|
+| cP | facilities 12,32 same side of clusters | 0.3414 | 0.260 | 0.052 | no | 0.052 | 0.0135 | 861 | 39.6 |
+| cP | facilities 4,32 same side of clusters | 0.7379 | 0.026 | 0.272 | yes | 0.026 | 0.0071 | 4.33e+03 | 35.5 |
+| cP | facilities 10,23 same side of clusters | 0.3428 | 0.170 | 0.025 | no | 0.025 | 0.0042 | 6.18e+04 | 41.9 |
+| cP | facilities 6,29 same side of clusters | 0.3157 | 0.231 | 0.030 | no | 0.030 | 0.0070 | 5.1e+03 | 43.1 |
+| cM | facility 32 in set 0 (18 loc) | 0.6687 | 0.058 | 0.283 | yes | 0.058 | 0.0164 | 489 | 37.0 |
+| cM | facility 29 in set 0 (18 loc) | 0.7372 | 0.028 | 0.312 | yes | 0.028 | 0.0088 | 1.93e+03 | 38.9 |
+| cM | facility 23 in set 0 (18 loc) | 0.2873 | 0.191 | 0.029 | no | 0.029 | 0.0056 | 1.59e+04 | 41.1 |
+| cM | facility 33 in set 0 (18 loc) | 0.7282 | 0.052 | 0.308 | no | 0.052 | 0.0159 | 501 | 42.0 |
+| fP | facilities 5,34 same side of set 9 (2 loc) | 0.5171 | 0.033 | 0.030 | no | 0.030 | 0.0010 | 1.23e+10 | 42.6 |
+| fP | facilities 5,6 same side of set 9 (2 loc) | 0.8306 | 0.001 | 0.054 | yes | 0.001 | 0.0001 | inf | 38.2 |
+| fP | facilities 24,30 same side of set 13 (2 loc) | 0.5826 | 0.054 | 0.039 | no | 0.039 | 0.0021 | 1.69e+07 | 43.3 |
+| fM | facility 10 in set 16 (4 loc) | 0.4610 | 0.038 | 0.000 | yes | 0.000 | 0.0000 | inf | 40.0 |
+| fM | facility 17 in set 16 (4 loc) | 0.5309 | 0.019 | 0.043 | no | 0.019 | 0.0008 | 1.55e+11 | 39.7 |
+| fM | facility 5 in set 9 (2 loc) | 0.6233 | 0.076 | 0.127 | yes | 0.076 | 0.0096 | 3.22e+03 | 39.8 |
+cP: best min gain 0.052 (product 0.0135, nodes 861); median min gain 0.030; median gain of the side with the optimum 0.030, without 0.260
+cM: best min gain 0.058 (product 0.0164, nodes 489); median min gain 0.052; median gain of the side with the optimum 0.058, without 0.283
+fP: best min gain 0.039 (product 0.0021, nodes 1.69e+07); median min gain 0.030; median gain of the side with the optimum 0.030, without 0.054
+fM: best min gain 0.076 (product 0.0096, nodes 3.22e+03); median min gain 0.019; median gain of the side with the optimum 0.043, without 0.019
+A: line of 35 children: 31 close, 4 survive; survivor gains min -0.005 quartile 0.130 median 0.455 upper quartile 0.560; nodes inf; CPU s 133.5
+   survivors (location:facility gain, * holds the optimum): 19:8 0.46 19:12 0.13 19:26 -0.00* 19:33 0.56
+   closed children: iterations median 20, max 120

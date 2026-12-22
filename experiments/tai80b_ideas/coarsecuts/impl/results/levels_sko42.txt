@@ -1,0 +1,175 @@
+# sko42, root and first level (Dec 21): infra/phase1/recipes/sko42_d2r10_sb_early_r12.par without strong
+# branching ([sb ...] sections and 'strong =' removed), bnbdrv -u 15814 -d 1; arm 'on' adds cut.hyper = 10000:6:1000.
+# Lines: the node trace, then each node's cut phase from the DNN trace (pid and first-solve fields removed).
+
+== arm off: node trace
+node 0 - 13994.7879 15311.8578 - 15812.0500 B 0 r0 42 52.859201
+node 1 0:41 14274.6620 15552.2822 15572.8778 15812.0500 B 1 r41 41 105.365974
+node 1 0:40 14157.1850 15413.8672 - 15812.0500 B 1 r35 41 18.400895
+node 1 0:39 14240.1682 15513.2143 15513.2143 15812.0500 B 1 r6 41 18.693445
+node 1 0:38 14284.3494 15565.2538 15586.2726 15812.0500 B 1 r41 41 111.874327
+node 1 0:37 14290.0071 15561.8066 15561.8066 15812.0500 B 1 r35 41 21.655142
+node 1 0:36 14337.8225 15576.5560 15576.5560 15812.0500 B 1 r35 41 21.415452
+node 1 0:35 14223.7678 15517.9539 15541.3340 15812.0500 B 1 c22 41 121.229599
+node 1 0:34 14317.1555 15577.4319 15577.4319 15812.0500 B 1 r35 41 20.591044
+node 1 0:33 14218.4028 15491.4468 15491.4468 15812.0500 B 1 r6 41 19.610957
+node 1 0:32 14187.1758 15488.2774 15488.2774 15812.0500 B 1 r6 41 20.233666
+node 1 0:31 14232.0242 15500.7641 15500.7641 15812.0500 B 1 r35 41 20.116058
+node 1 0:30 14210.0520 15478.6283 15478.6283 15812.0500 B 1 r41 41 19.817077
+node 1 0:29 14204.2349 15486.1185 15486.1185 15812.0500 B 1 r35 41 20.307316
+node 1 0:28 14166.7613 15460.6830 15460.6830 15812.0500 B 1 r6 41 20.169651
+node 1 0:27 14201.1934 15484.5605 15503.3730 15812.0500 B 1 r41 41 129.967961
+node 1 0:26 14191.0177 15436.0456 15436.0456 15812.0500 B 1 r35 41 21.138837
+node 1 0:25 14340.0242 15628.9482 15628.9482 15812.0500 B 1 r35 41 20.171587
+node 1 0:24 14158.9522 15434.6186 15434.6186 15812.0500 B 1 r41 41 19.887273
+node 1 0:23 14227.8874 15499.2718 15499.2718 15812.0500 B 1 r35 41 19.820298
+node 1 0:22 14171.2048 15436.3934 15436.3934 15812.0500 B 1 r41 41 20.563545
+node 1 0:21 14173.7971 15441.3045 15441.3045 15812.0500 B 1 r35 41 23.000308
+node 1 0:20 14216.6776 15480.4291 15480.4291 15812.0500 B 1 r35 41 20.021047
+node 1 0:19 14237.2930 15499.7521 15499.7521 15812.0500 B 1 r35 41 19.720625
+node 1 0:18 14311.9974 15564.2340 15564.2340 15812.0500 B 1 r41 41 19.147545
+node 1 0:17 14249.9156 15529.8650 15529.8650 15812.0500 B 1 r35 41 20.431151
+node 1 0:16 14240.6141 15510.5291 15510.5291 15812.0500 B 1 r41 41 22.081222
+node 1 0:15 14176.1799 15398.1226 - 15812.0500 B 1 r35 41 21.865782
+node 1 0:14 14241.2037 15529.6838 15529.6838 15812.0500 B 1 r35 41 20.907333
+node 1 0:13 14289.2513 15582.5829 15582.5829 15812.0500 B 1 r35 41 21.265983
+node 1 0:12 14176.2063 15446.4077 15446.4077 15812.0500 B 1 r35 41 22.341798
+node 1 0:11 14311.6754 15584.1110 15584.1110 15812.0500 B 1 r6 41 21.152891
+node 1 0:10 14173.9408 15441.6749 15441.6749 15812.0500 B 1 r6 41 20.060845
+node 1 0:9 14229.6389 15474.9658 15474.9658 15812.0500 B 1 r6 41 21.956561
+node 1 0:8 14270.0054 15562.1146 15562.1146 15812.0500 B 1 r35 41 21.140609
+node 1 0:7 14166.0173 15416.3679 - 15812.0500 B 1 r35 41 18.916115
+node 1 0:6 14212.5437 15506.5156 15526.7774 15812.0500 B 1 r35 41 114.786242
+node 1 0:5 14173.4820 15448.5357 15448.5357 15812.0500 B 1 r6 41 23.721401
+node 1 0:4 14193.1768 15471.6381 15471.6381 15812.0500 B 1 r35 41 21.735928
+node 1 0:3 14229.5060 15525.5937 15525.5937 15812.0500 B 1 r41 41 19.327531
+node 1 0:2 14247.3808 15526.6180 15526.6180 15812.0500 B 1 r35 41 22.448650
+node 1 0:1 14271.2604 15527.9468 15527.9468 15812.0500 B 1 r35 41 20.639578
+node 1 0:0 14276.1074 15538.0079 15538.0079 15812.0500 B 1 r35 41 22.459107
+
+== arm off: cut phases
+0:41 cut 1 best 15572.8778 rounds 5 iters 470 cpu 85.99 status stalled cp 1 active 0 stalled 1 gaveup 0
+0:39 cut 1 best 15513.2143 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:38 cut 1 best 15586.2726 rounds 5 iters 470 cpu 90.08 status stalled cp 1 active 0 stalled 1 gaveup 0
+0:37 cut 1 best 15561.8066 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:36 cut 1 best 15576.5560 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:35 cut 1 best 15541.3340 rounds 6 iters 520 cpu 101.93 status stalled cp 1 active 0 stalled 1 gaveup 0
+0:34 cut 1 best 15577.4319 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:33 cut 1 best 15491.4468 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:32 cut 1 best 15488.2774 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:31 cut 1 best 15500.7641 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:30 cut 1 best 15478.6283 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:29 cut 1 best 15486.1185 rounds 0 iters 0 cpu 0.03 status error cp 1 active 0 stalled 0 gaveup 0
+0:28 cut 1 best 15460.6830 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:27 cut 1 best 15503.3730 rounds 6 iters 510 cpu 108.56 status stalled cp 1 active 0 stalled 1 gaveup 0
+0:26 cut 1 best 15436.0456 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:25 cut 1 best 15628.9482 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:24 cut 1 best 15434.6186 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:23 cut 1 best 15499.2718 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:22 cut 1 best 15436.3934 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:21 cut 1 best 15441.3045 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:20 cut 1 best 15480.4291 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:19 cut 1 best 15499.7521 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:18 cut 1 best 15564.2340 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:17 cut 1 best 15529.8650 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:16 cut 1 best 15510.5291 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:14 cut 1 best 15529.6838 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:13 cut 1 best 15582.5829 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:12 cut 1 best 15446.4077 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:11 cut 1 best 15584.1110 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:10 cut 1 best 15441.6749 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:9 cut 1 best 15474.9658 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:8 cut 1 best 15562.1146 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:6 cut 1 best 15526.7774 rounds 6 iters 510 cpu 93.02 status stalled cp 1 active 0 stalled 1 gaveup 0
+0:5 cut 1 best 15448.5357 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:4 cut 1 best 15471.6381 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:3 cut 1 best 15525.5937 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:2 cut 1 best 15526.6180 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+0:1 cut 1 best 15527.9468 rounds 0 iters 0 cpu 0.01 status error cp 1 active 0 stalled 0 gaveup 0
+0:0 cut 1 best 15538.0079 rounds 0 iters 0 cpu 0.02 status error cp 1 active 0 stalled 0 gaveup 0
+
+== arm on: node trace
+node 0 - 13994.7879 15311.8578 - 15812.0500 B 0 r0 42 54.733868
+node 1 0:41 14274.6620 15552.2822 15572.8793 15812.0500 B 1 r41 41 107.111178
+node 1 0:40 14157.1850 15413.8672 - 15812.0500 B 1 r35 41 20.398941
+node 1 0:39 14240.1682 15513.2143 15531.7593 15812.0500 B 1 r6 41 115.542042
+node 1 0:38 14284.3494 15565.2538 15586.2711 15812.0500 B 1 r41 41 118.879751
+node 1 0:37 14290.0071 15561.8066 15582.0130 15812.0500 B 1 r35 41 112.900235
+node 1 0:36 14337.8225 15576.5560 15597.4757 15812.0500 B 1 r35 41 117.450824
+node 1 0:35 14223.7678 15517.9539 15541.3334 15812.0500 B 1 c22 41 129.167996
+node 1 0:34 14317.1555 15577.4319 15594.8890 15812.0500 B 1 r35 41 112.028217
+node 1 0:33 14218.4028 15491.4468 15509.3172 15812.0500 B 1 r6 41 130.556891
+node 1 0:32 14187.1758 15488.2774 15509.8789 15812.0500 B 1 r6 41 119.142171
+node 1 0:31 14232.0242 15500.7641 15516.6914 15812.0500 B 1 r35 41 113.579874
+node 1 0:30 14210.0520 15478.6283 15496.2496 15812.0500 B 1 r41 41 131.650310
+node 1 0:29 14204.2349 15486.1185 15502.5614 15812.0500 B 1 r35 41 119.988478
+node 1 0:28 14166.7613 15460.6830 15481.5966 15812.0500 B 1 r6 41 125.559649
+node 1 0:27 14201.1934 15484.5605 15503.3740 15812.0500 B 1 r41 41 116.414691
+node 1 0:26 14191.0177 15436.0456 15453.0956 15812.0500 B 1 r35 41 124.188153
+node 1 0:25 14340.0242 15628.9482 15628.9482 15812.0500 B 1 r35 41 18.854359
+node 1 0:24 14158.9522 15434.6186 15452.8037 15812.0500 B 1 r41 41 115.666538
+node 1 0:23 14227.8874 15499.2718 15517.2732 15812.0500 B 1 r35 41 106.594355
+node 1 0:22 14171.2048 15436.3934 15456.4009 15812.0500 B 1 r41 41 116.222232
+node 1 0:21 14173.7971 15441.3045 15458.9961 15812.0500 B 1 r35 41 115.122019
+node 1 0:20 14216.6776 15480.4291 15499.2324 15812.0500 B 1 r35 41 122.704882
+node 1 0:19 14237.2930 15499.7521 15516.9600 15812.0500 B 1 r35 41 118.061837
+node 1 0:18 14311.9974 15564.2340 15582.7145 15812.0500 B 1 r41 41 111.691037
+node 1 0:17 14249.9156 15529.8650 15545.5753 15812.0500 B 1 r35 41 122.246755
+node 1 0:16 14240.6141 15510.5291 15530.4276 15812.0500 B 1 r41 41 119.623736
+node 1 0:15 14176.1799 15398.1226 - 15812.0500 B 1 r35 41 21.710082
+node 1 0:14 14241.2037 15529.6838 15547.9934 15812.0500 B 1 r35 41 110.744819
+node 1 0:13 14289.2513 15582.5829 15582.5829 15812.0500 B 1 r35 41 19.432527
+node 1 0:12 14176.2063 15446.4077 15465.4018 15812.0500 B 1 r35 41 124.213927
+node 1 0:11 14311.6754 15584.1110 15604.2597 15812.0500 B 1 r6 41 101.601256
+node 1 0:10 14173.9408 15441.6749 15461.6843 15812.0500 B 1 r6 41 122.997927
+node 1 0:9 14229.6389 15474.9658 15492.0850 15812.0500 B 1 r6 41 110.535621
+node 1 0:8 14270.0054 15562.1146 15583.2711 15812.0500 B 1 r35 41 100.533966
+node 1 0:7 14166.0173 15416.3679 - 15812.0500 B 1 r35 41 19.420675
+node 1 0:6 14212.5437 15506.5156 15526.7712 15812.0500 B 1 r35 41 108.404564
+node 1 0:5 14173.4820 15448.5357 15470.0309 15812.0500 B 1 r6 41 117.176593
+node 1 0:4 14193.1768 15471.6381 15488.5946 15812.0500 B 1 r35 41 117.211355
+node 1 0:3 14229.5060 15525.5937 15525.5937 15812.0500 B 1 r41 41 18.271075
+node 1 0:2 14247.3808 15526.6180 15526.6180 15812.0500 B 1 r35 41 20.944628
+node 1 0:1 14271.2604 15527.9468 15527.9468 15812.0500 B 1 r35 41 19.944868
+node 1 0:0 14276.1074 15538.0079 15556.4461 15812.0500 B 1 r35 41 108.872452
+
+== arm on: cut phases
+0:41 cut 1 best 15572.8793 rounds 5 iters 470 cpu 86.48 status stalled cp 1 active 1 stalled 1 gaveup 0 hyper 10 active 1
+0:39 cut 1 best 15531.7593 rounds 5 iters 470 cpu 95.11 status stalled cp 1 active 1 stalled 1 gaveup 0 hyper 5 active 1
+0:38 cut 1 best 15586.2711 rounds 5 iters 470 cpu 96.16 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 6 active 0
+0:37 cut 1 best 15582.0130 rounds 5 iters 470 cpu 90.50 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 3 active 0
+0:36 cut 1 best 15597.4757 rounds 5 iters 470 cpu 95.86 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 3 active 0
+0:35 cut 1 best 15541.3334 rounds 6 iters 520 cpu 107.03 status stalled cp 1 active 3 stalled 1 gaveup 0 hyper 53 active 3
+0:34 cut 1 best 15594.8890 rounds 5 iters 470 cpu 92.31 status stalled cp 1 active 1 stalled 1 gaveup 0 hyper 33 active 1
+0:33 cut 1 best 15509.3172 rounds 6 iters 550 cpu 108.81 status stalled cp 1 active 1 stalled 1 gaveup 0 hyper 20 active 1
+0:32 cut 1 best 15509.8789 rounds 6 iters 510 cpu 98.66 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 3 active 0
+0:31 cut 1 best 15516.6914 rounds 6 iters 500 cpu 93.82 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 10 active 0
+0:30 cut 1 best 15496.2496 rounds 6 iters 510 cpu 111.07 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 13 active 0
+0:29 cut 1 best 15502.5614 rounds 6 iters 510 cpu 99.24 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 14 active 0
+0:28 cut 1 best 15481.5966 rounds 6 iters 550 cpu 105.18 status stalled cp 1 active 1 stalled 1 gaveup 0 hyper 13 active 1
+0:27 cut 1 best 15503.3740 rounds 6 iters 510 cpu 96.58 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 1 active 0
+0:26 cut 1 best 15453.0956 rounds 6 iters 550 cpu 104.64 status stalled cp 1 active 1 stalled 1 gaveup 0 hyper 51 active 1
+0:25 cut 1 best 15628.9482 rounds 0 iters 0 cpu 0.09 status error cp 1 active 0 stalled 0 gaveup 0
+0:24 cut 1 best 15452.8037 rounds 6 iters 550 cpu 96.40 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 33 active 0
+0:23 cut 1 best 15517.2732 rounds 6 iters 510 cpu 88.45 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 5 active 0
+0:22 cut 1 best 15456.4009 rounds 6 iters 560 cpu 96.91 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 23 active 0
+0:21 cut 1 best 15458.9961 rounds 6 iters 550 cpu 97.39 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 15 active 0
+0:20 cut 1 best 15499.2324 rounds 6 iters 510 cpu 102.24 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 18 active 0
+0:19 cut 1 best 15516.9600 rounds 6 iters 510 cpu 99.40 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 31 active 0
+0:18 cut 1 best 15582.7145 rounds 5 iters 470 cpu 91.97 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 1 active 0
+0:17 cut 1 best 15545.5753 rounds 5 iters 470 cpu 100.93 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 18 active 0
+0:16 cut 1 best 15530.4276 rounds 6 iters 510 cpu 99.29 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 1 active 0
+0:14 cut 1 best 15547.9934 rounds 5 iters 470 cpu 90.46 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 4 active 0
+0:13 cut 1 best 15582.5829 rounds 0 iters 0 cpu 0.09 status error cp 1 active 0 stalled 0 gaveup 0
+0:12 cut 1 best 15465.4018 rounds 6 iters 550 cpu 104.57 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 33 active 0
+0:11 cut 1 best 15604.2597 rounds 5 iters 470 cpu 82.49 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 10 active 0
+0:10 cut 1 best 15461.6843 rounds 6 iters 590 cpu 104.68 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 37 active 0
+0:9 cut 1 best 15492.0850 rounds 6 iters 510 cpu 90.24 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 16 active 0
+0:8 cut 1 best 15583.2711 rounds 5 iters 470 cpu 82.81 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 10 active 0
+0:6 cut 1 best 15526.7712 rounds 6 iters 510 cpu 89.03 status stalled cp 1 active 8 stalled 1 gaveup 0 hyper 121 active 8
+0:5 cut 1 best 15470.0309 rounds 6 iters 550 cpu 96.75 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 28 active 0
+0:4 cut 1 best 15488.5946 rounds 6 iters 520 cpu 98.43 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 40 active 0
+0:3 cut 1 best 15525.5937 rounds 0 iters 0 cpu 0.09 status error cp 1 active 0 stalled 0 gaveup 0
+0:2 cut 1 best 15526.6180 rounds 0 iters 0 cpu 0.13 status error cp 1 active 0 stalled 0 gaveup 0
+0:1 cut 1 best 15527.9468 rounds 0 iters 0 cpu 0.09 status error cp 1 active 0 stalled 0 gaveup 0
+0:0 cut 1 best 15556.4461 rounds 5 iters 480 cpu 88.98 status stalled cp 1 active 0 stalled 1 gaveup 0 hyper 4 active 0

@@ -742,6 +742,16 @@ static void dnn_cut_params(const DNNBlock &db, DNNCutParams &cp)
       exit(2);
     }
   }
+  // cut.hyper = K:S[:T]: at each separation also up to K rows on 4 to S members, searched from
+  // T starts a region (dnncut.C, separate_hyper)
+  if (const char *e = v.s("cut.hyper"); *e) {
+    int used = 0;
+    const int nf = sscanf(e, "%d:%d%n:%d%n", &cp.hyp_k, &cp.hyp_max, &used, &cp.hyp_starts, &used);
+    if (nf < 2 || e[used] || cp.hyp_k < 0 || cp.hyp_max < 4 || cp.hyp_max > 16 || cp.hyp_starts < 1 || cp.hyp_starts > 100000) {
+      std::cerr << where << "cut.hyper: expected K:S[:T] with K >= 0, 4 <= S <= 16 and 1 <= T <= 100000, got '" << e << "'" << std::endl;
+      exit(2);
+    }
+  }
   cp.cp_iters = (int)v.i("cut.cp_iters");
   {
     const char *f = v.s("cut.cp_sweeps");
@@ -994,15 +1004,19 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       DNNWarm *save_ptr = save_store ? &saved_w : NULL;
       DNNResult rr;
       if (pooled) {
-	std::vector<int> fo, oo;
+	std::vector<int> fo, oo, at(n);
 	for (int z = 0; z < n; z++) {
 	  if ((cut_side == 0 ? kid.p[z] : kid.pinv[z]) == NONE) fo.push_back(z);
 	  if ((cut_side == 0 ? kid.pinv[z] : kid.p[z]) == NONE) oo.push_back(z);
+	  at[z] = cut_side == 0 ? kid.pinv[z] : kid.p[z];
 	}
 	DNNPool mid;
 	DNNCutParams pc;
 	pc.side = cut_side;  pc.pool_in = &pool;  pc.pool_out = &mid;
-	pc.other_orig = &oo;  pc.pool_check = 0;
+	pc.other_orig = &oo;  pc.other_at = &at;  pc.pool_check = 0;
+	// cut.swap: the pool's interchange rows as the child itself will have them
+	DNNSwapData swap_data = {q->A, q->B, q->C, {}};
+	if (db.v.i("cut.swap") > 0) { swap_data.p.assign(kid.p, kid.p + n);  pc.swap = &swap_data; }
 	rr = dnn_pool_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, fo, n, pc, sp, save_ptr);
       } else
 	rr = dnn_bound(qc.A, qc.B, qc.C, qc.shift, cutoff, lp, sp, save_ptr);
@@ -1796,30 +1810,44 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  static const int pool_check = (int)setting_i("QAP_DNN_POOL_CHECK");
 	  static const char *dnn_trace = *setting_s("QAP_DNN_TRACE") ? setting_s("QAP_DNN_TRACE") : NULL;
 	  static const int dnn_trace_hist = (int)setting_i("QAP_DNN_TRACE_HIST");
+	  static const int dnn_trace_first = (int)setting_i("QAP_DNN_TRACE_FIRST");
 	  static const int cut_side = (int)setting_i("cut.side");
-	  std::vector<int> free_orig, other_orig;
+	  std::vector<int> free_orig, other_orig, other_at(n);   // other_at: where the other side's fixed elements are
 	  for (int a = 0; a < n; a++) {
 	    if ((cut_side == 0 ? node.p[a] : node.pinv[a]) == NONE) free_orig.push_back(a);
 	    if ((cut_side == 0 ? node.pinv[a] : node.p[a]) == NONE) other_orig.push_back(a);
+	    other_at[a] = cut_side == 0 ? node.pinv[a] : node.p[a];
 	  }
 	  DNNPool pool_in, pool_mid;
 	  bool have_pool = dnn_pool && node.warm && !node.warm->dnn_pool.empty() &&
 	    dnn_pool_decode(node.warm->dnn_pool, pool_in) && pool_in.side == cut_side && !pool_in.cuts.empty();
-	  int pool_kept = 0, pool_dropped = 0;
+	  // kept4: inherited rows of four or more members (cut.hyper); kept_swap: inherited interchange rows (cut.swap)
+	  int pool_kept = 0, pool_dropped = 0, pool_kept4 = 0, pool_kept_swap = 0;
+	  // cut.swap = K (dnncut.h, DNNSwapData): interchange rows, optimality cuts built from the whole
+	  // problem and the node's assignment. Every bound below then holds for the global optima inside
+	  // the node (which is all a fathom needs), not for the node's own minimum.
+	  const int cut_swap = (int)db->v.i("cut.swap");
+	  DNNSwapData swap_data = {q->A, q->B, q->C, {}};
+	  if (cut_swap > 0 && m < n) swap_data.p.assign(node.p, node.p + n);
+	  const DNNSwapData *const swap_ptr = swap_data.p.empty() ? NULL : &swap_data;
 	  // Apply the node's policy before any RC certificate allocation.
 	  const bool rc_enabled = DELTA > 0 && m <= db->v.i("cut.rc_max_free");
 	  dp.rc_compact = rc_enabled && db->v.i("cut.rc_compact") != 0;
 	  dp.rc_auto_scale = rc_enabled && db->v.i("cut.rc_auto_scale") != 0;
 	  dp.save_basis = (cut_zone > 0 && save && db->v.i("cut.warm_basis") != 0) ? 1 : 0;
 	  DNNResult r;
+	  // QAP_DNN_TRACE_FIRST: the first solve's value at each check (a retry's checks follow the failed solve's)
+	  std::vector<std::pair<int, double>> first_hist;
+	  if (dnn_trace && dnn_trace_first) dp.check_log = &first_hist;
 	  if (have_pool) {
 	    DNNCutParams pc;
 	    pc.side = cut_side; pc.pool_in = &pool_in; pc.pool_out = &pool_mid;
-	    pc.other_orig = &other_orig; pc.pool_check = pool_check;
+	    pc.other_orig = &other_orig; pc.other_at = &other_at; pc.pool_check = pool_check;
+	    pc.swap = swap_ptr;
 	    if (rc_enabled)
 	      pc.rc_frozen_nodes = (int)db->v.i("cut.rc_frozen_nodes");
 	    r = dnn_pool_bound(qr->A, qr->B, qr->C, qr->shift, inc - DELTA, dp, free_orig, n, pc, sp, save,
-	                       &pool_kept, &pool_dropped);
+	                       &pool_kept, &pool_dropped, &pool_kept4, &pool_kept_swap);
 	    // A retry can replace r. Retain the first attempt for the trace.
 	    rc.frozen_probe = r.frozen_probe;
 	    if (rc.frozen_probe.iteration) {
@@ -1878,6 +1906,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  const bool ycov_rule = param->rule == BRANCH_HYBRID_LA;
 	  const bool xbar_sb = param->sb != NULL;   // strong branching shortlists by them
 	  const bool ycov_sb = xbar_sb && (param->sb->shortlist == 2 || param->sb->shortlist == 3);
+	  dp.check_log = NULL;  // the first solve's only: the phase has its own history
 	  DNNWarm *cut_state = NULL;   // the cut phase's state for the children (QAP_DNN_POOL)
 	  DNNCutResult cr_trace;
 	  bool cut_ran = false;
@@ -1950,8 +1979,9 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    if (dnn_pool && cp.side == cut_side) {
 	      cp.pool_in = have_pool ? &pool_in : NULL;
 	      cp.pool_out = &pool_out;
-	      cp.other_orig = &other_orig; cp.pool_check = pool_check;
+	      cp.other_orig = &other_orig; cp.other_at = &other_at; cp.pool_check = pool_check;
 	    }
+	    cp.swap = swap_ptr; cp.swap_k = cut_swap; cp.swap_eff = db->v.d("cut.swap_eff");
 	    // Only exact integral objectives admit the integer target test.
 	    const int rc_visits = rc_enabled ? (int)db->v.i("cut.rc_nodes") : 0;
 	    rc_child_visits = rc_enabled ? (int)db->v.i("cut.rc_child_nodes") : 0;
@@ -2051,18 +2081,27 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	      fprintf(tf, " | first lb %.4f primal %.4f status %s iters %d cpu %.2f warm %d pool %d kept %d dropped %d",
 	              r.lb, r.primal, dnn_status_name(r.status), r.iterations, r.cpu, sp ? 1 : 0,
 	              have_pool ? 1 : 0, pool_kept, pool_dropped);
+	      if (pool_kept4) fprintf(tf, " kept4 %d", pool_kept4);
+	      if (pool_kept_swap) fprintf(tf, " kept_swap %d", pool_kept_swap);   // the first lb is then not the node's minimum
 	      if (retry_steps) fprintf(tf, " retry %d rlb %.4f", retry_steps, retry_lb);
 	      if (rc.frozen_probe.iteration) fputs(rc.frozen_fields().c_str(), tf);
 	      fprintf(tf, " | cut %d", cut_ran ? 1 : 0);
 	      if (cut_ran) fprintf(tf, " best %.4f rounds %d iters %d cpu %.2f status %s cp 1 active %d stalled %d gaveup %d",
 	                           cr_trace.best_lb, cr_trace.rounds, cr_trace.iterations, cr_trace.cpu,
 	                           dnn_status_name(cr_trace.status), cr_trace.active, cr_trace.stalled, cr_trace.gaveup);
+	      if (cut_ran && cr_trace.hyp_rows >= 0) fprintf(tf, " hyper %d active %d", cr_trace.hyp_rows, cr_trace.hyp_active);
+	      if (cut_ran && cut_swap > 0) fprintf(tf, " swap %d/%d", cr_trace.swap_active, cr_trace.swaps);
 	      if (cut_ran) fputs(rc.probe_fields().c_str(), tf);
 	      fprintf(tf, " | cutoff %.4f fathomed %d pool_out %zu", s->getObjective() - DELTA, dnn_fathomed ? 1 : 0, dnn_pool_out.size());
 	      if (dnn_trace_hist && cut_ran && !cr_trace.hist.empty()) {
 	        // the phase's running best at each check, for replaying stop rules offline
 	        fprintf(tf, " | hist");
 	        for (const auto &h : cr_trace.hist) fprintf(tf, " %d:%.4f", h.first, h.second);
+	      }
+	      if (!first_hist.empty()) {
+	        // the first solve's value at each check: how far a warm child has climbed back when it stops
+	        fprintf(tf, " | fhist");
+	        for (const auto &h : first_hist) fprintf(tf, " %d:%.4f", h.first, h.second);
 	      }
 	      // Include any packet proof in this node's one DNN trace record.
 	      if (db->v.i("dnn.packet_geo")) geo_trace = tf;

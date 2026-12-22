@@ -46,7 +46,10 @@ dives run is needed. A single-level sample stops at the chosen depth. Row compar
 
 | spec | what |
 |---|---|
+| [tai60b-hyper.spec](tai60b-hyper.spec) | Count rows on a whole tree: `tai60b_probe2m.par` against the same recipe with `cut.hyper = 10000:6:1000`, both arms at one commit, as `tai60b-geo` was run. The baseline on record is 740 nodes and 58.1 CPU h; the on arm's root, run on one core, is 606,816,823 with 45 children against 605,515,697 with 52. |
 | [tai80b-rows.spec](tai80b-rows.spec) | [Compare rows 11 and 75](../../../experiments/triangle_slack/tai80b/choices/rows.md) under 6:20 and 6:36. One private run with 194 slots and a fourteen-hour limit. |
+| [tai80b-hyper-frontier.spec](tai80b-hyper-frontier.spec) | `tai80b-frontier` again with count rows from the root (`tai80b_hyper.par`: the frontier's recipe plus `cut.hyper = 10000:6:1000`), the same machines and hours. On record without them: 70 of 80 root children branch into 5,457. |
+| [tai80b-hyper-depth2.spec](tai80b-hyper-depth2.spec) | `tai80b-depth2` again from `tai80b-hyper-frontier`, the same seed. Report it with `experiments/triangle_slack/tai80b/depth2.py --run tai80b-hyper-depth2`. On record without count rows: 2,034 of 5,457 depth-two nodes branch, 6,277 CPU h. |
 | [tai80b-depth2.spec](tai80b-depth2.spec) | Up to four remaining grandchildren per branching root child from `tai80b-frontier`, 146 slots, ten hours at most. |
 | `nug30-smoke.spec` | the first run on worker groups: nug30 (about 1,300 CPU s) on one worker; checks the group's start, the worker joining, the group's 0 at the end |
 | `nug30.spec` | nug30 from 6,126 (the best known + 2) under today's `nug30.par` on one worker, traced and public: the solver paper's Table tab:nug30 (Dec 5) |

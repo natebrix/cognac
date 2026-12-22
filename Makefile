@@ -27,7 +27,7 @@ all: solver
 solver:
 	$(MAKE) -C latest
 
-test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 rcboundcheck
+test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 rcboundcheck rows
 
 bruteforce: solver
 	$(PYTHON) tests/brute_force.py
@@ -75,6 +75,10 @@ estimate: solver
 # DNN strong branching (sb.*, latest/bnb.C)
 sb: solver
 	$(PYTHON) tests/sb_test.py
+# the count rows and the interchange rows of the cut phase (cut.hyper, cut.swap), about 2 minutes
+rows: solver
+	$(PYTHON) tests/rows_test.py
+
 dnntest:
 	$(MAKE) -C latest dnntest
 

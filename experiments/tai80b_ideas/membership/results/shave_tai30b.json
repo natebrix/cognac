@@ -1,0 +1,42 @@
+{
+ "name": "tai30b",
+ "clusters": [
+  10,
+  16,
+  4
+ ],
+ "rounds": [
+  {
+   "round": 1,
+   "candidates": 60,
+   "probes": 29,
+   "removed": 20,
+   "probe_cpu": 34.79106900000001,
+   "probe_iters": 692.0,
+   "allowed": 802,
+   "decided": 0,
+   "resolve_cpu": 18.459517,
+   "lb": 635192696.651926,
+   "gap_pct": 0.30205064481982596,
+   "m": 30
+  },
+  {
+   "round": 2,
+   "candidates": 40,
+   "probes": 29,
+   "removed": 29,
+   "probe_cpu": 22.455428,
+   "probe_iters": 463.0,
+   "allowed": 372,
+   "decided": 30,
+   "resolve_cpu": 31.107409,
+   "lb": 636233571.022608,
+   "gap_pct": 0.13867811103544447,
+   "m": 30
+  }
+ ],
+ "total_cpu": 124.384977,
+ "lb": 636233571.022608,
+ "gap_pct": 0.13867811103544447,
+ "allowed": 372
+}

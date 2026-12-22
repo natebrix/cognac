@@ -1,0 +1,30 @@
+tai30b: cutoff 637117113.05, root bound 636820945 (gap 0.046%), continued 200 steps on the frozen pool 636882797; lb0 636882797, gap 234316
+| kind | split | moment | gain yes | gain no | optimum on | min | product | nodes | CPU s |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|
+| cP | facilities 27,29 same side of clusters | 0.0081 | 1.000 | 0.001 | no | 0.001 | 0.0014 | inf | 9.2 |
+| cP | facilities 0,16 same side of clusters | 0.0094 | 1.000 | 0.000 | no | 0.000 | 0.0001 | inf | 9.1 |
+| cP | facilities 8,26 same side of clusters | 0.9910 | 0.002 | 1.000 | yes | 0.002 | 0.0021 | inf | 11.1 |
+| cP | facilities 2,29 same side of clusters | 0.0111 | 1.000 | 0.003 | no | 0.003 | 0.0028 | 801 | 9.4 |
+| cM | facility 29 in set 1 (16 loc) | 0.0102 | 1.000 | -0.000 | no | -0.000 | -0.0002 | inf | 9.2 |
+| cM | facility 26 in set 1 (16 loc) | 0.9904 | -0.004 | 1.000 | yes | -0.004 | -0.0035 | inf | 9.6 |
+| cM | facility 14 in set 0 (10 loc) | 0.9899 | 0.001 | 1.000 | yes | 0.001 | 0.0009 | inf | 10.3 |
+| cM | facility 19 in set 0 (10 loc) | 0.9952 | -0.002 | 1.000 | yes | -0.002 | -0.0023 | inf | 10.5 |
+| fP | facilities 0,15 same side of set 4 (3 loc) | 0.6092 | 0.078 | 0.250 | yes | 0.078 | 0.0195 | 375 | 15.4 |
+| fP | facilities 14,29 same side of set 9 (4 loc) | 0.4504 | 1.000 | -0.015 | no | -0.015 | -0.0155 | inf | 12.4 |
+| fP | facilities 22,26 same side of set 14 (3 loc) | 0.4992 | 1.000 | -0.136 | no | -0.136 | -0.1355 | inf | 9.8 |
+| fP | facilities 19,20 same side of set 6 (2 loc) | 0.4485 | 0.497 | -0.023 | no | -0.023 | -0.0114 | inf | 17.2 |
+| fP | facilities 9,23 same side of set 12 (2 loc) | 0.5196 | 0.155 | 0.021 | no | 0.021 | 0.0032 | 1.65e+05 | 15.5 |
+| fP | facilities 27,29 same side of set 5 (2 loc) | 0.4709 | 0.557 | 0.160 | no | 0.160 | 0.0890 | 27 | 15.8 |
+| fM | facility 29 in set 9 (4 loc) | 0.4569 | -0.090 | 0.371 | yes | -0.090 | -0.0333 | inf | 14.5 |
+| fM | facility 19 in set 8 (2 loc) | 0.6343 | -0.012 | 1.000 | yes | -0.012 | -0.0120 | inf | 10.0 |
+| fM | facility 8 in set 17 (6 loc) | 0.5771 | 1.000 | -0.167 | no | -0.167 | -0.1667 | inf | 10.0 |
+| fM | facility 28 in set 13 (3 loc) | 0.3741 | -0.124 | 0.237 | yes | -0.124 | -0.0294 | inf | 14.3 |
+| fM | facility 25 in set 19 (4 loc) | 0.4962 | -0.112 | 1.000 | yes | -0.112 | -0.1123 | inf | 10.5 |
+| fM | facility 27 in set 5 (2 loc) | 0.5248 | 0.113 | 0.549 | yes | 0.113 | 0.0618 | 49 | 15.7 |
+cP: best min gain 0.003 (product 0.0028, nodes 801); median min gain 0.002; median gain of the side with the optimum 0.002, without 1.000
+cM: best min gain 0.001 (product 0.0009, nodes inf); median min gain -0.000; median gain of the side with the optimum -0.000, without 1.000
+fP: best min gain 0.160 (product 0.0890, nodes 27); median min gain 0.021; median gain of the side with the optimum 0.021, without 0.557
+fM: best min gain 0.113 (product 0.0618, nodes 49); median min gain -0.090; median gain of the side with the optimum -0.090, without 1.000
+A: line of 30 children: 29 close, 1 survive; survivor gains min -0.231 quartile -0.231 median -0.231 upper quartile -0.231; nodes inf; CPU s 53.6
+   survivors (location:facility gain, * holds the optimum): 22:6 -0.23*
+   closed children: iterations median 38, max 100

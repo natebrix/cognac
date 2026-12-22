@@ -1,0 +1,15 @@
+Hamming 2: 2607 signatures, 10.0 s
+Hamming 3: 89456 signatures, 23.1 s
+Hamming 4 (two swaps): 3118506 signatures, 508.5 s
+  additivity over 1038530 swap pairs with summed excess <= 4%: mean (joint - sum) -78530, mean |joint - sum| 625690
+Hamming 4 (four-cycles): 2611200 signatures, 916.1 s
+
+thresholds (% of reference): 0.05 0.1 0.25 0.5 1 2 gap=2.0105
+ENUM d=2 total 2607 minexcess 495747 within: 0 2 40 120 435 1079 1082
+ENUM d=3 total 89456 minexcess 455278 within: 0 3 12 101 1348 10215 10359
+ENUM d=4 total 5729706 minexcess 533683 within: 0 1 29 1055 16806 214583 218374
+nothing below the reference 818415043
+
+real	25m18.976s
+user	15m15.834s
+sys	0m0.309s

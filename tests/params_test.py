@@ -216,8 +216,12 @@ def model_canonical(m):
     out = []
 
     def values(d):
+        # off, these are not in the text (params.C, values_text): old checkpoints keep their hash
+        swap_on = bool(d.get("cut.swap"))
+        unset = {"dnn.packet_geo": lambda v: not v, "cut.hyper": lambda v: v == "",
+                 "cut.swap": lambda v: not swap_on, "cut.swap_eff": lambda v: not swap_on}
         return " ".join(f"{k}={canon_value(v) if canon_value(v) != '' else chr(34) * 2}" for k, v in sorted(d.items())
-                        if k != "dnn.packet_geo" or v)
+                        if not (k in unset and unset[k](v)))
     for _, c, v in m.blocks:
         cond = "*" if c is None else f"{c[0]}:{2147483647 if c[1] == pv.INF else c[1]} {num(c[2])}:{num(c[3])}"
         rule = f"rule {v['rule']}"

@@ -14,6 +14,9 @@ import subprocess
 import sys
 
 RUN = 'tai80b-depth2'
+# A run's source, and its frame where one is on record: branching root children and their children.
+FRAMES = {'tai80b-depth2': ('tai80b-frontier', 70, 5457),
+          'tai80b-hyper-depth2': ('tai80b-hyper-frontier', None, None)}
 
 
 def check(ok, why):
@@ -23,11 +26,12 @@ def check(ok, why):
 
 def design(sample):
     meta = sample['meta']
+    src, count, generated = FRAMES[RUN]
     check((meta['src'], meta['level'], meta['per_parent'], meta['seed']) ==
-          ('tai80b-frontier', 2, 4, 20261220), 'Unexpected sampling design')
+          (src, 2, 4, 20261220), 'Unexpected sampling design')
     parents = {p['key']: p for p in sample['parents']}
-    check(len(parents) == len(sample['parents']) == 70 and
-          sum(p['generated'] for p in parents.values()) == 5457, 'Wrong parent frame')
+    check(len(parents) == len(sample['parents']) and count in (None, len(parents)) and
+          generated in (None, sum(p['generated'] for p in parents.values())), 'Wrong parent frame')
     pending = {}
     for key, p in parents.items():
         check(0 <= p['gap'] < math.inf and 0 < p['generated'] <= 79, f'Invalid parent {key}')
@@ -157,13 +161,16 @@ def report(folder, draw=None):
 
 
 def main():
+    global RUN
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--collect', action='store_true', help='fetch the AWS traces before reporting')
     group.add_argument('--collected', action='store_true', help='use the existing local collect')
     parser.add_argument('--push', action='store_true', help='publish only a complete, checked sample')
+    parser.add_argument('--run', choices=sorted(FRAMES), default=RUN, help='the sample to report (default: %(default)s)')
     parser.add_argument('folder', nargs='?', type=Path, help='offline copy containing all four input files')
     args = parser.parse_args()
+    RUN = args.run
     if args.folder:
         if args.collect or args.collected or args.push:
             parser.error('An explicit folder is for offline reporting only')

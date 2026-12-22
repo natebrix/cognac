@@ -1,0 +1,52 @@
+{
+ "name": "tai35b",
+ "clusters": [
+  18,
+  2,
+  15
+ ],
+ "rounds": [
+  {
+   "round": 1,
+   "candidates": 70,
+   "probes": 36,
+   "removed": 23,
+   "probe_cpu": 91.527126,
+   "probe_iters": 951.0,
+   "allowed": 1163,
+   "decided": 0,
+   "resolve_cpu": 38.671405,
+   "lb": 278083328.5479627,
+   "gap_pct": 1.8467459308606613,
+   "m": 35
+  },
+  {
+   "round": 2,
+   "candidates": 47,
+   "probes": 13,
+   "removed": 4,
+   "probe_cpu": 48.065788999999995,
+   "probe_iters": 494.0,
+   "allowed": 1155,
+   "decided": 0,
+   "resolve_cpu": 42.474822,
+   "lb": 279113913.69238514,
+   "gap_pct": 1.4829870315100058,
+   "m": 35
+  },
+  {
+   "round": 3,
+   "candidates": 43,
+   "probes": 8,
+   "removed": 0,
+   "probe_cpu": 32.769245999999995,
+   "probe_iters": 320.0,
+   "allowed": 1155,
+   "decided": 0
+  }
+ ],
+ "total_cpu": 285.747279,
+ "lb": 279113913.69238514,
+ "gap_pct": 1.4829870315100058,
+ "allowed": 1155
+}
