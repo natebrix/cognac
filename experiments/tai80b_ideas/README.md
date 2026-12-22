@@ -450,6 +450,13 @@ about 2,400 CPU s a child):
   3.86M higher, the two best of these seven would close by step 200, `11:7` would be 2.0M
   short and the median 3.2M. That is an assumption, not a measurement: the Mac's children
   have not been run off the path.
+- The Mac's two children of the root say the same of depth one: `6:1` starts at 815.10M and
+  closes at phase step 170, the best known permutation's `6:0` starts at 802.24M and ends
+  1,000 steps 8.79M short. Whether `6:1` or `6:0` is the usual child of that root decides
+  what the tree costs, and only two of its 80 children have been run. The pilot takes any of
+  them since Dec 22: `pilot.py FOLDER sibling --full --hyper 10000:6:1000 --pick N` runs the
+  root's N-th child off the path (from 0; `6:N+1` on this root) as `sibling-N`, beside the
+  files of the others.
 
 ### tai80b itself: 1,000 more steps from the 3,000-step root
 

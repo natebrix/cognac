@@ -49,7 +49,11 @@ def recipe(short, control, hyper=None):
     return text
 
 
-def child_input(folder, case):
+def child_name(case, pick):
+    return f"{case}-{pick}" if pick else case
+
+
+def child_input(folder, case, pick=0):
     # Select a child that was actually shipped. The published permutation
     # is used only to identify it, never as an incumbent or guide.
     state = State(folder / "root.state")
@@ -64,10 +68,12 @@ def child_input(folder, case):
             choices.append((line, warm))
     if not choices or (case == "path" and len(choices) != 1):
         raise ValueError(f"No eligible {case} child, check the root trace")
-    chosen = choices[0]  # first surviving off-path child in checkpoint order
+    if pick >= len(choices):
+        raise ValueError(f"The root has {len(choices)} {case} children: --pick 0 to {len(choices)-1}")
+    chosen = choices[pick]  # off the path in checkpoint order; the first unless picked
     if not chosen[1] or not chosen[1].ref or not Path(chosen[1].ref).is_file():
         raise ValueError("Missing warm start")
-    dest = folder / (case + ".input")
+    dest = folder / (child_name(case, pick) + ".input")
     state.zero_stats()
     state.write(str(dest), nodes=[chosen])
     return dest
@@ -106,7 +112,7 @@ def record(folder, case):
     return info
 
 
-def run(folder, case, solver, short, control, hyper=None, variant=None, changes=()):
+def run(folder, case, solver, short, control, hyper=None, variant=None, changes=(), pick=0):
     if score("tai80b") != UB - 1:
         raise ValueError("Unexpected reference objective")
     par = folder / ("short.par" if short else "pilot.par")
@@ -120,7 +126,7 @@ def run(folder, case, solver, short, control, hyper=None, variant=None, changes=
     else:
         if par.read_text() != text:
             raise ValueError("Use the root's settings and solver for each child")
-        args = ["-d", "1", "-r", child_input(folder, case)]
+        args = ["-d", "1", "-r", child_input(folder, case, pick)]
         if variant:
             # A diagnostic variant of a child: the root's recipe with the given settings replaced,
             # under its own name beside the child's files, which it leaves alone.
@@ -139,7 +145,7 @@ def run(folder, case, solver, short, control, hyper=None, variant=None, changes=
     env = {k: v for k, v in os.environ.items() if not k.startswith(("QAP_", "DNN_"))}
     env.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", VECLIB_MAXIMUM_THREADS="1",
                QAP_DNN_WARM_DIR=str(folder / "warm"), QAP_DNN_TRACE_HIST="1")
-    name = variant or case
+    name = variant or child_name(case, pick)
     if variant:
         env["QAP_DNN_TRACE_FIRST"] = "1"  # the first solve's value at each check (| fhist)
     stem = folder / name
@@ -175,7 +181,10 @@ if __name__ == "__main__":
     p.add_argument("--hyper", metavar="K:S[:T]", help="set cut.hyper, e.g. 300:6 or 3000:6:200 (default: unset)")
     p.add_argument("--variant", metavar="NAME", help="a child again under this name, with --set changes and the first solve's checks in its trace")
     p.add_argument("--set", metavar="KEY=VALUE", action="append", default=[], help="with --variant: replace a setting of the recipe")
+    p.add_argument("--pick", metavar="N", type=int, default=0, help="with sibling: the root's N-th child off the path, from 0, as sibling-N (default: the first, as sibling)")
     a = p.parse_args()
     if a.set and not a.variant or a.variant and a.case == "root":
         p.error("--set needs --variant, and a variant is a child")
-    run(a.folder.resolve(), a.case, a.solver.resolve(), not a.full, a.control, a.hyper, a.variant, a.set)
+    if a.pick < 0 or a.pick and a.case != "sibling":
+        p.error("--pick takes a sibling's number, from 0")
+    run(a.folder.resolve(), a.case, a.solver.resolve(), not a.full, a.control, a.hyper, a.variant, a.set, a.pick)
