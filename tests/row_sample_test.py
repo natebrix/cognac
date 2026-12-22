@@ -169,10 +169,30 @@ def exercise(tmp):
     assert second & first == {k for k in first if k.rsplit(',', 1)[0] in cells}
     assert snapshot() == before
 
-    # Advancing one source sibling makes this parent ineligible for a new draw.
-    process(worker, 2, 1)
+    # Concurrent sends can put a different parent's child first. Take one
+    # singleton and check that exact parent on either side of the merge.
+    held = []
+    while True:
+        msg = b.receive('src', ['large', 'small'], 600)
+        assert msg, 'no singleton in the source queue'
+        unit = b.get_unit('src', msg.body['uid'])
+        if unit['nodes'] == 1:
+            break
+        held.append(msg)
+    for other in held:
+        b.release(other)
+    lines = b.get_bytes(unit['in_key']).decode().splitlines()
+    node, = [line.split() for line in lines if line.startswith('node ')]
+    assignment = node[5:12]
+    col = int(assignment[5])
+    assert 0 <= col < 7
+    # Include every free row so the recorded line is always among the rivals.
+    selected = f'rows:5:{col}:0,1,2,3,4,6:2'
+    ctl('init', 'whole', *sample, selected)
+    assert b.count_by_status('whole') == {'queued': 36}
+    assert worker._run_unit(0, msg, worker._lease(msg)) in ('returned', 'done')
     assert source.merge_ready() == 1
-    assert 'siblings pending' in ctl('init', 'partial', *sample, spec, reject=True)
+    assert f'siblings pending at 5:{col}' in ctl('init', 'partial', *sample, selected, reject=True)
     assert b.get_run('partial') is None
 
 
