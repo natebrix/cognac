@@ -103,7 +103,7 @@ make_readout() {
 }
 
 finish_collect() {
-  local out verdict=UNKNOWN message
+  local out verdict=UNKNOWN message PARTS
   out=$(mktemp "$L/.readout.XXXXXX")
   if make_readout "$out"; then
     mv "$out" "$L/readout.md"
@@ -114,6 +114,12 @@ finish_collect() {
     echo "readout: could not be made (python3 -m coord.qapctl readout $RUN ...)"
   fi
   rm -f "$out" "$out.log"
+  if [[ ${1:-} == full ]]; then
+    lap "readout"
+    # the time by step, the steps of a second or more
+    PARTS=$(printf '%s\n' ${TIMES[@]+"${TIMES[@]}"} | awk '$NF >= 1 { n = $NF; $NF = ""; sub(/ $/, ""); printf "%s%s %d s", (k++ ? ", " : ""), $0, n }')
+    echo "collect took $SECONDS s${PARTS:+: $PARTS}" | tee "$L/collect_times.txt"
+  fi
   if [ ${#MISSING[@]} -eq 0 ]; then message="collect complete"; else message="collect INCOMPLETE: no ${MISSING[*]}"; fi
   echo
   echo "$(date -u +%FT%TZ) $RUN: ${verdict:-UNKNOWN}; $message" | tee "$L/collect.txt"
@@ -278,8 +284,4 @@ get compare.txt && { echo; cat "$L/compare.txt"; }
 echo
 echo "logs: $L/hosts/*/out/ (node.log, coordinator.log, worker.log, gate_*.log)"
 echo
-finish_collect
-lap "readout"
-# the time by step, the steps of a second or more
-PARTS=$(printf '%s\n' ${TIMES[@]+"${TIMES[@]}"} | awk '$NF >= 1 { n = $NF; $NF = ""; sub(/ $/, ""); printf "%s%s %d s", (k++ ? ", " : ""), $0, n }')
-echo "collect took $SECONDS s${PARTS:+: $PARTS}" | tee "$L/collect_times.txt"
+finish_collect full

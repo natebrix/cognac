@@ -131,7 +131,10 @@ sys.exit("botocore.exceptions.UnauthorizedSSOTokenError: expired")
         self.assertEqual((self.repo / "calls").read_text().splitlines(), ["export"])
 
     def test_regenerate_only(self):
+        times = self.run / "collect_times.txt"
+        times.write_text("collect took 9 s: traces 9 s\n")
         self.collect(mode="ok")
+        self.assertEqual(times.read_text(), "collect took 9 s: traces 9 s\n")
         self.assertEqual((self.repo / "calls").read_text().splitlines(), ["sts get-caller-identity", "readout"])
 
     def test_finish_reuses_export_and_checks_tree(self):

@@ -123,6 +123,7 @@ esac
     def test_collect_check_push_and_repeat(self):
         (self.repo / "unrelated").write_text("staged")
         self.git("add", "unrelated")
+        (self.run / "collect_times.txt").write_text("collect took 9 s: traces 9 s\n")
         self.finish(RUN)
         self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
         self.finish(RUN, "--collected", "--push")
@@ -133,6 +134,7 @@ esac
         files = self.git("diff", "--name-only", self.base, head).splitlines()
         self.assertTrue(all(f.startswith(str(RECORD) + "/") for f in files))
         self.assertIn(str(RECORD / "frozen.txt"), files)
+        self.assertIn(str(RECORD / "collect_times.txt"), files)
         self.assertNotIn(str(RECORD / "live.txt"), files)
         self.assertIn(str(RECORD / "nodes.txt.gz"), files)
         self.assertFalse(any(k in f for f in files for k in ("bucket", "userdata", "private")))
