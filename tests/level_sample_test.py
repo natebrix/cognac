@@ -94,6 +94,21 @@ def exercise(tmp):
         assert x['w'] == 1 / x['pi']
     assert b.count_by_status('draw') == {'queued': len(chosen)}
 
+    # Every input contributing to the survey must belong to this problem. An
+    # explicit legacy migration can bind an old input, never override a mismatch.
+    key = leased['in_key']
+    magic, header, payload = before[2][key].split(b'\n', 2)
+    assert magic == b'QAP-STATE 11'
+    fields, problem = header.split(b' problem ')
+    wrong = b'1' if problem[:1] != b'1' else b'0'
+    b.put_bytes(key, b'\n'.join([magic, fields + b' problem ' + wrong + problem[1:], payload]))
+    assert 'different problem' in ctl('init', 'wrong', *sample, '--allow-legacy-state', expect_failure=True)
+    b.put_bytes(key, b'\n'.join([b'QAP-STATE 10', fields, payload]))
+    assert 'no problem identity' in ctl('init', 'unbound', *sample, expect_failure=True)
+    ctl('init', 'legacy', *sample, '--allow-legacy-state')
+    assert b.get_bytes('runs/legacy/totals.state').splitlines()[1] == header
+    b.put_bytes(key, before[2][key])
+
     # The sampled run owns its own warm states. A fresh initialization
     # must refuse missing input or missing warm data instead of going cold.
     for i, k in enumerate([leased['in_key'], 'runs/src/warm/' + leased['warm'][0]]):

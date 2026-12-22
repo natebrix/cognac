@@ -109,6 +109,32 @@ end
             self.replay(sample=1)
         self.assertIsNone(self.b.get_run("new"))
 
+    def test_interrupted_replay(self):
+        # A partial replay plan can contain both queued units and completed draws.
+        # Restart must never send the latter to a worker, even if their first put succeeded.
+        b = self.b
+        before = self.originals()
+        put = b.put_unit
+
+        def interrupt(run, doc):
+            inserted = put(run, doc)
+            if doc.get("reused"):
+                raise OSError("lost acknowledgement")
+            return inserted
+
+        with patch.object(b, "put_unit", interrupt), self.assertRaisesRegex(OSError, "lost acknowledgement"):
+            self.replay()
+        self.assertEqual(b.get_run("new")["status"], "initializing")
+        c = Coordinator(b, "new", log=lambda _: None)
+        self.assertEqual(c.units_expected, 3)
+        self.assertEqual(b.count_by_status("new"), {"queued": 1, "done": 2})
+        self.assertEqual(b.depth("new", "large"), 1)
+        self.assertEqual(b.receive("new", ["large"], 60).body["uid"], "retry")
+        self.assertEqual(c.merge_ready(), 2)
+        with self.assertRaisesRegex(RuntimeError, "only 2 of 3"):
+            c.finish()
+        self.assertEqual(self.originals(), before)
+
     def test_different_pause(self):
         self.b.put_bytes("runs/src/totals.json", b'{"last_seq":2,"units_merged":2}')
         with self.assertRaises(SystemExit):
