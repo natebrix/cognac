@@ -332,8 +332,8 @@ The trace gave only where a first solve stopped. With its value at every check
 
 | first solve, value at check | 10 | 20 | 40 | 60 | 80 | 100 | 110 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| tai50b depth 2, triangles in the pool (parent 456.4M) | 429.2 | 448.6 | 457.9 | | | | |
-| tai50b depth 2, `10000:6:5000` rows in the pool | 417.5 | 444.0 | 453.7 | 456.1 | 457.2 | 457.8 | 458.1 |
+| tai50b depth 2 under `31:47`, triangles in the pool (parent 456.13M) | 429.2 | 448.6 | 457.9 | | | | |
+| tai50b depth 2 under `31:43`, `10000:6:5000` rows in the pool (parent 458.04M) | 417.5 | 444.0 | 453.7 | 456.1 | 457.2 | 457.8 | 458.1 |
 | tai80b `6:0`, plain root (801.86M), triangles | 764.3 | 783.5 | 794.9 | 798.5 | 800.5 | 801.6 | 802.05 |
 | tai80b `6:0,11:37` under a 300-step phase with rows (805.37M) | 790.2 | 799.1 | 804.1 | 805.6 | 806.4 | 806.7 | 806.84 |
 
