@@ -77,7 +77,7 @@ def _draw(rows, pending, depth, per_parent, seed):
     return [x for wave in waves.values() for x in wave], {"parents": parents}
 
 
-def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print):
+def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_plan=None):
     s = b.get_run(src)
     if (not s or s["status"] not in ("running", "paused", "stopped") or
             not s["config"].get("trace") or s["config"].get("sample") or s["config"].get("kind") == "dives"):
@@ -85,7 +85,7 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print):
     ub = s["solver"].get("ub")
     if ub is None or not math.isfinite(ub) or s["incumbent"]["obj"] != ub:
         raise SystemExit(f"level: {src} must have a fixed, unchanged incumbent")
-    if depth < 1 or per_parent < 1:
+    if depth < 1 or (not row_plan and per_parent < 1):
         raise SystemExit("level: depth and per-parent count must be positive")
     os.makedirs(tmp, exist_ok=True)
     units = [u for u in b.all_units(src) if u["depth_min"] <= depth]
@@ -131,6 +131,9 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print):
     if rows.keys() & pending.keys():
         raise SystemExit("level: merged and pending nodes overlap")
     _check(rows, pending, depth)
+    if row_plan:
+        from .row_sample import frontier
+        return frontier(b, row_plan, rows, pending, filename, tmp, log)
     picked, summary = _draw(rows, pending, depth, per_parent, seed)
     if not picked:
         raise SystemExit(f"level: no pending nodes at depth {depth}")

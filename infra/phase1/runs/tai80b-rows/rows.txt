@@ -1,0 +1,25 @@
+tai80b-rows  2026-12-21T02:03:43Z  ledger finished  316/316 depth-2 nodes
+Warm DNN starts 624, retries without pool 0, cold retries 0. Retry CPU included.
+Prior r75 decisions repeated 8/8, matching outcome, line and children 8/8
+Measured node CPU hours. Draw counts use merged depth-2 decisions only.
+parent line   d2  d2 h   branching   d3 made   d3 draws    d3 h
+6:36    r11   79 126.09       43       3093     85/85     49.37
+6:36    r75   79 126.70       44       3168     87/87     38.82
+6:20    r11   79  97.16       30       1982     60/60     35.04
+6:20    r75   79 111.28       38       2594     76/76     19.77
+Estimated CPU hours and depth-4 counts, sampling SE in parentheses.
+parent line     d3 h (SE)       d2 + d3 h        d4 made (SE)
+6:36    r11   1889.80 ( 239.06)     2015.88      24775.0 (   6377.2)
+6:36    r75   1473.43 ( 175.23)     1600.13      14533.0 (   4603.7)
+  r11 minus r75 through depth 3 +415.75 CPU h (+26.0%), SE 296.41 h
+6:20    r11   1236.03 ( 182.48)     1333.20      20997.0 (   6701.5)
+6:20    r75    712.19 ( 135.17)      823.47       8346.0 (   4760.2)
+  r11 minus r75 through depth 3 +509.73 CPU h (+61.9%), SE 227.09 h
+Sampling SE assumes independent sibling draws. Two draws can miss rare costly children.
+These totals exclude selection and screening at depth 1 and all work below depth 3.
+Within each line, correct branching vs closed pairs (kids > 0 vs 0). Ties count half.
+parent line   higher mass   higher xbar   lower child QPB
+6:36    r11     1419/1548     1368/1548     1486/1548
+6:36    r75     1441/1540     1438/1540     1463/1540
+6:20    r11     1216/1470     1165/1470     1380/1470
+6:20    r75     1434/1558     1429/1558     1487/1558

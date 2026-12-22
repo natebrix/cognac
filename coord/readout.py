@@ -113,7 +113,10 @@ def readout(b, run_id, now=None, dives=None):
     merged = counts.get("merged", 0)
     decided = run.get("estimate_decision")     # the estimate's decision point stopped the dives for the solve
     smp = cfg.get("sample")
-    if status == "finished" and smp and smp.get("level"):
+    if status == "finished" and smp and smp.get("follow"):
+        verdict = (f"**COMPLETE**\n\nThis survey measured {smp['count']} depth-two nodes on overlapping branching lines "
+                   f"from {smp['src']} and up to {smp['follow']} children each. Diagnostic only.")
+    elif status == "finished" and smp and smp.get("level"):
         verdict = (f"**COMPLETE**: measured {smp['count']} nodes at depth {smp['level']} "
                    f"from {smp['src']}. Descendants remain outside this sample.")
     elif status == "finished" and smp:

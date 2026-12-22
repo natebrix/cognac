@@ -254,7 +254,11 @@ class Worker:
         resumed = self.b.get_file(ckpt_key, inp)
         if not resumed and not self.b.get_file(unit["in_key"], inp):
             raise RuntimeError(f"unit {uid}: no {unit['in_key']}")
-        level = self.cfg.get("sample", {}).get("level")
+        survey = self.cfg.get("sample", {})
+        level = survey.get("level")
+        follow = survey.get("follow") and unit["depth_min"] == level
+        if survey.get("follow") and not follow:
+            level += 1
         missing = warm.fetch(self.b, self.run_id, inp, log=self.log)
         if level and (missing or unit["by_depth"] != {str(level): 1}):
             raise RuntimeError(f"unit {uid}: level sample requires one warm node at depth {level}")
@@ -419,15 +423,23 @@ class Worker:
         cpu = None
         if have_out:
             try:
-                cpu = State(out).times[0]
+                state = State(out)
+                cpu = state.times[0]
             except Exception:
-                pass
+                if follow and outcome in ("done", "returned"):
+                    raise
         result = {"uid": uid, "attempt": attempt, "worker": self.name, "slot": slot, "rc": rc,
                   "outcome": outcome, "wall": wall, "cpu": cpu, "killed": killed, "resumed_from_ckpt": resumed,
                   "host": self.host, "finished_at": time.time()}
         # results before the ledger: the store is the truth
+        extra = {}
         if have_out and outcome in ("done", "returned"):
-            if not level:   # a one-level sample never needs its descendants' warm states
+            if follow:
+                # Keep the eligible paths so the exported draw can be checked
+                # even after GC removes the parent state and screened children.
+                from .sample import node_key
+                extra["survey_frame"] = [node_key(t, state.n) for t, _ in state.nodes]
+            if not level or follow:   # retain warm starts for the follow-up draw
                 warm.push(self.b, self.run_id, out, self._pushed, log=self.log)
             self.b.put_file(prefix + "/out.state", out)
         self.b.put_file(prefix + "/solver.log", logf)
@@ -441,7 +453,7 @@ class Worker:
         if outcome is not None:
             ok = self.b.update_unit(self.run_id, uid, {"status": outcome, "rc": rc, "wall": wall, "cpu": cpu,
                                                        "finished_at": result["finished_at"], "host": self.host,
-                                                       "resumed_from_ckpt": resumed},
+                                                       "resumed_from_ckpt": resumed, **extra},
                                     expect={"status": "leased", "attempt": attempt})
             if ok is None:
                 self.log(f"worker {self.name}: unit {uid} attempt {attempt} lost its lease; result discarded")

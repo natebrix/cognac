@@ -137,6 +137,9 @@ def export_run(b, run_id, out_dir, log=print, threads=64):
                 "instance": (run.get("solver") or {}).get("instance"), "flags": (run.get("solver") or {}).get("flags"),
                 "trace": bool(cfg.get("trace")), **counts, "units_missing_nodes": missing_units[:50],
                 "seconds": round(time.time() - t0, 1)}
+    if cfg.get("sample", {}).get("follow"):
+        manifest["survey_frames"] = {paths[0].rsplit(",", 1)[0]: paths
+                                     for u in merged if (paths := u.get("survey_frame"))}
     with open(os.path.join(out_dir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1)
     log(f"run {run_id}: {counts['node_lines']} node lines and {counts['dnn_lines']} DNN lines "

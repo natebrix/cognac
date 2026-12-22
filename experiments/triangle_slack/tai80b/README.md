@@ -1,5 +1,26 @@
 # tai80b reduced-cost experiments
 
+## Branching studies, December 20–21
+
+The [NBEST comparison](choices/panel.md) on three high-gap parents
+estimated 2.80% more CPU through depth three with paid DNN selection
+and 5.47% less with wider QPB alone. Sampling uncertainty exceeds both
+effects. Rows 9 and 11 often led back to the same expensive assignments.
+
+The [row comparison](choices/rows.md) favored the original row 75 at
+both `6:36` and `6:20`. Row 11 generated fewer children, but the
+estimated CPU through depth three rose 26% and 62% respectively.
+Nearly all of the extra cost came from cutting planes. The
+[warm-start controls](choices/inheritance/) examine initialization
+and cheap predictors of difficult children.
+
+The [depth-2 run](../../../infra/phase1/runs/tai80b-depth2/depth2.txt)
+finished with all 270 warm draws and 433 previously known decisions.
+The estimate for the level is 6,277 CPU hours and 142,912 generated
+children. The [branching experiments](choices/README.md) compare
+exponential QPB scoring, sampled warm DNN probes and the effect of
+changing the order of two fixes. The solver and its production recipe are unchanged.
+
 ## Depth 2, December 19–20
 
 The 04:54 UTC snapshot of `tai80b-frontier` had finished the root and
@@ -8,8 +29,8 @@ They came from only 11 of the 70 branching parents. None came from the
 22 parents with a gap above ten million. The next question is how many
 of the 5,457 grandchildren generate depth-3 nodes, especially there.
 
-After the source fleet shuts down (scheduled around 9:49 PM Pacific on
-December 19), run this from the repository root.
+The original launch followed the scheduled shutdown of the source fleet.
+The commands below document that run. For analysis use the archived records.
 
 ```bash
 aws sso login &&

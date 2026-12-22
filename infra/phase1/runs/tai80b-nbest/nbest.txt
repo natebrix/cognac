@@ -1,0 +1,49 @@
+tai80b-nbest  ledger finished  depth two 711/711, depth three 911. Warm starts 1622, without-pool retries 0, cold retries 0.
+6:44  stock r9  rivals r11 r75  wide QPB r11  QPB charge 22.64 s
+6:37  stock r11  rivals r9 r79  wide QPB r11  QPB charge 22.54 s
+6:56  stock r75  rivals r11 r9  wide QPB r11  QPB charge 22.59 s
+Measured survey CPU 1766.47 h. This includes the unused alternatives.
+CPU h through depth 3. Primary = budgeted auto vs stock, positive delta costs more.
+Replay charges extra QPB plus ordinary first solves, with no credit against search.
+Probe log gives newly completed solves, score or early stop for each attempted line.
+
+6:44  stock r9, extra QPB 0.00629 h
+line      d2 h   d3 made     d3 h     d3 SE    d2+d3 h
+r9      147.60      3677   1829.39    204.43    1976.99
+r11     148.58      3677   1666.30    229.20    1814.88
+r75     147.35      3948   2347.71    281.04    2495.07
+auto      r9  DNN probes 24.70 h  with selection 2001.70 h  delta +24.70 h  paired SE 0.00 h
+  r9 79 L=18.8391  r11 20 rejected  r75 15 rejected
+uncapped  r9  DNN probes 24.70 h  with selection 2001.70 h  delta +24.70 h  paired SE 0.00 h
+  r9 79 L=18.8391  r11 20 rejected  r75 15 rejected
+wide QPB  r11  DNN probes 0.00 h  with selection 1814.89 h  delta -162.11 h  paired SE 307.12 h
+
+6:37  stock r11, extra QPB 0.00626 h
+line      d2 h   d3 made     d3 h     d3 SE    d2+d3 h
+r11     156.78      4019   1774.22    240.87    1931.00
+r9      155.23      3973   1963.99    286.98    2119.22
+r79     161.09      4402   2318.78    284.56    2479.88
+auto      r9  DNN probes 40.05 h  with selection 2159.27 h  delta +228.27 h  paired SE 374.67 h
+  r11 79 L=19.2508  r9 79 L=19.1541  r79 30 rejected
+uncapped  r9  DNN probes 40.05 h  with selection 2159.27 h  delta +228.27 h  paired SE 374.67 h
+  r11 79 L=19.2508  r9 79 L=19.1541  r79 30 rejected
+wide QPB  r11  DNN probes 0.00 h  with selection 1931.01 h  delta +0.01 h  paired SE 0.00 h
+
+6:56  stock r75, extra QPB 0.00627 h
+line      d2 h   d3 made     d3 h     d3 SE    d2+d3 h
+r75     136.06      3365   1488.19    204.56    1624.24
+r11     140.81      3469   1342.87    202.89    1483.68
+r9      135.89      3457   1955.45    268.68    2091.33
+auto      r11  DNN probes 42.62 h  with selection 1526.31 h  delta -97.93 h  paired SE 288.11 h
+  r75 79 L=18.1291  r11 79 L=16.3967  r9 43 budget
+uncapped  r11  DNN probes 43.62 h  with selection 1527.31 h  delta -96.93 h  paired SE 288.11 h
+  r75 79 L=18.1291  r11 79 L=16.3967  r9 48 rejected
+wide QPB  r11  DNN probes 0.00 h  with selection 1483.69 h  delta -140.55 h  paired SE 288.11 h
+
+Sum over 3 parents. Stock 5532.24 CPU h.
+policy    switches    search h    extra h      all h    delta h    delta %   paired SE h
+auto             2     5579.89     107.39    5687.28    +155.04     +2.80%        472.64
+uncapped         2     5579.89     108.39    5688.28    +156.04     +2.82%        472.64
+wide QPB         2     5229.57       0.02    5229.59    -302.65     -5.47%        421.11
+Cheapest observed line per parent with free selection 5229.57 h (optimistic, selected on the evaluation draws).
+SE covers depth-3 sampling only. No forecast below depth 3.
