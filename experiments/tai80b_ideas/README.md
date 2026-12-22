@@ -439,7 +439,7 @@ about 2,400 CPU s a child):
 | `11:33` | 806.65 | 807.11 | 808.03 | 808.48 | 9.94 | 78 |
 | `11:37` (the best known permutation) | 806.84 | 806.84 | 807.35 | 807.65 | 10.76 | 78 |
 
-- No child closes, and the reduced-cost screening excludes at most 8 of a child's 79 lines: at
+- No child closes, and the reduced-cost screening excludes at most 7 of a child's 78 lines: at
   this parent and this phase length the node count is multiplied by about 75 a level.
 - The children differ by 8M, and the one on the best known permutation is the weakest of the
   seven and the slowest (0.51M in 200 steps where the others gain 1.4M to 3.8M). Runs along
@@ -447,8 +447,9 @@ about 2,400 CPU s a child):
 - All seven are still climbing when stopped (0.25M to 0.38M over the last 20 steps), so 200
   steps is a floor. The recipe's phase is 1,000; the median child `11:20` with it is running.
 - The Mac's `6:0` is at 809.63M with a 1,000-step phase behind it. If its children sit the same
-  3.86M higher, the two best of these seven would be within 0 to 1.5M at step 200 and the
-  median 3.2M short.
+  3.86M higher, the two best of these seven would close by step 200, `11:7` would be 2.0M
+  short and the median 3.2M. That is an assumption, not a measurement: the Mac's children
+  have not been run off the path.
 
 ### tai80b itself: 1,000 more steps from the 3,000-step root
 
