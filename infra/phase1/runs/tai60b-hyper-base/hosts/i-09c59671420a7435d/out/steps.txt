@@ -1,0 +1,9 @@
+2026-12-23T07:42:05Z start: run tai60b-hyper-base, role worker, host i-09c59671420a7435d
+2026-12-23T07:42:05Z machine: instance_type m7a.12xlarge az eu-north-1b lifecycle spot host i-09c59671420a7435d physical_cores 48 slots 48 run_slots 100 vcpus 48 arch x86_64 model AMD EPYC 9R14 amx_bf16 0 mem_gb 184 kernel 6.18.65-135.196.amzn2023.x86_64 
+2026-12-23T07:42:40Z toolchain: g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) cc: cc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-5) Python 3.11.18 scipy-openblas32 /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib boto3 1.45.7 
+2026-12-23T07:43:09Z build ok: a68ba675 	libscipy_openblas.so => /usr/local/lib64/python3.11/site-packages/scipy_openblas32/lib/libscipy_openblas.so (0x00007f42b6800000) 
+2026-12-23T07:51:21Z gates: bruteforce pass 55s resume pass 12s parallel pass 21s regression pass 7s dnncheck pass 64s coord pass 333s 
+2026-12-23T07:51:22Z worker: 48 slots on run tai60b-hyper-base (running)
+2026-12-23T11:01:02Z worker: run tai60b-hyper-base finished (315 units)
+2026-12-23T11:01:02Z end (exit 0)
+2026-12-23T11:01:03Z left the worker group qap-tai60b-hyper-base
