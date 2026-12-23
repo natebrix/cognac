@@ -95,7 +95,6 @@ const Setting &setting(const char *name);
 long setting_i(const char *name);
 double setting_d(const char *name);
 const char *setting_s(const char *name);      // the default when unset
-bool setting_given(const char *name);         // source is not the default
 
 // Set an entry from a flag or the par file (validated like the
 // environment; exits 2 on a bad value). SRC_PAR yields to SRC_FLAG.
@@ -150,7 +149,8 @@ std::string settings_par_set(const std::string &key, const std::string &value);
 // of the per-node keys' [settings] values and of par.hash.
 void settings_set_blocks(const std::string &canonical);
 
-// 64-bit FNV-1a of a file's bytes as 16 hex digits, "" if it cannot be read.
-std::string settings_hash_file(const char *path);
+// Read once so the parser consumes the very bytes covered by the hash.
+// Returns the 64-bit FNV-1a as 16 hex digits, or "" on a read error.
+std::string settings_hash_file(const char *path, std::string &bytes);
 
 #endif

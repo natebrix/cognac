@@ -1,9 +1,8 @@
-#include <cerrno>
-#include <climits>
 #include <cstdlib>
 #include "util.h"
 #include "linalg.h"
 #include "bnb.h"
+#include "estimate.h"
 #include "stats.h"
 #include "solution.h"
 #include "qpbnd.h"
@@ -192,7 +191,7 @@ static std::string trace_fixes(const QAPAssignment &a)
 
 static void node_trace(const char *file, const QAPAssignment &a, char outcome,
 		       double qpb, double dnn, double cut, double cutoff, double t0,
-		       int rule = 0, bool row = true, int line = 0, int kids = 0)
+		       int rule = 0, BranchLine line = {}, int kids = 0)
 {
   char vq[32] = "-", vd[32] = "-", vc[32] = "-", vu[32] = "-", vr[16] = "-", vl[16] = "-", vk[16] = "-";
   if (!std::isnan(qpb)) snprintf(vq, sizeof vq, "%.4f", qpb);
@@ -201,7 +200,7 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
   if (cutoff < 1e99) snprintf(vu, sizeof vu, "%.4f", cutoff);   // (1e100 or inf before an incumbent)
   if (outcome == 'B') {
     snprintf(vr, sizeof vr, "%d", rule);
-    snprintf(vl, sizeof vl, "%c%d", row ? 'r' : 'c', line);
+    snprintf(vl, sizeof vl, "%c%d", line.row ? 'r' : 'c', line.index);
     snprintf(vk, sizeof vk, "%d", kids);
   }
   double cpu = (clock() - t0) / CLOCKS_PER_SEC;
@@ -296,13 +295,12 @@ struct NodeRC {
 
   // Work in reduceQAP order, independently of the region side. Only
   // process children left after ordinary branching and any sb.reuse.
-  void screen(const QAPAssignment &parent, QAPAssignment *kid, int &kids, int &kept,
+  void screen(const QAPAssignment &parent, BranchLine choice, QAPAssignment *kid, int &kids,
               int m, int visits, bool use_witness, QAP *q, QAPSolution *solution) {
     if (!ready || visits <= 0 || !kids || kids > m || m > RCBound::max_free) return;
     const clock_t t = clock();
-    bool row;
-    int line;
-    branch_last_line(row, line);
+    const bool row = choice.row;
+    const int line = choice.index;
     if (line < 0 || line >= parent.n) return;
     children = kids;
     using Status = RCBound::ChildStatus;
@@ -365,22 +363,16 @@ struct NodeRC {
       retry_cpu = double(clock() - start) / CLOCKS_PER_SEC;
     }
 
-    int w = 0;
-    for (int i = 0; i < kids; ++i) {
-      if (outcome[i] == Status::Excluded || (use_witness && outcome[i] == Status::Solved))
-        continue;
-      if (w != i) kid[w] = kid[i];
-      ++w;
-    }
+    kids = compact_children(kid, kids, [&](int i) {
+      return outcome[i] != Status::Excluded && !(use_witness && outcome[i] == Status::Solved);
+    });
+    excluded = children - kids;
     // All siblings used the original cutoff. Publish the best checked
     // witness once, before the remaining children go on the stack.
     if (use_witness && child_solved && child_best < solution->getObjective()) {
       solution->update(child_best, child_perm.data());
       child_updated = true;
     }
-    excluded = kids - w;
-    kept -= excluded;
-    kids = w;
     cpu += double(clock() - t) / CLOCKS_PER_SEC;
   }
 
@@ -668,184 +660,6 @@ static void compute_dnn_ycov(const DNNWarm &xs, int m, std::vector<double> &r_ou
   }
 }
 
-// A block's DNN values (params.h) into a solve's parameters: those every solve of a node takes, its
-// own and strong branching's children's.
-static void dnn_solver_params(const DNNBlock &db, DNNParams &dp)
-{
-  const SettingValues &v = db.v;
-  dp.gamma1 = v.d("dnn.gamma1");
-  dp.gamma = v.d("dnn.gamma");
-  dp.cheb_degree = (int)v.i("dnn.cheb");
-  dp.cheb_adapt = (int)v.i("dnn.cheb_adapt");
-  dp.tight_lam = (int)v.i("dnn.tight_lam");
-  dp.beta = v.d("dnn.beta");
-  dp.refresh = (int)v.i("dnn.refresh");
-  dp.beta_sched = v.s("dnn.beta_sched");
-  dp.cross = (int)v.i("dnn.cross");
-  dp.cross_first = (int)v.i("dnn.cross_first");
-  dp.lazycert = (int)v.i("dnn.lazycert");
-  dp.cp_lazycert = (int)v.i("cut.cp_lazycert");
-}
-
-// Cut settings are stored verbatim for hashing. Parse the entire value, including
-// optional fields, so a typo cannot silently select a different stopping rule.
-struct CutFields {
-  const std::string &where;
-  const char *key, *syntax, *text;
-  const char *p = text;
-
-  [[noreturn]] void fail() const {
-    std::cerr << where << key << ": expected " << syntax << ", got '" << text << "'" << std::endl;
-    exit(2);
-  }
-
-  bool take(char c) {
-    if (*p != c) return false;
-    ++p;
-    return true;
-  }
-  void colon() { if (!take(':')) fail(); }
-  void end() const { if (*p) fail(); }
-
-  int integer(int lo = 0, int hi = INT_MAX) {
-    char *q;
-    errno = 0;
-    long n = strtol(p, &q, 10);
-    if (p == q || errno || n < lo || n > hi) fail();
-    p = q;
-    return (int)n;
-  }
-
-  double number(double lo = 0) {
-    char *q;
-    errno = 0;
-    double x = strtod(p, &q);
-    if (p == q || errno || !std::isfinite(x) || x < lo) fail();
-    p = q;
-    return x;
-  }
-};
-
-// A block's cut-phase values into the phase's parameters, all but the node's own (the regions, the
-// side, the pools). A value that does not parse stops the run with exit code 2; dnn_check_blocks
-// parses every block's at the start.
-static void dnn_cut_params(const DNNBlock &db, DNNCutParams &cp)
-{
-  const SettingValues &v = db.v;
-  const std::string where = db.name == "dnn" ? "[settings] " : "[dnn " + db.name + "] ";
-  // the phase's iteration limit is cut.cp_iters, or else cut.rounds x cut.iters +
-  // cut.freeze; the stall rule's window cut.stall x cut.iters (names from the
-  // phase's earlier form, rounds of solves, removed Dec 3, 2026)
-  cp.rounds = (int)v.i("cut.rounds");
-  cp.iters = (int)v.i("cut.iters");
-  cp.freeze_iters = (int)v.i("cut.freeze");
-  cp.stall_rounds = (int)v.i("cut.stall");
-  cp.kcuts = (int)v.i("cut.k");   // cuts separated on the first solve's Y
-  // cut.warmy = 1 (roadmap/convergence2): the phase starts from the first solve's Y as
-  // well as its Z (same_node_continuation). Off by default
-  cp.warm_primal = v.i("cut.warmy") ? 1 : 0;
-  // cut.giveup = T:G,T:G,... (review_nov10/phase_stop): from iteration T the
-  // phase stops when its gap to the cutoff is still above G (a block whose phases
-  // should run on to equip their subtrees has a [dnn] section without it)
-  if (const char *e = v.s("cut.giveup"); *e) {
-    CutFields f{where, "cut.giveup", "T:G,T:G,... with T, G >= 0", e};
-    do {
-      int t = f.integer();
-      f.colon();
-      cp.giveup.emplace_back(t, f.number());
-    } while (f.take(','));
-    f.end();
-  }
-  // cut.handover = N0:A:B[:PHI[:W[:P[:KAPPA]]]] (experiments/bound_lab/tho40_search/stop): the phase
-  // stops when finishing at its present rate would cost more than its children would
-  if (const char *e = v.s("cut.handover"); *e) {
-    CutFields f{where, "cut.handover", "N0:A:B[:PHI[:W[:P[:KAPPA]]]] with nonnegative values, PHI > 0, W >= 10 and P >= 1", e};
-    cp.ho_n0 = f.number();
-    f.colon();
-    cp.ho_a = f.number();
-    f.colon();
-    cp.ho_b = f.number();
-    if (f.take(':')) cp.ho_phi = f.number();
-    if (cp.ho_phi == 0) f.fail();
-    cp.ho_w = f.take(':') ? f.integer(10) : 200;  // the constructor's zero disables handover
-    if (f.take(':')) cp.ho_p = f.number(1);
-    if (f.take(':')) cp.ho_kappa = f.number();
-    f.end();
-  }
-  // cut.cp = k:K (roadmap/admm/cpadmm): the phase is one CP-ADMM solve (dnn_cut_cp):
-  // the pool inside the ADMM's Y-step, K new triangles separated every k iterations on
-  // its own iterate, from the inherited pool (its multipliers) plus cut.k cuts
-  // separated on the first solve's Y, warm from its Z (and Y under cut.warmy),
-  // stopped by cut.giveup, cut.handover or the stall rule. cut.cp_sweeps = S:P:
-  // Dykstra sweeps and passes per iteration (1:1). Regional triangles on either side
-  {
-    CutFields f{where, "cut.cp", "k:K with k, K > 0", v.s("cut.cp")};
-    cp.cp_every = f.integer(1);
-    f.colon();
-    cp.cp_k = f.integer(1);
-    f.end();
-  }
-  // cut.hyper = K:S[:T]: at each separation also up to K rows on 4 to S members, searched from
-  // T starts a region (dnncut.C, separate_hyper)
-  if (const char *e = v.s("cut.hyper"); *e) {
-    CutFields f{where, "cut.hyper", "K:S[:T] with K >= 0, 4 <= S <= 16 and 1 <= T <= 100000", e};
-    cp.hyp_k = f.integer();
-    f.colon();
-    cp.hyp_max = f.integer(4, 16);
-    if (f.take(':')) cp.hyp_starts = f.integer(1, 100000);
-    f.end();
-  }
-  cp.cp_iters = (int)v.i("cut.cp_iters");
-  {
-    CutFields f{where, "cut.cp_sweeps", "S[:P] with S, P > 0", v.s("cut.cp_sweeps")};
-    cp.cp_sweeps = f.integer(1);
-    if (f.take(':')) cp.cp_passes = f.integer(1);
-    f.end();
-  }
-  cp.cp_wc_gap = v.d("cut.cp_wc_gap");
-  cp.cp_wc_deficit = v.d("cut.cp_wc_deficit");
-  if (const char *e = v.s("cut.cp_extrap"); *e) {
-    CutFields f{where, "cut.cp_extrap", "E:GAMMA[:GUARD[:MODE]] with E = 0 or E >= 2, GAMMA, GUARD >= 0 and MODE in 1..3", e};
-    cp.cp_extrap = f.integer();
-    if (cp.cp_extrap == 1) f.fail();  // the checkpoint is half a period earlier
-    f.colon();
-    cp.cp_extrap_gamma = f.number();
-    if (f.take(':')) cp.cp_extrap_guard = f.integer();
-    if (f.take(':')) cp.cp_extrap_mode = f.integer(1, 3);
-    f.end();
-  }
-  if (const char *e = v.s("cut.cc"); *e) {
-    CutFields f{where, "cut.cc", "K_TRI:K_PENT with non-negative integers", e};
-    cp.cc_tri = f.integer();
-    f.colon();
-    cp.cc_pent = f.integer();
-    f.end();
-  }
-  if (const char *e = setting_s("cut.grid"); *e) {  // run-wide
-    CutFields f{"[settings] ", "cut.grid", "R:C with R, C > 0", e};
-    cp.grid_rows = f.integer(1);
-    f.colon();
-    cp.grid_cols = f.integer(1);
-    f.end();
-  }
-  cp.reg_pent = (int)v.i("cut.pent");
-  cp.warm_basis = v.i("cut.warm_basis") ? 1 : 0;
-}
-
-void dnn_check_blocks(const BNBParameters *params, int nblock)
-{
-  std::vector<const DNNBlock *> all = {params_ext_dnn()};
-  for (int k = 0; k < nblock; k++)
-    if (params[k].dnn) all.push_back(params[k].dnn);
-  for (const DNNBlock *db : all) {
-    DNNParams dp;
-    DNNCutParams cp;
-    dnn_solver_params(*db, dp);
-    dnn_check_params(dp);
-    dnn_cut_params(*db, cp);
-  }
-}
-
 static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, const MAT *U, double qpb,
 			      double inc, double node_lb, const DNNWarm &pw, const std::vector<double> &xbar,
 			      const std::vector<double> &ycov_r, const std::vector<double> &ycov_c,
@@ -1044,8 +858,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       kid.fix(frow[a], fcol[b]);
       QAP qc;
       reduceQAP(q, &qc, kid);
-      DNNParams lp;
-      dnn_solver_params(db, lp);
+      DNNParams lp = db.solver;
       lp.hopeless_after = 0;  lp.hopeless_after_warm = 0;  lp.max_iter = limit;
       DNNWarm cw, saved_w;
       const DNNWarm *sp = NULL;
@@ -1341,7 +1154,6 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 }
 #endif
 
-//extern stopwatch s_init,s_fw,s_update,s_lap,s_dir;
 
 
 /*
@@ -1478,8 +1290,7 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
 /*
 ============================================================
 
- bnb(q,stack,soln,stats,max_CPU,max_bnds,params,nlevel,
-     max_depth, dive);
+ bnb(q,stack,soln,stats,params,nlevel,max_depth,dive);
 
  Solve a quadratic assignment problem q using a branch-and-
  bound algorithm.  See qap.h for a description of the 
@@ -1493,10 +1304,6 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
  stats contains information about the number of nodes 
  processed, see stats.h for more info.
 
- max_CPU, max_bnds, max_returned_depth: unused. They stopped the search
-          early in the old MW (master-worker) build, whose code paths were
-          removed in Nov 2026; -t and -d are the standalone equivalents.
-
  params: An array of BNBParameters structures.  params[i]
          contains branching rules and parameters to be used
          for a certain section of the tree.
@@ -1504,8 +1311,7 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
  nlevel: size of params
 
  max_depth: if nonnegative, do not process any node deeper
-            than max_depth.  A list of nodes of depth max_depth
-            will be returned in stack.
+            than max_depth. Return deeper nodes on the stack.
 
  dive: if true, perform a single 'dive' down the tree, i.e.
        rather than adding all children to the todo list, 
@@ -1515,14 +1321,13 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
 ============================================================
  */
 void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
-         int max_CPU, int max_computed_bounds,
 	 BNBParameters *params, int nlevel, int max_depth,
-	 bool dive, int max_returned_depth)
+	 bool dive)
 {
   int i,j;
 
   int kids, strat;
-  int loc_in_row, loc_kept;
+  int loc_in_row;
   int *p;
   int n = q->A->m, m;
   double obj, bound, rel_gap;
@@ -1539,8 +1344,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 
   double factor = params->est_factor;
 
-  double val, sum_of_scores, sum_so_far, importance;
-
   // ************ initialization **********************
   if (max_depth < 0)
     max_depth = 100000;
@@ -1555,8 +1358,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
   bnb_stopped = false;
 
   qpbp = new QPBParameters();
-  qpbp->compute_lapU = false;  
-  qpbp->lapU = 0.0;   qpbp->lap_scale = 1.0;  
   qpbp->save_best = true;
   qpbp->feasible = true;
 
@@ -1616,9 +1417,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 
 
       if (node.depth > max_depth) {
-	if (save_too_deep) {
-	    list_head_insert(too_deep,node);
-	}
+	list_head_insert(too_deep,node);
 	continue;
       }
 
@@ -1801,24 +1600,10 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	const double inc = s->getObjective();
 	const double gap = (inc - node.bound) / std::max(inc - stats->root_bound, 1e-9);
 	if (gap <= db->v.d("dnn.maxgap")) {
-	  DNNParams dp;
-	  // giving up early on a node that would fathom costs its whole subtree
+	  // Only full solves use the node's give-up policy.
+	  DNNParams dp = db->solver;
 	  dp.hopeless_after = (int)db->v.i("dnn.giveup");
 	  dp.hopeless_after_warm = (int)db->v.i("dnn.giveup_warm");
-	  // The DNN parameters come from the node's block (params.h; [settings] and
-	  // its [dnn] section), whose registry defaults (settings.C) are the nug30
-	  // record recipe of Nov 7 2026 (experiments/
-	  // nug30_solve/README.md; RUNNING.md "The nug30 record setting"; the old
-	  // defaults, for reproducing earlier controls: gamma1 0, gamma 1.6, cheb 2,
-	  // tight_lam 0, gu_zone 0, beta 0.3, refresh 20, warm_y 0, ext 0).
-	  // Peaceman-Rachford first dual step and Chebyshev filter degree of the
-	  // subspace eigensolver (experiments/eigensolver); tight lam_hi for the
-	  // filter (wil50_feasibility/solvers/accel); the gap-ratio give-up rule
-	  // (wil50_feasibility/tuning); a give-up within GU_ZONE of the cutoff
-	  // confirmed 100 iterations later (Goux's D6); the ADMM penalty (0.21 =
-	  // Goux's 0.3 x 0.7; dnn.py's is 1); a full eigendecomposition every
-	  // REFRESH iterations.
-	  dnn_solver_params(*db, dp);
 	  dp.hopeless_gap_ratio = db->v.d("dnn.gap_ratio");
 	  dp.hopeless_zone = db->v.d("dnn.gu_zone");
 	  // cut phase (cut.zone, experiments/wil50_feasibility/stronger_bounds,
@@ -1976,60 +1761,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  if (r.status == DNN_FATHOMED) { dnn_fathomed = true; dnn_fate = 'D'; }
 	  if (!dnn_fathomed && cut_zone > 0 && save && save->m == m && r.lb > -HUGE_VAL &&
 	      (inc - DELTA) - r.lb <= cut_zone * std::max(1.0, fabs(inc))) {
-	    DNNCutParams cp;
-	    // every value from the settings registry (settings.C has the ranges
-	    // and one-line descriptions; the defaults are DNNCutParams's)
-	    // cut.regions = FILE: arbitrary regions, one per line, original indices of cut.side
-	    // (experiments/bound_lab/regions: the cluster and line-prefix regions of tai*b)
-	    {
-	      static const std::vector<std::vector<int>> region_sets = [] {
-	        std::vector<std::vector<int>> out;
-	        const char *e = setting_s("cut.regions");
-	        if (!*e) return out;
-	        FILE *f = fopen(e, "r");
-	        if (!f) { std::cerr << "cut.regions: cannot read " << e << std::endl; exit(2); }
-	        char line[1 << 14];
-	        while (fgets(line, sizeof line, f)) {
-	          if (char *h = strchr(line, '#')) *h = 0;
-	          std::vector<int> r; char *q = line;
-	          for (;;) { char *end; long x = strtol(q, &end, 10); if (end == q) break; r.push_back((int)x); q = end; }
-	          if (!r.empty()) out.push_back(r);
-	        }
-	        fclose(f);
-	        if (out.empty()) { std::cerr << "cut.regions: no regions in " << e << std::endl; exit(2); }
-	        return out;
-	      }();
-	      cp.regions = region_sets;
-	    }
-	    // cut.clusters = FILE or auto:K: disjoint cluster partition on cut.side
-	    {
-	      static const std::pair<int, std::vector<std::vector<int>>> cluster_cfg = [] {
-	        std::pair<int, std::vector<std::vector<int>>> out = {0, {}};
-	        const char *e = setting_s("cut.clusters");
-	        if (!*e) return out;
-	        if (strncmp(e, "auto:", 5) == 0) {
-	          out.first = atoi(e + 5);
-	          return out;
-	        }
-	        FILE *f = fopen(e, "r");
-	        if (!f) { std::cerr << "cut.clusters: cannot read " << e << std::endl; exit(2); }
-	        char line[1 << 14];
-	        while (fgets(line, sizeof line, f)) {
-	          if (char *h = strchr(line, '#')) *h = 0;
-	          std::vector<int> r; char *q = line;
-	          for (;;) { char *end; long x = strtol(q, &end, 10); if (end == q) break; r.push_back((int)x); q = end; }
-	          if (!r.empty()) out.second.push_back(r);
-	        }
-	        fclose(f);
-	        return out;
-	      }();
-	      cp.auto_clusters = cluster_cfg.first;
-	      cp.clusters = cluster_cfg.second;
-	    }
-	    cp.side = (int)setting_i("cut.side");
-	    dnn_cut_params(*db, cp);   // the block's: limits, stops, the CP-ADMM form
+	    DNNCutParams cp = db->cuts;
 	    cp.trace_hist = dnn_trace && dnn_trace_hist;
-	    if (cp.grid_rows == 0 && cp.regions.empty()) cp.prefix = true;
 	    DNNPool pool_out;
 	    if (dnn_pool && cp.side == cut_side) {
 	      cp.pool_in = have_pool ? &pool_in : NULL;
@@ -2151,11 +1884,10 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       // ************** fathom / branch **************
 
       kids = 0;
-      importance = 1.0;  // no sampling weight if the node closes or screening removes every child
+      double importance = 1.0;  // no sampling weight if the node closes or screening removes every child
+      BranchLine choice;
       char fate;   // for the node trace
 
-      /*
-      */
       if (node.bound <= s->getObjective() - DELTA && !dnn_fathomed) {
 	
 	// kids = the number of child nodes formed,
@@ -2174,7 +1906,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	std::map<std::pair<int, int>, SBChild> sb_line;   // sb.reuse: the chosen line's children as bounded there
 	bool sb_chose = false;
 	if (param->sb && dnn_keep)
-	  sb_chose = dnn_strong_branch(q, node, n, m, U, bound + qpbp->lapU, s->getObjective(),
+	  sb_chose = dnn_strong_branch(q, node, n, m, U, bound, s->getObjective(),
 				       std::isnan(cut_lb) ? dnn_lb : cut_lb, *(DNNWarm *)dnn_keep, sb_xbar, sb_ycov_r, sb_ycov_c,
 				       dnn_pool_out, bp, stats, &sb_line, *param->sb, *param->dnn);
 	const bool sb_row = bp->choose_row;
@@ -2202,39 +1934,31 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	branch_set_dnn_marginals(dnn_xbar.empty() ? NULL : dnn_xbar.data(), m);
 	branch_set_dnn_ycov(dnn_ycov_r.empty() ? NULL : dnn_ycov_r.data(), dnn_ycov_c.empty() ? NULL : dnn_ycov_c.data(), m);
 #endif
-	branch(q, node, X, U, kid, kids, bound + qpbp->lapU,
-	       qpbp, bp, loc_in_row, loc_kept);
+	choice = branch(q, node, X, U, kid, kids, bound,
+	                qpbp, bp, loc_in_row);
 	fate = 'B';
 #ifdef HAVE_DNN
 	branch_set_dnn_marginals(NULL, 0);
 	branch_set_dnn_ycov(NULL, NULL, 0);
-	if (sb_chose && !sb_line.empty()) {
+	if (sb_chose && !sb_line.empty() && choice.row == sb_row && choice.index == sb_index) {
 	  // sb.reuse: strong branching bounded these children already. One it fathomed (a certified bound
 	  // at the cutoff, which the incumbent can only lower) is not created, and counts with the children
 	  // eliminated at branching; the others start from the bound they reached there, a certified lower
 	  // bound like the one they inherit. Only on the line strong branching chose, as branch() took it.
-	  bool row;
-	  int line;
-	  branch_last_line(row, line);
-	  if (row == sb_row && line == sb_index) {
-	    int w = 0;
-	    for (i = 0; i < kids; i++) {
-	      const int r = row ? line : (int)kid[i].pinv[line], c = row ? (int)kid[i].p[line] : line;
-	      std::map<std::pair<int, int>, SBChild>::const_iterator it = sb_line.find(std::make_pair(r, c));
-	      if (it != sb_line.end() && it->second.fathomed) continue;
-	      if (it != sb_line.end() && it->second.lb > kid[i].bound) kid[i].bound = it->second.lb;
-	      if (w != i) kid[w] = kid[i];
-	      w++;
-	    }
-	    loc_kept -= kids - w;
-	    kids = w;
-	  }
+	  kids = compact_children(kid, kids, [&](int i) {
+	    const int r = choice.row ? choice.index : (int)kid[i].pinv[choice.index];
+	    const int c = choice.row ? (int)kid[i].p[choice.index] : choice.index;
+	    auto it = sb_line.find({r, c});
+	    if (it == sb_line.end()) return true;
+	    if (it->second.fathomed) return false;
+	    if (it->second.lb > kid[i].bound) kid[i].bound = it->second.lb;
+	    return true;
+	  });
 	}
-	rc.screen(node, kid, kids, loc_kept, m, rc_child_visits, rc_child_witness, q, s);
+	rc.screen(node, choice, kid, kids, m, rc_child_visits, rc_child_witness, q, s);
 	if (db && kids >= 3 && std::isfinite(cut_lb) && db->v.i("dnn.packet_geo")) {
-	  DNNParams gp;
-	  dnn_solver_params(*db, gp);
-	  geo_screen(q->A, *qr, node, warm, kid, kids, loc_kept, s->getObjective() - DELTA, gp, geo_trace);
+	  DNNParams gp = db->solver;
+	  geo_screen(q->A, *qr, node, choice, warm, kid, kids, s->getObjective() - DELTA, gp, geo_trace);
 	}
 	if (rc.child_updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	  guide_return = true;
@@ -2246,98 +1970,18 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	if (dive) {
 	  stats->l_level[node.depth] += qs_int(factor*(loc_in_row));
 	  stats->e_level[node.depth] += 
-	    qs_int(factor*(loc_in_row - loc_kept));
+	    qs_int(factor*(loc_in_row - kids));
 	  
-	  if(kids > 0) {
-	    // Sampling probability of each child. Default: the QPB score of its
-	    // predicted bound. QAP_EST_XBAR=a: when the node has DNN marginals
-	    // (rules 8 and 9), child (i,j) gets (1-mix) x_ij^a / sum + mix/kids
-	    // (QAP_EST_XBAR_MIX, default 0.1; the uniform part keeps every
-	    // child's probability positive, so the estimate stays unbiased).
-	    static const double est_xbar_pow =
-	      setting_d("est.xbar");
-	    static const double est_xbar_mix =
-	      setting_d("est.xbar_mix");
-	    std::vector<double> prob(kids, 0.0);
-	    bool by_xbar = false;
-	    // QAP_EST_CHILD_QPB=1: score each child by its own QPB bound, not by
-	    // its predicted bound (the parent's bound plus U_ij, which underrates
-	    // how far apart siblings are): (1-mix) g^q / sum + mix/kids, mix =
-	    // est.xbar_mix, so every child keeps a positive probability and the
-	    // estimate stays unbiased. Only the probabilities change: the children
-	    // are searched as they are (their predicted bounds untouched), and the
-	    // clock of these bounds is the estimator's, not the tree's.
-	    static const long est_child_qpb = setting_i("QAP_EST_CHILD_QPB");
-#ifdef HAVE_DNN
-	    if (est_xbar_pow > 0.0 && (int)dnn_xbar.size() == m * m) {
-	      // local index of a free row/column = its rank among the free ones
-	      std::vector<int> lrow(n, -1), lcol(n, -1);
-	      for (int r = 0, k = 0; r < n; r++) if (node.p[r] <= NONE) lrow[r] = k++;
-	      for (int c = 0, k = 0; c < n; c++) if (node.pinv[c] <= NONE) lcol[c] = k++;
-	      double wsum = 0.0;
-	      for (int k = 0; k < kids; k++) {
-		double x = 0.0;
-		for (int r = 0; r < n; r++)   // the pair this child fixes
-		  if (node.p[r] <= NONE && kid[k].p[r] > NONE) {
-		    x = dnn_xbar[lrow[r] * m + lcol[kid[k].p[r]]];
-		    break;
-		  }
-		prob[k] = pow(std::max(x, 0.0), est_xbar_pow);
-		wsum += prob[k];
-	      }
-	      if (wsum > 0.0) {
-		by_xbar = true;
-		for (int k = 0; k < kids; k++)
-		  prob[k] = (1.0 - est_xbar_mix) * prob[k] / wsum + est_xbar_mix / kids;
-	      }
-	    }
-#endif
-	    if (!by_xbar && est_child_qpb && kids > 1) {
-	      const double c0 = clock();
-	      double wsum = 0.0;
-	      for (int k = 0; k < kids; k++) {
-		const double b = node_qpb_bound(q, kid[k], param);
-		// a bound at or above the incumbent: the mix share alone (the gap
-		// is negative there, and an even q would make it a large score)
-		prob[k] = b < s->getObjective() ? score(s->getObjective(), stats->root_bound, b, params->score_exponent) : 0.0;
-		if (!(prob[k] > 0.0)) prob[k] = 0.0;
-		wsum += prob[k];
-	      }
-	      for (int k = 0; k < kids; k++)
-		prob[k] = wsum > 0.0 ? (1.0 - est_xbar_mix) * prob[k] / wsum + est_xbar_mix / kids : 1.0 / kids;
-	      by_xbar = true;   // the probabilities are set
-	      const double dc = clock() - c0;
-	      stats->start_time += dc;
-	      stats->ier_start_time += dc;
-	    }
-	    if (!by_xbar) {
-	      for(sum_of_scores=0.0,i=0;i<kids;i++) {
-		// Score against the incumbent used to generate the predictions.
-		// A child witness may have since closed every predicted gap.
-		prob[i] = score(branch_inc,stats->root_bound,
-				kid[i].predicted_bound,
-				params->score_exponent);
-		sum_of_scores += prob[i];
-	      }
-	      for(i=0;i<kids;i++) prob[i] /= sum_of_scores;
-	    }
-	    val = drand();
-
-	    sum_so_far = 0.0; i=0;
-	    do {
-	      sum_so_far += prob[i];
-	      if(sum_so_far >= val) break;
-	      i++;
-	    } while(i<kids-1);
-
-	    importance = prob[i];
-
-	    push(stack,kid[i],stats);
+	  if (kids > 0) {
+	    const DiveChild draw = draw_dive_child(q, node, kid, kids, dnn_xbar, param, params->score_exponent,
+	                                          branch_inc, s->getObjective(), stats);
+	    importance = draw.probability;
+	    push(stack, kid[draw.index], stats);
 	  }
 	}
 	else {
 	  stats->l_level[node.depth] += loc_in_row;
-	  stats->e_level[node.depth] += loc_in_row - loc_kept;
+	  stats->e_level[node.depth] += loc_in_row - kids;
 
 	  int guide_idx = -1;
 	  if (!guide.perms.empty() && s->getObjective() > guide.obj + 1e-9) {
@@ -2361,11 +2005,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  stats->anotherFathom(node.depth);
       }
       if (trace) {
-	bool row;
-	int line;
-	branch_last_line(row, line);
 	node_trace(trace, node, fate, bound, dnn_lb, cut_lb, s->getObjective() - DELTA,
-		   stats->ier_start_time, strat, row, line, kids);
+		   stats->ier_start_time, strat, choice, kids);
       }
 #ifdef HAVE_DNN
       if (geo_trace) { fputc('\n', geo_trace); fclose(geo_trace); }
@@ -2375,14 +2016,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       
       if (dive) {
 	stats->stopIteration(node.depth,strat,qpbp->fw_iter,factor);
-	/*
-	  std::cout << "factor: " << factor 
-	  << "\tnew_factor: " << factor/importance
-	  << "\tkids: " << kids
-	  << "\timp: " << importance
-	  << std::endl;
-	*/
-	
 	factor = factor / importance;
       }
       else {
@@ -2391,12 +2024,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
     }
 
   // *************** shutdown *************************
-  /*
-  printf("init up fw lap dir [%.4f %.4f %.4f %.4f %.4f]\n",
-	 s_init.elapsed(),s_update.elapsed(),
-	 s_fw.elapsed()-(s_lap.elapsed()+s_dir.elapsed()),
-	 s_lap.elapsed(),s_dir.elapsed());
-  */
 
   if (dive) {
     params->est_factor = factor;
@@ -2444,7 +2071,7 @@ void list_clean_up(Node *&todo, double val, QAPStatistics *stats, const char *tr
 
 /*
 ============================================================
-  stack_setup(stack,id,n);
+  stack_setup(stack,stats,n);
 
   Initializes the stack.  Normally, we initialize the stack
   to a single problem, in which all possible assignments
@@ -2452,7 +2079,7 @@ void list_clean_up(Node *&todo, double val, QAPStatistics *stats, const char *tr
 
 ============================================================
  */
-void stack_setup(Node *&stack,QAPStatistics *stats,int &id,int n)
+void stack_setup(Node *&stack,QAPStatistics *stats,int n)
 {
   QAPAssignment a(n);
 

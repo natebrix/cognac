@@ -367,14 +367,13 @@ void set_sym_file(char *input_file,char *&sym_file)
   delete [] suffix;
 }
 
-// The DNN bound's process setup, its blocks' values checked, and a line saying where it runs
+// The DNN bound's process setup and a line saying where it runs
 // (the blocks themselves are in the settings dump: params_dump).
 static void announce_dnn(const BNBParameters *params, int nblock)
 {
   const int anchor = params_dnn_anchor();
   if (anchor < 0) return;
 #ifdef HAVE_DNN
-  dnn_check_blocks(params, nblock);
   // one core per solver process by default (QAP_BLAS_THREADS overrides for uncontended
   // critical-path solves). Accelerate (macOS) has no such call; it reads
   // VECLIB_MAXIMUM_THREADS when loaded.
@@ -431,95 +430,6 @@ void handler(int sig) {
 }
 
 
-// cut.regions (bound_lab/integration/REVIEW_cognac.md, findings 4 and 14): the region file's bytes go
-// into the settings record as cut.regions.hash, so a state file written with another file fails the
-// -r check like any other change of settings; and with n known, its indices are checked here, before
-// any node runs, instead of at the first cut phase (bnb.C reads the file again then).
-static void record_cut_regions(int n)
-{
-  const char *e = setting_s("cut.regions");
-  if (!*e) return;
-  FILE *f = fopen(e, "r");
-  if (!f) { cerr << "cut.regions: cannot read " << e << std::endl; exit(2); }
-  settings_set("cut.regions.hash", settings_hash_file(e), SRC_PAR);
-  if (n <= 0) { fclose(f); return; }
-  char line[1 << 14];
-  int regions = 0, lineno = 0;
-  while (fgets(line, sizeof line, f)) {
-    lineno++;
-    if (char *h = strchr(line, '#')) *h = 0;
-    char *q = line;
-    int count = 0;
-    for (;;) {
-      char *end;
-      long x = strtol(q, &end, 10);
-      if (end == q) break;
-      if (x < 0 || x >= n) {
-        cerr << "cut.regions: " << e << " line " << lineno << ": index " << x << " is outside 0.." << n - 1 << std::endl;
-        exit(2);
-      }
-      count++;
-      q = end;
-    }
-    while (*q == ' ' || *q == '\t' || *q == '\n' || *q == '\r') q++;
-    if (*q) { cerr << "cut.regions: " << e << " line " << lineno << ": not an index: " << q << std::endl; exit(2); }
-    if (count) regions++;
-  }
-  fclose(f);
-  if (!regions) { cerr << "cut.regions: no regions in " << e << std::endl; exit(2); }
-}
-
-// cut.clusters: either "auto:K" (UPGMA into K disjoint clusters) or a file of disjoint
-// cluster lines (original indices of cut.side), hashed into cut.clusters.hash.
-static void record_cut_clusters(int n)
-{
-  const char *e = setting_s("cut.clusters");
-  if (!*e) return;
-  if (strncmp(e, "auto:", 5) == 0) {
-    char *end = NULL;
-    long k = strtol(e + 5, &end, 10);
-    if (end == e + 5 || *end || k < 2 || (n > 0 && k > n)) {
-      cerr << "cut.clusters: expected auto:K with 2 <= K <= n, got '" << e << "'" << std::endl;
-      exit(2);
-    }
-    return;
-  }
-  FILE *f = fopen(e, "r");
-  if (!f) { cerr << "cut.clusters: cannot read " << e << std::endl; exit(2); }
-  settings_set("cut.clusters.hash", settings_hash_file(e), SRC_PAR);
-  if (n <= 0) { fclose(f); return; }
-  std::vector<char> seen(n, 0);
-  char line[1 << 14];
-  int clusters = 0, lineno = 0;
-  while (fgets(line, sizeof line, f)) {
-    lineno++;
-    if (char *h = strchr(line, '#')) *h = 0;
-    char *q = line;
-    int count = 0;
-    for (;;) {
-      char *end;
-      long x = strtol(q, &end, 10);
-      if (end == q) break;
-      if (x < 0 || x >= n) {
-        cerr << "cut.clusters: " << e << " line " << lineno << ": index " << x << " is outside 0.." << n - 1 << std::endl;
-        exit(2);
-      }
-      if (seen[x]) {
-        cerr << "cut.clusters: " << e << " line " << lineno << ": duplicate index " << x << " (clusters must be disjoint)" << std::endl;
-        exit(2);
-      }
-      seen[x] = 1;
-      count++;
-      q = end;
-    }
-    while (*q == ' ' || *q == '\t' || *q == '\n' || *q == '\r') q++;
-    if (*q) { cerr << "cut.clusters: " << e << " line " << lineno << ": not an index: " << q << std::endl; exit(2); }
-    if (count) clusters++;
-  }
-  fclose(f);
-  if (clusters < 2) { cerr << "cut.clusters: need at least 2 disjoint clusters in " << e << std::endl; exit(2); }
-}
-
 int main(int argc, char *argv[])
 {
   signal(SIGSEGV, handler);   // install our handler
@@ -550,12 +460,9 @@ int main(int argc, char *argv[])
     // the resolved settings (environment, flags, the par file if given), then exit
     if (c->param_file) {
       settings_set("par.file", c->param_file, SRC_FLAG);
-      settings_set("par.hash", settings_hash_file(c->param_file), SRC_PAR);
       BNBParameters *blocks = NULL;
       int nblock = 0;
       params_read(c->param_file, blocks, nblock);
-      record_cut_regions(0);   // the hash only: no instance here
-      record_cut_clusters(0);
       announce_dnn(blocks, nblock);
     }
     if (print_blocks_only) {
@@ -608,7 +515,6 @@ int main(int argc, char *argv[])
     set_param_file(c->input_file, c->param_file);
   }
   settings_set("par.file", c->param_file, param_file_given ? SRC_FLAG : SRC_DEFAULT);
-  settings_set("par.hash", settings_hash_file(c->param_file), SRC_PAR);
   
   solution = new QAPSolution(n);
 
@@ -627,10 +533,8 @@ int main(int argc, char *argv[])
   }
   solution->setObjective(qap_upper_bound);
   
-  params_read(c->param_file, params, c->nlevel);   // params.h: [settings] and the blocks
+  params_read(c->param_file, params, c->nlevel, n);   // params.h: [settings] and the blocks
   param_max_depth = -1;                             // (version 1's header could set one; -d does)
-  record_cut_regions(n);              // cut.regions: its hash in the record, its indices checked
-  record_cut_clusters(n);             // cut.clusters: its hash in the record, disjointness checked
   announce_dnn(params, c->nlevel);
   settings_dump(cout);   // every setting with its value and source (settings.h)
   params_dump(cout);     // and every block resolved (params.h)
@@ -640,11 +544,9 @@ int main(int argc, char *argv[])
   }
   
   stats = new QAPStatistics(n, c->nlevel);
-  //  stats->setPrintMode(QAPStatistics<qs_int>::LATEX);
 
   // Setup the initial state of the stack. 
 
-  int id;
   if (resume_file) {
     if (!read_state(resume_file, n, stack, solution, stats, allow_settings_change, allow_legacy_state))
       return 1;
@@ -658,7 +560,7 @@ int main(int argc, char *argv[])
 	 << solution->getObjective() << std::endl;
   }
   else {
-    stack_setup(stack,stats,id,n);
+    stack_setup(stack,stats,n);
     if (root_fixes) {
       // the subtree below a node: its depth is the number of fixes (fix()
       // counts them), so -x and -d count from the root, not from this node
@@ -694,8 +596,7 @@ int main(int argc, char *argv[])
     delete ep;  ep = NULL;
   }
   else {
-    bnb(q,stack,solution,stats,0,0,params, c->nlevel,
-	max_depth,false,-1);
+    bnb(q,stack,solution,stats,params,c->nlevel,max_depth,false);
 
     if (bnb_state_file) {
       // with -d this is the frontier; after -t the unfinished nodes;

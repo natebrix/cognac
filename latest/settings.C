@@ -389,7 +389,6 @@ const Setting &setting(const char *name)
 long setting_i(const char *name) { return setting(name).i; }
 double setting_d(const char *name) { return setting(name).d; }
 const char *setting_s(const char *name) { return setting(name).text.c_str(); }
-bool setting_given(const char *name) { return setting(name).src != SRC_DEFAULT; }
 
 void settings_set(const char *name, const std::string &value, SettingSource src)
 {
@@ -593,14 +592,15 @@ bool settings_check_record(const std::string &record, std::string &why)
   return false;
 }
 
-std::string settings_hash_file(const char *path)
+std::string settings_hash_file(const char *path, std::string &bytes)
 {
   FILE *f = fopen(path, "rb");
   if (!f) return "";
-  std::string bytes;
+  bytes.clear();
   char buf[65536];
   size_t n;
   while ((n = fread(buf, 1, sizeof buf, f)) > 0) bytes.append(buf, n);
+  const bool failed = ferror(f);
   fclose(f);
-  return hex64(fnv1a(bytes));
+  return failed ? "" : hex64(fnv1a(bytes));
 }

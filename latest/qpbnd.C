@@ -7,16 +7,12 @@
 #include <vector>
 #include <cstring>
 
-#ifdef TIME_STUFF
-stopwatch s_init,s_fw,s_update,s_lap,s_dir;
-#endif
 
 // a couple functions only for internal use...
 inline double _glb(MAT *A,MAT *B,MAT *C,MAT *U,int *p,double shift);
 inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
 				QPBParameters *p);
 int accurate_ier = 5;
-double accurate_scaling = 10.0;
 
 
 /*
@@ -285,8 +281,6 @@ double init_ST(MAT *A,MAT *B,MAT *C,
   M_FREE(S1);  M_FREE(T1);  
   //printf("%f\n", w->ve[0]);
   //printf("%f\n", shift);
-  //nice_array_print(w->ve, n-1);
-  //nice_array_print(u->ve, n-1); // todo
   return shift;
 }
 
@@ -494,12 +488,11 @@ double qpbnd(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
 
   fw(A,B,C,S,T,G,X,U1,xstar,C_X,G_X,A->m,iter,total_iter,
      p->maxier,p->maxier_nofathom,p->shift + eig,p->inc - p->cutoff_slack,p->feasible,
-     status,up_bound,lo_bound,p->lap_scale,p->save_best);
+     status,up_bound,lo_bound,p->save_best);
   total_iter += iter;
 
   if(lo_bound <= p->inc - p->cutoff_slack)
-    lo_bound=compute_U(A,B,C,S,T,X,U1,A->m,p->compute_lapU,p->lapU,p->lap_scale,
-		       p->shift+eig);
+    lo_bound=compute_U(A,B,C,S,T,X,U1,A->m,p->shift+eig);
   
   p->fw_iter += total_iter;
 
@@ -538,10 +531,7 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
   int status;
   int total_iter, iter;
 
-  //  s_init.go();
   eig = init_ST(A,B,C,w,u,W,U,s,t,S,T,true);
-  //  s_init.stop();
-  //  s_fw.go();
 
   total_iter = 0;
 
@@ -570,11 +560,9 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
        std::min(p->step,p->maxier - total_iter - accurate_ier),
        p->maxier_nofathom - total_iter,
        p->shift+eig, p->inc - p->cutoff_slack, feasible,
-       status, up_bound, lo_bound, p->lap_scale, false);
+       status, up_bound, lo_bound, false);
     total_iter += iter;
 
-    //    s_fw.stop();
-    //    s_update.go();
 
     // no need to update S,T,G if we are about to quit.
     if (status == CONTINUE) {
@@ -584,8 +572,6 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
       }
     }
 
-    //    s_update.stop();
-    //    s_fw.go();
   }  while((total_iter < p->maxier - accurate_ier) && (status==CONTINUE));
 
   if (status == CONTINUE) {
@@ -593,12 +579,11 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
       lo_bound = INIT_LOBND;
       fw(A,B,C,S,T,G,X,U1,xstar,C_X,G_X,A->m,iter,total_iter,accurate_ier,
 	 1000,p->shift + eig, p->inc - p->cutoff_slack, feasible,
-	 status, up_bound, lo_bound, accurate_scaling,p->save_best,true);
+	 status, up_bound, lo_bound, p->save_best,true);
       total_iter += iter;
     }
     else {
-      lo_bound = compute_U(A,B,C,S,T,X,U1,A->m,p->compute_lapU,p->lapU,
-			   accurate_scaling,p->shift+eig);
+      lo_bound = compute_U(A,B,C,S,T,X,U1,A->m,p->shift+eig);
     }
   }
   p->fw_iter += total_iter;
@@ -607,12 +592,6 @@ inline double _qpbnd_parametric(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,int *xstar,
   M_FREE(S);  M_FREE(T);
   V_FREE(w);  V_FREE(u);
   V_FREE(s);  V_FREE(t);
-  //  s_fw.stop();
-  /*
-  printf("init %.4f fw %.4f up %.4f   lap %.4f  dir %.4f\n",
-	 s_init.elapsed(),s_fw.elapsed(),
-	 s_update.elapsed(),s_lap.elapsed(),s_dir.elapsed());
-  */
 
   return lo_bound;
 }

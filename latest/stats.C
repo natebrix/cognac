@@ -4,10 +4,8 @@
 #include <math.h>
 #include <stdio.h>
 
-//template <class ctr_type>
 QAPStatistics::QAPStatistics()
 {
-  print_mode = DEFAULT;
 
   total_time = 0;
   bound_time = 0;
@@ -72,7 +70,6 @@ void QAPStatistics::free_dnn_levels()
 
 QAPStatistics::QAPStatistics(int n_in,int m_in)
 {
-  print_mode = DEFAULT;
 
   total_time = 0;
   bound_time = 0;
@@ -109,7 +106,6 @@ QAPStatistics::QAPStatistics(int n_in,int m_in)
 
 QAPStatistics::QAPStatistics(const QAPStatistics &s)
 {
-  this->print_mode = s.print_mode;
 
   this->total_time = s.total_time;
   this->bound_time = s.bound_time;
@@ -215,28 +211,13 @@ void QAPStatistics::clear()
     }
 }
 
-//template <class ctr_type>
 std::ostream& operator <<(std::ostream& outs, const QAPStatistics &s)
 {
   s.print(outs,1);
   return outs;
 }
 
-//template <class ctr_type>
-void QAPStatistics::print(std::ostream& outs, int print_level) const
-{
-  switch(print_mode) {
-  case DEFAULT:
-    print_default(outs,print_level);
-    break;
-  case LATEX:
-    print_latex(outs,print_level);
-    break;
-  }
-}
-
-//template <class ctr_type>
-void QAPStatistics::print_default(std::ostream& outs,int print_level) const
+void QAPStatistics::print(std::ostream& outs,int print_level) const
 {
   int i;
   ctr_type sum;
@@ -400,110 +381,6 @@ void QAPStatistics::print_dnn_levels() const
   fflush(stdout);
 }
 
-//template <class ctr_type>
-void QAPStatistics::print_latex(std::ostream& outs,int print_level) const
-{
-  int i;
-  ctr_type sum;
-
-  outs << std::endl;
-  outs << "\\begin{tabular}{rl}" << std::endl;
-  outs << "    Total Time: &" << total_time << " seconds \\\\" << std::endl;
-  outs << "         Nodes: &" << node << " / " 
-       << fathom << " / " << enumerate << "\\\\" << std::endl;
-  outs << "    root bound: &" << root_bound << "\\\\" << std::endl;
-  outs << " fw iterations: &" << fw_iter << "\\\\" << std::endl;
-  outs << "\\end{tabular}" << std::endl;
-
-  if(print_level>0)
-    {
-      outs << std::endl;
-      outs << "\\begin{tabular}{rrlll}" << std::endl;
-      outs << "  & nodes";
-      outs << "&\\%fathom";
-      outs << "&\\%c.elim";
-      outs << "&    time";
-      outs << "\\\\" << std::endl;
-      
-      for(i=0;(i<=n) && (n_level[i]==0);i++);
-      for(;(i<=n) && (n_level[i]>0);i++)
-	{
-	  outs.width(2); outs << i;
-	  outs << "&";
-	  outs.width(10); outs << n_level[i];
-
-	  if(n_level[i] > 0) {
-	    printf("\t& %.4f",1.0*f_level[i] / n_level[i]);
-	  }
-	  else
-	    outs << "\t& N/A";
-
-	  if(l_level[i] > 0) {
-	    printf("\t& %.4f",1.0*e_level[i]/l_level[i]);
-	  }
-	  else
-	   outs << "\t& N/A";
-
-	  printf("\t& %8.2f",t_level[i]);
-	  outs << "\\\\" << std::endl;
-	}
-      outs << "\\end{tabular}" << std::endl;
-    }
-
-  if(1)
-    {
-      outs << std::endl << "Breakdown of strategies used:" << std::endl;
-
-      outs << "\\begin{tabular}{r";
-      for(int kk=0;kk<m;kk++)
-	outs << "r";
-      outs << "l}" << std::endl;
-
-      for(int i=0;(i<=n) && (n_level[i]>0);i++) {
-	printf("%2d ",i);
-	for(int j=0;j<m;j++)
-	  printf("& %8.4f ",1.0*n_strat[i][j]/n_level[i]);
-	outs << " & " << n_level[i] << " ";
-	outs << "\\\\" << std::endl;
-      }
-
-      outs << "nodes ";
-      for(int j=0;j<m;j++)
-	{
-	  sum = 0;
-	  for(int i=0; i<=n; i++)
-	    sum += n_strat[i][j];
-	  outs.width(8); outs << "&" << sum << " ";
-	}
-      outs << "&\\\\" << std::endl;
-
-      outs << "time ";
-      for(int j=0;j<m;j++) {
-	printf("& %8.2f ",t_strat[j]);
-      }
-      //      outs << "&\\\\" << std::endl;
-      outs << std::endl;
-      outs << "\\end{tabular}" << std::endl;
-  }
-
-  double mean,var;
-
-  outs << std::endl << "Relative gap information:" << std::endl;
-  outs << "\\begin{tabular}{rrr}";
-  outs << "  &    mean  & \tstd. dev";
-  outs << "\\\\" << std::endl;
-
-  for(int i=0;(i<n) && (n_level[i]>0);i++) {
-    mean = rg_sum[i]/n_level[i];
-    var  = rg_sumsq[i]/n_level[i]-mean*mean;
-    printf("%2d & %f\t & %f \\\\ \n",i,mean,sqrt(var));
-  }
-
-  outs << "\\end{tabular}" << std::endl;
-  outs << std::endl;
-}
-
-//template <class ctr_type>
 void QAPStatistics::anotherNode(int depth,int strat,double factor) 
 {
   node += ctr_type(factor);
@@ -515,7 +392,6 @@ void QAPStatistics::anotherNode(int depth,int strat,double factor)
 
 }
 
-//template <class ctr_type>
 void QAPStatistics::anotherFathom(int depth,double factor) 
 {
   fathom += ctr_type(factor);  
@@ -564,14 +440,12 @@ void QAPStatistics::anotherCut(int depth, bool fathomed, double cpu)
   cut_t_level[depth] += cpu;
 }
 
-//template <class ctr_type>
 void QAPStatistics::start()
 {
  start_time = clock();
  fw_iter = 0;
 }
 
-//template <class ctr_type>
 void QAPStatistics::stop()
 {
   double diff;
@@ -582,14 +456,12 @@ void QAPStatistics::stop()
   start_time = stop_time;
 }
 
-//template <class ctr_type>
 void QAPStatistics::startIteration(int depth)
 {
   start_time = clock();
   ier_start_time = start_time;
 }
 
-//template <class ctr_type>
 void QAPStatistics::stopIteration(int depth,int strat,
 					    int fw,double factor)
 {
@@ -613,7 +485,6 @@ void QAPStatistics::stopIteration(int depth,int strat,
   start_time = clock();
 }
 
-//template <class ctr_type>
 
 void QAPStatistics::merge_stats(QAPStatistics *new_stats,
 				double factor)
@@ -685,7 +556,6 @@ void QAPStatistics::merge_stats(QAPStatistics *new_stats,
 
 }
 
-//template <class ctr_type>
 void QAPStatistics::updateRelativeGap(int depth, double rel_gap,
 						double factor)
 {
@@ -694,7 +564,6 @@ void QAPStatistics::updateRelativeGap(int depth, double rel_gap,
   rg_sumsq[depth] += factor*rel_gap*rel_gap;
 }
 
-//template <class ctr_type>
 void QAPStatistics::scaleTimes(double factor)
 {
   total_time = factor*total_time;

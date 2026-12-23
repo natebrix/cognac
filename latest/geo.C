@@ -56,15 +56,14 @@ GeoKind geo_select(const MAT *A, bool row, const std::vector<int> &ids,
 
 // With the branching line already chosen and RC finished, test one union
 // of surviving children. Only a certificate for the entire union prunes.
-void geo_screen(const MAT *A, const QAP &reduced, const QAPAssignment &node,
-                const WarmStart *warm, QAPAssignment *kid, int &kids, int &kept,
+void geo_screen(const MAT *A, const QAP &reduced, const QAPAssignment &node, BranchLine choice,
+                const WarmStart *warm, QAPAssignment *kid, int &kids,
                 double cutoff, DNNParams par, FILE *trace)
 {
   if (kids < 3 || !warm || !warm->dnn || warm->dnn_pool.empty()) return;
   const auto begin = std::clock();
-  bool row;
-  int line;
-  branch_last_line(row, line);
+  const bool row = choice.row;
+  const int line = choice.index;
   const int n = node.n, m = n - node.nfix;
   const auto &start = *static_cast<const DNNWarm *>(warm->dnn);
   const size_t dim = size_t(m) * m + 1;
@@ -118,13 +117,7 @@ void geo_screen(const MAT *A, const QAP &reduced, const QAPAssignment &node,
   const bool hit = used > 0 && r.status == DNN_FATHOMED && r.certificates > 0 &&
                    std::isfinite(r.lb) && std::isfinite(r.margin) && r.lb > cutoff;
   if (hit) {
-    int w = 0;
-    for (int i = 0; i < kids; ++i) if (!inside[ids[i]]) {
-      if (w != i) kid[w] = kid[i];
-      ++w;
-    }
-    kept -= kids - w;
-    kids = w;
+    kids = compact_children(kid, kids, [&](int i) { return !inside[ids[i]]; });
   }
   if (trace) {
     fprintf(trace, " | geo %s line %c%d tested %zu removed %zu iters %d lb %.17g target %.17g cpu %.6f ids",

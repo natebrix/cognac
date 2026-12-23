@@ -440,46 +440,6 @@ inline void row_sum(const QAPAssignment &assign,int *J3,int J3_dim,
 
 /*
 ============================================================ 
- row_sum_with_sym(assign,J3,J3_dim,U,u_row_sum);
-
-  compute row sums of U, storing result in previously 
-  allocated u_row_sum
-============================================================ 
- */
-inline void row_sum_with_sym(const QAPAssignment &assign,
-				 int *J3,int J3_dim,double opt,
-				 MAT *U,double *u_row_sum)
-{
-  int i,di,j,dj,J3_count;
-
-  di = -1;
-  for(i=0;i<assign.n;i++)
-    {
-      if(assign.p[i] > NONE) continue;
-      di++; // working on row di of U.
-
-      dj = -1; J3_count = 0;
-      for(j=0; (j<assign.n)&&(J3_count < J3_dim); j++) {
-	
-	// count columns not in J3 as a fathom.
-	if(assign.pinv[j] <= NONE) dj++;
-	if(j != J3[J3_count]) {
-	  u_row_sum[di] += opt - assign.bound;
-	  continue;
-	}
-	J3_count++;
-
-	// skip over columns that have already been assigned
-	if(assign.pinv[j] > NONE) continue;
-	
-	
-	u_row_sum[di] += U->me[di][dj];
-      }
-    }
-}
-
-/*
-============================================================ 
  row_col_sums(assign,J3,J3_dim,U,u_row_sum,u_col_sum);
 
   compute row and column sums of U, storing results in 
@@ -1224,7 +1184,6 @@ void select_ind_max_sum_using_B(QAP *qap,QAPAssignment &assign,
 
 	qpbp->shift = qr->shift;
 	qpbp->feasible = true;
-	qpbp->lap_scale = 1.0;
 
 	if(is_qpbnd(which_bound)) {
 	  init_w0(qr->B,wb,Wb,true);
@@ -1320,7 +1279,6 @@ void select_row_max_sum_using_B(QAP *qap, QAPAssignment &assign,
       
       qpbp->shift = qr->shift;
       qpbp->feasible = true;
-      qpbp->lap_scale = 1.0;
 
       if (is_qpbnd(which_bound)) {
 	init_w0(qr->B, wb, Wb, 1);
@@ -1470,7 +1428,6 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 
 	qpbp->shift = qr->shift;
 	qpbp->feasible = true;
-	qpbp->lap_scale = 1.0;
 
 	if(is_qpbnd(which_bound)) {
 	  temp = qpbnd2(qr->A,Bs[bi],qr->C,X1,U1,wa,wbs[bi],Wa,Wbs[bi],
@@ -1506,7 +1463,6 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
       }
   }
 
-  //nice_array_print(u_sum, m, ',');
   
   // todo: if I want to log, log right here:
   // log everything in u_sum.
@@ -1711,7 +1667,6 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
       
       qpbp->shift = qr->shift;
       qpbp->feasible = true;
-      qpbp->lap_scale = 1.0;
 
       // This is where we determine the 'score' for the cell.
       if (is_qpbnd(which_bound)) {
@@ -2046,14 +2001,10 @@ inline void select(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
   }
 }
 
-static bool last_line_row = true;   // branch_last_line
-static int last_line = -1;
-void branch_last_line(bool &row, int &index) { row = last_line_row; index = last_line; }
-
-void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
-	    QAPAssignment *child, int &kids,
-	    double bound, QPBParameters *qpbp, BranchParameters *bp,
-	    int &loc_in_row, int &loc_kept)
+BranchLine branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
+                  QAPAssignment *child, int &kids,
+                  double bound, QPBParameters *qpbp, BranchParameters *bp,
+                  int &loc_in_row)
 {
   bool chose_row = true;
   int col_in_assign,col_in_U,row_in_U,row_in_assign;
@@ -2062,8 +2013,7 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
   //  will get row_in_assign, col_in_assign as selection
   select(qap, assign, X, U, bound, qpbp, bp,
 	 chose_row, row_in_U, row_in_assign, J3, J3_dim, J3_count);
-  last_line_row = chose_row;   // (the column loop below reuses row_in_assign)
-  last_line = row_in_assign;
+  const BranchLine line{chose_row, row_in_assign};  // the column loop reuses row_in_assign
 
   if (!chose_row) {
     col_in_assign = row_in_assign;
@@ -2071,6 +2021,7 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
   }
 
   kids = 0;
+  loc_in_row = 0;
 
   // we have now decided to fix the assignments in row row_in_assign to 1.
   // for each permitted assignment in this row, create a new child and
@@ -2082,7 +2033,6 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
        if we are not sure it can be fathomed.
      */
     col_in_U = -1;     J3_count = 0;
-    loc_in_row = 0;    loc_kept = 0;
     for (col_in_assign=0;
 	(col_in_assign < assign.n) && (J3_count < J3_dim);
 	col_in_assign++)
@@ -2102,14 +2052,12 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 	  child[kids].fix(row_in_assign,col_in_assign);
 	  child[kids].predicted_bound = bound + 
 	    U->me[row_in_U][col_in_U];
-	  kids++; loc_kept++;
+	  kids++;
 	}
       }
   }
   else {
     row_in_U = -1;
-    loc_in_row = 0;
-    loc_kept = 0;
     for(row_in_assign=0;row_in_assign < assign.n;row_in_assign++) {
       if(assign.p[row_in_assign] > NONE) continue;
 	  
@@ -2123,10 +2071,11 @@ void branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 	  child[kids].fix(row_in_assign,col_in_assign);
 	  child[kids].predicted_bound = bound + 
 	    U->me[row_in_U][col_in_U];
-	  kids++; loc_kept++;
+	  kids++;
 	}
     }
   }
+  return line;
 }
 
 

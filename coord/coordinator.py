@@ -882,8 +882,6 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
     -F node, expanded to frontier_depth; its open nodes become the first units.
     sample (coord/sample.py): {"src", "by", "plan", "seed", "mix"}: no frontier pass; the first units
     are a sample of run src's open nodes, sized by the dives run by (src's own by default)"""
-    import shutil
-    import subprocess
     if backend.get_run(run_id):
         raise SystemExit(f"run {run_id} exists")
     check_queue_name(run_id)   # before the frontier pass, which can take hours
@@ -893,72 +891,72 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
             raise SystemExit("guide: --guide does not apply to sampled runs")
         guide = build_guide(read_instance(os.path.abspath(instance)), guide_sln)
         log(f"coordinator: guide {guide['sln']}: target {guide['obj']}, {len(guide['perms'])} optimal image(s)")
-    tmp = tempfile.mkdtemp(prefix=f"qapinit-{run_id}-")
-    sdir = os.path.dirname(os.path.abspath(solver))
-    frontier = os.path.join(tmp, "frontier.state")
-    picked = None
-    summary = {}
-    if sample:
-        # a sampled run: the same problem as its source (its data and flags), its own params
-        from .sample import sample_frontier, save_sample, settings_record
-        import hashlib
-        src = backend.get_run(sample["src"])
-        if src is None:
-            raise SystemExit(f"sample: no run {sample['src']}")
-        require_initialized(src)
-        sd = backend.get_bytes(run_key(sample["src"], "instance.dat")) or b""
-        with open(os.path.abspath(instance), "rb") as f:
-            if hashlib.sha256(f.read()).digest() != hashlib.sha256(sd).digest():
-                raise SystemExit(f"sample: {instance} is not {sample['src']}'s data file")
-        if list(src.get("solver", {}).get("flags", [])) != list(flags):
-            raise SystemExit(f"sample: the flags {flags} are not {sample['src']}'s {src.get('solver', {}).get('flags')}")
-        sub = src.get("solver", {}).get("ub")
-        if (sub is None) != (ub is None) or (ub is not None and float(ub) != float(sub)):
-            raise SystemExit(f"sample: the incumbent {ub} is not {sample['src']}'s {sub} (the subtrees depend on it)")
-        e = dict(os.environ)
-        e.update(env)
-        record = settings_record(solver, sdir, params, flags, e)
-        problem = solver_problem_id(solver, instance, flags)
-        allow_legacy = sample.get("allow_legacy_state", False)
-        if sample.get("level"):
-            from .level import level_frontier
-            if not cfg.get("trace") or visibility != "private":
-                raise SystemExit("level sample requires --trace --visibility private")
-            if src.get("guide") or env != src["solver"].get("env", {}):
-                raise SystemExit("level sample requires a guide-free source and unchanged environment")
-            row_plan = sample if sample.get("rows") or sample.get("lines") else None
-            if row_plan and flags:
-                raise SystemExit("rows: use an unrestricted source without extra flags")
-            frontier, picked, summary = level_frontier(backend, sample["src"], sample["level"],
-                                                       sample.get("per_parent"), sample["seed"], tmp, record,
-                                                       log=log, row_plan=row_plan, problem=problem,
-                                                       allow_legacy=allow_legacy)
-            cfg = dict(cfg, sample=dict(sample, by="rows" if row_plan else "parent", count=len(picked)))
+    with tempfile.TemporaryDirectory(prefix=f"qapinit-{run_id}-") as tmp:
+        sdir = os.path.dirname(os.path.abspath(solver))
+        frontier = os.path.join(tmp, "frontier.state")
+        picked = None
+        summary = {}
+        if sample:
+            # a sampled run: the same problem as its source (its data and flags), its own params
+            from .sample import sample_frontier, save_sample, settings_record
+            import hashlib
+            src = backend.get_run(sample["src"])
+            if src is None:
+                raise SystemExit(f"sample: no run {sample['src']}")
+            require_initialized(src)
+            sd = backend.get_bytes(run_key(sample["src"], "instance.dat")) or b""
+            with open(os.path.abspath(instance), "rb") as f:
+                if hashlib.sha256(f.read()).digest() != hashlib.sha256(sd).digest():
+                    raise SystemExit(f"sample: {instance} is not {sample['src']}'s data file")
+            if list(src.get("solver", {}).get("flags", [])) != list(flags):
+                raise SystemExit(f"sample: the flags {flags} are not {sample['src']}'s {src.get('solver', {}).get('flags')}")
+            sub = src.get("solver", {}).get("ub")
+            if (sub is None) != (ub is None) or (ub is not None and float(ub) != float(sub)):
+                raise SystemExit(f"sample: the incumbent {ub} is not {sample['src']}'s {sub} (the subtrees depend on it)")
+            e = dict(os.environ)
+            e.update(env)
+            record = settings_record(solver, sdir, params, flags, e)
+            problem = solver_problem_id(solver, instance, flags)
+            allow_legacy = sample.get("allow_legacy_state", False)
+            if sample.get("level"):
+                from .level import level_frontier
+                if not cfg.get("trace") or visibility != "private":
+                    raise SystemExit("level sample requires --trace --visibility private")
+                if src.get("guide") or env != src["solver"].get("env", {}):
+                    raise SystemExit("level sample requires a guide-free source and unchanged environment")
+                row_plan = sample if sample.get("rows") or sample.get("lines") else None
+                if row_plan and flags:
+                    raise SystemExit("rows: use an unrestricted source without extra flags")
+                frontier, picked, summary = level_frontier(backend, sample["src"], sample["level"],
+                                                           sample.get("per_parent"), sample["seed"], tmp, record,
+                                                           log=log, row_plan=row_plan, problem=problem,
+                                                           allow_legacy=allow_legacy)
+                cfg = dict(cfg, sample=dict(sample, by="rows" if row_plan else "parent", count=len(picked)))
+            else:
+                from .params_v1 import block_count, print_settings
+                frontier, picked, by = sample_frontier(backend, sample["src"], sample.get("by"), sample["plan"],
+                                                       sample.get("seed", 1), sample.get("mix", 0.2), tmp, record, log=log,
+                                                       power=sample.get("power", 0.5),
+                                                       strategies=block_count(print_settings(solver, sdir, params, flags, e)),
+                                                       problem=problem, allow_legacy=allow_legacy)
+                cfg = dict(cfg, sample={"src": sample["src"], "by": by, "plan": {str(k): v for k, v in sample["plan"].items()},
+                                        "seed": sample.get("seed", 1), "mix": sample.get("mix", 0.2),
+                                        "power": sample.get("power", 0.5)})
+            frontier_depth = None
         else:
-            from .params_v1 import block_count, print_settings
-            frontier, picked, by = sample_frontier(backend, sample["src"], sample.get("by"), sample["plan"],
-                                                   sample.get("seed", 1), sample.get("mix", 0.2), tmp, record, log=log,
-                                                   power=sample.get("power", 0.5),
-                                                   strategies=block_count(print_settings(solver, sdir, params, flags, e)),
-                                                   problem=problem, allow_legacy=allow_legacy)
-            cfg = dict(cfg, sample={"src": sample["src"], "by": by, "plan": {str(k): v for k, v in sample["plan"].items()},
-                                    "seed": sample.get("seed", 1), "mix": sample.get("mix", 0.2),
-                                    "power": sample.get("power", 0.5)})
-        frontier_depth = None
-    else:
-        _frontier_pass(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
-                       frontier, log)
-    if picked is not None:
-        save_sample(backend, run_id, picked, cfg["sample"], summary)
-    nodes = _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth,
-                                tmp, frontier, log, visibility, guide=guide)
+            _frontier_pass(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth, tmp,
+                           frontier, log)
+        if picked is not None:
+            save_sample(backend, run_id, picked, cfg["sample"], summary)
+        nodes = _init_from_frontier(backend, run_id, solver, sdir, instance, params, flags, env, ub, cfg, frontier_depth,
+                                    tmp, frontier, log, visibility, guide=guide)
+    # The initial state and its warm parents are now in the store, ready for restart.
     c = Coordinator(backend, run_id, log=log)
     n = c.run["initial_units"]
     log(f"coordinator: run {run_id}: " + (f"a sample of {cfg['sample']['src']}'s open nodes, {nodes} of them"
                                           if picked is not None else
                                           f"frontier at depth {frontier_depth} has {nodes} open nodes") +
         f", {n} units, {cfg['slots']} slots")
-    shutil.rmtree(tmp)
     return c
 
 

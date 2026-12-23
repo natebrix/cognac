@@ -638,12 +638,14 @@ static void choose_cell_line(QAP *q, QAP &qr, const Node &nd, const std::vector<
     bp.which_bound = 2;
 
     std::vector<QAPAssignment> tmp_kids(m, QAPAssignment(nd.assign.n));
-    int kids = 0, loc_in_row = 0, loc_kept = 0;
+    int kids = 0, loc_in_row = 0;
     QAPAssignment assign_copy = nd.assign;
     branch_set_dnn_marginals(xbar.data(), m);
-    branch(q, assign_copy, X, U, tmp_kids.data(), kids, qpb_lb, &qpla, &bp, loc_in_row, loc_kept);
+    const BranchLine line = branch(q, assign_copy, X, U, tmp_kids.data(), kids,
+                                   qpb_lb, &qpla, &bp, loc_in_row);
     branch_set_dnn_marginals(NULL, 0);
-    branch_last_line(chose_row, orig_line);
+    chose_row = line.row;
+    orig_line = line.index;
     M_FREE(X);
     M_FREE(U);
     return;

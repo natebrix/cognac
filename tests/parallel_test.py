@@ -71,8 +71,8 @@ def checkpoint_guards():
         sym = Path(ROOT, "latest/SYM/nug12.sym")
 
         def run(*args, error="", data=instance):
-            p = subprocess.run([sys.executable, PAR, data, "--jobs", "1", *args],
-                               text=True, capture_output=True, timeout=180)
+            p = subprocess.run([sys.executable, "-I", PAR, data, "--jobs", "1", *args],
+                               cwd=work, text=True, capture_output=True, timeout=180)
             if bool(p.returncode) != bool(error) or error not in p.stderr:
                 raise AssertionError(f"{args}: {p.returncode} {p.stdout[-500:]} {p.stderr[-500:]}")
             return p.stdout

@@ -9,7 +9,7 @@ import statistics
 from collections import defaultdict, Counter
 from pathlib import Path
 
-REPO = Path("/home/antigravity/natebrix/cognac")
+REPO = Path(__file__).resolve().parents[3]
 
 
 def mean(xs):

@@ -26,10 +26,6 @@ def _when(t):
     return time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(t)) if t else "-"
 
 
-def _h(s):
-    return f"{(s or 0) / 3600:,.1f}"
-
-
 def _wall(s):
     s = int(s or 0)
     return f"{s} s" if s < 600 else f"{s // 3600} h {s % 3600 // 60:02d} min"

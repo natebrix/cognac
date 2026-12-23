@@ -18,6 +18,7 @@
 
 import argparse
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -394,6 +395,41 @@ def cut_phases(solver, text, tmp, tag):
     return out
 
 
+def check_geometry(solver, tmp):
+    # Plain regions may overlap. Clusters on the same side must be disjoint.
+    regions = Path(tmp, "regions")
+    clusters = Path(tmp, "clusters")
+    regions.write_bytes(b"0 1 # near\r\n\r\n1 2\n")
+    clusters.write_text("0 1\n2 3\n")
+    text = sub(BASE, "[settings]\n", f"[settings]\ncut.regions = {regions}\ncut.clusters = {clusters}\n")
+    par = Path(tmp, "geometry.par")
+    par.write_text(text)
+
+    def run():
+        return subprocess.run([solver, "-p", par, "-d", "0", os.path.join(ROOT, "qaplib/nug12.dat")],
+                              cwd=tmp, env=ENV, capture_output=True, text=True)
+
+    for path in (regions, clusters):
+        before = settings_hash(solver, text, tmp)
+        # Even a long comment is one line. Hash its full bytes but never parse its tail.
+        with path.open("a") as f:
+            f.write("#" + " " * 17000 + "12345\n")
+        if settings_hash(solver, text, tmp) == before:
+            return [f"{path.name}: comment did not change the file hash"]
+    result = run()
+    if result.returncode or f"hash {settings_hash(solver, text, tmp)}" not in result.stdout:
+        return ["geometry: inconsistent startup and --print-settings: " + result.stderr[-400:]]
+    for path, contents, message in [(clusters, "0 1\n1 2\n", "duplicate index 1"),
+                                    (regions, "0\n12\n", "index 12 is outside"),
+                                    (regions, "0 # a\n1 bad\n", "not an index")]:
+        path.write_text(contents)
+        result = run()
+        if result.returncode != 2 or f"cut.{path.name}:" not in result.stderr or message not in result.stderr:
+            return [f"{path.name}: expected {message}, got {result.stderr[-400:]}"]
+    print("ok   cut geometry hashes, overlapping regions and invalid indices")
+    return []
+
+
 def check_per_node(solver, tmp):
     """the depth-1 block's [dnn quick] gives up its cut phase at iteration 30; with [settings]' DNN values the
     same node's phase runs on"""
@@ -427,6 +463,7 @@ def main():
         bad += check_hash(a.solver, tmp)
         bad += check_files(a.solver, tmp)
         if not a.quick:
+            bad += check_geometry(os.path.abspath(a.solver), tmp)
             bad += check_per_node(a.solver, tmp)
     for b in bad:
         print("  " + b)

@@ -101,4 +101,15 @@ If full-tree proof still requires `> 5,000` CPU-hours at `m = 75..80`, offload t
 - `cross_cuts/README.md`, `cross_cuts/cross_cuts_exp.C`, `cross_cuts/logs/` — Track 1 certified cross-cluster & 5-point hypermetric experiments.
 - `disjunctive/RESULTS.md`, `disjunctive/disj_bnb.C` — Track 2 persistent disjunctive branching experiments.
 - `speed/REPORT.md`, `speed/bench_speed.C` — Track 3 RSS slimming, adaptive Chebyshev, `Xs` carryover, warm-child CP acceleration, and multi-thread BLAS benchmarks.
-- `anatomy/REPORT.md`, `anatomy/task1_forensics.py`, `anatomy/gap_decomp.C`, `anatomy/branch_order.C` — Track 4 `tai80b-depth2` forensics, gap decomposition, and cluster branching-order experiments.
+- `anatomy/REPORT.md`, `anatomy/task1_forensics.py`, `anatomy/gap_decomp.C`, `anatomy/branch_order.inc` — Track 4 `tai80b-depth2` forensics, gap decomposition, and cluster branching-order experiments.
+
+
+### Rebuild the Track 4 forced-row experiment
+
+From the repository root run
+`python3 -I experiments/tai80b_transform/anatomy/build_order.py -j2`.
+The script inserts the original `QAP_FORCED_ROWS` hook before the rule
+switch in a temporary copy of the current solver and writes
+`anatomy/bnbdrv_exp`. The production binary stays unchanged. For the
+historical source used by the report, see `anatomy/branch_order.C`
+at commit `7d6f6831`.

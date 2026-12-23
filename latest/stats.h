@@ -23,11 +23,8 @@ f_level     : An array containing the number of times bound exceeded
               the current upper bound. (fathoms)
 t_level     : amount of CPU time spent at each level of the tree.
 
-(These last two are described in branch.h: loc_in_row and loc_kept.
-Basically these help measure how the tree is pruned during the branching
-phase...they are used for bookkeeping only.)
-l_level     : total number of locations at this level
-e_level     : number of locations eliminated at this level
+l_level     : eligible assignments on the chosen lines at this level
+e_level     : assignments eliminated at branching, including child screens
 
 *** This class is now templated (1/3/99).  QAPStatistics<double>
 stores all quantities related to nodes in doubles, QAPStatistics<int>
@@ -47,7 +44,6 @@ supports the usual arithmetic operations and assignment to 0.
 
 //#define ctr_type int 
 
-//template <class ctr_type>
 class QAPStatistics
 {
 public:
@@ -156,18 +152,10 @@ public:
   double start_time;
   double stop_time;
 
-  static const int DEFAULT=0;
-  static const int LATEX=1;
-
-  void setPrintMode(int mode) { print_mode = mode; };
 private:
-  int print_mode;
   void alloc_dnn_levels();
   void free_dnn_levels();
   void print_dnn_levels() const;
-  void print_default(std::ostream& outs=std::cout,int print_level=1) const;
-  void print_latex(std::ostream& outs=std::cout,int print_level=1) const;
-  
 };
 
 

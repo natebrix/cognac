@@ -412,7 +412,6 @@ struct Work {
   bool basis_recal = false;   // carried Xs needs 1-step RR recalibration on iter 1
   int steps_since_grow = 1000;
   double delta_rel;           // last relative Cholesky shift that worked (certify)
-  double maxL_cert = 0;       // max|L| of the objective the certificate reads (cert_poly's elimination penalty)
   // Chebyshev filter and Rayleigh-Ritz products W Y on Intel AMX (amx_gemm.h):
   // opt-in with DNN_AMX=1 when the CPU has AMX-BF16; W is split into bf16 hi
   // and lo parts once per iteration, Y per product, three tile products
@@ -1220,19 +1219,35 @@ static bool cert_lam(Work &w, const double *Zm, double scale, CertInfo &ci)
   return true;
 }
 
+double maxabs_of(const double *x, size_t n);   // below
+
+// Non-owning view of the objective and its rounding and elimination bounds.
+// After the Y-step a CP check reuses VRV for L + G'mu. Even on a failed
+// refinement, the plain L remains available for a saved multiplier at exit.
+struct CertObjective {
+  const double *L;
+  double sumabs, maxabs;
+  bool has_cp_term = false;   // subtract h'mu with directed rounding even when h'mu = 0
+
+  CertObjective with_cuts(std::vector<double> &term, double abs_add) const
+  {
+    const double add_max = maxabs_of(term.data(), term.size());
+    for (size_t t = 0; t < term.size(); t++) term[t] += L[t];
+    return {term.data(), sumabs + (abs_add + add_max), maxabs + add_max, true};
+  }
+};
+
 // The polyhedral part on M = L + scale * Zm (unscaled): the minimum over P
 // (box or Gilmore-Lawler) and, in ci.margin_poly, the rounding terms of the
 // margin that do not depend on the semidefinite part. Returns the value val
 // (not yet reduced by any margin); -HUGE_VAL only on a non-finite value.
-double maxabs_of(const double *x, size_t n);   // below
-
-static double cert_poly(Work &w, const double *Zm, double scale, double sumabsL, int poly,
+static double cert_poly(Work &w, const double *Zm, double scale, const CertObjective &obj, int poly,
                         int inner_lap, double exact_above, double exact_below, CertInfo &ci)
 {
   const int m = w.m, n1 = w.n1;
   ci.poly_reduce = ci.poly = -HUGE_VAL;
   ci.margin_poly = 0;
-  const double *L = w.L.data();
+  const double *L = obj.L;
   long double absM = 0;
   long double m00 = L[0] + scale * Zm[0];
   long double val = 0;
@@ -1267,10 +1282,10 @@ static double cert_poly(Work &w, const double *Zm, double scale, double sumabsL,
     double pen = 0;
     if (w.elim) {
       // P = 4 (m+1) (max|L| + scale max|Zm|) >= 4 (m+1) max|M| (review E7, Nov 9):
-      // max|L| is known once per objective (w.maxL_cert, the cut term's bound
+      // max|L| is known once per objective (obj.maxabs, the cut term's bound
       // added under CP-ADMM), so only Zm is read here, a plain max pass in
       // place of a pass forming every entry of M
-      pen = 4.0 * (m + 1) * (w.maxL_cert + scale * maxabs_of(Zm, (size_t)n1 * n1));
+      pen = 4.0 * (m + 1) * (obj.maxabs + scale * maxabs_of(Zm, (size_t)n1 * n1));
     }
     for (int pass = 0; pass < 2; pass++) {
       absM = 0;
@@ -1338,19 +1353,19 @@ static double cert_poly(Work &w, const double *Zm, double scale, double sumabsL,
   absM += fabsl(m00);
   // summation and rounding errors of the polyhedral part and objective rounding;
   // (m + 2) u sum|L|: rounding of L itself and of cancellations in a row
-  ci.margin_poly = 8.0 * (m + 2) * U_ROUND * (double)absM + (m + 2) * U_ROUND * sumabsL;
+  ci.margin_poly = 8.0 * (m + 2) * U_ROUND * (double)absM + (m + 2) * U_ROUND * obj.sumabs;
   if (!std::isfinite((double)val) || !std::isfinite(ci.margin_poly)) return -HUGE_VAL;
   return (double)val;
 }
 
-double certify(Work &w, const double *Zm, double scale, double sumabsL, int poly,
+double certify(Work &w, const double *Zm, double scale, const CertObjective &obj, int poly,
                int inner_lap, double exact_above, double exact_below, CertInfo &ci)
 {
   ci.chol_ok = false;
   ci.margin = ci.sdp_penalty = 0;
   ci.poly_reduce = ci.poly = -HUGE_VAL;
   if (!cert_lam(w, Zm, scale, ci)) return -HUGE_VAL;
-  const double val = cert_poly(w, Zm, scale, sumabsL, poly, inner_lap, exact_above, exact_below, ci);
+  const double val = cert_poly(w, Zm, scale, obj, poly, inner_lap, exact_above, exact_below, ci);
   // the semidefinite term is added last, as before the split: the same sum, bit for bit
   double margin = ci.margin_poly + ci.sdp_penalty;
   ci.margin = margin;
@@ -1372,7 +1387,7 @@ struct RCBuilder {
                double shift, double hsum, double assembly_error, int m, const CertInfo &ci,
                RCCertificate &out, RCBound *search) const;
   bool cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc, double scale, double beta,
-                      double shift, double sumabsL, RCCertificate &out, RCBound *search,
+                      double shift, const CertObjective &plain, RCCertificate &out, RCBound *search,
                       RCProbe *probe = nullptr);
 };
 
@@ -1407,24 +1422,16 @@ bool RCBuilder::pack_rc(const std::vector<double> &objective, const double *Zc, 
 // Any multiplier is valid with its own SDP penalty and any nonnegative
 // cut weights. Rebuild the objective and use them together in certify().
 bool RCBuilder::cp_certificate(Work &w, DNNYCuts &cuts, const double *Zc, double scale, double beta,
-                               double shift, double sumabsL, RCCertificate &out, RCBound *search,
+                               double shift, const CertObjective &plain, RCCertificate &out, RCBound *search,
                                RCProbe *probe)
 {
-  const size_t count = (size_t)w.n1 * w.n1;
   std::fill(w.VRV.begin(), w.VRV.end(), 0.0);
   double abs_add = 0, hsum = 0;
   if (!cuts.cert_term(scale, beta, w.VRV.data(), abs_add, hsum) ||
       !std::isfinite(hsum) || !std::isfinite(abs_add)) return false;
-  const double add_max = maxabs_of(w.VRV.data(), count);
-  for (size_t k = 0; k < count; ++k) w.VRV[k] += w.L[k];
-  sumabsL += abs_add + add_max;
-  const double saved_maxL = w.maxL_cert;
-  w.maxL_cert = saved_maxL + add_max;
+  const CertObjective objective = plain.with_cuts(w.VRV, abs_add);
   CertInfo ci;
-  std::swap(w.L, w.VRV);
-  const double lb = certify(w, Zc, scale, sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
-  std::swap(w.L, w.VRV);
-  w.maxL_cert = saved_maxL;
+  const double lb = certify(w, Zc, scale, objective, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
   if (!ci.chol_ok || !std::isfinite(lb) || !(ci.margin >= 0)) return false;
 
   if (probe) {
@@ -1787,7 +1794,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
   }
   for (size_t t = 0; t < (size_t)n1 * n1; t++)
     maxabs = std::max(maxabs, fabs(L[t]));
-  w.maxL_cert = maxabs;
+  const CertObjective plain{L, (double)sumabsL, maxabs};
   // as dnn.py: scale the objective to max |L| = 1, beta = m/3
   const double scale = std::max(1.0, maxabs), iscale = 1.0 / scale;
   // beta changes only under DNN_BETA_SCHED (bs below)
@@ -2050,33 +2057,16 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     // certified bound
     CertInfo ci;
     double lbs;
-    // CP-ADMM: this check's cut term G'mu goes into the objective the certificate
-    // reads (assembled into dead w.VRV, swapped with w.L and restored below) and
-    // h'mu into the shift; else shift_c == shift
-    double cp_hsum = 0, sumabsL_c = (double)sumabsL;
-    bool cp_swapped = false;
+    // CP-ADMM: G'mu goes into this check's objective and h'mu into its shift.
+    CertObjective objective = plain;
+    double cp_hsum = 0;
     if (yc) {
-      const size_t nn = (size_t)n1 * n1;
       std::fill(w.VRV.begin(), w.VRV.end(), 0.0);
       double abs_add = 0;
       if (yc->cert_term(scale, beta, w.VRV.data(), abs_add, cp_hsum)) {
-        const double add_max = maxabs_of(w.VRV.data(), nn);
-        for (size_t t = 0; t < nn; t++) w.VRV[t] += L[t];
-        sumabsL_c += abs_add + add_max;
-        w.maxL_cert = maxabs + add_max;
-        std::swap(w.L, w.VRV);   // L (the pointer) still reads the plain objective (now in w.VRV)
-        cp_swapped = true;
+        objective = plain.with_cuts(w.VRV, abs_add);
       } else cp_hsum = 0;
     }
-    // The lazy exit can certify a saved multiplier even after LAPACK fails.
-    // Restore the plain objective before it reuses VRV for that check's cuts.
-    auto restore_objective = [&]() {
-      if (!cp_swapped) return;
-      std::swap(w.L, w.VRV);
-      L = w.L.data();
-      VRV = w.VRV.data();
-      w.maxL_cert = maxabs;
-    };
     const double shift_c = yc ? shift - cp_hsum : shift;
     const double exact_above_c = !yc ? exact_above : (std::isfinite(cutoff) ? cutoff - gap - shift_c : HUGE_VAL);
     if (par.prototype_cert) {
@@ -2085,7 +2075,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       int np2;
       if (w.R.size() < (size_t)w.K * w.K) w.R.assign((size_t)w.K * w.K, 0);
       if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) {
-        restore_objective();
         status = DNN_ERROR;
         break;
       }
@@ -2094,6 +2083,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     }
     const double exact_below = cutoff - shift_c + 1e-6 * (1 + fabs(cutoff));
     w.want_red = par.child_bounds && par.poly != DNN_POLY_BOX;
+    // Count from the jump. Adding a long guard to ex_it can overflow.
+    const bool ex_guard_due = ex_pending && regular && it - ex_it + 1 >= par.cp_extrap_guard;
     bool lazy_this = false;   // DNN_CORE_LAZYCERT: this check skipped Rump's test
     if (lazy_ok) {
       // The polyhedral value first: it is an upper bound on the certified value
@@ -2105,15 +2096,11 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       // the exit on the check that stopped the run and on the stored multiplier with
       // the best polyhedral value, so the fathom decisions and the returned lb are
       // those of certifying every check.
-      // Under CP-ADMM the values are those of the cut-modified objective (w.L swapped
-      // above): shift_c, sumabsL_c and exact_above_c, which equal shift, sumabsL and
-      // exact_above without it.
       ci.chol_ok = false; ci.margin = ci.sdp_penalty = 0;
-      const double val = cert_poly(w, Zc, scale, sumabsL_c, par.poly, par.inner_lap,
+      const double val = cert_poly(w, Zc, scale, objective, par.poly, par.inner_lap,
                                    exact_above_c, exact_below, ci);
       const double proxy = val > -HUGE_VAL ? val - ci.margin_poly : -HUGE_VAL;
       const bool could_fathom = proxy > -HUGE_VAL && nextafter(proxy + shift_c, -HUGE_VAL) > cutoff;
-      const bool ex_guard_due = ex_E > 0 && regular && ex_pending && it >= ex_it + par.cp_extrap_guard - 1;
       if (res.certificates == 0 || it == par.max_iter || could_fathom || proxy == -HUGE_VAL || ex_guard_due) {
         // decisive: the full certificate, as without the switch
         if (!cert_lam(w, Zc, scale, ci)) lbs = -HUGE_VAL;
@@ -2128,7 +2115,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         lbs = -HUGE_VAL;   // no certified value at this check
         // the estimate for the stopping rules, and the stored multiplier with the best
         // polyhedral value so far (verified at the exit if it can raise the result)
-        lz_est = proxy - lz_pen - (cp_swapped ? cp_hsum : 0.0);   // of the plain objective (unshifted)
+        lz_est = proxy - lz_pen - cp_hsum;   // of the plain objective (unshifted)
         if (yc) yc->snapshot(0, scale, beta);   // this check's multipliers, for an exit on it
         if (lz_est + shift > lz_best_proxy) {
           lz_best_proxy = lz_est + shift;
@@ -2139,7 +2126,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         }
       }
     } else {
-      lbs = certify(w, Zc, scale, sumabsL_c, par.poly, par.inner_lap, exact_above_c,
+      lbs = certify(w, Zc, scale, objective, par.poly, par.inner_lap, exact_above_c,
                     exact_below, ci);
     }
     if (w.want_red) red_cur = w.red;
@@ -2153,29 +2140,27 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       int np2;
       if (w.R.size() < (size_t)w.K * w.K) w.R.assign((size_t)w.K * w.K, 0);
       if (!proj_psd(w, w.W.data(), w.R.data(), &np2)) {
-        restore_objective();
         status = DNN_ERROR;
         break;
       }
-      std::vector<double> ref_vrv((size_t)n1 * n1);   // keep w.VRV intact when cp_swapped holds plain L
+      std::vector<double> ref_vrv((size_t)n1 * n1);   // keep the CP objective in w.VRV intact
       expand(w, w.R.data(), ref_vrv.data());
       for (size_t t = 0; t < (size_t)n1 * n1; t++) Zc[t] -= ref_vrv[t];
       CertInfo c2;
-      double l2 = certify(w, Zc, scale, sumabsL_c, par.poly, par.inner_lap,
+      double l2 = certify(w, Zc, scale, objective, par.poly, par.inner_lap,
                           exact_above_c, exact_below, c2);
       res.refinements++;
       if (l2 > lbs) { lbs = l2; ci = c2; if (w.want_red) red_cur = w.red; }
     }
-    restore_objective();
     // CP-ADMM: the bound of the cut-modified objective less h'mu (rounded up by
     // the hook), rounded down; lb = lbs + shift below rounds down once more
-    if (cp_swapped && lbs > -HUGE_VAL) lbs = nextafter(lbs - cp_hsum, -HUGE_VAL);
+    if (objective.has_cp_term && lbs > -HUGE_VAL) lbs = nextafter(lbs - cp_hsum, -HUGE_VAL);
     bool ex_revert = false;
     if (ex_E > 0 && regular) {
       const double cur = lazy_this
                              ? (lz_est > -HUGE_VAL ? nextafter(lz_est + shift, -HUGE_VAL) : -HUGE_VAL)
                              : (lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL);
-      if (ex_pending && it >= ex_it + par.cp_extrap_guard - 1) {
+      if (ex_guard_due) {
         ex_pending = false;
         if (cur < ex_ref) ex_revert = true;   // restored below, after this check's bookkeeping
         if (par.verbose) printf("extrap guard it %d cert %.4f ref %.4f -> %s\n", it, cur, ex_ref, ex_revert ? "REVERT" : "kept");
@@ -2337,7 +2322,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
         try {
           RCCertificate cert;
           RCBound rc;
-          probe.ready = builder.cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL,
+          probe.ready = builder.cp_certificate(w, *yc, Zc, scale, beta, shift, plain,
                                                cert, &rc, &probe);
           if (probe.ready) {
             probe.scale = cert.scale;
@@ -2383,21 +2368,15 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       if (pass == 1 && (!lz_have || lz_best_proxy <= best)) continue;
       // CP-ADMM: the cut term of that check's multipliers (DNNYCuts::snapshot), as at
       // a regular check; without it the plain objective's values
-      double sh = shift, sab = (double)sumabsL, ea = exact_above, hs = 0;
-      bool sw = false;
+      CertObjective objective = plain;
+      double sh = shift, ea = exact_above, hs = 0;
       if (yc) {
-        const size_t nn = (size_t)n1 * n1;
         std::fill(w.VRV.begin(), w.VRV.end(), 0.0);
         double abs_add = 0;
         const int got = yc->cert_term_at(pass, w.VRV.data(), abs_add, hs);
         if (got < 0) continue;   // not available: that check stays uncertified
         if (got > 0) {
-          const double add_max = maxabs_of(w.VRV.data(), nn);
-          for (size_t t = 0; t < nn; t++) w.VRV[t] += L[t];
-          sab += abs_add + add_max;
-          w.maxL_cert = maxabs + add_max;
-          std::swap(w.L, w.VRV);
-          sw = true;
+          objective = plain.with_cuts(w.VRV, abs_add);
           sh = shift - hs;
           ea = std::isfinite(cutoff) ? cutoff - gap - sh : HUGE_VAL;
         } else hs = 0;
@@ -2405,9 +2384,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       const double exact_below = cutoff - sh + 1e-6 * (1 + fabs(cutoff));
       CertInfo ci;
       w.want_red = par.child_bounds && par.poly != DNN_POLY_BOX;
-      double lbs = certify(w, Zx, scale, sab, par.poly, par.inner_lap, ea, exact_below, ci);
-      if (sw) { std::swap(w.L, w.VRV); L = w.L.data(); VRV = w.VRV.data(); w.maxL_cert = maxabs; }
-      if (sw && lbs > -HUGE_VAL) lbs = nextafter(lbs - hs, -HUGE_VAL);
+      double lbs = certify(w, Zx, scale, objective, par.poly, par.inner_lap, ea, exact_below, ci);
+      if (objective.has_cp_term && lbs > -HUGE_VAL) lbs = nextafter(lbs - hs, -HUGE_VAL);
       res.certificates++;
       if (!ci.chol_ok) res.cert_failures++;
       if (lbs > -HUGE_VAL) {
@@ -2435,7 +2413,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     const double t = thread_cpu();
     try {
       CertInfo ci;
-      const double lb = certify(w, Zc, scale, (double)sumabsL, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
+      const double lb = certify(w, Zc, scale, plain, DNN_POLY_GL, DNN_LAP_EXACT, 0, 0, ci);
       if (ci.chol_ok && std::isfinite(lb) && ci.margin >= 0) {
         LowerSum gl;
         gl.add(lb);
@@ -2466,7 +2444,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       status != DNN_ERROR && status != DNN_FATHOMED && std::isfinite(cutoff) && best <= cutoff) {
     const double t = thread_cpu();
     try {
-      builder.cp_certificate(w, *yc, Zc, scale, beta, shift, (double)sumabsL, *par.rc_out, par.rc_exit);
+      builder.cp_certificate(w, *yc, Zc, scale, beta, shift, plain, *par.rc_out, par.rc_exit);
     } catch (const std::bad_alloc &) {
       // The optional postprocessor cannot prove anything without its matrix.
     }

@@ -11,9 +11,7 @@
  */
 
 extern int accurate_ier;
-extern double accurate_scaling;
 
-//extern stopwatch s_init,s_fw,s_update,s_lap;
 
 void init_w0(MAT *A,VEC *&w,MAT *&W,bool ascending)
 {
@@ -53,7 +51,6 @@ double qpbnd2(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
   const int maxier_nofathom = qpbp->maxier_nofathom;
   int status;
   int iter, total_iter;
-  double temp;
   double eig;
   double lo_bound, up_bound;
   MAT *S,*T;
@@ -64,10 +61,7 @@ double qpbnd2(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
 
   double C_X, G_X;
 
-  // s_init.go(); 
   eig = init_ST(A,B,C,w,u,W,U,s,t,S,T,false);
-  // s_init.stop(); 
-  // s_fw.go();
   total_iter = 0;
   up_bound =  1.0e99;
   lo_bound = -1.0e99;
@@ -88,7 +82,7 @@ double qpbnd2(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
   fw(A,B,C,S,T,G,X,U1,xstar,C_X,G_X,A->m,iter,total_iter,
      maxier-accurate_ier,maxier_nofathom-total_iter,
      qpbp->shift+eig,qpbp->inc - qpbp->cutoff_slack,qpbp->feasible,
-     status, up_bound, lo_bound, qpbp->lap_scale, false);
+     status, up_bound, lo_bound, false);
   total_iter += iter;
 
   if(lo_bound <= qpbp->inc - qpbp->cutoff_slack) {
@@ -96,20 +90,13 @@ double qpbnd2(MAT *A,MAT *B,MAT *C,MAT *X,MAT *U1,
       lo_bound = INIT_LOBND;     // (was -1e-99, i.e. 0: too high when bounds are negative)
       fw(A,B,C,S,T,G,X,U1,xstar,C_X,G_X,A->m,iter,total_iter,accurate_ier,1000,
 	 qpbp->shift+eig,qpbp->inc - qpbp->cutoff_slack,qpbp->feasible,
-	 status, up_bound, lo_bound, accurate_scaling,true);
+	 status, up_bound, lo_bound, true);
       total_iter += iter;
     }
     else 
-      lo_bound = compute_U(A,B,C,S,T,X,U1,A->m,false,temp,
-			   accurate_scaling,qpbp->shift+eig);
+      lo_bound = compute_U(A,B,C,S,T,X,U1,A->m,qpbp->shift+eig);
   }
   qpbp->fw_iter += total_iter;
-  //  s_fw.stop();
-  /*
-  printf("init %.10f   fw %.10f    up %.10f   lap %.10f\n",
-	 s_init.elapsed(),s_fw.elapsed(),
-	 s_update.elapsed(),s_lap.elapsed());
-  */
   M_FREE(S);  M_FREE(T);
   V_FREE(s);  V_FREE(t);
 

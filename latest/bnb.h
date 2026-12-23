@@ -33,10 +33,6 @@ void push(Node *&stack, const QAPAssignment &a,QAPStatistics *stats);
 BNBParameters *pick_param(const QAPAssignment &node,double root,double opt,
 			  BNBParameters *params,int &i,double &rel_gap,
 			  int nlevel);
-// Every block's DNN values parsed once at the start (bnb.C; exit 2 on a bad one).
-void dnn_check_blocks(const BNBParameters *params, int nblock);
-
-
 // The root's bound with its block's parameters, as the search sets
 // stats->root_bound at depth 0. A -F run (driver.C) starts below the root and
 // needs it: the relative gaps that pick the block and gate the DNN bound are
@@ -50,10 +46,9 @@ void solveSmallQAP(QAP *q,const QAPAssignment &a,double &obj_save,
 		   int *p_save);
 
 void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
-         int max_CPU, int max_computed_bounds,
 	 BNBParameters *params,int nlevel,int max_depth,
-	 bool dive,int max_returned_depth);
+	 bool dive);
 
-void stack_setup(Node *&stack,QAPStatistics *stats,int &id,int n);
+void stack_setup(Node *&stack,QAPStatistics *stats,int n);
 
 #endif

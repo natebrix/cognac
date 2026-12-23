@@ -10,7 +10,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
 #include <iostream>
 #include <map>
 #include <set>
@@ -64,11 +63,14 @@ const char *V1_MESSAGE = "a version-2 params file is a list of sections, and thi
 
 std::vector<Section> parse(const char *path)
 {
-  std::ifstream f(path);
-  if (!f) {
+  std::string text;
+  const std::string hash = settings_hash_file(path, text);
+  if (hash.empty()) {
     std::cerr << "error: cannot open parameters file [" << path << "]" << std::endl;
     exit(1);
   }
+  settings_set("par.hash", hash, SRC_PAR);
+  std::istringstream f(text);
   std::vector<Section> out;
   std::set<std::string> names;
   bool settings_seen = false;
@@ -215,8 +217,8 @@ struct Resolved {
   std::vector<SettingValues> branch_values;
   SettingValues base;               // the registry after [settings]
   DNNBlock ext;                     // [settings]' DNN values
-  std::map<std::string, DNNBlock *> dnn;
-  std::map<std::string, SBBlock *> sb;
+  std::map<std::string, DNNBlock> dnn;
+  std::map<std::string, SBBlock> sb;
   int anchor = -1;
 };
 Resolved R;
@@ -248,49 +250,49 @@ std::string values_text(const SettingValues &v, SettingScope scope, bool diff_on
   return out;
 }
 
-SBBlock *make_sb(const std::string &name, const SettingValues &v, int line)
+SBBlock make_sb(const std::string &name, const SettingValues &v, int line)
 {
-  SBBlock *b = new SBBlock;
-  b->name = name;
-  b->k = (int)v.i("sb.k");
-  b->all = (int)v.i("sb.all");
-  b->iters = (int)v.i("sb.iters");
-  b->early = (int)v.i("sb.early");
-  b->reuse = (int)v.i("sb.reuse");
-  b->power = v.d("sb.power");
-  b->gap = v.d("sb.gap");
+  SBBlock b{};
+  b.name = name;
+  b.k = (int)v.i("sb.k");
+  b.all = (int)v.i("sb.all");
+  b.iters = (int)v.i("sb.iters");
+  b.early = (int)v.i("sb.early");
+  b.reuse = (int)v.i("sb.reuse");
+  b.power = v.d("sb.power");
+  b.gap = v.d("sb.gap");
   const std::string where = "[sb " + name + "] ";
   const char *sl = v.s("sb.shortlist");
-  if (strcmp(sl, "xbar") == 0) b->shortlist = 0;
-  else if (strcmp(sl, "udb") == 0) b->shortlist = 1;
-  else if (strcmp(sl, "ycov") == 0) b->shortlist = 2;
-  else if (strcmp(sl, "hybrid") == 0) b->shortlist = 3;
+  if (strcmp(sl, "xbar") == 0) b.shortlist = 0;
+  else if (strcmp(sl, "udb") == 0) b.shortlist = 1;
+  else if (strcmp(sl, "ycov") == 0) b.shortlist = 2;
+  else if (strcmp(sl, "hybrid") == 0) b.shortlist = 3;
   else fail(line, where + "sb.shortlist needs xbar, udb, ycov or hybrid, not " + sl);
-  b->screen_iters = b->screen_keep = 0;
+  b.screen_iters = b.screen_keep = 0;
   if (const char *scr = v.s("sb.screen"); *scr) {
     int si = 0, sk = 0;
     char tail;
-    if (sscanf(scr, "%d:%d%c", &si, &sk, &tail) != 2 || si < 1 || si >= b->iters || sk < 1)
-      fail(line, where + "sb.screen needs I:K with 1 <= I < sb.iters (" + std::to_string(b->iters) +
+    if (sscanf(scr, "%d:%d%c", &si, &sk, &tail) != 2 || si < 1 || si >= b.iters || sk < 1)
+      fail(line, where + "sb.screen needs I:K with 1 <= I < sb.iters (" + std::to_string(b.iters) +
                  ") and K >= 1, not " + scr);
-    b->screen_iters = si;
-    b->screen_keep = sk;
+    b.screen_iters = si;
+    b.screen_keep = sk;
   }
   // sb.exp: L >= 0 (0: the power), auto (eps 0.10), or auto:eps (0 < eps <= 10)
-  b->exp_auto = false;
-  b->exp_val = 0;
+  b.exp_auto = false;
+  b.exp_val = 0;
   if (const char *e = v.s("sb.exp"); *e) {
     char tail;
     double x = 0;
     const std::string bad = where + "sb.exp needs L >= 0, auto or auto:eps (0 < eps <= 10), not " + e;
-    if (strcmp(e, "auto") == 0) { b->exp_auto = true;  b->exp_val = 0.10; }
+    if (strcmp(e, "auto") == 0) { b.exp_auto = true;  b.exp_val = 0.10; }
     else if (strncmp(e, "auto:", 5) == 0) {
       if (sscanf(e + 5, "%lf%c", &x, &tail) != 1 || !(x > 0 && x <= 10)) fail(line, bad);
-      b->exp_auto = true;
-      b->exp_val = x;
+      b.exp_auto = true;
+      b.exp_val = x;
     } else {
       if (sscanf(e, "%lf%c", &x, &tail) != 1 || !(x >= 0)) fail(line, bad);
-      b->exp_val = x;
+      b.exp_val = x;
     }
   }
   return b;
@@ -366,6 +368,246 @@ std::string rule_text(const BNBParameters &b)
   return o;
 }
 
+// Original indices on cut.side. The cut phase maps these to each node.
+struct CutGeometry {
+  std::vector<std::vector<int>> regions, clusters;
+  int auto_clusters = 0;
+};
+
+// Geometry is run-wide. Hash the original bytes (including comments) for
+// checkpoint identity and keep the parsed sets for every cut phase.
+void read_sets(const char *key, int n, bool disjoint, std::vector<std::vector<int>> &sets)
+{
+  const char *path = setting_s(key);
+  if (!*path) return;
+  std::string bytes;
+  const std::string hash = settings_hash_file(path, bytes);
+  if (hash.empty()) fail(0, std::string(key) + ": cannot read " + path);
+  settings_set((std::string(key) + ".hash").c_str(), hash, SRC_PAR);
+  if (!n) return;
+
+  std::istringstream input(bytes);
+  std::vector<char> seen(n);
+  std::string line;
+  int lineno = 0;
+  while (std::getline(input, line)) {
+    lineno++;
+    const auto comment = line.find('#');
+    if (comment != std::string::npos) line.resize(comment);
+    const std::string where = std::string(key) + ": " + path + " line " + std::to_string(lineno) + ": ";
+    std::vector<int> group;
+    const char *p = line.c_str();
+    while (p != line.data() + line.size()) {
+      if (std::isspace((unsigned char)*p)) { ++p; continue; }
+      char *end;
+      const long x = strtol(p, &end, 10);
+      if (p == end) fail(0, where + "not an index: " + p);
+      if (x < 0 || x >= n) fail(0, where + "index " + std::to_string(x) + " is outside 0.." + std::to_string(n - 1));
+      if (disjoint && seen[x]) fail(0, where + "duplicate index " + std::to_string(x) + " (clusters must be disjoint)");
+      seen[x] = 1;
+      group.push_back((int)x);
+      p = end;
+    }
+    if (!group.empty()) sets.push_back(std::move(group));
+  }
+  if (disjoint && sets.size() < 2)
+    fail(0, std::string("cut.clusters: need at least 2 disjoint clusters in ") + path);
+  if (sets.empty()) fail(0, std::string("cut.regions: no regions in ") + path);
+}
+
+void read_geometry(int n, CutGeometry &g)
+{
+  read_sets("cut.regions", n, false, g.regions);
+  const char *clusters = setting_s("cut.clusters");
+  if (strncmp(clusters, "auto:", 5) == 0) {
+    char *end;
+    long k = strtol(clusters + 5, &end, 10);
+    if (*end || k < 2 || k > INT_MAX || (n > 0 && k > n))
+      fail(0, std::string("cut.clusters: expected auto:K with 2 <= K <= n, got '") + clusters + "'");
+    g.auto_clusters = (int)k;
+  } else {
+    read_sets("cut.clusters", n, true, g.clusters);
+  }
+}
+
+#ifdef HAVE_DNN
+// A block's DNN values (params.h) into a solve's parameters: those every solve of a node takes, its
+// own and strong branching's children's.
+static void dnn_solver_params(const DNNBlock &db, DNNParams &dp)
+{
+  const SettingValues &v = db.v;
+  dp.gamma1 = v.d("dnn.gamma1");
+  dp.gamma = v.d("dnn.gamma");
+  dp.cheb_degree = (int)v.i("dnn.cheb");
+  dp.cheb_adapt = (int)v.i("dnn.cheb_adapt");
+  dp.tight_lam = (int)v.i("dnn.tight_lam");
+  dp.beta = v.d("dnn.beta");
+  dp.refresh = (int)v.i("dnn.refresh");
+  dp.beta_sched = v.s("dnn.beta_sched");
+  dp.cross = (int)v.i("dnn.cross");
+  dp.cross_first = (int)v.i("dnn.cross_first");
+  dp.lazycert = (int)v.i("dnn.lazycert");
+  dp.cp_lazycert = (int)v.i("cut.cp_lazycert");
+}
+
+// Cut settings are stored verbatim for hashing. Parse the entire value, including
+// optional fields, so a typo cannot silently select a different stopping rule.
+struct CutFields {
+  const std::string &where;
+  const char *key, *syntax, *text;
+  const char *p = text;
+
+  [[noreturn]] void fail() const {
+    std::cerr << where << key << ": expected " << syntax << ", got '" << text << "'" << std::endl;
+    exit(2);
+  }
+
+  bool take(char c) {
+    if (*p != c) return false;
+    ++p;
+    return true;
+  }
+  void colon() { if (!take(':')) fail(); }
+  void end() const { if (*p) fail(); }
+
+  int integer(int lo = 0, int hi = INT_MAX) {
+    char *q;
+    errno = 0;
+    long n = strtol(p, &q, 10);
+    if (p == q || errno || n < lo || n > hi) fail();
+    p = q;
+    return (int)n;
+  }
+
+  double number(double lo = 0) {
+    char *q;
+    errno = 0;
+    double x = strtod(p, &q);
+    if (p == q || errno || !std::isfinite(x) || x < lo) fail();
+    p = q;
+    return x;
+  }
+};
+
+// A block's cut-phase values into the phase's parameters, all but the node's own (the regions, the
+// side, the pools). Malformed values stop the run with exit code 2.
+static void dnn_cut_params(const DNNBlock &db, DNNCutParams &cp)
+{
+  const SettingValues &v = db.v;
+  const std::string where = db.name == "dnn" ? "[settings] " : "[dnn " + db.name + "] ";
+  // the phase's iteration limit is cut.cp_iters, or else cut.rounds x cut.iters +
+  // cut.freeze; the stall rule's window cut.stall x cut.iters (names from the
+  // phase's earlier form, rounds of solves, removed Dec 3, 2026)
+  cp.rounds = (int)v.i("cut.rounds");
+  cp.iters = (int)v.i("cut.iters");
+  cp.freeze_iters = (int)v.i("cut.freeze");
+  cp.stall_rounds = (int)v.i("cut.stall");
+  cp.kcuts = (int)v.i("cut.k");   // cuts separated on the first solve's Y
+  // cut.warmy = 1 (roadmap/convergence2): the phase starts from the first solve's Y as
+  // well as its Z (same_node_continuation). Off by default
+  cp.warm_primal = v.i("cut.warmy") ? 1 : 0;
+  // cut.giveup = T:G,T:G,... (review_nov10/phase_stop): from iteration T the
+  // phase stops when its gap to the cutoff is still above G (a block whose phases
+  // should run on to equip their subtrees has a [dnn] section without it)
+  if (const char *e = v.s("cut.giveup"); *e) {
+    CutFields f{where, "cut.giveup", "T:G,T:G,... with T, G >= 0", e};
+    do {
+      int t = f.integer();
+      f.colon();
+      cp.giveup.emplace_back(t, f.number());
+    } while (f.take(','));
+    f.end();
+  }
+  // cut.handover = N0:A:B[:PHI[:W[:P[:KAPPA]]]] (experiments/bound_lab/tho40_search/stop): the phase
+  // stops when finishing at its present rate would cost more than its children would
+  if (const char *e = v.s("cut.handover"); *e) {
+    CutFields f{where, "cut.handover", "N0:A:B[:PHI[:W[:P[:KAPPA]]]] with nonnegative values, PHI > 0, W >= 10 and P >= 1", e};
+    cp.ho_n0 = f.number();
+    f.colon();
+    cp.ho_a = f.number();
+    f.colon();
+    cp.ho_b = f.number();
+    if (f.take(':')) cp.ho_phi = f.number();
+    if (cp.ho_phi == 0) f.fail();
+    cp.ho_w = f.take(':') ? f.integer(10) : 200;  // the constructor's zero disables handover
+    if (f.take(':')) cp.ho_p = f.number(1);
+    if (f.take(':')) cp.ho_kappa = f.number();
+    f.end();
+  }
+  // cut.cp = k:K (roadmap/admm/cpadmm): the phase is one CP-ADMM solve (dnn_cut_cp):
+  // the pool inside the ADMM's Y-step, K new triangles separated every k iterations on
+  // its own iterate, from the inherited pool (its multipliers) plus cut.k cuts
+  // separated on the first solve's Y, warm from its Z (and Y under cut.warmy),
+  // stopped by cut.giveup, cut.handover or the stall rule. cut.cp_sweeps = S:P:
+  // Dykstra sweeps and passes per iteration (1:1). Regional triangles on either side
+  {
+    CutFields f{where, "cut.cp", "k:K with k, K > 0", v.s("cut.cp")};
+    cp.cp_every = f.integer(1);
+    f.colon();
+    cp.cp_k = f.integer(1);
+    f.end();
+  }
+  // cut.hyper = K:S[:T]: at each separation also up to K rows on 4 to S members, searched from
+  // T starts a region (dnncut.C, separate_hyper)
+  if (const char *e = v.s("cut.hyper"); *e) {
+    CutFields f{where, "cut.hyper", "K:S[:T] with K >= 0, 4 <= S <= 16 and 1 <= T <= 100000", e};
+    cp.hyp_k = f.integer();
+    f.colon();
+    cp.hyp_max = f.integer(4, 16);
+    if (f.take(':')) cp.hyp_starts = f.integer(1, 100000);
+    f.end();
+  }
+  cp.cp_iters = (int)v.i("cut.cp_iters");
+  {
+    CutFields f{where, "cut.cp_sweeps", "S[:P] with S, P > 0", v.s("cut.cp_sweeps")};
+    cp.cp_sweeps = f.integer(1);
+    if (f.take(':')) cp.cp_passes = f.integer(1);
+    f.end();
+  }
+  cp.cp_wc_gap = v.d("cut.cp_wc_gap");
+  cp.cp_wc_deficit = v.d("cut.cp_wc_deficit");
+  if (const char *e = v.s("cut.cp_extrap"); *e) {
+    CutFields f{where, "cut.cp_extrap", "E:GAMMA[:GUARD[:MODE]] with E = 0 or E >= 2, GAMMA, GUARD >= 0 and MODE in 1..3", e};
+    cp.cp_extrap = f.integer();
+    if (cp.cp_extrap == 1) f.fail();  // the checkpoint is half a period earlier
+    f.colon();
+    cp.cp_extrap_gamma = f.number();
+    if (f.take(':')) cp.cp_extrap_guard = f.integer();
+    if (f.take(':')) cp.cp_extrap_mode = f.integer(1, 3);
+    f.end();
+  }
+  if (const char *e = v.s("cut.cc"); *e) {
+    CutFields f{where, "cut.cc", "K_TRI:K_PENT with non-negative integers", e};
+    cp.cc_tri = f.integer();
+    f.colon();
+    cp.cc_pent = f.integer();
+    f.end();
+  }
+  if (const char *e = setting_s("cut.grid"); *e) {  // run-wide
+    CutFields f{"[settings] ", "cut.grid", "R:C with R, C > 0", e};
+    cp.grid_rows = f.integer(1);
+    f.colon();
+    cp.grid_cols = f.integer(1);
+    f.end();
+  }
+  cp.reg_pent = (int)v.i("cut.pent");
+  cp.warm_basis = v.i("cut.warm_basis") ? 1 : 0;
+}
+
+void prepare_dnn(DNNBlock &db, const CutGeometry &geometry)
+{
+  dnn_solver_params(db, db.solver);
+  dnn_check_params(db.solver);
+  DNNCutParams &cp = db.cuts;
+  dnn_cut_params(db, cp);
+  cp.regions = geometry.regions;
+  cp.clusters = geometry.clusters;
+  cp.auto_clusters = geometry.auto_clusters;
+  cp.side = (int)setting_i("cut.side");
+  cp.prefix = cp.grid_rows == 0 && cp.regions.empty();
+}
+#endif
+
 }  // namespace
 
 // the canonical form the settings hash covers: each block's condition and the values that act
@@ -386,7 +628,7 @@ std::string params_canonical()
 }
 
 
-void params_read(const char *path, BNBParameters *&params, int &nblock)
+void params_read(const char *path, BNBParameters *&params, int &nblock, int n)
 {
   file_name = path;
   const std::vector<Section> secs = parse(path);
@@ -491,12 +733,11 @@ void params_read(const char *path, BNBParameters *&params, int &nblock)
         const Section &d = ref(names[1], "dnn", b, bounds->line);
         used.insert(names[1]);
         if (!R.dnn.count(d.name)) {
-          DNNBlock *db = new DNNBlock;
-          db->name = d.name;
-          db->v = own(d, SCOPE_DNN, {});
-          R.dnn[d.name] = db;
+          DNNBlock &db = R.dnn[d.name];
+          db.name = d.name;
+          db.v = own(d, SCOPE_DNN, {});
         }
-        b.dnn = R.dnn[d.name];
+        b.dnn = &R.dnn.at(d.name);
       }
     }
 
@@ -549,7 +790,7 @@ void params_read(const char *path, BNBParameters *&params, int &nblock)
       if (!R.sb.count(sb.name)) {
         R.sb[sb.name] = make_sb(sb.name, own(sb, SCOPE_SB, {}), sb.line);
       }
-      b.sb = R.sb[sb.name];
+      b.sb = &R.sb.at(sb.name);
     }
     R.blocks.push_back(b);
     lines.push_back(s.line);
@@ -578,6 +819,14 @@ void params_read(const char *path, BNBParameters *&params, int &nblock)
   params = new BNBParameters[nblock];
   for (int k = 0; k < nblock; k++) params[k] = R.blocks[k];
   settings_set_blocks(params_canonical());
+  CutGeometry geometry;
+  read_geometry(n, geometry);
+#ifdef HAVE_DNN
+  if (R.anchor >= 0) {
+    prepare_dnn(R.ext, geometry);
+    for (auto &entry : R.dnn) prepare_dnn(entry.second, geometry);
+  }
+#endif
 }
 
 int params_select(const BNBParameters *params, int nblock, int depth, double gap)

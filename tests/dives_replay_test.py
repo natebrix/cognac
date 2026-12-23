@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from coord.backend import LocalBackend  # noqa: E402
 from coord.common import run_key, unit_key  # noqa: E402
 from coord.coordinator import Coordinator  # noqa: E402
-from coord.dives import dive_seed, init_dives  # noqa: E402
+from coord.dives import dive_seed, estimate_run, init_dives  # noqa: E402
 from coord.worker import Worker  # noqa: E402
 
 
@@ -66,6 +66,19 @@ end
 
     def replay(self, sample=0.5):
         init_dives(self.b, "src", "new", replay="old", sample=sample, log=lambda _: None)
+
+    def test_estimate_scratch(self):
+        before = self.originals()
+        cache = {}
+        for _ in range(2):
+            estimate = estimate_run(self.b, "old", cache=cache, save=False, log=lambda _: None)
+            self.assertEqual(estimate["total"]["cpu"], 4 + (2 + 100) / 0.5)
+            self.assertEqual(list(Path(tempfile.tempdir).glob("qapest-*")), [])
+        cache[("src", "runs/src/totals.state")] = b"QAP-STATE 9\ninvalid header\n"
+        with self.assertRaisesRegex(ValueError, "src.state: invalid state header"):
+            estimate_run(self.b, "old", cache=cache, save=False, log=lambda _: None)
+        self.assertEqual(list(Path(tempfile.tempdir).glob("qapest-*")), [])
+        self.assertEqual(self.originals(), before)
 
     def test_replay(self):
         b = self.b

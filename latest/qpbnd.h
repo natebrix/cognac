@@ -24,7 +24,6 @@ glbnd(A,B,C,shift): gilmore-lawler bound.  Not best
 class QPBParameters 
 {
  public:
-  bool compute_lapU;       // whether or not to solve LAP(U)
   int maxier;              // maximum # Frank-Wolfe iterations
   int maxier_nofathom;     // maximum # Frank-Wolfe iterations, when
                            //  we know we can't fathom current node
@@ -33,10 +32,8 @@ class QPBParameters
   double cutoff_slack;     // FW stops as FATHOM once lower bound > inc - cutoff_slack:
                            // DELTA for a node's own bound (bnb.C fathoms at inc - DELTA),
                            // 0 where the bound's value matters (children scored by a rule)
-  double lapU;             // storage for solution of LAP(U)
   int step;                // update S and T every step iterations
   bool feasible;           // is given X doubly stochastic?
-  double lap_scale;        //
   bool save_best;          // keep the best lower bound over all
                            // FW iers, or just the last lb?
 
@@ -45,25 +42,19 @@ class QPBParameters
   // Every field gets a value: some callers set only a few, and fw() once
   // branched on uninitialized ones.
   QPBParameters() {
-    compute_lapU = false;
     maxier = 150;
     maxier_nofathom = 100;
     shift = 0.0;
     inc = 1.0e100;
     cutoff_slack = 0.0;
-    lapU = 0.0;
     step = 30;
     feasible = true;
-    lap_scale = 1.0;
     save_best = false;
     fw_iter = 0;
   }
 };
 
 const double INIT_LOBND = -1.0e99;
-
-void check_for_improvement(MAT *A, MAT *B, MAT *C, double shift,
-			   MAT *U_qpb,double z_qpb);
 
 void init_gradient(MAT *A,MAT *B,MAT *C,MAT *G,double &C_X,double &G_X,int n);
 
