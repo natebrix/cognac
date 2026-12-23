@@ -1,0 +1,3 @@
+launched	role	type	market	usd_per_hour	instance	az	commit	recipe
+2026-12-23T05:51:42Z	all	m7a.2xlarge	on-demand	?	i-03b1d8545d5c57a55	eu-north-1c	a68ba675	recipe.sh run-slots 100
+2026-12-23T05:51:56Z	workers	m7a.12xlarge,r7a.12xlarge	spot	-	qap-tai60b-hyper-base	3 zones	a68ba675	group of 2
