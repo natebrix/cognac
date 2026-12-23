@@ -882,7 +882,6 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
     -F node, expanded to frontier_depth; its open nodes become the first units.
     sample (coord/sample.py): {"src", "by", "plan", "seed", "mix"}: no frontier pass; the first units
     are a sample of run src's open nodes, sized by the dives run by (src's own by default)"""
-    import subprocess
     if backend.get_run(run_id):
         raise SystemExit(f"run {run_id} exists")
     check_queue_name(run_id)   # before the frontier pass, which can take hours
