@@ -2,6 +2,7 @@
 #include "util.h"
 #include "linalg.h"
 #include "bnb.h"
+#include "estimate.h"
 #include "stats.h"
 #include "solution.h"
 #include "qpbnd.h"
@@ -1343,8 +1344,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 
   double factor = params->est_factor;
 
-  double val, sum_of_scores, sum_so_far, importance;
-
   // ************ initialization **********************
   if (max_depth < 0)
     max_depth = 100000;
@@ -1885,12 +1884,10 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       // ************** fathom / branch **************
 
       kids = 0;
-      importance = 1.0;  // no sampling weight if the node closes or screening removes every child
+      double importance = 1.0;  // no sampling weight if the node closes or screening removes every child
       BranchLine choice;
       char fate;   // for the node trace
 
-      /*
-      */
       if (node.bound <= s->getObjective() - DELTA && !dnn_fathomed) {
 	
 	// kids = the number of child nodes formed,
@@ -1975,91 +1972,11 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  stats->e_level[node.depth] += 
 	    qs_int(factor*(loc_in_row - kids));
 	  
-	  if(kids > 0) {
-	    // Sampling probability of each child. Default: the QPB score of its
-	    // predicted bound. QAP_EST_XBAR=a: when the node has DNN marginals
-	    // (rules 8 and 9), child (i,j) gets (1-mix) x_ij^a / sum + mix/kids
-	    // (QAP_EST_XBAR_MIX, default 0.1; the uniform part keeps every
-	    // child's probability positive, so the estimate stays unbiased).
-	    static const double est_xbar_pow =
-	      setting_d("est.xbar");
-	    static const double est_xbar_mix =
-	      setting_d("est.xbar_mix");
-	    std::vector<double> prob(kids, 0.0);
-	    bool by_xbar = false;
-	    // QAP_EST_CHILD_QPB=1: score each child by its own QPB bound, not by
-	    // its predicted bound (the parent's bound plus U_ij, which underrates
-	    // how far apart siblings are): (1-mix) g^q / sum + mix/kids, mix =
-	    // est.xbar_mix, so every child keeps a positive probability and the
-	    // estimate stays unbiased. Only the probabilities change: the children
-	    // are searched as they are (their predicted bounds untouched), and the
-	    // clock of these bounds is the estimator's, not the tree's.
-	    static const long est_child_qpb = setting_i("QAP_EST_CHILD_QPB");
-#ifdef HAVE_DNN
-	    if (est_xbar_pow > 0.0 && (int)dnn_xbar.size() == m * m) {
-	      // local index of a free row/column = its rank among the free ones
-	      std::vector<int> lrow(n, -1), lcol(n, -1);
-	      for (int r = 0, k = 0; r < n; r++) if (node.p[r] <= NONE) lrow[r] = k++;
-	      for (int c = 0, k = 0; c < n; c++) if (node.pinv[c] <= NONE) lcol[c] = k++;
-	      double wsum = 0.0;
-	      for (int k = 0; k < kids; k++) {
-		double x = 0.0;
-		for (int r = 0; r < n; r++)   // the pair this child fixes
-		  if (node.p[r] <= NONE && kid[k].p[r] > NONE) {
-		    x = dnn_xbar[lrow[r] * m + lcol[kid[k].p[r]]];
-		    break;
-		  }
-		prob[k] = pow(std::max(x, 0.0), est_xbar_pow);
-		wsum += prob[k];
-	      }
-	      if (wsum > 0.0) {
-		by_xbar = true;
-		for (int k = 0; k < kids; k++)
-		  prob[k] = (1.0 - est_xbar_mix) * prob[k] / wsum + est_xbar_mix / kids;
-	      }
-	    }
-#endif
-	    if (!by_xbar && est_child_qpb && kids > 1) {
-	      const double c0 = clock();
-	      double wsum = 0.0;
-	      for (int k = 0; k < kids; k++) {
-		const double b = node_qpb_bound(q, kid[k], param);
-		// a bound at or above the incumbent: the mix share alone (the gap
-		// is negative there, and an even q would make it a large score)
-		prob[k] = b < s->getObjective() ? score(s->getObjective(), stats->root_bound, b, params->score_exponent) : 0.0;
-		if (!(prob[k] > 0.0)) prob[k] = 0.0;
-		wsum += prob[k];
-	      }
-	      for (int k = 0; k < kids; k++)
-		prob[k] = wsum > 0.0 ? (1.0 - est_xbar_mix) * prob[k] / wsum + est_xbar_mix / kids : 1.0 / kids;
-	      by_xbar = true;   // the probabilities are set
-	      const double dc = clock() - c0;
-	      stats->start_time += dc;
-	      stats->ier_start_time += dc;
-	    }
-	    if (!by_xbar) {
-	      for(sum_of_scores=0.0,i=0;i<kids;i++) {
-		// Score against the incumbent used to generate the predictions.
-		// A child witness may have since closed every predicted gap.
-		prob[i] = score(branch_inc,stats->root_bound,
-				kid[i].predicted_bound,
-				params->score_exponent);
-		sum_of_scores += prob[i];
-	      }
-	      for(i=0;i<kids;i++) prob[i] /= sum_of_scores;
-	    }
-	    val = drand();
-
-	    sum_so_far = 0.0; i=0;
-	    do {
-	      sum_so_far += prob[i];
-	      if(sum_so_far >= val) break;
-	      i++;
-	    } while(i<kids-1);
-
-	    importance = prob[i];
-
-	    push(stack,kid[i],stats);
+	  if (kids > 0) {
+	    const DiveChild draw = draw_dive_child(q, node, kid, kids, dnn_xbar, param, params->score_exponent,
+	                                          branch_inc, s->getObjective(), stats);
+	    importance = draw.probability;
+	    push(stack, kid[draw.index], stats);
 	  }
 	}
 	else {
@@ -2099,14 +2016,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
       
       if (dive) {
 	stats->stopIteration(node.depth,strat,qpbp->fw_iter,factor);
-	/*
-	  std::cout << "factor: " << factor 
-	  << "\tnew_factor: " << factor/importance
-	  << "\tkids: " << kids
-	  << "\timp: " << importance
-	  << std::endl;
-	*/
-	
 	factor = factor / importance;
       }
       else {

@@ -40,6 +40,7 @@ EstimateParameters:
 #include "bnb.h"
 #include "qpbnd.h"
 #include "branch.h"
+#include <vector>
 
 // maybe bnbparameters should have a pointer to one of these.
 class EstimateParameters 
@@ -63,6 +64,15 @@ public:
   double time_scale;
   double score_exponent;
 };
+
+// Draw from the same nonempty list of children the full search would push.
+struct DiveChild {
+  int index;
+  double probability;
+};
+DiveChild draw_dive_child(QAP *q, const QAPAssignment &parent, const QAPAssignment *kid, int kids,
+                          const std::vector<double> &xbar, BNBParameters *param, double exponent,
+                          double branch_inc, double current_inc, QAPStatistics *stats);
 
 QAPStatistics *estimate(QAP *q,Node *&stack,QAPSolution *s,
 				BNBParameters *params,int nlevel,

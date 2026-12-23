@@ -55,6 +55,78 @@ void print_dive(std::ostream &outs,
 
 }
 
+static size_t draw_index(const std::vector<double> &p)
+{
+  double u = drand(), acc = 0.0;
+  size_t k = 0;
+  for (; k + 1 < p.size(); k++) { acc += p[k]; if (u <= acc) break; }
+  return k;
+}
+
+// Mix with a uniform draw to keep every survivor's probability positive.
+static void mix_uniform(std::vector<double> &w, double sum, double mix)
+{
+  for (double &x : w)
+    x = sum > 0.0 ? (1.0 - mix) * x / sum + mix / w.size() : 1.0 / w.size();
+}
+
+DiveChild draw_dive_child(QAP *q, const QAPAssignment &parent, const QAPAssignment *kid, int kids,
+                          const std::vector<double> &xbar, BNBParameters *param, double exponent,
+                          double branch_inc, double current_inc, QAPStatistics *stats)
+{
+  static const double power = setting_d("est.xbar"), mix = setting_d("est.xbar_mix");
+  static const long child_qpb = setting_i("QAP_EST_CHILD_QPB");
+  std::vector<double> prob(kids, 0.0);
+  double sum = 0.0;
+
+  // Try DNN marginals first. A free index's rank is its local matrix index.
+  const int n = parent.n, m = n - parent.nfix;
+  if (power > 0.0 && (int)xbar.size() == m * m) {
+    std::vector<int> row(n, -1), col(n, -1);
+    for (int r = 0, k = 0; r < n; r++) if (parent.p[r] <= NONE) row[r] = k++;
+    for (int c = 0, k = 0; c < n; c++) if (parent.pinv[c] <= NONE) col[c] = k++;
+    for (int k = 0; k < kids; k++) {
+      for (int r = 0; r < n; r++) {
+        if (parent.p[r] <= NONE && kid[k].p[r] > NONE) {
+          const double x = xbar[row[r] * m + col[kid[k].p[r]]];
+          prob[k] = pow(std::max(x, 0.0), power);
+          break;
+        }
+      }
+      sum += prob[k];
+    }
+  }
+
+  if (sum > 0.0) {
+    mix_uniform(prob, sum, mix);
+  } else if (child_qpb && kids > 1) {
+    // These extra bounds affect sampling only. Exclude their CPU from the tree.
+    const double start = clock();
+    sum = 0.0;
+    for (int k = 0; k < kids; k++) {
+      const double b = node_qpb_bound(q, kid[k], param);
+      prob[k] = b < current_inc ? score(current_inc, stats->root_bound, b, exponent) : 0.0;
+      if (!(prob[k] > 0.0)) prob[k] = 0.0;
+      sum += prob[k];
+    }
+    mix_uniform(prob, sum, mix);
+    const double elapsed = clock() - start;
+    stats->start_time += elapsed;
+    stats->ier_start_time += elapsed;
+  } else {
+    // Use the incumbent that generated the predictions. A child witness
+    // may since have closed every predicted gap.
+    sum = 0.0;
+    for (int k = 0; k < kids; k++) {
+      prob[k] = score(branch_inc, stats->root_bound, kid[k].predicted_bound, exponent);
+      sum += prob[k];
+    }
+    for (double &x : prob) x /= sum;
+  }
+  const int i = (int)draw_index(prob);
+  return {i, prob[i]};
+}
+
 /*
  Survivor dives (QAP_EST_SURV=b; docs/estimates_plan.md, experiments/estimator_replay):
 
@@ -188,13 +260,9 @@ static size_t draw_survivor(const std::vector<Rec> &surv, double b, double mix, 
     w[k] = b == 0.0 ? 1.0 : absolute ? exp(std::max(b * (x - smax), -700.0)) : exp(std::min(b * x, 50.0));
     sw += w[k];
   }
-  std::vector<double> pr(surv.size());
-  for (size_t k = 0; k < surv.size(); k++)
-    pr[k] = sw > 0.0 ? (1.0 - mix) * w[k] / sw + mix / surv.size() : 1.0 / surv.size();
-  double u = drand(), acc = 0.0;
-  size_t k = 0;
-  for (; k + 1 < surv.size(); k++) { acc += pr[k]; if (u <= acc) break; }
-  prob = pr[k];
+  mix_uniform(w, sw, mix);
+  const size_t k = draw_index(w);
+  prob = w[k];
   return k;
 }
 
@@ -214,16 +282,8 @@ static std::vector<double> qpb_probs(QAP *q, const std::vector<QAPAssignment> &k
     w[k] = g > 0.0 ? pow(g, qexp) : 0.0;
     sw += w[k];
   }
-  for (double &x : w) x = sw > 0.0 ? (1.0 - mix) * x / sw + mix / kids.size() : 1.0 / kids.size();
+  mix_uniform(w, sw, mix);
   return w;
-}
-
-static size_t draw_index(const std::vector<double> &p)
-{
-  double u = drand(), acc = 0.0;
-  size_t k = 0;
-  for (; k + 1 < p.size(); k++) { acc += p[k]; if (u <= acc) break; }
-  return k;
 }
 
 static void json_by_depth(std::ostream &o, const char *name, const std::map<int, double> &m)
@@ -694,7 +754,7 @@ QAPStatistics *estimate(QAP *q,Node *&stack,QAPSolution *s,
     top_stats->n_strat[sdl+1][k] = 0;
 
   // step 2: each node's score, and their sum. QAP_EST_CHILD_QPB=1 (as for a
-  // dive's children, bnb.C): by each node's own QPB bound, (1-mix) g^q / sum +
+  // dive's children, draw_dive_child): by each node's own QPB bound, (1-mix) g^q / sum +
   // mix / count with mix = est.xbar_mix, the nodes themselves unchanged;
   // outside the top's and the dives' clocks. Otherwise by the predicted bound.
   std::vector<double> first;
@@ -712,8 +772,7 @@ QAPStatistics *estimate(QAP *q,Node *&stack,QAPSolution *s,
       if (!(first[k] > 0.0)) first[k] = 0.0;
       wsum += first[k];
     }
-    for (double &w : first)
-      w = wsum > 0.0 ? (1.0 - mix) * w / wsum + mix / first.size() : 1.0 / first.size();
+    mix_uniform(first, wsum, mix);
     std::cout << "QAP_EST_CHILD_QPB: the first draw's " << first.size() << " nodes scored by their own QPB bound" << std::endl;
   }
   sum_of_bounds = 0.0;
