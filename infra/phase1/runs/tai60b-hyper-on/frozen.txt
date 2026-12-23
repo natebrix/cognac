@@ -1,0 +1,23 @@
+Frozen RC probes by depth. CPU seconds are included in the first DNN solve.
+Retrospective rule skips cutoff - frozen_best > 0.05% of |cutoff| and keeps unknown gaps.
+Lost counts observed proofs the rule would skip. Skipped CPU excludes any subsequent work.
+depth   probes    hits  misses        cpu_s  unknown  skipped     lost    skipped_s
+    1        5       0       5     7.826781        0        5        0     7.826781
+    2        2       0       2     2.953671        0        2        0     2.953671
+    3       12       0      12    16.420363        0       12        0    16.420363
+    4       28       5      23    32.739812        0       16        0    19.201473
+    5       16       1      15    18.452599        0       15        0    17.586483
+    6       16       0      16    15.234456        0       16        0    15.234456
+    7       12       0      12    11.596874        0       10        0     9.817786
+    8        8       0       8     6.695236        0        7        0     5.852115
+    9        9       0       9     6.995301        0        4        0     3.128353
+   10        7       0       7     4.937105        0        1        0     0.716789
+   11        2       0       2     1.270484        0        1        0     0.651197
+   12        2       0       2     1.133464        0        2        0     1.133464
+   13        2       0       2     1.034512        0        2        0     1.034512
+   14        2       0       2     0.937876        0        0        0     0.000000
+   15        2       0       2     0.995332        0        1        0     0.552787
+   16        2       0       2     0.766911        0        0        0     0.000000
+   17        2       0       2     0.676876        0        0        0     0.000000
+   18        2       0       2     0.684617        0        0        0     0.000000
+total      131       6     125   131.352270        0       94        0   102.110230
