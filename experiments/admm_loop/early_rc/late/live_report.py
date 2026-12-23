@@ -73,19 +73,28 @@ def analyze(lines, progress=None):
         if len(parts) < 3:
             continue
         words = parts[2].split()
-        fields = dict(zip(words[::2], words[1::2]))
+        keys = words[::2]
+        # Older cut.hyper traces used "active" for both the whole cut
+        # pool and its hyper subset. Only rename the second in that layout.
+        if "cp" in keys and keys.count("active") == 2:
+            i = keys.index("cp")
+            if keys[i:i+6] == ["cp", "active", "stalled", "gaveup", "hyper", "active"]:
+                keys[i+5] = "hyper_active"
+        fields = dict(zip(keys, words[1::2]))
         # probe10 and probe50 may be placeholders. Every late check has a
         # ready flag, including failed certificates and policy skips.
         checks = [step for step in STEPS if f"ready{step}" in fields]
         try:
-            skip_keys = {key for key in words[::2] if key.startswith("skip")}
+            skip_keys = {key for key in keys if key.startswith("skip")}
             if skip_keys and not skip_keys <= {f"skip{step}" for step in checks}:
                 raise ValueError("skip without a matching live check")
             if not checks:
                 continue
+            if len(words) != len(fields)*2:
+                raise ValueError("unpaired or duplicate cut fields")
             hit = int(fields["probe_hit"])
             updated = int(fields.get("probe_updated", 0))
-            if (len(words) != len(fields)*2 or fields["cut"] != "1" or hit not in (0, checks[-1])
+            if (fields["cut"] != "1" or hit not in (0, checks[-1])
                     or updated not in (0, 1) or (updated and not hit)):
                 raise ValueError("inconsistent live probe outcome")
             if progress is not None:
