@@ -336,6 +336,14 @@ identical, 766,115,002.6947 at 370 iterations; `coarsecuts/impl/results/mac_tai8
 - Solver CPU 10,161 and 10,223 s against 6,916 for `300:6`, but these two shared the machine, so
   the difference is not a measured cost of the search (on one core here the wide search costs
   the control's CPU per step, tai50b, tai60b and the continuation). Peak 4.5 and 4.7 GB.
+- **The same root with the AWS recipe as drafted (`infra/phase1/recipes/tai80b_hyper.par`), on the
+  session machine alone (Dec 23; `coarsecuts/impl/results/tai80b_hyper_root.txt`):** 806,526,092 at
+  step 3,000 and **806,626,092** after the reduced-cost step (1.440%), 80 children on row 6, within
+  12.6 thousand of the Mac's root, so the frontier run should start from this bound. Against the
+  same machine's root without count rows (801,882,800; 801,982,800 after the reduced-cost step) the
+  rows add 4,643,292, 28.1% of the root gap, for 0.7% more CPU (28,876 s against 28,677; 2.0% more
+  in the phase). That is the measured cost of the wide search at the root, one process on the
+  machine. 66,663 count rows found in 31 separations, 12,459 active at the end.
 
 **The two children of the plain pilot, from the `10000:6:1000` root (the Mac, Dec 21, the two side
 by side; `coarsecuts/impl/results/mac_tai80b_wide.txt`):**
