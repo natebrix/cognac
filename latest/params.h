@@ -37,6 +37,7 @@
 #define PARAMS_H
 
 #include <string>
+#include <vector>
 #include <iosfwd>
 #include "util.h"
 #include "settings.h"
@@ -63,8 +64,16 @@ struct SBBlock {
 // Read the version-2 params file `path`: its [settings] into the registry
 // (settings.h; a flag's value stays), its blocks resolved into params[0 ..
 // nblock-1] in file order (BNBParameters, util.h). Prints the blocks. Exits
-// 2 with the file and line on any error.
-void params_read(const char *path, BNBParameters *&params, int &nblock);
+// 2 with the file and line on a format error. With no instance (n = 0),
+// --print-settings hashes the geometry files without checking their indices.
+void params_read(const char *path, BNBParameters *&params, int &nblock, int n = 0);
+
+// Original indices on cut.side. The cut phase maps these to each node.
+struct CutGeometry {
+  std::vector<std::vector<int>> regions, clusters;
+  int auto_clusters = 0;
+};
+const CutGeometry &params_cut_geometry();
 
 // The index of the block a node takes: the first whose condition it meets,
 // at `depth` with relative gap `gap` (NaN, before an incumbent: above every

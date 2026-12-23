@@ -592,14 +592,15 @@ bool settings_check_record(const std::string &record, std::string &why)
   return false;
 }
 
-std::string settings_hash_file(const char *path)
+std::string settings_hash_file(const char *path, std::string &bytes)
 {
   FILE *f = fopen(path, "rb");
   if (!f) return "";
-  std::string bytes;
+  bytes.clear();
   char buf[65536];
   size_t n;
   while ((n = fread(buf, 1, sizeof buf, f)) > 0) bytes.append(buf, n);
+  const bool failed = ferror(f);
   fclose(f);
-  return hex64(fnv1a(bytes));
+  return failed ? "" : hex64(fnv1a(bytes));
 }

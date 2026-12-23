@@ -10,7 +10,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
 #include <iostream>
 #include <map>
 #include <set>
@@ -64,11 +63,14 @@ const char *V1_MESSAGE = "a version-2 params file is a list of sections, and thi
 
 std::vector<Section> parse(const char *path)
 {
-  std::ifstream f(path);
-  if (!f) {
+  std::string text;
+  const std::string hash = settings_hash_file(path, text);
+  if (hash.empty()) {
     std::cerr << "error: cannot open parameters file [" << path << "]" << std::endl;
     exit(1);
   }
+  settings_set("par.hash", hash, SRC_PAR);
+  std::istringstream f(text);
   std::vector<Section> out;
   std::set<std::string> names;
   bool settings_seen = false;
@@ -218,6 +220,7 @@ struct Resolved {
   std::map<std::string, DNNBlock *> dnn;
   std::map<std::string, SBBlock *> sb;
   int anchor = -1;
+  CutGeometry geometry;
 };
 Resolved R;
 
@@ -366,6 +369,62 @@ std::string rule_text(const BNBParameters &b)
   return o;
 }
 
+// Geometry is run-wide. Hash the original bytes (including comments) for
+// checkpoint identity and keep the parsed sets for every cut phase.
+void read_sets(const char *key, int n, bool disjoint, std::vector<std::vector<int>> &sets)
+{
+  const char *path = setting_s(key);
+  if (!*path) return;
+  std::string bytes;
+  const std::string hash = settings_hash_file(path, bytes);
+  if (hash.empty()) fail(0, std::string(key) + ": cannot read " + path);
+  settings_set((std::string(key) + ".hash").c_str(), hash, SRC_PAR);
+  if (!n) return;
+
+  std::istringstream input(bytes);
+  std::vector<char> seen(n);
+  std::string line;
+  int lineno = 0;
+  while (std::getline(input, line)) {
+    lineno++;
+    const auto comment = line.find('#');
+    if (comment != std::string::npos) line.resize(comment);
+    const std::string where = std::string(key) + ": " + path + " line " + std::to_string(lineno) + ": ";
+    std::vector<int> group;
+    const char *p = line.c_str();
+    while (p != line.data() + line.size()) {
+      if (std::isspace((unsigned char)*p)) { ++p; continue; }
+      char *end;
+      const long x = strtol(p, &end, 10);
+      if (p == end) fail(0, where + "not an index: " + p);
+      if (x < 0 || x >= n) fail(0, where + "index " + std::to_string(x) + " is outside 0.." + std::to_string(n - 1));
+      if (disjoint && seen[x]) fail(0, where + "duplicate index " + std::to_string(x) + " (clusters must be disjoint)");
+      seen[x] = 1;
+      group.push_back((int)x);
+      p = end;
+    }
+    if (!group.empty()) sets.push_back(std::move(group));
+  }
+  if (disjoint && sets.size() < 2)
+    fail(0, std::string("cut.clusters: need at least 2 disjoint clusters in ") + path);
+  if (sets.empty()) fail(0, std::string("cut.regions: no regions in ") + path);
+}
+
+void read_geometry(int n, CutGeometry &g)
+{
+  read_sets("cut.regions", n, false, g.regions);
+  const char *clusters = setting_s("cut.clusters");
+  if (strncmp(clusters, "auto:", 5) == 0) {
+    char *end;
+    long k = strtol(clusters + 5, &end, 10);
+    if (*end || k < 2 || k > INT_MAX || (n > 0 && k > n))
+      fail(0, std::string("cut.clusters: expected auto:K with 2 <= K <= n, got '") + clusters + "'");
+    g.auto_clusters = (int)k;
+  } else {
+    read_sets("cut.clusters", n, true, g.clusters);
+  }
+}
+
 }  // namespace
 
 // the canonical form the settings hash covers: each block's condition and the values that act
@@ -386,7 +445,7 @@ std::string params_canonical()
 }
 
 
-void params_read(const char *path, BNBParameters *&params, int &nblock)
+void params_read(const char *path, BNBParameters *&params, int &nblock, int n)
 {
   file_name = path;
   const std::vector<Section> secs = parse(path);
@@ -578,6 +637,7 @@ void params_read(const char *path, BNBParameters *&params, int &nblock)
   params = new BNBParameters[nblock];
   for (int k = 0; k < nblock; k++) params[k] = R.blocks[k];
   settings_set_blocks(params_canonical());
+  read_geometry(n, R.geometry);
 }
 
 int params_select(const BNBParameters *params, int nblock, int depth, double gap)
@@ -590,6 +650,7 @@ int params_select(const BNBParameters *params, int nblock, int depth, double gap
   return nblock - 1;   // (the reader makes the last block the catch-all)
 }
 
+const CutGeometry &params_cut_geometry() { return R.geometry; }
 int params_dnn_anchor() { return R.anchor; }
 const DNNBlock *params_ext_dnn() { return &R.ext; }
 

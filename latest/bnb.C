@@ -1965,55 +1965,10 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  if (!dnn_fathomed && cut_zone > 0 && save && save->m == m && r.lb > -HUGE_VAL &&
 	      (inc - DELTA) - r.lb <= cut_zone * std::max(1.0, fabs(inc))) {
 	    DNNCutParams cp;
-	    // every value from the settings registry (settings.C has the ranges
-	    // and one-line descriptions; the defaults are DNNCutParams's)
-	    // cut.regions = FILE: arbitrary regions, one per line, original indices of cut.side
-	    // (experiments/bound_lab/regions: the cluster and line-prefix regions of tai*b)
-	    {
-	      static const std::vector<std::vector<int>> region_sets = [] {
-	        std::vector<std::vector<int>> out;
-	        const char *e = setting_s("cut.regions");
-	        if (!*e) return out;
-	        FILE *f = fopen(e, "r");
-	        if (!f) { std::cerr << "cut.regions: cannot read " << e << std::endl; exit(2); }
-	        char line[1 << 14];
-	        while (fgets(line, sizeof line, f)) {
-	          if (char *h = strchr(line, '#')) *h = 0;
-	          std::vector<int> r; char *q = line;
-	          for (;;) { char *end; long x = strtol(q, &end, 10); if (end == q) break; r.push_back((int)x); q = end; }
-	          if (!r.empty()) out.push_back(r);
-	        }
-	        fclose(f);
-	        if (out.empty()) { std::cerr << "cut.regions: no regions in " << e << std::endl; exit(2); }
-	        return out;
-	      }();
-	      cp.regions = region_sets;
-	    }
-	    // cut.clusters = FILE or auto:K: disjoint cluster partition on cut.side
-	    {
-	      static const std::pair<int, std::vector<std::vector<int>>> cluster_cfg = [] {
-	        std::pair<int, std::vector<std::vector<int>>> out = {0, {}};
-	        const char *e = setting_s("cut.clusters");
-	        if (!*e) return out;
-	        if (strncmp(e, "auto:", 5) == 0) {
-	          out.first = atoi(e + 5);
-	          return out;
-	        }
-	        FILE *f = fopen(e, "r");
-	        if (!f) { std::cerr << "cut.clusters: cannot read " << e << std::endl; exit(2); }
-	        char line[1 << 14];
-	        while (fgets(line, sizeof line, f)) {
-	          if (char *h = strchr(line, '#')) *h = 0;
-	          std::vector<int> r; char *q = line;
-	          for (;;) { char *end; long x = strtol(q, &end, 10); if (end == q) break; r.push_back((int)x); q = end; }
-	          if (!r.empty()) out.second.push_back(r);
-	        }
-	        fclose(f);
-	        return out;
-	      }();
-	      cp.auto_clusters = cluster_cfg.first;
-	      cp.clusters = cluster_cfg.second;
-	    }
+	    const CutGeometry &geometry = params_cut_geometry();
+	    cp.regions = geometry.regions;
+	    cp.clusters = geometry.clusters;
+	    cp.auto_clusters = geometry.auto_clusters;
 	    cp.side = (int)setting_i("cut.side");
 	    dnn_cut_params(*db, cp);   // the block's: limits, stops, the CP-ADMM form
 	    cp.trace_hist = dnn_trace && dnn_trace_hist;
