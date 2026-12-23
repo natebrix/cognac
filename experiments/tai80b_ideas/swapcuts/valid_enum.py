@@ -138,7 +138,7 @@ def run(solver, folder, costs, ub, side, cp, swap, rc, eff=None, hyper=None):
             stats["phases"] += 1
             stats["active"] += int(m.group(1))
             stats["rows"] += int(m.group(2))
-        m = re.search(r" hyper (\d+) active (\d+)", line)
+        m = re.search(r" hyper (\d+) (?:hyper_)?active (\d+)", line)
         if m:
             stats["hyper_rows"] += int(m.group(1))
             if int(m.group(1)):

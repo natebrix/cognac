@@ -144,7 +144,7 @@ def main():
                 c = re.search(r"\| cut 1 best (\S+)", line)
                 if c:
                     vals.append(float(c.group(1))); tot["phases"] += 1
-                h = re.search(r" hyper (\d+) active (\d+)", line)
+                h = re.search(r" hyper (\d+) (?:hyper_)?active (\d+)", line)
                 if h:
                     tot["rows"] += int(h.group(1)); tot["active"] += int(h.group(2))
                 k = re.search(r" kept4 (\d+)", line)

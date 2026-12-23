@@ -25,7 +25,7 @@ def run(prefix, maxdepth):
         if m: inh += int(m.group(1))
         m = re.search(r"iters (\d+) cpu ([\d.]+)", b)
         if m: ph += 1; itc += int(m.group(1)); cpuc += float(m.group(2))
-        m = re.search(r"hyper (\d+) active (\d+)", b)
+        m = re.search(r"hyper (\d+) (?:hyper_)?active (\d+)", b)
         if m: sep += int(m.group(1)); act += int(m.group(2))
     log = open(prefix + ".log").read()
     t = re.search(r"Total Time: ([\d.]+)", log)

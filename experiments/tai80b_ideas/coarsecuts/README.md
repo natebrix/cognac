@@ -298,7 +298,9 @@ today's solver): at each separation of the phase, also up to K rows on 4 to S me
    members and k = 2: 15 pairs + 6 linear terms of size <= 3 + the constant 3), equal to 7 for a
    triangle. The right-hand side k(k+1)/2 is a small integer, exact in double.
 5. **Reporting.** The DNN trace gains ` kept4 N` (inherited rows of 4+ members, only when N > 0)
-   and ` hyper R active A` (only when the setting is on). The log's `settings 105 hash` line
+   and ` hyper R hyper_active A` when the setting is on. Of the R count rows, A have positive
+   multipliers. Earlier traces used `hyper R active A`, repeating the `active` key for the
+   full cut pool. The readers accept both formats. The log's `settings 105 hash` line
    counts three more settings (108, with the swap rows' two). As first written the patch also
    changed the hash with the setting unset, so that earlier state files resumed only with
    `--allow-settings-change`; since Dec 21 `cut.hyper` unset (and `cut.swap = 0` with its
