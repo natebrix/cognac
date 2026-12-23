@@ -91,7 +91,7 @@ def main():
         code, text = solve(solver, recipe(tmp, "t", {"cut.hyper": ROWS["cut.hyper"] + ":200"}), tmp,
                            ["-d", "0", "-o", os.path.join(tmp, "h.state")], trace=tr)
         lines = open(tr).read() if os.path.exists(tr) else ""
-        expect(code == 0 and re.search(r" hyper [1-9]\d* active \d+", lines) is not None and settings_hash(text) != h["hyper"],
+        expect(code == 0 and re.search(r" hyper [1-9]\d* hyper_active \d+", lines) is not None and settings_hash(text) != h["hyper"],
                "cut.hyper = K:S:T separates rows at the root, under its own hash")
         for text_ in ["300:6:", "300:6:0", "300:6x"]:
             code, text = solve(solver, recipe(tmp, "bad", {"cut.hyper": text_}), tmp, ["-d", "0"])
@@ -102,7 +102,7 @@ def main():
         code, text = solve(solver, on, tmp, trace=tr, check=True)
         lines = open(tr).read() if os.path.exists(tr) else ""
         expect(code == 0 and best(text) == OPT, f"both set, pool check: ends on {OPT} (exit {code}, {best(text)})")
-        for mark in [r" hyper \d+ active \d+", r" swap \d+/\d+", r" kept4 \d+", r" kept_swap \d+"]:
+        for mark in [r" hyper \d+ hyper_active \d+", r" swap \d+/\d+", r" kept4 \d+", r" kept_swap \d+"]:
             expect(re.search(mark, lines) is not None, f"both set: the DNN trace has '{mark}'")
 
         # a depth-2 state with both set, resumed with both set and with both unset
