@@ -11,6 +11,8 @@ See [RUNNING.md](RUNNING.md) for how to build, run, and benchmark the branch-and
 Start new work from **`main`**. The [solver integration notes](docs/solver_integration.md)
 cover the sko49 recipe, optional cuts, and how to resume runs from earlier builds.
 
+[Follow one node through the solver](docs/architecture.md) from the nug12 root to a saved frontier.
+
 ## Archived branches
 
 Each annotated tag preserves the last commit of the branch named after the `archive/` prefix.
