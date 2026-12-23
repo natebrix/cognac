@@ -179,6 +179,35 @@ esac
         self.assertNotIn("0:2", data)
         self.assertNotIn("pid", data)
 
+    def test_live_probes_with_hyper_cuts(self):
+        trace = self.export / "dnn.txt.gz"
+        legacy = ("pid 1 depth 2 fixes 0:2 1:0 | first lb 9 | cut 1 best 9 rounds 1 iters 100 "
+                  "cpu 1 status limit cp 1 active 12 stalled 0 gaveup 0 hyper 7 active 3 "
+                  "swap 1/2 frozen 9 probe10 0 probe50 0 probe_hit 100 probe_cpu 0.2 "
+                  "probe100 42 leaves100 0 cpu100 0.2 ready100 1 | cutoff 10\n")
+        current = legacy.replace("hyper 7 active", "hyper 7 hyper_active")
+        for bad in (legacy.replace("probe_hit 100", "probe_hit 100 probe_hit 100"),
+                    legacy.replace("active 3", "active 3 active 4"),
+                    legacy.replace("hyper 7", "other 7"),
+                    legacy.replace("probe_hit 100", "probe_hit 250"),
+                    legacy.replace("ready100 1", "ready100 0")):
+            with gzip.open(trace, "wt") as out:
+                out.write(bad)
+            result = self.finish(RUN, "--collected", "--push", success=False)
+            self.assertIn("DNN line 1", result.stderr)
+            self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
+        with gzip.open(trace, "wt") as out:
+            out.write("pid 1 depth 1 fixes 0:2 | first lb 9 | cut 0\n" * 22)
+            out.write(legacy)
+            out.write(current)
+        self.finish(RUN, "--collected", "--push")
+        report = self.git("show", f"HEAD:{RECORD}/live.txt")
+        self.assertEqual(report.splitlines()[-1].split(),
+                         ["total", "2", "2", "0", "0", "84", "0.400000", "0.000000"])
+        data = self.git("show", f"HEAD:{RECORD}/live_progress.csv")
+        rows = list(csv.DictReader(data.splitlines()))
+        self.assertEqual([(r["node"], r["outcome"]) for r in rows], [("23", "cutoff"), ("24", "cutoff")])
+
     def test_probe_cutoff_before_update(self):
         with gzip.open(self.export / "dnn.txt.gz", "at") as out:
             trace = ("frozen_cutoff 10000 frozen_hit 0 frozen_cpu 0.1 frozen_best 9950 "
