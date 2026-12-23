@@ -38,7 +38,7 @@ OBJS = qpbnd.o qpbnd2.o dlap.o qap.o assign.o link1.o \
 all:    bnb
 
 clean:
-	rm -f *.o *.d *~ a.out dnntest dnncontinuation lapack_failure mixed_projection rcbound_test rcbound_packed_test
+	rm -f *.o *.d .build-cxx .build-cc .build-lapack *~ a.out dnntest dnncontinuation lapack_failure mixed_projection rcbound_test rcbound_packed_test
 
 .C.o:	
 	$(CPP) $(CFLAGS) $(INCLUDES) -c $<
@@ -58,7 +58,6 @@ bnb:	$(OBJS) $(DNN_OBJ) driver.o
 # faster than the reference LAPACK. Otherwise the system liblapack.so.3 /
 # libblas.so.3 are linked. Override both with e.g.
 #   make dnntest DNN_LAPACK="-lopenblas" DNN_LAPACK_DEFS="-DDNN_OPENBLAS"
-# Run make clean after switching: dnn.o depends on DNN_LAPACK_DEFS.
 PYTHON ?= python3
 UNAME_S := $(shell uname -s)
 OPENBLAS32_DIR = $(shell $(PYTHON) -c "import scipy_openblas32 as o; print(o.get_lib_dir())" 2>/dev/null)
@@ -92,6 +91,21 @@ dnntest.o: dnntest.C dnn.h
 
 dnntest: $(OBJS) $(DNN_CORE) dnntest.o
 	$(CPP) $(CFLAGS) $(OBJS) $(DNN_CORE) dnntest.o -o dnntest $(LDLIBS) $(DNN_LAPACK)
+
+# The .d files track headers, but changes to HAVE_DNN and the LAPACK
+# symbol prefix also affect existing objects. Keep their names unchanged
+# for experiments that link them. Touch a stamp only when its value changes.
+.PHONY: FORCE
+.build-cxx: config = $(CPP) $(CFLAGS) $(INCLUDES)
+.build-cc: config = $(CC) $(AMX_FLAGS)
+.build-lapack: config = $(DNN_LAPACK_DEFS) $(DNN_LAPACK)
+.build-cxx .build-cc .build-lapack: FORCE
+	@value='$(subst ','"'"',$(config))'; \
+	test -f $@ && test "$$(cat $@)" = "$$value" || printf '%s\n' "$$value" > $@
+
+$(OBJS) driver.o dnntest.o $(filter-out amx_gemm.o,$(DNN_CORE)): .build-cxx
+amx_gemm.o: .build-cc
+dnn.o: .build-lapack
 
 -include $(wildcard *.d)
 

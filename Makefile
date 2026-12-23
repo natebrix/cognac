@@ -18,6 +18,8 @@
 #   make paramsv1run   a coordinator run made under git tag params-v1, converted by qapctl params-v2 and finished
 #                      here (~4 min; and builds that tag in a worktree unless V1=DIR names a built checkout;
 #                      AWS=1 PYTHON=VENV/bin/python: on the AWS backend against moto)
+#   make phase1check   offline launch, collection and publication tests
+#   make buildcheck    switch DNN on and off in an isolated build
 #   make clean
 
 PYTHON ?= python3
@@ -29,7 +31,17 @@ all: solver
 solver:
 	$(MAKE) -C latest
 
-test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 rcboundcheck rows
+test: bruteforce resume parallel coord guide node-restart monitor settings-doc params regression estimate sb rule10 rcboundcheck rows phase1check
+
+.PHONY: phase1check buildcheck
+phase1check:
+	$(PYTHON) tests/phase1_start_test.py
+	$(PYTHON) tests/phase1_collect_test.py
+	$(PYTHON) tests/phase1_finish_test.py
+
+# A separate target because it builds the solver in both configurations.
+buildcheck:
+	$(PYTHON) tests/build_modes_test.py
 
 bruteforce: solver
 	$(PYTHON) tests/brute_force.py
