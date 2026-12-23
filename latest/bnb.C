@@ -192,7 +192,7 @@ static std::string trace_fixes(const QAPAssignment &a)
 
 static void node_trace(const char *file, const QAPAssignment &a, char outcome,
 		       double qpb, double dnn, double cut, double cutoff, double t0,
-		       int rule = 0, bool row = true, int line = 0, int kids = 0)
+		       int rule = 0, BranchLine line = {}, int kids = 0)
 {
   char vq[32] = "-", vd[32] = "-", vc[32] = "-", vu[32] = "-", vr[16] = "-", vl[16] = "-", vk[16] = "-";
   if (!std::isnan(qpb)) snprintf(vq, sizeof vq, "%.4f", qpb);
@@ -201,7 +201,7 @@ static void node_trace(const char *file, const QAPAssignment &a, char outcome,
   if (cutoff < 1e99) snprintf(vu, sizeof vu, "%.4f", cutoff);   // (1e100 or inf before an incumbent)
   if (outcome == 'B') {
     snprintf(vr, sizeof vr, "%d", rule);
-    snprintf(vl, sizeof vl, "%c%d", row ? 'r' : 'c', line);
+    snprintf(vl, sizeof vl, "%c%d", line.row ? 'r' : 'c', line.index);
     snprintf(vk, sizeof vk, "%d", kids);
   }
   double cpu = (clock() - t0) / CLOCKS_PER_SEC;
@@ -296,13 +296,12 @@ struct NodeRC {
 
   // Work in reduceQAP order, independently of the region side. Only
   // process children left after ordinary branching and any sb.reuse.
-  void screen(const QAPAssignment &parent, QAPAssignment *kid, int &kids, int &kept,
+  void screen(const QAPAssignment &parent, BranchLine choice, QAPAssignment *kid, int &kids, int &kept,
               int m, int visits, bool use_witness, QAP *q, QAPSolution *solution) {
     if (!ready || visits <= 0 || !kids || kids > m || m > RCBound::max_free) return;
     const clock_t t = clock();
-    bool row;
-    int line;
-    branch_last_line(row, line);
+    const bool row = choice.row;
+    const int line = choice.index;
     if (line < 0 || line >= parent.n) return;
     children = kids;
     using Status = RCBound::ChildStatus;
@@ -2095,6 +2094,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 
       kids = 0;
       importance = 1.0;  // no sampling weight if the node closes or screening removes every child
+      BranchLine choice;
       char fate;   // for the node trace
 
       /*
@@ -2145,8 +2145,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	branch_set_dnn_marginals(dnn_xbar.empty() ? NULL : dnn_xbar.data(), m);
 	branch_set_dnn_ycov(dnn_ycov_r.empty() ? NULL : dnn_ycov_r.data(), dnn_ycov_c.empty() ? NULL : dnn_ycov_c.data(), m);
 #endif
-	branch(q, node, X, U, kid, kids, bound,
-	       qpbp, bp, loc_in_row, loc_kept);
+	choice = branch(q, node, X, U, kid, kids, bound,
+	                qpbp, bp, loc_in_row, loc_kept);
 	fate = 'B';
 #ifdef HAVE_DNN
 	branch_set_dnn_marginals(NULL, 0);
@@ -2156,9 +2156,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  // at the cutoff, which the incumbent can only lower) is not created, and counts with the children
 	  // eliminated at branching; the others start from the bound they reached there, a certified lower
 	  // bound like the one they inherit. Only on the line strong branching chose, as branch() took it.
-	  bool row;
-	  int line;
-	  branch_last_line(row, line);
+	  const auto [row, line] = choice;
 	  if (row == sb_row && line == sb_index) {
 	    int w = 0;
 	    for (i = 0; i < kids; i++) {
@@ -2173,11 +2171,11 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    kids = w;
 	  }
 	}
-	rc.screen(node, kid, kids, loc_kept, m, rc_child_visits, rc_child_witness, q, s);
+	rc.screen(node, choice, kid, kids, loc_kept, m, rc_child_visits, rc_child_witness, q, s);
 	if (db && kids >= 3 && std::isfinite(cut_lb) && db->v.i("dnn.packet_geo")) {
 	  DNNParams gp;
 	  dnn_solver_params(*db, gp);
-	  geo_screen(q->A, *qr, node, warm, kid, kids, loc_kept, s->getObjective() - DELTA, gp, geo_trace);
+	  geo_screen(q->A, *qr, node, choice, warm, kid, kids, loc_kept, s->getObjective() - DELTA, gp, geo_trace);
 	}
 	if (rc.child_updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	  guide_return = true;
@@ -2304,11 +2302,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  stats->anotherFathom(node.depth);
       }
       if (trace) {
-	bool row;
-	int line;
-	branch_last_line(row, line);
 	node_trace(trace, node, fate, bound, dnn_lb, cut_lb, s->getObjective() - DELTA,
-		   stats->ier_start_time, strat, row, line, kids);
+		   stats->ier_start_time, strat, choice, kids);
       }
 #ifdef HAVE_DNN
       if (geo_trace) { fputc('\n', geo_trace); fclose(geo_trace); }

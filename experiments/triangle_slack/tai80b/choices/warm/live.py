@@ -33,13 +33,13 @@ def inject(folder):
         fprintf(stderr,"cell %d:%d %.9f\\n",i,j,U->me[di][dj]+bound);
       if (size_score)
 \tla_cells.push_back({di, dj,'''),
-            ('  last_line_row = chose_row;', '''
+            ('  const BranchLine line{chose_row, row_in_assign};', '''
   if (!assign.nfix && getenv("ROOT_LINE")) {
     const char *p=getenv("ROOT_LINE");
     chose_row = *p=='r';
     row_in_assign = row_in_U = atoi(p+1);
   }
-  last_line_row = chose_row;''')],
+  const BranchLine line{chose_row, row_in_assign};''')],
         'bnb.C': [
             ('      sh = shortfall(rr.lb, fath);', '''      sh = shortfall(rr.lb, fath);
       fprintf(stderr, "probe %d:%d %.9f %.6f %d %d\\n", frow[a], fcol[b],

@@ -4,12 +4,6 @@
 /*
 ============================================================
 
-void branch(QAP *qap,QAPAssignment &assign,MAT *X,MAT *U,
-	    QAPAssignment *child, int &kids,
-	    double bound, double opt,
-	    int maxier_br,int use_best,int how,bool use_J3,
-	    int &loc_in_row, int &loc_kept);
-
 Notes:
    The basic procedure is:
        1) choose a row i (or column j) on which to branch.
@@ -188,22 +182,23 @@ void branch_set_dnn_marginals(const double *x, int m);
 // ||Y_(ij),: - x_ij x||_2^2 by local row and column, or NULL when none.
 // Set by bnb() before branch() and cleared after.
 void branch_set_dnn_ycov(const double *row, const double *col, int m);
-// The line the last branch() call branched on: a row (facility) when row is
-// true, else a column (location), by its original index. For bnb.C's node
-// trace (QAP_NODE_TRACE): with no children left the kids cannot tell.
-void branch_last_line(bool &row, int &index);
 // The children a branching node may create, as select() decides them. col_child[c], for each
 // original column c: whether a row's child may take it (the columns of J1 at the root and of J3
 // under a path in J2; every column once no symmetry is left). Returns whether the node may branch
 // on a column at all (only with no symmetry left). For DNN strong branching (bnb.C, sb.*).
 bool branch_children(const QAPAssignment &assign, std::vector<char> &col_child);
 
-// branching functions
-void branch(QAP *qap,QAPAssignment &assign,MAT *X,MAT *U,
-            QAPAssignment *child, int &kids,
-            double bound, QPBParameters *qpbp,
-	    BranchParameters *bp,
-            int &loc_in_row, int &loc_kept);
+// A row (facility) or column (location), in original indices. Return the
+// choice even if every child is eliminated, so the node trace records it.
+struct BranchLine {
+  bool row = true;
+  int index = -1;
+};
+
+BranchLine branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
+                  QAPAssignment *child, int &kids,
+                  double bound, QPBParameters *qpbp, BranchParameters *bp,
+                  int &loc_in_row, int &loc_kept);
 
 bool read_symmetry(const char *filename, int n);   // exits on a malformed file
 void write_symmetry(std::ostream &out);           // parsed restrictions for checkpoint identity

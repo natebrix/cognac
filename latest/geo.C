@@ -56,15 +56,14 @@ GeoKind geo_select(const MAT *A, bool row, const std::vector<int> &ids,
 
 // With the branching line already chosen and RC finished, test one union
 // of surviving children. Only a certificate for the entire union prunes.
-void geo_screen(const MAT *A, const QAP &reduced, const QAPAssignment &node,
+void geo_screen(const MAT *A, const QAP &reduced, const QAPAssignment &node, BranchLine choice,
                 const WarmStart *warm, QAPAssignment *kid, int &kids, int &kept,
                 double cutoff, DNNParams par, FILE *trace)
 {
   if (kids < 3 || !warm || !warm->dnn || warm->dnn_pool.empty()) return;
   const auto begin = std::clock();
-  bool row;
-  int line;
-  branch_last_line(row, line);
+  const bool row = choice.row;
+  const int line = choice.index;
   const int n = node.n, m = n - node.nfix;
   const auto &start = *static_cast<const DNNWarm *>(warm->dnn);
   const size_t dim = size_t(m) * m + 1;

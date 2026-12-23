@@ -95,11 +95,11 @@ bounds = qpb100
   }
   fflush(stdout);
 """ + src[f:]
-    hook = '  last_line_row = chose_row;'
+    hook = '  const BranchLine line{chose_row, row_in_assign};'
     assert body.count(hook) == 1
     body = body.replace(hook, """
   if (!assign.nfix) { chose_row=true; row_in_U=row_in_assign=6; }
-  else { kids=loc_in_row=loc_kept=0; return; }
+  else { kids=loc_in_row=loc_kept=0; return {chose_row, row_in_assign}; }
 """ + hook)
     (folder/'branch.C').write_text(body)
 

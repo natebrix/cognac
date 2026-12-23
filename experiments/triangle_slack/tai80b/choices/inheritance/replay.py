@@ -29,21 +29,22 @@ def inject(work):
         ('if (assign.nfix < 2) {', 'if (getenv("ORDER_ROWS") && assign.nfix < 2) {'),
         ('kr = kc = (shortlist_mode == 2) ? 1 : xbar_lines_per_side();',
          'kr = kc = assign.nfix ? xbar_lines_per_side() : 2;'),
-        ('  last_line_row = chose_row;', """
+        ('  const BranchLine line{chose_row, row_in_assign};', """
   if (!assign.nfix && getenv("ROOT_LINE")) {
     const char *p = getenv("ROOT_LINE");
     chose_row = *p=='r';
     row_in_assign = row_in_U = atoi(p+1);
   }
-  last_line_row = chose_row;""")]
+  const BranchLine line{chose_row, row_in_assign};""")]
     for start, new in edits:
         check(source.count(start) == 1, start)
         source = source.replace(start, new)
     f.write_text(source)
     f = work / 'bnb.C'
     source = f.read_text()
-    check(source.count('delete cut_state;')==1, 'Review saved Y')
-    source = source.replace('delete cut_state;', '''delete cut_state;
+    anchor = 'if (export_cut_state && !dnn_fathomed) *save = std::move(cut_state);'
+    check(source.count(anchor) == 1, 'Review saved Y')
+    source = source.replace(anchor, anchor + '''
           if (!node.depth && !atoi(getenv("TEST_DEPTH")) && save) {
             const int size = m*m;
             if (int(dnn_xbar.size()) != size || save->Y.size()!=size_t(size+1)*(size+1)) exit(3);
