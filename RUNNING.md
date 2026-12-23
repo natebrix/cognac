@@ -164,6 +164,12 @@ default changes it, and the blocks as `--print-blocks` prints them.
   params file with a `[settings]` section. `QAP_ALLOW_UNKNOWN=1` makes unknown
   and old names a warning, for bisecting old commits. Other `QAP_*` names
   (`QAP_ROLE`, `QAP_BUCKET`, ...) belong to the launchers and are not checked.
+- **Check a cut schedule before launching** with
+  `latest/bnbdrv --print-settings -p file.par`. The solver checks every field
+  of a compound cut setting, including optional fields. For example,
+  `cut.cp_sweeps = 2` uses one pass and `2:3` requests three. Both `2:`
+  and `2:3x` are errors. For `cut.grid`, both dimensions must be positive.
+  Padding the grid is fine, as in a 4 by 5 grid for nug17.
 - **State files carry the record** (`QAP-STATE 8`: the hash and the entries
   set away from their defaults). `-r` refuses a file whose hash differs from
   the run's own settings, printing both records, unless
