@@ -281,8 +281,6 @@ double init_ST(MAT *A,MAT *B,MAT *C,
   M_FREE(S1);  M_FREE(T1);  
   //printf("%f\n", w->ve[0]);
   //printf("%f\n", shift);
-  //nice_array_print(w->ve, n-1);
-  //nice_array_print(u->ve, n-1); // todo
   return shift;
 }
 

@@ -47,7 +47,6 @@ supports the usual arithmetic operations and assignment to 0.
 
 //#define ctr_type int 
 
-//template <class ctr_type>
 class QAPStatistics
 {
 public:
@@ -156,18 +155,10 @@ public:
   double start_time;
   double stop_time;
 
-  static const int DEFAULT=0;
-  static const int LATEX=1;
-
-  void setPrintMode(int mode) { print_mode = mode; };
 private:
-  int print_mode;
   void alloc_dnn_levels();
   void free_dnn_levels();
   void print_dnn_levels() const;
-  void print_default(std::ostream& outs=std::cout,int print_level=1) const;
-  void print_latex(std::ostream& outs=std::cout,int print_level=1) const;
-  
 };
 
 

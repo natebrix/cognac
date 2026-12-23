@@ -440,46 +440,6 @@ inline void row_sum(const QAPAssignment &assign,int *J3,int J3_dim,
 
 /*
 ============================================================ 
- row_sum_with_sym(assign,J3,J3_dim,U,u_row_sum);
-
-  compute row sums of U, storing result in previously 
-  allocated u_row_sum
-============================================================ 
- */
-inline void row_sum_with_sym(const QAPAssignment &assign,
-				 int *J3,int J3_dim,double opt,
-				 MAT *U,double *u_row_sum)
-{
-  int i,di,j,dj,J3_count;
-
-  di = -1;
-  for(i=0;i<assign.n;i++)
-    {
-      if(assign.p[i] > NONE) continue;
-      di++; // working on row di of U.
-
-      dj = -1; J3_count = 0;
-      for(j=0; (j<assign.n)&&(J3_count < J3_dim); j++) {
-	
-	// count columns not in J3 as a fathom.
-	if(assign.pinv[j] <= NONE) dj++;
-	if(j != J3[J3_count]) {
-	  u_row_sum[di] += opt - assign.bound;
-	  continue;
-	}
-	J3_count++;
-
-	// skip over columns that have already been assigned
-	if(assign.pinv[j] > NONE) continue;
-	
-	
-	u_row_sum[di] += U->me[di][dj];
-      }
-    }
-}
-
-/*
-============================================================ 
  row_col_sums(assign,J3,J3_dim,U,u_row_sum,u_col_sum);
 
   compute row and column sums of U, storing results in 
@@ -1503,7 +1463,6 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
       }
   }
 
-  //nice_array_print(u_sum, m, ',');
   
   // todo: if I want to log, log right here:
   // log everything in u_sum.

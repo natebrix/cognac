@@ -95,7 +95,6 @@ const Setting &setting(const char *name);
 long setting_i(const char *name);
 double setting_d(const char *name);
 const char *setting_s(const char *name);      // the default when unset
-bool setting_given(const char *name);         // source is not the default
 
 // Set an entry from a flag or the par file (validated like the
 // environment; exits 2 on a bad value). SRC_PAR yields to SRC_FLAG.

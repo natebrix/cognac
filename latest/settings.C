@@ -389,7 +389,6 @@ const Setting &setting(const char *name)
 long setting_i(const char *name) { return setting(name).i; }
 double setting_d(const char *name) { return setting(name).d; }
 const char *setting_s(const char *name) { return setting(name).text.c_str(); }
-bool setting_given(const char *name) { return setting(name).src != SRC_DEFAULT; }
 
 void settings_set(const char *name, const std::string &value, SettingSource src)
 {

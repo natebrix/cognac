@@ -85,34 +85,6 @@ void ins_sort_descending(double *v, int *order, int n)
     }
 }
 
-void nice_array_print(double *d, int n, char delim)
-{
-  for (int j = 0; j < n; j++) {
-    printf("%.3f%c",d[j], delim);
-  }
-  std::cout << std::endl;
-}
-
-
-void nice_matrix_print(double **d, int m, int n)
-{
-  for(int i = 0; i < m; i++) {
-    for(int j = 0; j < n; j++) {
-      printf("%.2f ",d[i][j]);
-    }
-    std::cout << std::endl;
-  }
-  std::cout << std::endl;
-}
-
-void nice_int_array_print(int *d,int n)
-{
-  for(int j=0; j<n; j++) {
-    printf("%2d ",d[j]);
-  }
-  std::cout << std::endl;
-}
-
 // return true if item occurs in the array list, false otherwise.
 bool find(int *list, int n, int item)
 {

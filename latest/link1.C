@@ -1,8 +1,4 @@
-// FILE: link1.cxx
-// IMPLEMENTS: The ten functions of the linked list toolkit (see link1.h)
-
-#include <assert.h>    // Provides assert
-#include <stdlib.h>    // Provides NULL and size_t
+#include <cstddef>
 #include "link1.h"
 
 void list_head_insert(Node*& head_ptr, const Node::Item& entry)
@@ -25,17 +21,7 @@ void list_head_remove(Node*& head_ptr)
     delete remove_ptr;
 }
 
-void list_remove(Node* previous_ptr)
-{
-    Node *remove_ptr;
-
-    remove_ptr = previous_ptr->link;
-    previous_ptr->link = remove_ptr->link;
-    delete remove_ptr;
-}
-
 void list_clear(Node*& head_ptr)
-// Library facilities used: stdlib.h
 {
     while (head_ptr != NULL)
         list_head_remove(head_ptr);

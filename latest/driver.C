@@ -640,7 +640,6 @@ int main(int argc, char *argv[])
   }
   
   stats = new QAPStatistics(n, c->nlevel);
-  //  stats->setPrintMode(QAPStatistics<qs_int>::LATEX);
 
   // Setup the initial state of the stack. 
 

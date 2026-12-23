@@ -141,9 +141,6 @@ void print_time(std::ostream &outs=std::cout);
 void ins_sort_ascending(double *v, int *order, int n);
 void ins_sort_descending(double *v, int *order, int n);
 
-void nice_array_print(double *d, int n, char delim= ' ');
-void nice_int_array_print(int *d,int n);
-void nice_matrix_print(double **d, int m, int n);
 bool find(int *list, int n, int item);
 
 inline double computeRelativeGap(double opt,double root,double bnd)
@@ -227,17 +224,6 @@ void copy_array(T *d,T *x,int m)
   y = x; z = d;
   for(int i=0;i<m;i++)
     (*y++) = (*z++);
-}
-
-// return true if first m elements of a and b are equal.
-// assumes != operator defined for class T.
-template <class T>
-bool equal_array(T *a,T *b,int m)
-{
-  for(int i=0;i<m;i++)
-    if(*a++ != *b++)
-      return false;
-  return true;
 }
 
 #endif
