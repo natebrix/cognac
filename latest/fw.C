@@ -23,7 +23,6 @@
 
 //#define PRINT
 
-//extern stopwatch s_lap, s_dir;
 
 /*****************************************************************/
 /*
@@ -249,8 +248,6 @@ feasible: is the provided X double stochastic and nonnegative?
 status: reason why algorithm terminated
 upbnd:  upper bound on f(X)
 lobnd:  lower bound on f(X)
-scaling: scale LAPs by this amount (if necessary...we only scale
-         if the LAP solver requires integer input)
 save_best: keep the best lower bound, which might not be the last
            lower bound computed.  better bnd quality, more expensive
 
@@ -271,7 +268,7 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
 	int *xstar,double &C_X, double &G_X,
 	int n,int &ier,int startit,int maxit,int maxit_nofathom,double offset,
 	double cutoff,bool &feasible,int &status,
-	double &upbnd, double &lobnd, double scaling,bool save_best,
+	double &upbnd, double &lobnd, bool save_best,
 	bool need_U)
 {
   const double augment_tol = 1.0;        // for LAP code, see dlap.h
@@ -294,19 +291,15 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
 
   for(ier=1;(ier<=maxit)&&(!done);ier++)
     {
-      //      s_lap.go();
       // after the first iteration, start from the previous column prices yt:
       // G only moved by alpha*dG, so they are nearly optimal
       obj = dlap(n,G->me,xstar,inv_xstar,ys,yt,augment_tol,ier > 1);
-      //      s_lap.stop();
 
       // (the search direction is D = X - diag(xstar))
 
       // compute change in gradient
-      //      s_dir.go();
       deltaG_alt2(A->me,B->me,C->me,S->me,T->me,G->me,dG->me,X->me,
 		 xstar,inv_xstar,dG_X,dG_D,n);
-      //      s_dir.stop();
       // printf("%f %f %f %f\n", dG_X, dG_D, S->me[0][0], S->me[0][1]);
       // [G_X was updated at the end of the last iteration]
       // [dG_X was computed by deltaG]
@@ -436,28 +429,19 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
 }
 
 
-// may no longer be necessary.
-double compute_U(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *X,MAT *U1,int n,
-	       bool compute_lapU, double &lapU,double scaling,double offset)
+// Recover a bound and reduced costs from the gradient at the final X.
+double compute_U(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *X,MAT *U1,int n,double offset)
 {
   MAT *G;
-  int **D0;
   int i,j;
   int *p, *ip;
   double *ys, *yt; 
-  int *ys_int, *yt_int; 
   double lower_bound,obj,bound;
 
   G = m_get(n,n);  
   p = new int[n];  ip = new int[n];
-  ys_int = new int[n]; yt_int = new int[n];
   ys = new double[n]; yt = new double[n];
 
-  D0 = new int*[n];
-  for(i=0;i<n;i++)
-    D0[i] = new int[n];
-
-  //  scaling = 50.0;
   gradient(A,B,C,S,T,G,X,n);
 
   // Exact LAP. lap_jv() rounds (int)(G*scaling) toward zero, so for negative
@@ -479,11 +463,6 @@ double compute_U(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *X,MAT *U1,int n,
   M_FREE(G);
   delete [] ip; delete [] p;
   delete [] ys; delete [] yt;
-  delete [] ys_int; delete [] yt_int;
-
-  for(i=0;i<n;i++)
-    delete [] D0[i];
-  delete [] D0;
 
   return lower_bound;
 }
@@ -578,8 +557,6 @@ void try_to_improve(MAT *U_qpb,int *x_U1,double &z_qpb,
 	lam = (z2 - z1 + lam1*d1 - lam2*d2)/(d1 - d2);
 	
 	convex_comb(U_glb,U_qpb,Ulam,lam);
-	
-	// zl = lap_jv(Ulam->me,x_Ulam,slam,tlam,n,scaling);
 	zl = dlap(n,Ulam->me,x_Ulam,temp,slam,tlam);
 	zl = lam*z_glb + (1-lam)*z_qpb + zl;
 

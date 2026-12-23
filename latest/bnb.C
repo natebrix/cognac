@@ -1341,7 +1341,6 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
 }
 #endif
 
-//extern stopwatch s_init,s_fw,s_update,s_lap,s_dir;
 
 
 /*
@@ -1548,8 +1547,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
   bnb_stopped = false;
 
   qpbp = new QPBParameters();
-  qpbp->compute_lapU = false;  
-  qpbp->lapU = 0.0;   qpbp->lap_scale = 1.0;  
   qpbp->save_best = true;
   qpbp->feasible = true;
 
@@ -2165,7 +2162,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	std::map<std::pair<int, int>, SBChild> sb_line;   // sb.reuse: the chosen line's children as bounded there
 	bool sb_chose = false;
 	if (param->sb && dnn_keep)
-	  sb_chose = dnn_strong_branch(q, node, n, m, U, bound + qpbp->lapU, s->getObjective(),
+	  sb_chose = dnn_strong_branch(q, node, n, m, U, bound, s->getObjective(),
 				       std::isnan(cut_lb) ? dnn_lb : cut_lb, *(DNNWarm *)dnn_keep, sb_xbar, sb_ycov_r, sb_ycov_c,
 				       dnn_pool_out, bp, stats, &sb_line, *param->sb, *param->dnn);
 	const bool sb_row = bp->choose_row;
@@ -2193,7 +2190,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	branch_set_dnn_marginals(dnn_xbar.empty() ? NULL : dnn_xbar.data(), m);
 	branch_set_dnn_ycov(dnn_ycov_r.empty() ? NULL : dnn_ycov_r.data(), dnn_ycov_c.empty() ? NULL : dnn_ycov_c.data(), m);
 #endif
-	branch(q, node, X, U, kid, kids, bound + qpbp->lapU,
+	branch(q, node, X, U, kid, kids, bound,
 	       qpbp, bp, loc_in_row, loc_kept);
 	fate = 'B';
 #ifdef HAVE_DNN
@@ -2382,12 +2379,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
     }
 
   // *************** shutdown *************************
-  /*
-  printf("init up fw lap dir [%.4f %.4f %.4f %.4f %.4f]\n",
-	 s_init.elapsed(),s_update.elapsed(),
-	 s_fw.elapsed()-(s_lap.elapsed()+s_dir.elapsed()),
-	 s_lap.elapsed(),s_dir.elapsed());
-  */
 
   if (dive) {
     params->est_factor = factor;

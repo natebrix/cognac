@@ -31,8 +31,6 @@ static const char *qap_version_info = "[cognac]";
 extern double DELTA;
 extern double DELTA_BRANCH;
 
-const double ROLLOVER = 4295.0;
-
 // the branching weights (rules 1, 3 and 4) are the settings branch.weighted and
 // branch.weight (settings.C), read in branch.C
 
@@ -104,7 +102,6 @@ struct BNBParameters
 
   // bound-related ([qpb]):
   int which_bound;         // qpb.kind: QP_BND ... PB_BND
-  bool compute_lapU;       // whether or not to solve LAP(U)
   int maxier_bnd;          // qpb.fw: maximum # Frank-Wolfe iterations
   int maxier_nofathom;     // qpb.fw_giveup: maximum # Frank-Wolfe iterations,
                            //  when we know we can't fathom current node
@@ -126,35 +123,9 @@ struct BNBParameters
   double score_exponent;
 
   BNBParameters() : catch_all(true), dmin(0), dmax(0), gap_gt(0), gap_le(0), which_bound(QP_BND_PARAM),
-    compute_lapU(false), maxier_bnd(0), maxier_nofathom(0), param_step(0), maxier_br(0), rule(0), use_best(0),
+    maxier_bnd(0), maxier_nofathom(0), param_step(0), maxier_br(0), rule(0), use_best(0),
     weighted(true), weight(0.5), xbar_lines(1), la_exp(0), dnn(NULL), sb(NULL), est_factor(1.0), score_exponent(0) {}
 };
-
-// for testing purposes...
-class stopwatch
-{
-public:
-
-  stopwatch() {t_total = 0;};
-  
-  void go() {t_start = clock();};
-  double stop() {t_end = clock(); double d=diff(t_start,t_end); 
-                 t_total +=d; return d;};
-  double elapsed() {return t_total;};
-
-private:
-  double diff(double start_time, double stop_time) {
-    double d = (stop_time - start_time)/CLOCKS_PER_SEC;
-    if(d < 0) d += ROLLOVER;
-    return d;
-  }
-
-  double t_start;
-  double t_end;
-
-  double t_total;
-};
-
 
 inline bool is_qpbnd(bound_t bnd)
 {

@@ -1211,7 +1211,6 @@ void select_ind_max_sum_using_B(QAP *qap,QAPAssignment &assign,
 
 	qpbp->shift = qr->shift;
 	qpbp->feasible = true;
-	qpbp->lap_scale = 1.0;
 
 	if(is_qpbnd(which_bound)) {
 	  init_w0(qr->B,wb,Wb,true);
@@ -1307,7 +1306,6 @@ void select_row_max_sum_using_B(QAP *qap, QAPAssignment &assign,
       
       qpbp->shift = qr->shift;
       qpbp->feasible = true;
-      qpbp->lap_scale = 1.0;
 
       if (is_qpbnd(which_bound)) {
 	init_w0(qr->B, wb, Wb, 1);
@@ -1457,7 +1455,6 @@ void select_row_lookahead(QAP *qap,QAPAssignment &assign,
 
 	qpbp->shift = qr->shift;
 	qpbp->feasible = true;
-	qpbp->lap_scale = 1.0;
 
 	if(is_qpbnd(which_bound)) {
 	  temp = qpbnd2(qr->A,Bs[bi],qr->C,X1,U1,wa,wbs[bi],Wa,Wbs[bi],
@@ -1698,7 +1695,6 @@ void select_ind_lookahead(QAP *qap,QAPAssignment &assign,
       
       qpbp->shift = qr->shift;
       qpbp->feasible = true;
-      qpbp->lap_scale = 1.0;
 
       // This is where we determine the 'score' for the cell.
       if (is_qpbnd(which_bound)) {

@@ -32,7 +32,7 @@ Contains code to solve the quadratic program
   fw() takes *lots* of parameters:
 
   fw(A,B,C,S,T,G,X,U,xstar,C_X,G_X,n,ier,startit,maxit,maxit_nofathom,
-  offset, cutoff, feasible, status, up_bnd, bnd, mult, save_best, need_U);
+  offset, cutoff, feasible, status, up_bnd, bnd, save_best, need_U);
 
   (A,B,C,S,T) :  define QP to solve
   X:             solution of the QP
@@ -54,9 +54,6 @@ Contains code to solve the quadratic program
   status:        reason why algorithm terminated
   bnd/up_bnd:    the solution value of the QP is in interval 
                  [bound,up_bound].
-
-  mult:          scale LAPs by this factor before solving (but only if
-                 removed Nov 9 with the integer LAP)
 
   save_best:     if true, return the bound,X,U corresponding the largest
                  lower bound, otherwise just return the last bnd.
@@ -85,11 +82,10 @@ void fw(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *G,MAT *X,MAT *U,
 	int *xstar,double &C_X, double &G_X,
 	int n,int &ier,int startit,int maxit,int maxit_nofathom,double offset,
 	double cutoff,
-	bool &feasible,int &status,double &up_bnd,double &bnd,double mult,
+	bool &feasible,int &status,double &up_bnd,double &bnd,
 	bool save_best,bool need_U=false);
 
-double compute_U(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *X,MAT *U,int n,
-	       bool compute_lapU, double &lapU,double mult,double offset);
+double compute_U(MAT *A,MAT *B,MAT *C,MAT *S,MAT *T,MAT *X,MAT *U,int n,double offset);
 
 void init_X(MAT *X,int n);
 bool is_uniform(MAT *X);
