@@ -267,7 +267,14 @@ through depth eight, 180 nodes and 90,320 CPU s against the baseline's 562 nodes
 
 Depth nine (Dec 22): 8 nodes, 2 closed and 6 branching, 9 nodes for depth ten where the
 baseline has 15. 6,614 CPU s for the level; through depth nine, 188 nodes and 96,934 CPU s
-against the baseline's 572 nodes. Depth ten is running.
+against the baseline's 572 nodes.
+
+Depth ten (Dec 22): 9 nodes, 6 closed and 3 branching with one child each, 3 nodes for depth
+eleven where the baseline has 14. 6,352 CPU s for the level. Through depth ten: 197 nodes and
+103,286 CPU s against the baseline's 587 and 170,083. Depths six to ten alone are 53 nodes and
+42,490 CPU s against 119 and 51,131: fewer nodes, each about twice as dear (800 s against 430),
+so below depth five the rows save little and the gain stays what the upper levels gave. The
+baseline has 152 nodes and 33,860 CPU s left below depth ten. Depth eleven is running.
 
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step

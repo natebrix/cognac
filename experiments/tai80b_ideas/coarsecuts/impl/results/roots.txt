@@ -84,3 +84,8 @@ lv level 8 exit 0: nodes 8 branched 5 open after 8 |  Total Time: 95300.9 second
 lv level 9 exit 0: nodes 8 branched 6 open after 9 |  Total Time: 101915 seconds (the level: 6,614.5 node CPU s)
 # depth 9: 2 closed in the phase, 6 branch with 1, 1, 2, 2, 1 and 2 children: 9 nodes for depth 10 (tai60b-geo-base: 15).
 # The level was run twice (a container restart at 6 of 8 nodes, Dec 23 03:25 UTC): the six repeated nodes have the same bounds, outcomes and children.
+lv level 10 exit 0: nodes 9 branched 3 open after 3 |  Total Time: 108267 seconds (the level: 6,351.8 node CPU s)
+# depth 10: 6 closed in the phase, 3 branch with one child each (lines r3, r9, r11): 3 nodes for depth 11 (tai60b-geo-base: 14)
+# tai60b-geo-base by depth, nodes:CPU s (infra/phase1/runs/tai60b-geo-base/nodes.txt.gz): 6 27:16,320; 7 35:11,225; 8 32:10,125; 9 10:5,761; 10 15:7,700;
+#   11 14:6,033; 12 12:4,927; 13 12:4,398; 14 8:2,677; 15 13:3,543; 16 14:3,341; 17 12:2,754; 18 9:1,837; 19 43:2,542; 20 13:1,603; 21 2:205
+# depths 1 to 10: 197 nodes, 103,286 CPU s here; 587 nodes, 170,083 CPU s there (depths 6 to 10 alone: 53 nodes, 42,490 s against 119, 51,131)
