@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+from subprocess import CompletedProcess
 import sys
 import tempfile
 import unittest
@@ -43,8 +44,17 @@ class InitialSplit(unittest.TestCase):
         return {u["uid"]: [line for line in self.b.get_bytes(u["in_key"]).splitlines()
                            if line.startswith(b"node ")] for u in self.b.all_units(run)}
 
+    def test_failed_frontier(self):
+        result = CompletedProcess([], 7, stdout="", stderr="solver diagnostics")
+        with patch("subprocess.run", return_value=result):
+            with self.assertRaisesRegex(SystemExit, "solver diagnostics"):
+                self.init("failed")
+        self.assertIsNone(self.b.get_run("failed"))
+        self.assertEqual(list(Path(tempfile.tempdir).glob("qapinit-*")), [])
+
     def test_recover_split(self):
         self.init("control")
+        self.assertEqual(list(Path(tempfile.tempdir).glob("qapinit-*")), [])
         expected = self.frontier("control")
         self.assertEqual(sum(map(len, expected.values())), 17)
         put, send = self.b.put_unit, self.b.send
@@ -63,6 +73,7 @@ class InitialSplit(unittest.TestCase):
             with self.subTest(run=run):
                 with patch.object(self.b, method, fail), self.assertRaisesRegex(OSError, "interrupted"):
                     self.init(run)
+                self.assertEqual(list(Path(tempfile.tempdir).glob("qapinit-*")), [])
                 self.assertEqual(self.b.get_run(run)["status"], "initializing")
                 for command in ("pause", "resume"):
                     with self.assertRaises(SystemExit):

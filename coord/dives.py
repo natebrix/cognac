@@ -627,8 +627,6 @@ def estimate_run(b, run_id, out=None, log=print, save=True, cache=None, decide=N
         raise SystemExit(f"{run_id} is not a dives run")
     require_initialized(r)
     src = json.loads(b.get_bytes(run_key(run_id, "source_totals.json")))
-    tmp = tempfile.mkdtemp(prefix=f"qapest-{run_id}-")
-    p = os.path.join(tmp, "src.state")
     sk = ("src", src["totals_key"])
     if cache is not None and sk in cache:
         data = cache[sk]
@@ -636,9 +634,12 @@ def estimate_run(b, run_id, out=None, log=print, save=True, cache=None, decide=N
         data = b.get_bytes(src["totals_key"]) or b.get_bytes(run_key(run_id, "totals.state"))
         if cache is not None:
             cache[sk] = data
-    with open(p, "wb") as f:
-        f.write(data)
-    st = State(p)
+    # combine uses only the in-memory totals. It never follows a node's warm references.
+    with tempfile.TemporaryDirectory(prefix=f"qapest-{run_id}-") as tmp:
+        p = os.path.join(tmp, "src.state")
+        with open(p, "wb") as f:
+            f.write(data)
+        st = State(p)
     strata, dives = {}, {}
     samples = []
     merged, keys, pending_open = [], {}, {}
