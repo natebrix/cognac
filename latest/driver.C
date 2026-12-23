@@ -367,14 +367,13 @@ void set_sym_file(char *input_file,char *&sym_file)
   delete [] suffix;
 }
 
-// The DNN bound's process setup, its blocks' values checked, and a line saying where it runs
+// The DNN bound's process setup and a line saying where it runs
 // (the blocks themselves are in the settings dump: params_dump).
 static void announce_dnn(const BNBParameters *params, int nblock)
 {
   const int anchor = params_dnn_anchor();
   if (anchor < 0) return;
 #ifdef HAVE_DNN
-  dnn_check_blocks(params, nblock);
   // one core per solver process by default (QAP_BLAS_THREADS overrides for uncontended
   // critical-path solves). Accelerate (macOS) has no such call; it reads
   // VECLIB_MAXIMUM_THREADS when loaded.

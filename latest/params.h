@@ -37,16 +37,23 @@
 #define PARAMS_H
 
 #include <string>
-#include <vector>
 #include <iosfwd>
 #include "util.h"
 #include "settings.h"
+#ifdef HAVE_DNN
+#include "dnncut.h"
+#endif
 
 // A DNN bound's values: [settings]' per-node dnn.* and cut.* keys with a
 // [dnn] section's over them (bnb.C reads them with v.d("dnn.gamma") etc.).
 struct DNNBlock {
   std::string name;     // the [dnn] section, or "dnn": [settings]' values
   SettingValues v;
+#ifdef HAVE_DNN
+  // Parsed at startup, copied for each solve before adding node-specific state.
+  DNNParams solver;
+  DNNCutParams cuts;
+#endif
 };
 
 // DNN strong branching's values: [settings]' sb.* keys with an [sb] section's.
@@ -67,13 +74,6 @@ struct SBBlock {
 // 2 with the file and line on a format error. With no instance (n = 0),
 // --print-settings hashes the geometry files without checking their indices.
 void params_read(const char *path, BNBParameters *&params, int &nblock, int n = 0);
-
-// Original indices on cut.side. The cut phase maps these to each node.
-struct CutGeometry {
-  std::vector<std::vector<int>> regions, clusters;
-  int auto_clusters = 0;
-};
-const CutGeometry &params_cut_geometry();
 
 // The index of the block a node takes: the first whose condition it meets,
 // at `depth` with relative gap `gap` (NaN, before an incumbent: above every

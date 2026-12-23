@@ -1,5 +1,3 @@
-#include <cerrno>
-#include <climits>
 #include <cstdlib>
 #include "util.h"
 #include "linalg.h"
@@ -661,184 +659,6 @@ static void compute_dnn_ycov(const DNNWarm &xs, int m, std::vector<double> &r_ou
   }
 }
 
-// A block's DNN values (params.h) into a solve's parameters: those every solve of a node takes, its
-// own and strong branching's children's.
-static void dnn_solver_params(const DNNBlock &db, DNNParams &dp)
-{
-  const SettingValues &v = db.v;
-  dp.gamma1 = v.d("dnn.gamma1");
-  dp.gamma = v.d("dnn.gamma");
-  dp.cheb_degree = (int)v.i("dnn.cheb");
-  dp.cheb_adapt = (int)v.i("dnn.cheb_adapt");
-  dp.tight_lam = (int)v.i("dnn.tight_lam");
-  dp.beta = v.d("dnn.beta");
-  dp.refresh = (int)v.i("dnn.refresh");
-  dp.beta_sched = v.s("dnn.beta_sched");
-  dp.cross = (int)v.i("dnn.cross");
-  dp.cross_first = (int)v.i("dnn.cross_first");
-  dp.lazycert = (int)v.i("dnn.lazycert");
-  dp.cp_lazycert = (int)v.i("cut.cp_lazycert");
-}
-
-// Cut settings are stored verbatim for hashing. Parse the entire value, including
-// optional fields, so a typo cannot silently select a different stopping rule.
-struct CutFields {
-  const std::string &where;
-  const char *key, *syntax, *text;
-  const char *p = text;
-
-  [[noreturn]] void fail() const {
-    std::cerr << where << key << ": expected " << syntax << ", got '" << text << "'" << std::endl;
-    exit(2);
-  }
-
-  bool take(char c) {
-    if (*p != c) return false;
-    ++p;
-    return true;
-  }
-  void colon() { if (!take(':')) fail(); }
-  void end() const { if (*p) fail(); }
-
-  int integer(int lo = 0, int hi = INT_MAX) {
-    char *q;
-    errno = 0;
-    long n = strtol(p, &q, 10);
-    if (p == q || errno || n < lo || n > hi) fail();
-    p = q;
-    return (int)n;
-  }
-
-  double number(double lo = 0) {
-    char *q;
-    errno = 0;
-    double x = strtod(p, &q);
-    if (p == q || errno || !std::isfinite(x) || x < lo) fail();
-    p = q;
-    return x;
-  }
-};
-
-// A block's cut-phase values into the phase's parameters, all but the node's own (the regions, the
-// side, the pools). A value that does not parse stops the run with exit code 2; dnn_check_blocks
-// parses every block's at the start.
-static void dnn_cut_params(const DNNBlock &db, DNNCutParams &cp)
-{
-  const SettingValues &v = db.v;
-  const std::string where = db.name == "dnn" ? "[settings] " : "[dnn " + db.name + "] ";
-  // the phase's iteration limit is cut.cp_iters, or else cut.rounds x cut.iters +
-  // cut.freeze; the stall rule's window cut.stall x cut.iters (names from the
-  // phase's earlier form, rounds of solves, removed Dec 3, 2026)
-  cp.rounds = (int)v.i("cut.rounds");
-  cp.iters = (int)v.i("cut.iters");
-  cp.freeze_iters = (int)v.i("cut.freeze");
-  cp.stall_rounds = (int)v.i("cut.stall");
-  cp.kcuts = (int)v.i("cut.k");   // cuts separated on the first solve's Y
-  // cut.warmy = 1 (roadmap/convergence2): the phase starts from the first solve's Y as
-  // well as its Z (same_node_continuation). Off by default
-  cp.warm_primal = v.i("cut.warmy") ? 1 : 0;
-  // cut.giveup = T:G,T:G,... (review_nov10/phase_stop): from iteration T the
-  // phase stops when its gap to the cutoff is still above G (a block whose phases
-  // should run on to equip their subtrees has a [dnn] section without it)
-  if (const char *e = v.s("cut.giveup"); *e) {
-    CutFields f{where, "cut.giveup", "T:G,T:G,... with T, G >= 0", e};
-    do {
-      int t = f.integer();
-      f.colon();
-      cp.giveup.emplace_back(t, f.number());
-    } while (f.take(','));
-    f.end();
-  }
-  // cut.handover = N0:A:B[:PHI[:W[:P[:KAPPA]]]] (experiments/bound_lab/tho40_search/stop): the phase
-  // stops when finishing at its present rate would cost more than its children would
-  if (const char *e = v.s("cut.handover"); *e) {
-    CutFields f{where, "cut.handover", "N0:A:B[:PHI[:W[:P[:KAPPA]]]] with nonnegative values, PHI > 0, W >= 10 and P >= 1", e};
-    cp.ho_n0 = f.number();
-    f.colon();
-    cp.ho_a = f.number();
-    f.colon();
-    cp.ho_b = f.number();
-    if (f.take(':')) cp.ho_phi = f.number();
-    if (cp.ho_phi == 0) f.fail();
-    cp.ho_w = f.take(':') ? f.integer(10) : 200;  // the constructor's zero disables handover
-    if (f.take(':')) cp.ho_p = f.number(1);
-    if (f.take(':')) cp.ho_kappa = f.number();
-    f.end();
-  }
-  // cut.cp = k:K (roadmap/admm/cpadmm): the phase is one CP-ADMM solve (dnn_cut_cp):
-  // the pool inside the ADMM's Y-step, K new triangles separated every k iterations on
-  // its own iterate, from the inherited pool (its multipliers) plus cut.k cuts
-  // separated on the first solve's Y, warm from its Z (and Y under cut.warmy),
-  // stopped by cut.giveup, cut.handover or the stall rule. cut.cp_sweeps = S:P:
-  // Dykstra sweeps and passes per iteration (1:1). Regional triangles on either side
-  {
-    CutFields f{where, "cut.cp", "k:K with k, K > 0", v.s("cut.cp")};
-    cp.cp_every = f.integer(1);
-    f.colon();
-    cp.cp_k = f.integer(1);
-    f.end();
-  }
-  // cut.hyper = K:S[:T]: at each separation also up to K rows on 4 to S members, searched from
-  // T starts a region (dnncut.C, separate_hyper)
-  if (const char *e = v.s("cut.hyper"); *e) {
-    CutFields f{where, "cut.hyper", "K:S[:T] with K >= 0, 4 <= S <= 16 and 1 <= T <= 100000", e};
-    cp.hyp_k = f.integer();
-    f.colon();
-    cp.hyp_max = f.integer(4, 16);
-    if (f.take(':')) cp.hyp_starts = f.integer(1, 100000);
-    f.end();
-  }
-  cp.cp_iters = (int)v.i("cut.cp_iters");
-  {
-    CutFields f{where, "cut.cp_sweeps", "S[:P] with S, P > 0", v.s("cut.cp_sweeps")};
-    cp.cp_sweeps = f.integer(1);
-    if (f.take(':')) cp.cp_passes = f.integer(1);
-    f.end();
-  }
-  cp.cp_wc_gap = v.d("cut.cp_wc_gap");
-  cp.cp_wc_deficit = v.d("cut.cp_wc_deficit");
-  if (const char *e = v.s("cut.cp_extrap"); *e) {
-    CutFields f{where, "cut.cp_extrap", "E:GAMMA[:GUARD[:MODE]] with E = 0 or E >= 2, GAMMA, GUARD >= 0 and MODE in 1..3", e};
-    cp.cp_extrap = f.integer();
-    if (cp.cp_extrap == 1) f.fail();  // the checkpoint is half a period earlier
-    f.colon();
-    cp.cp_extrap_gamma = f.number();
-    if (f.take(':')) cp.cp_extrap_guard = f.integer();
-    if (f.take(':')) cp.cp_extrap_mode = f.integer(1, 3);
-    f.end();
-  }
-  if (const char *e = v.s("cut.cc"); *e) {
-    CutFields f{where, "cut.cc", "K_TRI:K_PENT with non-negative integers", e};
-    cp.cc_tri = f.integer();
-    f.colon();
-    cp.cc_pent = f.integer();
-    f.end();
-  }
-  if (const char *e = setting_s("cut.grid"); *e) {  // run-wide
-    CutFields f{"[settings] ", "cut.grid", "R:C with R, C > 0", e};
-    cp.grid_rows = f.integer(1);
-    f.colon();
-    cp.grid_cols = f.integer(1);
-    f.end();
-  }
-  cp.reg_pent = (int)v.i("cut.pent");
-  cp.warm_basis = v.i("cut.warm_basis") ? 1 : 0;
-}
-
-void dnn_check_blocks(const BNBParameters *params, int nblock)
-{
-  std::vector<const DNNBlock *> all = {params_ext_dnn()};
-  for (int k = 0; k < nblock; k++)
-    if (params[k].dnn) all.push_back(params[k].dnn);
-  for (const DNNBlock *db : all) {
-    DNNParams dp;
-    DNNCutParams cp;
-    dnn_solver_params(*db, dp);
-    dnn_check_params(dp);
-    dnn_cut_params(*db, cp);
-  }
-}
-
 static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, const MAT *U, double qpb,
 			      double inc, double node_lb, const DNNWarm &pw, const std::vector<double> &xbar,
 			      const std::vector<double> &ycov_r, const std::vector<double> &ycov_c,
@@ -1037,8 +857,7 @@ static bool dnn_strong_branch(QAP *q, const QAPAssignment &node, int n, int m, c
       kid.fix(frow[a], fcol[b]);
       QAP qc;
       reduceQAP(q, &qc, kid);
-      DNNParams lp;
-      dnn_solver_params(db, lp);
+      DNNParams lp = db.solver;
       lp.hopeless_after = 0;  lp.hopeless_after_warm = 0;  lp.max_iter = limit;
       DNNWarm cw, saved_w;
       const DNNWarm *sp = NULL;
@@ -1782,24 +1601,10 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	const double inc = s->getObjective();
 	const double gap = (inc - node.bound) / std::max(inc - stats->root_bound, 1e-9);
 	if (gap <= db->v.d("dnn.maxgap")) {
-	  DNNParams dp;
-	  // giving up early on a node that would fathom costs its whole subtree
+	  // Only full solves use the node's give-up policy.
+	  DNNParams dp = db->solver;
 	  dp.hopeless_after = (int)db->v.i("dnn.giveup");
 	  dp.hopeless_after_warm = (int)db->v.i("dnn.giveup_warm");
-	  // The DNN parameters come from the node's block (params.h; [settings] and
-	  // its [dnn] section), whose registry defaults (settings.C) are the nug30
-	  // record recipe of Nov 7 2026 (experiments/
-	  // nug30_solve/README.md; RUNNING.md "The nug30 record setting"; the old
-	  // defaults, for reproducing earlier controls: gamma1 0, gamma 1.6, cheb 2,
-	  // tight_lam 0, gu_zone 0, beta 0.3, refresh 20, warm_y 0, ext 0).
-	  // Peaceman-Rachford first dual step and Chebyshev filter degree of the
-	  // subspace eigensolver (experiments/eigensolver); tight lam_hi for the
-	  // filter (wil50_feasibility/solvers/accel); the gap-ratio give-up rule
-	  // (wil50_feasibility/tuning); a give-up within GU_ZONE of the cutoff
-	  // confirmed 100 iterations later (Goux's D6); the ADMM penalty (0.21 =
-	  // Goux's 0.3 x 0.7; dnn.py's is 1); a full eigendecomposition every
-	  // REFRESH iterations.
-	  dnn_solver_params(*db, dp);
 	  dp.hopeless_gap_ratio = db->v.d("dnn.gap_ratio");
 	  dp.hopeless_zone = db->v.d("dnn.gu_zone");
 	  // cut phase (cut.zone, experiments/wil50_feasibility/stronger_bounds,
@@ -1957,15 +1762,8 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	  if (r.status == DNN_FATHOMED) { dnn_fathomed = true; dnn_fate = 'D'; }
 	  if (!dnn_fathomed && cut_zone > 0 && save && save->m == m && r.lb > -HUGE_VAL &&
 	      (inc - DELTA) - r.lb <= cut_zone * std::max(1.0, fabs(inc))) {
-	    DNNCutParams cp;
-	    const CutGeometry &geometry = params_cut_geometry();
-	    cp.regions = geometry.regions;
-	    cp.clusters = geometry.clusters;
-	    cp.auto_clusters = geometry.auto_clusters;
-	    cp.side = (int)setting_i("cut.side");
-	    dnn_cut_params(*db, cp);   // the block's: limits, stops, the CP-ADMM form
+	    DNNCutParams cp = db->cuts;
 	    cp.trace_hist = dnn_trace && dnn_trace_hist;
-	    if (cp.grid_rows == 0 && cp.regions.empty()) cp.prefix = true;
 	    DNNPool pool_out;
 	    if (dnn_pool && cp.side == cut_side) {
 	      cp.pool_in = have_pool ? &pool_in : NULL;
@@ -2162,8 +1960,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	}
 	rc.screen(node, choice, kid, kids, m, rc_child_visits, rc_child_witness, q, s);
 	if (db && kids >= 3 && std::isfinite(cut_lb) && db->v.i("dnn.packet_geo")) {
-	  DNNParams gp;
-	  dnn_solver_params(*db, gp);
+	  DNNParams gp = db->solver;
 	  geo_screen(q->A, *qr, node, choice, warm, kid, kids, s->getObjective() - DELTA, gp, geo_trace);
 	}
 	if (rc.child_updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
