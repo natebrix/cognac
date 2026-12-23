@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent))
 from task2_tai25b import make_par
 
-REPO = Path("/home/antigravity/natebrix/cognac")
+REPO = Path(__file__).resolve().parents[3]
 WORK = REPO / "experiments/tai80b_transform/anatomy"
 BIN_STOCK = REPO / "latest/bnbdrv"
 BIN_EXP = WORK / "bnbdrv_exp"
