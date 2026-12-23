@@ -1,17 +1,13 @@
-"""Shared pieces of the coordinator and the worker: state files (the State
-class of bench/parallel.py), the instance, incumbent verification, unit
-documents and the split of open nodes into units."""
+"""Shared instance, incumbent verification, unit documents and splitting
+of open nodes for the coordinator and worker."""
 import math
 import os
-import sys
 import time
 
 from .backend import local_name  # noqa: F401  (a unit's name on a local disk)
+from .state import State, solver_problem_id, solver_tables  # noqa: F401 (re-exported)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "bench"))
-from parallel import State, solver_problem_id, solver_tables  # noqa: E402  (state files, latest/state.h)
-
 SOLVER = os.path.join(ROOT, "latest", "bnbdrv")
 LANES = ("prio", "large", "small")
 

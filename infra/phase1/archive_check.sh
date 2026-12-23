@@ -6,7 +6,7 @@
 # tools/ is not in the archive, and all four of sko42-261207's coordinators stopped at their coord gate.
 #
 # Exit 0 when every module imports; otherwise 1 and Python's message. Standard library only: every coord/
-# module imports boto3 lazily and the solver's tables from bench/, which the archive holds.
+# module imports boto3 lazily and the solver's tables come from coord/state.py.
 set -euo pipefail
 TAR=${1:?usage: archive_check.sh TAR}
 X=$(mktemp -d)
