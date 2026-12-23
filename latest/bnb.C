@@ -1,3 +1,5 @@
+#include <cerrno>
+#include <climits>
 #include <cstdlib>
 #include "util.h"
 #include "linalg.h"
@@ -685,6 +687,45 @@ static void dnn_solver_params(const DNNBlock &db, DNNParams &dp)
   dp.cp_lazycert = (int)v.i("cut.cp_lazycert");
 }
 
+// Cut settings are stored verbatim for hashing. Parse the entire value, including
+// optional fields, so a typo cannot silently select a different stopping rule.
+struct CutFields {
+  const std::string &where;
+  const char *key, *syntax, *text;
+  const char *p = text;
+
+  [[noreturn]] void fail() const {
+    std::cerr << where << key << ": expected " << syntax << ", got '" << text << "'" << std::endl;
+    exit(2);
+  }
+
+  bool take(char c) {
+    if (*p != c) return false;
+    ++p;
+    return true;
+  }
+  void colon() { if (!take(':')) fail(); }
+  void end() const { if (*p) fail(); }
+
+  int integer(int lo = 0, int hi = INT_MAX) {
+    char *q;
+    errno = 0;
+    long n = strtol(p, &q, 10);
+    if (p == q || errno || n < lo || n > hi) fail();
+    p = q;
+    return (int)n;
+  }
+
+  double number(double lo = 0) {
+    char *q;
+    errno = 0;
+    double x = strtod(p, &q);
+    if (p == q || errno || !std::isfinite(x) || x < lo) fail();
+    p = q;
+    return x;
+  }
+};
+
 // A block's cut-phase values into the phase's parameters, all but the node's own (the regions, the
 // side, the pools). A value that does not parse stops the run with exit code 2; dnn_check_blocks
 // parses every block's at the start.
@@ -707,27 +748,29 @@ static void dnn_cut_params(const DNNBlock &db, DNNCutParams &cp)
   // phase stops when its gap to the cutoff is still above G (a block whose phases
   // should run on to equip their subtrees has a [dnn] section without it)
   if (const char *e = v.s("cut.giveup"); *e) {
-    for (const char *p = e; *p; ) {
-      char *q; long T = strtol(p, &q, 10);
-      if (q == p || *q != ':') { std::cerr << where << "cut.giveup: expected T:G,T:G,... got '" << e << "'" << std::endl; exit(2); }
-      double G = strtod(q + 1, &q);
-      cp.giveup.push_back({(int)T, G});
-      if (*q == ',') q++; else if (*q) { std::cerr << where << "cut.giveup: expected T:G,T:G,... got '" << e << "'" << std::endl; exit(2); }
-      p = q;
-    }
+    CutFields f{where, "cut.giveup", "T:G,T:G,... with T, G >= 0", e};
+    do {
+      int t = f.integer();
+      f.colon();
+      cp.giveup.emplace_back(t, f.number());
+    } while (f.take(','));
+    f.end();
   }
   // cut.handover = N0:A:B[:PHI[:W[:P[:KAPPA]]]] (experiments/bound_lab/tho40_search/stop): the phase
   // stops when finishing at its present rate would cost more than its children would
   if (const char *e = v.s("cut.handover"); *e) {
-    double x[7] = {0, 0, 0, 1.5, 200, 2, 0};
-    int k = 0;
-    for (const char *p = e; *p && k < 7; k++) {
-      char *q; x[k] = strtod(p, &q);
-      if (q == p || (*q && *q != ':')) { std::cerr << where << "cut.handover: expected N0:A:B[:PHI[:W[:P[:KAPPA]]]] got '" << e << "'" << std::endl; exit(2); }
-      p = *q ? q + 1 : q;
-    }
-    if (k < 3 || x[0] < 0 || x[1] < 0 || x[2] < 0 || x[3] <= 0 || x[4] < 10 || x[5] < 1 || x[6] < 0) { std::cerr << where << "cut.handover: expected N0:A:B[:PHI[:W[:P[:KAPPA]]]] got '" << e << "'" << std::endl; exit(2); }
-    cp.ho_n0 = x[0]; cp.ho_a = x[1]; cp.ho_b = x[2]; cp.ho_phi = x[3]; cp.ho_w = (int)x[4]; cp.ho_p = x[5]; cp.ho_kappa = x[6];
+    CutFields f{where, "cut.handover", "N0:A:B[:PHI[:W[:P[:KAPPA]]]] with nonnegative values, PHI > 0, W >= 10 and P >= 1", e};
+    cp.ho_n0 = f.number();
+    f.colon();
+    cp.ho_a = f.number();
+    f.colon();
+    cp.ho_b = f.number();
+    if (f.take(':')) cp.ho_phi = f.number();
+    if (cp.ho_phi == 0) f.fail();
+    cp.ho_w = f.take(':') ? f.integer(10) : 200;  // the constructor's zero disables handover
+    if (f.take(':')) cp.ho_p = f.number(1);
+    if (f.take(':')) cp.ho_kappa = f.number();
+    f.end();
   }
   // cut.cp = k:K (roadmap/admm/cpadmm): the phase is one CP-ADMM solve (dnn_cut_cp):
   // the pool inside the ADMM's Y-step, K new triangles separated every k iterations on
@@ -736,39 +779,54 @@ static void dnn_cut_params(const DNNBlock &db, DNNCutParams &cp)
   // stopped by cut.giveup, cut.handover or the stall rule. cut.cp_sweeps = S:P:
   // Dykstra sweeps and passes per iteration (1:1). Regional triangles on either side
   {
-    const char *e = v.s("cut.cp");
-    if (sscanf(e, "%d:%d", &cp.cp_every, &cp.cp_k) != 2 || cp.cp_every <= 0 || cp.cp_k <= 0) {
-      std::cerr << where << "cut.cp: expected k:K with k, K > 0, got '" << e << "'" << std::endl;
-      exit(2);
-    }
+    CutFields f{where, "cut.cp", "k:K with k, K > 0", v.s("cut.cp")};
+    cp.cp_every = f.integer(1);
+    f.colon();
+    cp.cp_k = f.integer(1);
+    f.end();
   }
   // cut.hyper = K:S[:T]: at each separation also up to K rows on 4 to S members, searched from
   // T starts a region (dnncut.C, separate_hyper)
   if (const char *e = v.s("cut.hyper"); *e) {
-    int used = 0;
-    const int nf = sscanf(e, "%d:%d%n:%d%n", &cp.hyp_k, &cp.hyp_max, &used, &cp.hyp_starts, &used);
-    if (nf < 2 || e[used] || cp.hyp_k < 0 || cp.hyp_max < 4 || cp.hyp_max > 16 || cp.hyp_starts < 1 || cp.hyp_starts > 100000) {
-      std::cerr << where << "cut.hyper: expected K:S[:T] with K >= 0, 4 <= S <= 16 and 1 <= T <= 100000, got '" << e << "'" << std::endl;
-      exit(2);
-    }
+    CutFields f{where, "cut.hyper", "K:S[:T] with K >= 0, 4 <= S <= 16 and 1 <= T <= 100000", e};
+    cp.hyp_k = f.integer();
+    f.colon();
+    cp.hyp_max = f.integer(4, 16);
+    if (f.take(':')) cp.hyp_starts = f.integer(1, 100000);
+    f.end();
   }
   cp.cp_iters = (int)v.i("cut.cp_iters");
   {
-    const char *f = v.s("cut.cp_sweeps");
-    cp.cp_sweeps = atoi(f);
-    if (const char *c = strchr(f, ':')) cp.cp_passes = atoi(c + 1);
+    CutFields f{where, "cut.cp_sweeps", "S[:P] with S, P > 0", v.s("cut.cp_sweeps")};
+    cp.cp_sweeps = f.integer(1);
+    if (f.take(':')) cp.cp_passes = f.integer(1);
+    f.end();
   }
   cp.cp_wc_gap = v.d("cut.cp_wc_gap");
   cp.cp_wc_deficit = v.d("cut.cp_wc_deficit");
-  if (const char *x = v.s("cut.cp_extrap"); *x)
-    sscanf(x, "%d:%lf:%d:%d", &cp.cp_extrap, &cp.cp_extrap_gamma, &cp.cp_extrap_guard, &cp.cp_extrap_mode);
-  if (const char *x = v.s("cut.cc"); *x) {
-    int kt = 0, kp = 0;
-    if (sscanf(x, "%d:%d", &kt, &kp) != 2 || kt < 0 || kp < 0) {
-      std::cerr << where << "cut.cc: expected K_TRI:K_PENT with non-negative integers, got '" << x << "'" << std::endl;
-      exit(2);
-    }
-    cp.cc_tri = kt; cp.cc_pent = kp;
+  if (const char *e = v.s("cut.cp_extrap"); *e) {
+    CutFields f{where, "cut.cp_extrap", "E:GAMMA[:GUARD[:MODE]] with E = 0 or E >= 2, GAMMA, GUARD >= 0 and MODE in 1..3", e};
+    cp.cp_extrap = f.integer();
+    if (cp.cp_extrap == 1) f.fail();  // the checkpoint is half a period earlier
+    f.colon();
+    cp.cp_extrap_gamma = f.number();
+    if (f.take(':')) cp.cp_extrap_guard = f.integer();
+    if (f.take(':')) cp.cp_extrap_mode = f.integer(1, 3);
+    f.end();
+  }
+  if (const char *e = v.s("cut.cc"); *e) {
+    CutFields f{where, "cut.cc", "K_TRI:K_PENT with non-negative integers", e};
+    cp.cc_tri = f.integer();
+    f.colon();
+    cp.cc_pent = f.integer();
+    f.end();
+  }
+  if (const char *e = setting_s("cut.grid"); *e) {  // run-wide
+    CutFields f{"[settings] ", "cut.grid", "R:C with R, C > 0", e};
+    cp.grid_rows = f.integer(1);
+    f.colon();
+    cp.grid_cols = f.integer(1);
+    f.end();
   }
   cp.reg_pent = (int)v.i("cut.pent");
   cp.warm_basis = v.i("cut.warm_basis") ? 1 : 0;
@@ -1921,7 +1979,6 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	    DNNCutParams cp;
 	    // every value from the settings registry (settings.C has the ranges
 	    // and one-line descriptions; the defaults are DNNCutParams's)
-	    if (const char *e = setting_s("cut.grid"); *e) sscanf(e, "%d:%d", &cp.grid_rows, &cp.grid_cols);
 	    // cut.regions = FILE: arbitrary regions, one per line, original indices of cut.side
 	    // (experiments/bound_lab/regions: the cluster and line-prefix regions of tai*b)
 	    {

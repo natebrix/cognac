@@ -119,9 +119,25 @@ ERRORS = [
      False),
     ("bad sb.screen", sub(BASE, "bounds = q, dnn\n", "bounds = q, dnn\nstrong = s\n") + SB + "sb.screen = 200:2\n",
      "sb.screen needs", False),
-    ("bad cut.giveup", sub(BASE, "bounds = q, dnn", "bounds = q, d") + "\n[dnn d]\ncut.giveup = 50\n", "cut.giveup", False),
+    ("bad cut.giveup", sub(BASE, "bounds = q, dnn", "bounds = q, d")
+     + "\n[dnn d]\ncut.giveup = 50\n", "[dnn d] cut.giveup", False),
     ("bad dnn.beta_sched", sub(BASE, "dnn.warm = 1\n", "dnn.warm = 1\ndnn.beta_sched = rb\n"), "dnn.beta_sched", False),
 ]
+
+# A valid prefix must not mask a missing, malformed or extra field.
+for key, values in {
+    "cut.cp": ["0:1", "1:", "1:1x", "1:1:2", "4294967297:1"],
+    "cut.cc": ["1", "0:-1", "2:3:", "0:4294967296"],
+    "cut.cp_sweeps": ["", "0", "1:", "1:0", "1:2x", "1:2:3"],
+    "cut.cp_extrap": ["2", "1:1", "2:nan", "2:-1", "2:1:", "2:1:-1", "2:1:0:4", "2:1:0:1x"],
+    "cut.giveup": ["1:", "1:0,", "1:0,2:", "-1:0", "1:-1", "1:inf", "1:1e999", "2147483648:0"],
+    "cut.handover": ["0:0", "0:0:0:", "0:nan:0", "0:0:0:0", "0:0:0:1:10.5", "0:0:0:1:10:1:0:9"],
+    "cut.hyper": ["0:3", "0:4:", "0:4:100001", "0:4:4294967297"],
+    "cut.grid": ["4", "4:0", "-1:4", "4:5x"],
+}.items():
+    for value in values:
+        text = sub(BASE, "[settings]\n", f"[settings]\n{key} = {value}\n")
+        ERRORS.append((f"{key} = {value}", text, f"[settings] {key}:", False))
 
 
 def solver_run(solver, text, tmp, flag="--print-settings", name="t.par"):
@@ -187,6 +203,10 @@ def check_hash(solver, tmp):
         differ[key] = full.replace("cut.zone = 0.01", f"cut.zone = 0.01\n{key} = 1")
     differ["cluster geometry"] = full.replace("dnn.warm = 1", "dnn.warm = 1\ncut.clusters = auto:3")
     differ["mixed rows"] = differ["cluster geometry"].replace("auto:3", "auto:3\ncut.cc = 5:5")
+    for option in ("cut.cp_sweeps = 2", "cut.cp_extrap = 0:0", "cut.cp_extrap = 2:0.5:0",
+                   "cut.giveup = 0:1e3,30:0", "cut.handover = 0:0:0", "cut.handover = 0:0:0:1:10:1:0",
+                   "cut.hyper = 0:4", "cut.cc = 0:0"):
+        differ[option] = full + option + "\n"
     if settings_hash(solver, differ["cluster geometry"], tmp) == settings_hash(solver, differ["mixed rows"], tmp):
         bad.append("mixed row budgets left the hash unchanged")
     for what, text in differ.items():
