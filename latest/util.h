@@ -41,10 +41,6 @@ const int PRINT_MESSAGE_EVERY = 10000000;
 //const int PRINT_MESSAGE_EVERY = 100000;  
 //const int PRINT_MESSAGE_EVERY = 1;  
 
-// if algorithm is run only to a given depth,
-// are nodes greater than that depth saved?
-const bool save_too_deep = true;  // est. doesn't work if false
-
 // bound types
 typedef int bound_t;
 const bound_t QP_BND       = 0;

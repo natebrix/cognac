@@ -124,7 +124,7 @@ static Node *bound_one(QAP *q, const QAPAssignment &a, QAPSolution *s, BNBParame
   QAPStatistics st(s->n, nlevel);
   st.root_bound = root_bound;
   st.stack_size = 1;
-  bnb(q, one, s, &st, 0, 0, params, nlevel, a.depth, false, -1);
+  bnb(q, one, s, &st, params, nlevel, a.depth, false);
   r.a = a;
   r.cpu = st.total_time;
   r.nodes = (int)st.node;
@@ -669,7 +669,7 @@ QAPStatistics *estimate(QAP *q,Node *&stack,QAPSolution *s,
   // the run uses 0 and 1, weaker bounds and other branching lines; tests/estimate_test.py checks it).
   if (!std::isnan(est_resume_root_bound)) top_stats->root_bound = est_resume_root_bound;
 
-  bnb(q,stack,s,top_stats,0,0,params,nlevel,ep->start_dive_level-1,false,-1);
+  bnb(q,stack,s,top_stats,params,nlevel,ep->start_dive_level-1,false);
 
   root_bound = top_stats->root_bound;
   // tai50b_size: dives resumed from a state file (-e -r F): the top of the tree was
@@ -759,7 +759,7 @@ QAPStatistics *estimate(QAP *q,Node *&stack,QAPSolution *s,
     // step 4: random walk down path of tree.
     path_stats->root_bound = root_bound;
     params->est_factor = 1.0/importance;
-    bnb(q,path,s,path_stats,0,0,params,nlevel,-1,true,-1);
+    bnb(q,path,s,path_stats,params,nlevel,-1,true);
 
     if(dive_depth(path_stats) >= ep->ignore_depth) {
       //      cout << "too deep: " << i << std::endl;

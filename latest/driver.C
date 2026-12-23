@@ -644,7 +644,6 @@ int main(int argc, char *argv[])
 
   // Setup the initial state of the stack. 
 
-  int id;
   if (resume_file) {
     if (!read_state(resume_file, n, stack, solution, stats, allow_settings_change, allow_legacy_state))
       return 1;
@@ -658,7 +657,7 @@ int main(int argc, char *argv[])
 	 << solution->getObjective() << std::endl;
   }
   else {
-    stack_setup(stack,stats,id,n);
+    stack_setup(stack,stats,n);
     if (root_fixes) {
       // the subtree below a node: its depth is the number of fixes (fix()
       // counts them), so -x and -d count from the root, not from this node
@@ -694,8 +693,7 @@ int main(int argc, char *argv[])
     delete ep;  ep = NULL;
   }
   else {
-    bnb(q,stack,solution,stats,0,0,params, c->nlevel,
-	max_depth,false,-1);
+    bnb(q,stack,solution,stats,params,c->nlevel,max_depth,false);
 
     if (bnb_state_file) {
       // with -d this is the frontier; after -t the unfinished nodes;

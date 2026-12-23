@@ -1478,8 +1478,7 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
 /*
 ============================================================
 
- bnb(q,stack,soln,stats,max_CPU,max_bnds,params,nlevel,
-     max_depth, dive);
+ bnb(q,stack,soln,stats,params,nlevel,max_depth,dive);
 
  Solve a quadratic assignment problem q using a branch-and-
  bound algorithm.  See qap.h for a description of the 
@@ -1493,10 +1492,6 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
  stats contains information about the number of nodes 
  processed, see stats.h for more info.
 
- max_CPU, max_bnds, max_returned_depth: unused. They stopped the search
-          early in the old MW (master-worker) build, whose code paths were
-          removed in Nov 2026; -t and -d are the standalone equivalents.
-
  params: An array of BNBParameters structures.  params[i]
          contains branching rules and parameters to be used
          for a certain section of the tree.
@@ -1504,8 +1499,7 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
  nlevel: size of params
 
  max_depth: if nonnegative, do not process any node deeper
-            than max_depth.  A list of nodes of depth max_depth
-            will be returned in stack.
+            than max_depth. Return deeper nodes on the stack.
 
  dive: if true, perform a single 'dive' down the tree, i.e.
        rather than adding all children to the todo list, 
@@ -1515,9 +1509,8 @@ static void init_X_warm(const QAPAssignment &node, MAT *X)
 ============================================================
  */
 void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
-         int max_CPU, int max_computed_bounds,
 	 BNBParameters *params, int nlevel, int max_depth,
-	 bool dive, int max_returned_depth)
+	 bool dive)
 {
   int i,j;
 
@@ -1616,9 +1609,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 
 
       if (node.depth > max_depth) {
-	if (save_too_deep) {
-	    list_head_insert(too_deep,node);
-	}
+	list_head_insert(too_deep,node);
 	continue;
       }
 
@@ -2444,7 +2435,7 @@ void list_clean_up(Node *&todo, double val, QAPStatistics *stats, const char *tr
 
 /*
 ============================================================
-  stack_setup(stack,id,n);
+  stack_setup(stack,stats,n);
 
   Initializes the stack.  Normally, we initialize the stack
   to a single problem, in which all possible assignments
@@ -2452,7 +2443,7 @@ void list_clean_up(Node *&todo, double val, QAPStatistics *stats, const char *tr
 
 ============================================================
  */
-void stack_setup(Node *&stack,QAPStatistics *stats,int &id,int n)
+void stack_setup(Node *&stack,QAPStatistics *stats,int n)
 {
   QAPAssignment a(n);
 

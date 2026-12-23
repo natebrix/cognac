@@ -50,10 +50,9 @@ void solveSmallQAP(QAP *q,const QAPAssignment &a,double &obj_save,
 		   int *p_save);
 
 void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
-         int max_CPU, int max_computed_bounds,
 	 BNBParameters *params,int nlevel,int max_depth,
-	 bool dive,int max_returned_depth);
+	 bool dive);
 
-void stack_setup(Node *&stack,QAPStatistics *stats,int &id,int n);
+void stack_setup(Node *&stack,QAPStatistics *stats,int n);
 
 #endif
