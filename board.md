@@ -4,7 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai80b-hyper-frontier](runs/tai80b-hyper-frontier/readout.md) | running | **RUNNING**: 57 of 486 units merged | - | 2026-12-23 14:41 | - |
+| [tai80b-hyper-frontier](runs/tai80b-hyper-frontier/readout.md) | running | **RUNNING**: 424 of 3245 units merged | - | 2026-12-23 14:41 | - |
 | [tai60b-hyper-on](runs/tai60b-hyper-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-23 07:31 | 2026-12-23 11:00 |
 | [tai60b-hyper-base](runs/tai60b-hyper-base/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-23 07:29 | 2026-12-23 11:00 |
 | [sko42-admm-base2](runs/sko42-admm-base2/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-22 16:53 | 2026-12-22 21:24 |
