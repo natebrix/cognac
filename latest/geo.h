@@ -13,5 +13,5 @@ GeoKind geo_select(const MAT *A, bool row, const std::vector<int> &ids,
 
 struct BranchLine;
 void geo_screen(const MAT *A, const QAP &reduced, const QAPAssignment &node, BranchLine choice,
-                const WarmStart *warm, QAPAssignment *kid, int &kids, int &kept,
+                const WarmStart *warm, QAPAssignment *kid, int &kids,
                 double cutoff, DNNParams par, FILE *trace);

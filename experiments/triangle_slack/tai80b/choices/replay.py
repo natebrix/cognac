@@ -99,7 +99,7 @@ bounds = qpb100
     assert body.count(hook) == 1
     body = body.replace(hook, """
   if (!assign.nfix) { chose_row=true; row_in_U=row_in_assign=6; }
-  else { kids=loc_in_row=loc_kept=0; return {chose_row, row_in_assign}; }
+  else { kids=loc_in_row=0; return {chose_row, row_in_assign}; }
 """ + hook)
     (folder/'branch.C').write_text(body)
 

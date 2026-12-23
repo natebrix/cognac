@@ -2052,7 +2052,7 @@ inline void select(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 BranchLine branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
                   QAPAssignment *child, int &kids,
                   double bound, QPBParameters *qpbp, BranchParameters *bp,
-                  int &loc_in_row, int &loc_kept)
+                  int &loc_in_row)
 {
   bool chose_row = true;
   int col_in_assign,col_in_U,row_in_U,row_in_assign;
@@ -2069,6 +2069,7 @@ BranchLine branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
   }
 
   kids = 0;
+  loc_in_row = 0;
 
   // we have now decided to fix the assignments in row row_in_assign to 1.
   // for each permitted assignment in this row, create a new child and
@@ -2080,7 +2081,6 @@ BranchLine branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
        if we are not sure it can be fathomed.
      */
     col_in_U = -1;     J3_count = 0;
-    loc_in_row = 0;    loc_kept = 0;
     for (col_in_assign=0;
 	(col_in_assign < assign.n) && (J3_count < J3_dim);
 	col_in_assign++)
@@ -2100,14 +2100,12 @@ BranchLine branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 	  child[kids].fix(row_in_assign,col_in_assign);
 	  child[kids].predicted_bound = bound + 
 	    U->me[row_in_U][col_in_U];
-	  kids++; loc_kept++;
+	  kids++;
 	}
       }
   }
   else {
     row_in_U = -1;
-    loc_in_row = 0;
-    loc_kept = 0;
     for(row_in_assign=0;row_in_assign < assign.n;row_in_assign++) {
       if(assign.p[row_in_assign] > NONE) continue;
 	  
@@ -2121,7 +2119,7 @@ BranchLine branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
 	  child[kids].fix(row_in_assign,col_in_assign);
 	  child[kids].predicted_bound = bound + 
 	    U->me[row_in_U][col_in_U];
-	  kids++; loc_kept++;
+	  kids++;
 	}
     }
   }

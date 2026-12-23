@@ -37,27 +37,12 @@ child: (output) an array of QAPAssignments to be added to the
 
 bound: the current QP bound
 
-opt: the current upper bound for the QAP.
+qpbp: QP bound parameters, including the incumbent.
+bp: branching rule and its parameters.
 
-maxFWier_br: if any QP bounds are evaluated to make branching
-             decisions, no more than maxFWier_br iterations
-             of the bound will be made.
-
-use_best: if we decide to compute QP bounds to make our 
-          branching decision, we will choose the best 
-
-how: the branching strategy used.  For now there are 4 strategies,
-     corresponding to strategies a) -- d) outlined above.
-
-loc_in_row:  (output) once we have made the choice of row i,
-             the number of X_ij in the parent that were undetermined.
-
-loc_kept:    (output) the number of X_ij that were either a) assigned
-             to 1, or b) left alone over all the children.  
-             loc_kept /loc_in_row gives us a measure of how much 
-             we pruned this subtree during the branching phase.  These
-             last two arguments are needed for bookkeeping only...they
-             aren't used to make any decisions in the code.
+loc_in_row: number of eligible assignments on the selected line after symmetry.
+kids: number of children in the array. After all screens, loc_in_row - kids
+      is the number eliminated at this node.
 
 ----------------------------------------------------------
 
@@ -198,7 +183,21 @@ struct BranchLine {
 BranchLine branch(QAP *qap, QAPAssignment &assign, MAT *X, MAT *U,
                   QAPAssignment *child, int &kids,
                   double bound, QPBParameters *qpbp, BranchParameters *bp,
-                  int &loc_in_row, int &loc_kept);
+                  int &loc_in_row);
+
+// Keep a stable subsequence in place. The predicate sees the original
+// indices, so a screen can use its own table of outcomes for the line.
+template<class Keep>
+int compact_children(QAPAssignment *kid, int kids, Keep keep)
+{
+  int w = 0;
+  for (int i = 0; i < kids; ++i) {
+    if (!keep(i)) continue;
+    if (w != i) kid[w] = kid[i];
+    ++w;
+  }
+  return w;
+}
 
 bool read_symmetry(const char *filename, int n);   // exits on a malformed file
 void write_symmetry(std::ostream &out);           // parsed restrictions for checkpoint identity

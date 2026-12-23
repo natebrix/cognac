@@ -296,7 +296,7 @@ struct NodeRC {
 
   // Work in reduceQAP order, independently of the region side. Only
   // process children left after ordinary branching and any sb.reuse.
-  void screen(const QAPAssignment &parent, BranchLine choice, QAPAssignment *kid, int &kids, int &kept,
+  void screen(const QAPAssignment &parent, BranchLine choice, QAPAssignment *kid, int &kids,
               int m, int visits, bool use_witness, QAP *q, QAPSolution *solution) {
     if (!ready || visits <= 0 || !kids || kids > m || m > RCBound::max_free) return;
     const clock_t t = clock();
@@ -364,22 +364,16 @@ struct NodeRC {
       retry_cpu = double(clock() - start) / CLOCKS_PER_SEC;
     }
 
-    int w = 0;
-    for (int i = 0; i < kids; ++i) {
-      if (outcome[i] == Status::Excluded || (use_witness && outcome[i] == Status::Solved))
-        continue;
-      if (w != i) kid[w] = kid[i];
-      ++w;
-    }
+    kids = compact_children(kid, kids, [&](int i) {
+      return outcome[i] != Status::Excluded && !(use_witness && outcome[i] == Status::Solved);
+    });
+    excluded = children - kids;
     // All siblings used the original cutoff. Publish the best checked
     // witness once, before the remaining children go on the stack.
     if (use_witness && child_solved && child_best < solution->getObjective()) {
       solution->update(child_best, child_perm.data());
       child_updated = true;
     }
-    excluded = kids - w;
-    kept -= excluded;
-    kids = w;
     cpu += double(clock() - t) / CLOCKS_PER_SEC;
   }
 
@@ -1513,7 +1507,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
   int i,j;
 
   int kids, strat;
-  int loc_in_row, loc_kept;
+  int loc_in_row;
   int *p;
   int n = q->A->m, m;
   double obj, bound, rel_gap;
@@ -2146,36 +2140,31 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	branch_set_dnn_ycov(dnn_ycov_r.empty() ? NULL : dnn_ycov_r.data(), dnn_ycov_c.empty() ? NULL : dnn_ycov_c.data(), m);
 #endif
 	choice = branch(q, node, X, U, kid, kids, bound,
-	                qpbp, bp, loc_in_row, loc_kept);
+	                qpbp, bp, loc_in_row);
 	fate = 'B';
 #ifdef HAVE_DNN
 	branch_set_dnn_marginals(NULL, 0);
 	branch_set_dnn_ycov(NULL, NULL, 0);
-	if (sb_chose && !sb_line.empty()) {
+	if (sb_chose && !sb_line.empty() && choice.row == sb_row && choice.index == sb_index) {
 	  // sb.reuse: strong branching bounded these children already. One it fathomed (a certified bound
 	  // at the cutoff, which the incumbent can only lower) is not created, and counts with the children
 	  // eliminated at branching; the others start from the bound they reached there, a certified lower
 	  // bound like the one they inherit. Only on the line strong branching chose, as branch() took it.
-	  const auto [row, line] = choice;
-	  if (row == sb_row && line == sb_index) {
-	    int w = 0;
-	    for (i = 0; i < kids; i++) {
-	      const int r = row ? line : (int)kid[i].pinv[line], c = row ? (int)kid[i].p[line] : line;
-	      std::map<std::pair<int, int>, SBChild>::const_iterator it = sb_line.find(std::make_pair(r, c));
-	      if (it != sb_line.end() && it->second.fathomed) continue;
-	      if (it != sb_line.end() && it->second.lb > kid[i].bound) kid[i].bound = it->second.lb;
-	      if (w != i) kid[w] = kid[i];
-	      w++;
-	    }
-	    loc_kept -= kids - w;
-	    kids = w;
-	  }
+	  kids = compact_children(kid, kids, [&](int i) {
+	    const int r = choice.row ? choice.index : (int)kid[i].pinv[choice.index];
+	    const int c = choice.row ? (int)kid[i].p[choice.index] : choice.index;
+	    auto it = sb_line.find({r, c});
+	    if (it == sb_line.end()) return true;
+	    if (it->second.fathomed) return false;
+	    if (it->second.lb > kid[i].bound) kid[i].bound = it->second.lb;
+	    return true;
+	  });
 	}
-	rc.screen(node, choice, kid, kids, loc_kept, m, rc_child_visits, rc_child_witness, q, s);
+	rc.screen(node, choice, kid, kids, m, rc_child_visits, rc_child_witness, q, s);
 	if (db && kids >= 3 && std::isfinite(cut_lb) && db->v.i("dnn.packet_geo")) {
 	  DNNParams gp;
 	  dnn_solver_params(*db, gp);
-	  geo_screen(q->A, *qr, node, choice, warm, kid, kids, loc_kept, s->getObjective() - DELTA, gp, geo_trace);
+	  geo_screen(q->A, *qr, node, choice, warm, kid, kids, s->getObjective() - DELTA, gp, geo_trace);
 	}
 	if (rc.child_updated && !had_guide_target && !guide.perms.empty() && s->getObjective() <= guide.obj + 1e-9)
 	  guide_return = true;
@@ -2187,7 +2176,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	if (dive) {
 	  stats->l_level[node.depth] += qs_int(factor*(loc_in_row));
 	  stats->e_level[node.depth] += 
-	    qs_int(factor*(loc_in_row - loc_kept));
+	    qs_int(factor*(loc_in_row - kids));
 	  
 	  if(kids > 0) {
 	    // Sampling probability of each child. Default: the QPB score of its
@@ -2278,7 +2267,7 @@ void bnb(QAP *q,Node *&stack,QAPSolution *s,QAPStatistics *stats,
 	}
 	else {
 	  stats->l_level[node.depth] += loc_in_row;
-	  stats->e_level[node.depth] += loc_in_row - loc_kept;
+	  stats->e_level[node.depth] += loc_in_row - kids;
 
 	  int guide_idx = -1;
 	  if (!guide.perms.empty() && s->getObjective() > guide.obj + 1e-9) {
