@@ -24,6 +24,12 @@ The solver no longer needs the Meschach library that used to be in
 
 After changing solver code, run `make` again. It rebuilds whatever depends on
 the files you changed, headers included (the objects' `.d` files list them).
+
+You can switch between `make DNN=0` and `make DNN=1` in the same checkout.
+Make records compiler flags and the LAPACK configuration in `latest/.build-*`
+and recompiles affected objects when those settings change. Run
+`python3 tests/build_modes_test.py` to test the switches in a temporary directory.
+
 `bench.py` refuses to run a binary that is older than the sources in `latest/`,
 since it records results under the current commit.
 
