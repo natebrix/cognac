@@ -96,6 +96,10 @@ the AWS stand-in and moto: the sko42 A/B launched two runs whose recipes differ 
 each with its group, and its record was committed and pushed; a spec with an unknown key, or not
 committed as it is, is refused.
 
+If one arm fails to launch, `start.sh` still tries the remaining arms. It records and prints
+collection commands only for successful launches, then exits with status 1 and names the failures.
+Check for running instances before retrying a failed arm. A dry run prints no collection commands.
+
 **Readouts (Nov 19):** each run's `readout.md` (`coord/readout.py`: the verdict, the warnings, the
 record) is written by its coordinator at the end. `collect.sh RUN` makes a fresh one into the run's
 record and ends with a verdict on itself, in `runs/RUN/collect.txt`: `collect complete`, or

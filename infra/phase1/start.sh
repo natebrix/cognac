@@ -640,6 +640,16 @@ CENV="QAP_SLOTS=$CSLOTS"; [ -n "$EST_ENV" ] && CENV="$CENV $EST_ENV${EST_MORE:+ 
 GROUP=(--workers "$N" --worker-types "$WTYPES"); [ "$SLOTS" = "$CORES" ] || GROUP+=(--worker-slots "$SLOTS")
 [ "$MARKET" = on-demand ] && GROUP+=(--workers-on-demand)
 [ -n "$EST_ENV" ] && GROUP+=(--worker-env "$EST_ENV")
+# Keep trying the other arms. Record successes before reporting a failed launch.
+LAUNCHED=""
+FAILED=""
+launch_coordinator() {
+  if "$D/launch.sh" "$@"; then
+    LAUNCHED="${LAUNCHED:+$LAUNCHED }$1"
+  else
+    FAILED="${FAILED:+$FAILED }$1"
+  fi
+}
 case $MODE in
   new)
     # one run, or one per arm of an A/B (RUN-ARM, each with its own coordinator and worker group)
@@ -666,14 +676,12 @@ case $MODE in
       echo "recipe: $RF"
       FIRST=(--recipe-file "$RF" --run-slots "$TOTAL"); [ "$VIS" = private ] && FIRST+=(--private)
       echo "--- $R1: the coordinator and the worker group"
-      "$D/launch.sh" "$R1" "${FIRST[@]}" --type "$CTYPE" --on-demand "${GROUP[@]}" "${COMMON[@]}" --node-env "$CENV" \
-        && LAUNCHED="${LAUNCHED:-} $R1" || echo "$R1 was not launched (see above)"
+      launch_coordinator "$R1" "${FIRST[@]}" --type "$CTYPE" --on-demand "${GROUP[@]}" "${COMMON[@]}" --node-env "$CENV"
     done ;;
   resume)
     echo "--- the coordinator (resuming $RUN) and the worker group"
     # its launch goes into the run's record (launches.tsv), committed below with the rest
-    "$D/launch.sh" "$RUN" --type "$CTYPE" --on-demand "${GROUP[@]}" "${COMMON[@]}" --node-env "$CENV" \
-      && LAUNCHED=$RUN || echo "the coordinator was not launched (see above)" ;;
+    launch_coordinator "$RUN" --type "$CTYPE" --on-demand "${GROUP[@]}" "${COMMON[@]}" --node-env "$CENV" ;;
   add)
     # a coordinator runs it: its worker group grows by N, or (a run from before worker groups) N workers
     if [ "$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "qap-$RUN" --query 'length(AutoScalingGroups)' --output text 2> /dev/null)" = 1 ]; then
@@ -687,15 +695,20 @@ case $MODE in
       i=1   # not seq: BSD seq counts down from 2 to 1
       while [ "$i" -le "$N" ]; do
         echo "--- worker $i of $N"
-        "$D/launch.sh" "$RUN" --worker-only "${W[@]}" "${COMMON[@]}" ${WENV:+--node-env "$WENV"} || echo "worker $i was not launched"
+        "$D/launch.sh" "$RUN" --worker-only "${W[@]}" "${COMMON[@]}" ${WENV:+--node-env "$WENV"} \
+          || { echo "worker $i failed to launch" >&2; FAILED=$RUN; }
         i=$((i + 1))
       done
     fi ;;
 esac
+if [ "$DRY" = 1 ]; then
+  [ -z "$FAILED" ] || { echo "Dry run failed for $FAILED" >&2; exit 1; }
+  exit 0
+fi
 # --- the record, committed and pushed at once (docs/review_nov18_runs.md, item 5: a run whose record
 # is on one laptop only can be collected from nowhere else); only the runs' own files, which
 # .gitignore keeps clear of the bucket's name (bucket.txt, userdata_*.sh)
-if [ -n "${LAUNCHED:-}" ] && [ "$DRY" != 1 ]; then
+if [ -n "$LAUNCHED" ]; then
   PATHS=""; for R1 in $LAUNCHED; do PATHS="$PATHS infra/phase1/runs/$R1"; done
   if [ "$COMMIT_RECORD" = 1 ]; then
     WHAT=launched; [ "$MODE" = resume ] && WHAT="coordinator relaunched"
@@ -706,7 +719,12 @@ if [ -n "${LAUNCHED:-}" ] && [ "$DRY" != 1 ]; then
   else
     echo "Commit the run's record: git add$PATHS && git commit -m 'launched' && git push"
   fi
+  echo "The coordinator's build and gates take 10-15 minutes. Its workers start once the run exists."
+elif [ "$MODE" = add ] && [ -z "$FAILED" ]; then
+  LAUNCHED=$RUN  # An existing run has no new coordinator to archive.
 fi
-echo
-for R1 in ${LAUNCHED:-$RUN}; do echo "Next: infra/phase1/collect.sh $R1 (any time: instances, status, steps, the readout once it is done)."; done
-echo "The coordinator's build and gates take 10-15 minutes; its workers start once the run exists."
+for R1 in $LAUNCHED; do echo "Next: infra/phase1/collect.sh $R1 (any time: instances, status, steps, the readout once it is done)."; done
+if [ -n "$FAILED" ]; then
+  echo "Launch failed for $FAILED. Check the log above and any running instances before retrying." >&2
+  exit 1
+fi
