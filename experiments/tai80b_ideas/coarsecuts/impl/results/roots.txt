@@ -89,3 +89,7 @@ lv level 10 exit 0: nodes 9 branched 3 open after 3 |  Total Time: 108267 second
 # tai60b-geo-base by depth, nodes:CPU s (infra/phase1/runs/tai60b-geo-base/nodes.txt.gz): 6 27:16,320; 7 35:11,225; 8 32:10,125; 9 10:5,761; 10 15:7,700;
 #   11 14:6,033; 12 12:4,927; 13 12:4,398; 14 8:2,677; 15 13:3,543; 16 14:3,341; 17 12:2,754; 18 9:1,837; 19 43:2,542; 20 13:1,603; 21 2:205
 # depths 1 to 10: 197 nodes, 103,286 CPU s here; 587 nodes, 170,083 CPU s there (depths 6 to 10 alone: 53 nodes, 42,490 s against 119, 51,131)
+lv level 11 exit 0: nodes 3 branched 3 open after 3 |  Total Time: 110018 seconds (the level: 1,750.4 node CPU s)
+lv level 12 exit 0: nodes 3 branched 2 open after 2 |  Total Time: 111507 seconds (the level: 1,489.8 node CPU s)
+lv level 13 exit 0: nodes 2 branched 2 open after 2 |  Total Time: 112470 seconds (the level: 962.5 node CPU s)
+# depths 11 to 13: 8 nodes, 4,203 CPU s (tai60b-geo-base: 38 nodes, 15,358 s); every branching node has one child, two chains go on
