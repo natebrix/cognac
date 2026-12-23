@@ -278,7 +278,15 @@ baseline has 152 nodes and 33,860 CPU s left below depth ten.
 
 Depths eleven to thirteen (Dec 23): 3, 3 and 2 nodes, 4,203 CPU s, against the baseline's 14, 12
 and 12 and 15,358. Every branching node keeps one child, so two chains go on. Through depth
-thirteen: 205 nodes and 107,489 CPU s against 625 and 185,441. Depth fourteen is running.
+thirteen: 205 nodes and 107,489 CPU s against 625 and 185,441.
+
+**The tree ends at depth eighteen (Dec 23).** Depths fourteen to eighteen are two nodes each,
+3,129 CPU s, and the last node finds 608,215,054 (the solve started from 608,215,055). With
+the root: **216 nodes and 115,599 CPU s (32.1 h) against the baseline's 740 and 209,198
+(58.1 h)**, 71% fewer nodes and 45% less CPU, 85 nodes fathomed by the first solve and 61 in
+the phase. The baseline ran on AWS and this tree on the session's machine; the 12 depth-three
+nodes the two trees share cost the same on both, so the CPU columns are comparable, but it is
+one tree on one machine, not the AWS A/B.
 
 The same holds on tai80b: every number above for `300:6`, the roots and the trees, is a number
 for a weak separator. Running when this was written: tai50b's first level below the 6,000-step

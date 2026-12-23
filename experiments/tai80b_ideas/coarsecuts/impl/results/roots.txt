@@ -93,3 +93,12 @@ lv level 11 exit 0: nodes 3 branched 3 open after 3 |  Total Time: 110018 second
 lv level 12 exit 0: nodes 3 branched 2 open after 2 |  Total Time: 111507 seconds (the level: 1,489.8 node CPU s)
 lv level 13 exit 0: nodes 2 branched 2 open after 2 |  Total Time: 112470 seconds (the level: 962.5 node CPU s)
 # depths 11 to 13: 8 nodes, 4,203 CPU s (tai60b-geo-base: 38 nodes, 15,358 s); every branching node has one child, two chains go on
+lv level 14 exit 0: nodes 2 branched 2 open after 2 |  Total Time: 113266 seconds (the level: 796.2 node CPU s)
+lv level 15 exit 0: nodes 2 branched 2 open after 2 |  Total Time: 114037 seconds (the level: 770.6 node CPU s)
+lv level 16 exit 0: nodes 2 branched 2 open after 2 |  Total Time: 114692 seconds (the level: 655.3 node CPU s)
+lv level 17 exit 0: nodes 2 branched 1 open after 2 |  Total Time: 115146 seconds (the level: 454.4 node CPU s)
+lv level 18 exit 0: nodes 2 branched 0 open after 0 |  Total Time: 115599 seconds (the level: 452.9 node CPU s)
+tree ended at level 18 2026-12-23T09:08:08Z
+# the solve is complete: 216 nodes (146 branched), 115,599 CPU s with the root; fathomed 85 by the first solve, 61 in the cut phase
+# (DNN bound 15,018 s, cut phase 99,854 s). The last node finds 608,215,054 (New objective value; the solve started at 608,215,055).
+# tai60b-geo-base: 740 nodes, 209,198 CPU s. Depths 14 to 18 here: 10 nodes, 3,129 s; there: 56 nodes, 14,152 s (and 58 more nodes, 4,350 s, at depths 19 to 21).
