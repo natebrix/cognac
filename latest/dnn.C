@@ -2083,6 +2083,8 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
     }
     const double exact_below = cutoff - shift_c + 1e-6 * (1 + fabs(cutoff));
     w.want_red = par.child_bounds && par.poly != DNN_POLY_BOX;
+    // Count from the jump. Adding a long guard to ex_it can overflow.
+    const bool ex_guard_due = ex_pending && regular && it - ex_it + 1 >= par.cp_extrap_guard;
     bool lazy_this = false;   // DNN_CORE_LAZYCERT: this check skipped Rump's test
     if (lazy_ok) {
       // The polyhedral value first: it is an upper bound on the certified value
@@ -2099,7 +2101,6 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
                                    exact_above_c, exact_below, ci);
       const double proxy = val > -HUGE_VAL ? val - ci.margin_poly : -HUGE_VAL;
       const bool could_fathom = proxy > -HUGE_VAL && nextafter(proxy + shift_c, -HUGE_VAL) > cutoff;
-      const bool ex_guard_due = ex_E > 0 && regular && ex_pending && it >= ex_it + par.cp_extrap_guard - 1;
       if (res.certificates == 0 || it == par.max_iter || could_fathom || proxy == -HUGE_VAL || ex_guard_due) {
         // decisive: the full certificate, as without the switch
         if (!cert_lam(w, Zc, scale, ci)) lbs = -HUGE_VAL;
@@ -2159,7 +2160,7 @@ DNNResult dnn_bound(const MAT *A, const MAT *B, const MAT *C, double shift,
       const double cur = lazy_this
                              ? (lz_est > -HUGE_VAL ? nextafter(lz_est + shift, -HUGE_VAL) : -HUGE_VAL)
                              : (lbs > -HUGE_VAL ? lbs + shift : -HUGE_VAL);
-      if (ex_pending && it >= ex_it + par.cp_extrap_guard - 1) {
+      if (ex_guard_due) {
         ex_pending = false;
         if (cur < ex_ref) ex_revert = true;   // restored below, after this check's bookkeeping
         if (par.verbose) printf("extrap guard it %d cert %.4f ref %.4f -> %s\n", it, cur, ex_ref, ex_revert ? "REVERT" : "kept");

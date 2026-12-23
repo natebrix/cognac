@@ -6,6 +6,7 @@
 #include "assign.h"
 #include <algorithm>
 #include <cmath>
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -83,6 +84,20 @@ static void norm_checks(Matrix &A, Matrix &B, Matrix &C, const DNNWarm &start,
     require(distance(reference.Y,sparse.Y) <= 1e-12 && distance(reference.Z,sparse.Z) <= 1e-12,
             "skipping norms changed the Y/Z updates");
   }
+  // Both guards run past the final iteration. Overflowing the deadline
+  // would instead restart extrapolation while the first jump is pending.
+  auto guarded = [&](int guard) {
+    auto policy = p;
+    policy.check_every = 1;
+    cp.cp_extrap = 2;
+    cp.cp_extrap_guard = guard;
+    DNNWarm state = start;
+    auto cut = dnn_cut_cp(&A.a,&B.a,&C.a,shift,HUGE_VAL,policy,free,A.a.m,cp,&state,first.lb,first.primal);
+    require(cut.status == DNN_ITER_LIMIT, "guarded cut phase ended early");
+    return state;
+  };
+  const auto later = guarded(100), longest = guarded(INT_MAX);
+  require(later.Y == longest.Y && later.Z == longest.Z, "overflow in extrapolation guard");
   p.tol = HUGE_VAL;
   auto r = dnn_bound(&A.a,&B.a,&C.a,shift,HUGE_VAL,p,&start);
   require(r.status == DNN_CONVERGED && r.iterations == 5, "convergence at wrong check");
