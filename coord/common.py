@@ -1,5 +1,6 @@
 """Shared instance, incumbent verification, unit documents and splitting
 of open nodes for the coordinator and worker."""
+from collections import Counter
 import math
 import os
 import time
@@ -124,6 +125,35 @@ def new_unit(run_id, uid, parent, nodes, cfg, now=None, lane=None):
             "lane": lane or ("large" if min(depths) <= cfg.get("large_depth", 4) else "small"),
             "budget": cfg["budget"], "in_key": unit_key(run_id, uid, "in.state"),
             "created": now or time.time()}
+
+
+def unchanged_returns(units):
+    """Merged units that returned every input before writing a node trace.
+
+    Compare with the entire direct split, including units already processed
+    or below a survey's depth. Processing or discarding anything decreases
+    the count at the shallowest affected depth: branching adds only deeper
+    nodes. A missing split cannot restore that count either.
+    """
+    def valid(u):
+        counts = u.get("by_depth")
+        return (isinstance(counts, dict) and counts
+                and all(type(n) is int and n > 0 for n in counts.values())
+                and sum(counts.values()) == u.get("nodes"))
+
+    returned = {u["uid"]: u["by_depth"] for u in units
+                if u.get("status") == "merged" and u.get("outcome") == "returned" and valid(u)}
+    if not returned:
+        return set()
+    splits = {}
+    for child in units:
+        parent = child.get("parent")
+        if parent in returned:
+            if not valid(child):
+                del returned[parent]
+            else:
+                splits.setdefault(parent, Counter()).update(child["by_depth"])
+    return {uid for uid, counts in returned.items() if splits.get(uid) == counts}
 
 
 def write_unit_state(template, nodes, path):

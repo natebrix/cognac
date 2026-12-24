@@ -11,13 +11,15 @@ import os
 import random
 
 from . import warm
-from .common import State, local_name, node_depth, run_key, unit_key
+from .common import State, local_name, node_depth, run_key, unchanged_returns, unit_key
 from .sample import node_key
 
 
-def _trace(b, key, depth):
+def _trace(b, key, depth, *, unchanged=False):
     data = b.get_bytes(key)
     if data is None:
+        if unchanged:
+            return []
         raise SystemExit(f"level: missing source trace {key}")
     rows = []
     for line in data.decode().splitlines():
@@ -89,7 +91,9 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
     if depth < 1 or (not row_plan and per_parent < 1):
         raise SystemExit("level: depth and per-parent count must be positive")
     os.makedirs(tmp, exist_ok=True)
-    units = [u for u in b.all_units(src) if u["depth_min"] <= depth]
+    units = b.all_units(src)
+    unchanged = unchanged_returns(units)
+    units = [u for u in units if u["depth_min"] <= depth]
 
     def filename(uid):
         return os.path.join(tmp, "source-" + local_name(uid, ".state"))
@@ -105,7 +109,8 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
     def load(u):
         uid = u["uid"]
         if u["status"] == "merged":
-            return _trace(b, unit_key(src, uid, f"a{u['attempt']}", "nodes.txt"), depth), []
+            key = unit_key(src, uid, f"a{u['attempt']}", "nodes.txt")
+            return _trace(b, key, depth, unchanged=uid in unchanged), []
         if u["depth_min"] < depth:
             raise SystemExit(f"level: {src} has unfinished work above depth {depth} in {uid}")
         if not b.get_file(u["in_key"], filename(uid)):

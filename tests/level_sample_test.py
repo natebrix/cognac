@@ -16,8 +16,20 @@ from rcbound_integration import PARAMS
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from coord.backend import open_backend
+from coord.common import unchanged_returns, unit_key
 from coord.coordinator import Coordinator
 from coord.worker import Worker
+
+
+def check_splits():
+    parent = dict(uid='u', status='merged', outcome='returned', nodes=3, by_depth={'1': 1, '2': 2})
+    left = dict(parent='u', nodes=1, by_depth={'1': 1})
+    right = dict(parent='u', nodes=2, by_depth={'2': 2})
+    assert unchanged_returns([parent, left, right]) == {'u'}
+    assert not unchanged_returns([parent, left])
+    # A single surviving child can replace a branched node one for one.
+    assert not unchanged_returns([parent, dict(left, by_depth={'2': 1}), right])
+    assert not unchanged_returns([dict(parent, outcome='done'), left, right])
 
 
 def exercise(tmp):
@@ -62,8 +74,15 @@ def exercise(tmp):
     queued = b.units_by_status('src', 'queued')
     assert Counter(u['nodes'] for u in queued) == {1: 12, 6: 5}
     for _ in range(8):
-        take(w, 2)
+        productive = take(w, 2)
     assert c.merge_ready() == 8
+    # A worker stopped before its first pop returns its whole input without
+    # creating nodes.txt. The split changes the unit id, not the draw.
+    ctl('init', 'original', *sample)
+    untouched = take(w, 2, lease_only=True)
+    b.put_bytes(c._out_key(untouched), b.get_bytes(untouched['in_key']))
+    b.update_unit('src', untouched['uid'], {'status': 'returned', 'rc': 3})
+    assert c.merge_ready() == 1
     # Simulate a worker cut off by the deadline, and a return awaiting merge.
     leased = take(w, 2, lease_only=True)
     awaiting = take(w, 2)
@@ -84,6 +103,8 @@ def exercise(tmp):
     known = {x['key'] for p in draw['parents'] for x in p['known']}
     assert len(known) == 8 and sorted(len(p['known']) for p in draw['parents']) == [0] * 5 + [2, 6]
     chosen = draw['nodes']
+    original = json.loads(b.get_bytes('runs/original/sample.json'))
+    assert [x['key'] for x in chosen] == [x['key'] for x in original['nodes']]
     keys = {x['key'] for x in chosen}
     assert len(keys) == len(chosen) == 24 and keys.isdisjoint(known)
     assert set(Counter(k.split(',')[0] for k in keys).values()) == {4}
@@ -93,6 +114,23 @@ def exercise(tmp):
         assert p['generated'] == 6 and x['pi'] == 4 / (6 - len(p['known']))
         assert x['w'] == 1 / x['pi']
     assert b.count_by_status('draw') == {'queued': len(chosen)}
+
+    # Losing a productive return's trace must still block all three readers.
+    export = tmp / 'source-export'
+    ctl('export', 'src', '--out', export)
+    manifest = json.loads((export / 'manifest.json').read_text())
+    assert manifest['units_without_nodes'] == 0 and manifest['units_returned_unchanged'] == 1
+    ctl('nodes', 'src', '--out', tmp / 'nodes.txt')
+    with gzip.open(export / 'nodes.txt.gz') as f:
+        assert (tmp / 'nodes.txt').read_bytes() == f.read()
+    trace = unit_key('src', productive['uid'], f"a{productive['attempt']}", 'nodes.txt')
+    b.delete(trace)
+    assert 'missing source trace' in ctl('init', 'lost', *sample, expect_failure=True)
+    ctl('nodes', 'src', '--out', tmp / 'nodes.txt', expect_failure=True)
+    ctl('export', 'src', '--out', export, expect_failure=True)
+    manifest = json.loads((export / 'manifest.json').read_text())
+    assert manifest['units_without_nodes'] == 1 and manifest['units_missing_nodes'] == [productive['uid']]
+    b.put_bytes(trace, before[2][trace])
 
     # Every input contributing to the survey must belong to this problem. An
     # explicit legacy migration can bind an old input, never override a mismatch.
@@ -137,6 +175,7 @@ def exercise(tmp):
 
 
 if __name__ == '__main__':
+    check_splits()
     with tempfile.TemporaryDirectory() as d:
         tempfile.tempdir = d
         exercise(Path(d))

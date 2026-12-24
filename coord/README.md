@@ -213,7 +213,17 @@ coordinator runs (`tools/tree_check.py`) and root-cache sharing.
   attempt the ledger records: an attempt that resumes a checkpoint starts from
   the lines that checkpoint accounts for (`ckpt.nodes.txt`) and a killed
   solver's trace is cut to its checkpoint, so each node is in exactly one of
-  them. Other attempts' files overlap them. `qapctl nodes RUN --out FILE[.gz]` writes that whole tree, and
+  them. Other attempts' files overlap them.
+
+  A worker stopped before processing its first node may return the input
+  without creating `nodes.txt`. For a missing file, `qapctl nodes`, `export`
+  and level sampling check that the merged unit was returned and its direct
+  child units together received exactly its input count at every depth.
+  Processing even one node would reduce the count at the shallowest depth
+  touched. The manifest counts these verified cases in `units_returned_unchanged`.
+  Any other missing file remains a gap.
+
+  `qapctl nodes RUN --out FILE[.gz]` writes that whole tree, and
   `infra/phase1/collect.sh` keeps it with a finished run's records as `nodes.txt.gz`
   when it is under 25 MB. The DNN trace is carried across checkpoints the same way
   (`ckpt.trace.txt`), uncut, and `qapctl export RUN --out DIR` (`coord/export.py`)

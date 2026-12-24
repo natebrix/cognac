@@ -30,7 +30,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from .common import run_key, unit_key
+from .common import run_key, unchanged_returns, unit_key
 
 
 def node_fixes(line):
@@ -78,6 +78,7 @@ def export_run(b, run_id, out_dir, log=print, threads=64):
     os.makedirs(out_dir, exist_ok=True)
     units = sorted(b.all_units(run_id), key=lambda u: (u.get("merged_seq") or 0, u["uid"]))
     merged = [u for u in units if u.get("status") == "merged"]
+    unchanged = unchanged_returns(units)
 
     def fetch(u):
         rec = u["attempt"]
@@ -91,7 +92,8 @@ def export_run(b, run_id, out_dir, log=print, threads=64):
 
     t0 = time.time()
     counts = {"node_lines": 0, "dnn_lines": 0, "dnn_nodes": 0, "dnn_missing": 0,
-              "units_merged": len(merged), "units_without_nodes": 0, "units_not_merged": len(units) - len(merged)}
+              "units_merged": len(merged), "units_without_nodes": 0, "units_returned_unchanged": 0,
+              "units_not_merged": len(units) - len(merged)}
     missing_units = []
 
     def emit(nodes_lines, traces, nf, df):
@@ -126,6 +128,9 @@ def export_run(b, run_id, out_dir, log=print, threads=64):
             # map keeps the merge order; fetching runs ahead on the pool
             for u, (nodes, traces) in zip(merged, pool.map(fetch, merged)):
                 if nodes is None:
+                    if u["uid"] in unchanged:
+                        counts["units_returned_unchanged"] += 1
+                        continue
                     counts["units_without_nodes"] += 1
                     missing_units.append(u["uid"])
                     continue
@@ -142,8 +147,10 @@ def export_run(b, run_id, out_dir, log=print, threads=64):
                                      for u in merged if (paths := u.get("survey_frame"))}
     with open(os.path.join(out_dir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1)
+    note = (f"; {counts['units_returned_unchanged']} verified unchanged returns"
+            f"; {counts['units_without_nodes']} missing unit traces")
     log(f"run {run_id}: {counts['node_lines']} node lines and {counts['dnn_lines']} DNN lines "
         f"({counts['dnn_missing']} of {counts['dnn_nodes']} DNN nodes without one) from the frontier and "
         f"{len(merged) - counts['units_without_nodes']} merged units in {out_dir}; "
-        f"{counts['units_not_merged']} units not merged")
+        f"{counts['units_not_merged']} units not merged{note}")
     return 2 if (counts["units_without_nodes"] or counts["dnn_missing"]) else 0

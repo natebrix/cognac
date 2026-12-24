@@ -84,7 +84,7 @@ if __package__ in (None, ""):
     __package__ = "coord"
 
 from coord.backend import open_backend  # noqa: E402
-from coord.common import ROOT, SOLVER, require_initialized, run_key, unit_key  # noqa: E402
+from coord.common import ROOT, SOLVER, require_initialized, run_key, unchanged_returns, unit_key  # noqa: E402
 from coord.coordinator import Coordinator, drop_queues, ensure_queues, init_run  # noqa: E402
 from coord.worker import Worker  # noqa: E402
 
@@ -547,6 +547,7 @@ def write_nodes(b, run_id, out, log=print):
     frontier = b.get_bytes(run_key(run_id, "frontier", "nodes.txt")) or b""
     units = sorted(b.all_units(run_id), key=lambda u: (u.get("merged_seq") or 0, u["uid"]))
     merged = [u for u in units if u.get("status") == "merged"]
+    unchanged = unchanged_returns(units)
     tmp = out + ".tmp"
     lines = frontier.count(b"\n")
     missing = []
@@ -555,7 +556,8 @@ def write_nodes(b, run_id, out, log=print):
         for u in merged:
             data = b.get_bytes(unit_key(run_id, u["uid"], f"a{u['attempt']}", "nodes.txt"))
             if data is None:
-                missing.append(u["uid"])
+                if u["uid"] not in unchanged:
+                    missing.append(u["uid"])
                 continue
             f.write(data)
             lines += data.count(b"\n")
