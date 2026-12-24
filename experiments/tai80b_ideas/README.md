@@ -456,6 +456,17 @@ these are not pairs. Locations 9, 30, 51 and 71 of the 78:
   The AWS depth-two sample (four draws under every parent) measures the sum over rows and parents
   directly against `tai80b-depth2`.
 
+**Paired depth-two children that the rows do not close (Dec 24; same file).** The children that
+branched in the plain run under the two harder parents, `6:49` and `6:79`:
+
+| child | plain: first solve, after the phase, children, CPU s | rows: first solve, after the phase, children, CPU s | gain |
+|---|---|---|---:|
+| `6:49,9:20` | 808,317,271, 5,364,996 short, 77 on row 11, 8,882 | 810,737,881, 1,538,556 short, 74 on row 11, 8,985 | 3.83M |
+
+- `9:20`: the same 3.8M again at depth two, at the plain node's cost, and it does not close: 1.54M
+  short, the reduced-cost step excludes 4 of 78 children. (`6:14`, 97 thousand short, kept one of
+  79.) The first solve is 2.42M above the plain one, less than the 3.35M to 3.47M under `6:53`.
+
 ### A child's first solve climbs back from far below (Dec 22)
 
 The trace gave only where a first solve stopped. With its value at every check
