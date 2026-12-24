@@ -462,10 +462,34 @@ branched in the plain run under the two harder parents, `6:49` and `6:79`:
 | child | plain: first solve, after the phase, children, CPU s | rows: first solve, after the phase, children, CPU s | gain |
 |---|---|---|---:|
 | `6:49,9:20` | 808,317,271, 5,364,996 short, 77 on row 11, 8,882 | 810,737,881, 1,538,556 short, 74 on row 11, 8,985 | 3.83M |
+| `6:79,11:19` | 810,905,335, 4,259,043 short, 77 on row 9, 8,423 | 814,098,721, 773,267 short, 46 on row 9, 8,293 | 3.49M |
 
-- `9:20`: the same 3.8M again at depth two, at the plain node's cost, and it does not close: 1.54M
-  short, the reduced-cost step excludes 4 of 78 children. (`6:14`, 97 thousand short, kept one of
-  79.) The first solve is 2.42M above the plain one, less than the 3.35M to 3.47M under `6:53`.
+- The same 3.5M to 3.8M again at depth two, at the plain node's cost, and neither closes. The
+  reduced-cost step excludes 4 of 78 children at 1.54M short and 32 of 78 at 0.77M (`6:14`, 97
+  thousand short, kept one of 79).
+- **Four depth-three children of `6:49,9:20`** (locations 10, 32, 52, 71 of the 74; no plain
+  counterpart was run): all four close in the first solve, 456, 363, 382 and 893 CPU s, 523 on
+  average. So the node and everything below it are about 13 CPU h at that rate. The plain node is
+  5.36M short with 77 children; at the plain depth-two rate for such a parent (1.16 CPU h a child,
+  a third branching again) its next level alone is about 89 CPU h.
+- **Two levels down, by the same kind of projection.** Across the seven nodes that do not close on either side the
+  rows are worth 3.5M to 4.5M, at both depths, and the three that close with rows gained at least
+  3.3M: the tree with rows reads as the plain tree with every node about 3.6M closer. Half of the plain depth-two sample's
+  branching nodes are inside that (53 of 107; their median is 3.63M short). Taking the plain sample
+  node by node, shifting parents and nodes by 3.6M, thinning the children of a node under 2.5M short
+  as the three reduced-cost counts above, and costing depth three by the plain depth-two rates per
+  parent band (none of which is measured at depth three):
+
+  | | depth-two nodes | depth-three nodes | depth-three CPU h | depth-four nodes |
+  |---|---:|---:|---:|---:|
+  | plain | 5,024 | 141 thousand | 83 thousand | 1.29 million |
+  | rows, 3.6M shift (3.3M to 3.9M) | 4,145 | 65 thousand (72 to 58) | 26 thousand (30 to 24) | 0.30 million (0.38 to 0.29) |
+
+  (The plain column is the fresh draw only, so 5,024 and 141 thousand, not the report's 5,457 and
+  143 thousand.) The factor grows with depth, about 2 in depth-three nodes, 3 in depth-three CPU
+  and 4 in depth-four nodes, because a constant shift trims every level again. It is still a
+  constant shift: several times fewer nodes over the whole tree, as tai60b measured (3.4 times
+  fewer nodes, 1.8 times less CPU), and not what by itself brings tai80b into reach.
 
 ### A child's first solve climbs back from far below (Dec 22)
 
