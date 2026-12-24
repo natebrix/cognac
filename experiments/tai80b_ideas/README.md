@@ -410,6 +410,28 @@ against the plain frontier's records of the same nodes (`tai80b-depth2/depth2.tx
 - `6:53`, `6:79` and `6:49` branch on the plain run's row, so their children pair one for one with
   the four the plain depth-two run drew under each.
 
+**The four paired children of `6:53` (Dec 24; same file):** each alone from `6:53`'s saved state,
+against the same node in `infra/phase1/runs/tai80b-depth2`.
+
+| child of `6:53` | plain: first solve, outcome, CPU s | rows: first solve, outcome, CPU s |
+|---|---|---|
+| `75:39` | 818,427,159, closed there, 573 | 819,157,440, closed there, 374 |
+| `75:75` | 815,055,442, closed in the phase, 1,346 | 818,434,918, closed there, 1,011 |
+| `75:76` | 810,750,989, 3,308,129 short, 77 on row 9, 8,634 | 814,098,006, closed at phase step 722, 5,924 |
+| `75:12` | 809,837,131, 3,286,005 short, 76 on row 9, 8,502 | 813,306,652, closed at phase step 920, 6,940 |
+
+- All four close: 14,249 CPU s, where the plain run's four take 19,055 and leave 153 depth-three
+  children.
+- The gain carries to depth two at about its depth-one size: the first solves that do not close at
+  once are 3.35M to 3.47M above the plain ones (`6:53` itself gained 4.06M), and the two nodes the
+  plain run left 3.3M short close, late in the phase (steps 722 and 920 of 1,000). It neither
+  compounds nor fades here.
+- That is what the projection above assumes, a shift of the same size at every node. Its rate for
+  a parent at `6:53`'s gap is one child in three branching; none of four is a one-in-five draw
+  under it, so this sample agrees with the projection and does not improve on it.
+- A node that closes in the phase costs 5,900 to 6,900 CPU s against 8,500 for the plain node that
+  runs its 1,000 steps and branches.
+
 ### A child's first solve climbs back from far below (Dec 22)
 
 The trace gave only where a first solve stopped. With its value at every check
