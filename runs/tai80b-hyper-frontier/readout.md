@@ -1,6 +1,6 @@
 # tai80b-hyper-frontier
 
-**RUNNING**: 424 of 3245 units merged
+**RUNNING**: 733 of 5381 units merged
 
 ## The run
 
@@ -17,8 +17,8 @@
 
 | | |
 |---|---|
-| wall | 9 h 05 min |
-| nodes | 408 (408 DNN, 168 DNN-fathomed) |
-| CPU | 487.6 h |
-| units | leased 98, merged 424, queued 2723 |
-| status written | 2026-12-23 23:47 UTC |
+| wall | 13 h 11 min |
+| nodes | 729 (729 DNN, 279 DNN-fathomed) |
+| CPU | 863.1 h |
+| units | leased 94, merged 733, queued 4554 |
+| status written | 2026-12-24 03:53 UTC |

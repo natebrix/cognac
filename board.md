@@ -4,7 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai80b-hyper-frontier](runs/tai80b-hyper-frontier/readout.md) | running | **RUNNING**: 424 of 3245 units merged | - | 2026-12-23 14:41 | - |
+| [tai80b-hyper-frontier](runs/tai80b-hyper-frontier/readout.md) | running | **RUNNING**: 733 of 5381 units merged | - | 2026-12-23 14:41 | - |
 | [tai60b-hyper-on](runs/tai60b-hyper-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-23 07:31 | 2026-12-23 11:00 |
 | [tai60b-hyper-base](runs/tai60b-hyper-base/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-23 07:29 | 2026-12-23 11:00 |
 | [sko42-admm-base2](runs/sko42-admm-base2/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-22 16:53 | 2026-12-22 21:24 |
@@ -70,7 +70,6 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [sko42-261124](runs/sko42-261124/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-11-24 07:32 | 2026-11-24 12:45 |
 | [21-3_34-0](runs/21-3_34-0/readout.md) | finished | **COMPLETE**: solved, best objective 48818 | - | 2026-11-24 05:03 | 2026-11-24 05:06 |
 | [21-0_45-13](runs/21-0_45-13/readout.md) | finished | **COMPLETE**: solved, best objective 48818 | - | 2026-11-24 04:56 | 2026-11-24 05:00 |
-| [tho40-261122](runs/tho40-261122/readout.md) | finished | **COMPLETE**: solved, best objective 240516 | - | 2026-11-22 20:13 | 2026-11-23 23:47 |
 | [sko42-est-261121b](runs/sko42-est-261121b/readout.md) | paused | **COMPLETE**: the estimate (sko42-est-261121b-dives finished) | - | 2026-11-21 04:50 | - |
 | [tai50b-est-261119](runs/tai50b-est-261119/readout.md) | paused | **COMPLETE**: the estimate (tai50b-est-261119-dives finished) | HEAVY TAIL, FEW DIVES, SETUP-BOUND, WIDE | 2026-11-19 03:37 | - |
 | [tho40-est2-261119](runs/tho40-est2-261119/readout.md) | paused | **COMPLETE**: the estimate (tho40-est2-261119-dives finished) | - | 2026-11-19 02:26 | - |
