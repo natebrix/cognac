@@ -432,6 +432,30 @@ against the same node in `infra/phase1/runs/tai80b-depth2`.
 - A node that closes in the phase costs 5,900 to 6,900 CPU s against 8,500 for the plain node that
   runs its 1,000 steps and branches.
 
+**Four children of `6:40`, where the rows do not pay (Dec 24; same file).** With rows `6:40` ends
+2.69M short and branches on row 11; the plain run's ended 6.46M short and branched on row 75, so
+these are not pairs. Locations 9, 30, 51 and 71 of the 78:
+
+| | closed in the first solve | closed in the phase, at step | CPU s each | mean |
+|---|---|---|---|---:|
+| plain, row 75 (`75:47`, `75:69`, `75:68`, `75:54`) | 2 | 190, 170 | 241, 322, 1,980, 1,875 | 1,105 |
+| rows, row 11 (`11:9`, `11:30`, `11:51`, `11:71`) | 1 | 227, 581, 334 | 163, 2,249, 4,636, 2,919 | 2,492 |
+
+- Both sides close every child, so the node count below `6:40` is the same, and the rows side pays
+  more for each: at these means about 205 thousand CPU s for `6:40` and its 78 children (56.9 h)
+  against 87 thousand for the plain run's 79 children (24.2 h, before its own node). Four draws
+  each, on different rows: the difference in means is 1.3 standard errors, a suggestion and no more.
+- Where it could come from: the plain children on row 75 start their phase 3.2M to 3.4M above their
+  parent's bound and need under 200 steps; the rows children on row 11 start at their parent's bound
+  (815.6M to 816.2M under 815.72M) and need 230 to 580 steps for the last 2.3M to 2.8M. Either row
+  11 is the weaker row here (the rule picks by the dual sums, which the rows change), or what the
+  rows leave of a gap is slower to close than the same gap in a plain node. The second would make
+  the projection's CPU column optimistic: its rate for children of a parent under 5M short is 0.29
+  CPU h, these cost 0.69. Under `6:53` (6.07M short) the four cost 0.99 CPU h against its 1.16.
+- The solver has no setting to force a branching row, so the two readings are not separated here.
+  The AWS depth-two sample (four draws under every parent) measures the sum over rows and parents
+  directly against `tai80b-depth2`.
+
 ### A child's first solve climbs back from far below (Dec 22)
 
 The trace gave only where a first solve stopped. With its value at every check
