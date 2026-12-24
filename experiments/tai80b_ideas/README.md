@@ -395,6 +395,9 @@ against the plain frontier's records of the same nodes (`tai80b-depth2/depth2.tx
 - The rows are worth 3.7M to 4.5M at depth one whatever the child's gap, most of the root's 4.64M,
   and the Mac's 3.62M at `6:0`. The two children under 4M short in the plain run are finished or
   all but finished at depth one; 14 of the plain frontier's 70 branching children were that close.
+- `6:14,9:59` then closes at phase step 290 (2,702 CPU s), so `6:14` and everything below it take
+  12,986 CPU s (3.6 h) here; the plain run's 78 children of `6:14` alone are about 16.9 CPU h
+  (781 s each in its sample).
 - No child moves a band and a half: the 13.66M child is now where the plain run's 9M children were.
   Read through the plain depth-two sample's rates by parent gap (a projection, not a measurement:
   it takes a node with rows at a given gap to behave as a plain node at that gap, which the paired
