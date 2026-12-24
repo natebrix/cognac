@@ -109,7 +109,10 @@ def readout(b, run_id, now=None, dives=None):
     merged = counts.get("merged", 0)
     decided = run.get("estimate_decision")     # the estimate's decision point stopped the dives for the solve
     smp = cfg.get("sample")
-    if status == "finished" and smp and smp.get("follow"):
+    if status == "finished" and smp and smp.get("tail"):
+        verdict = (f"**COMPLETE**\n\nTail survey from {smp['src']} using {smp['survey']}. "
+                   f"{merged} measured nodes. Use the weighted report to estimate the tree.")
+    elif status == "finished" and smp and smp.get("follow"):
         verdict = (f"**COMPLETE**\n\nThis survey measured {smp['count']} depth-two nodes on overlapping branching lines "
                    f"from {smp['src']} and up to {smp['follow']} children each. Diagnostic only.")
     elif status == "finished" and smp and smp.get("level"):
@@ -149,6 +152,8 @@ def readout(b, run_id, now=None, dives=None):
                         f"(an interrupted coordinator? collect.sh shows the instances and why they stopped)")
     if counts.get("dead"):
         warnings.append(f"DEAD UNITS: {counts['dead']} units failed every attempt (the ledger has their errors)")
+    if smp and smp.get("tail") and status != "finished":
+        warnings.append("This survey adds units as nodes branch. The current queue excludes future draws.")
     if decided:
         from .dives import decision_text
         warnings.append(decision_text(decided))

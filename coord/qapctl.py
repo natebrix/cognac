@@ -123,7 +123,8 @@ def main(argv=None):
                         "prioritized via the prio lane and QAP_GUIDE_FILE until the incumbent reaches its objective")
     p.add_argument("--frontier-depth", type=int, default=0)
     p.add_argument("--sample-from", metavar="SRC", help="init: a sampled run of the paused run SRC's open nodes")
-    p.add_argument("--sample", metavar="D:N,...|level:D:K|rows:I:JS:RS:K", help="init --sample-from: subtree counts by depth, "
+    p.add_argument("--sample", metavar="D:N,...|level:D:K|rows:I:JS:RS:K|tail:PRIOR:K:L:M...", help="init --sample-from: subtree counts by depth, "
+                   "tail:PRIOR:K:L:M... to extend a completed depth-two survey to the leaves, "
                    "level:D:K for up to K children per parent or rows:I:JS:RS:K for rival rows RS under I:JS with K follow-ups. "
                    "RS may also give one list per parent, recorded row first, e.g. rows:6:20,36:r75.r11.c49,r9.r75.c7:2")
     p.add_argument("--sample-by", metavar="DIVES_RUN", help="init --sample-from: the dives run whose estimates size "
@@ -215,7 +216,12 @@ def main(argv=None):
             from coord.sample import parse_plan
             if not a.sample:
                 p.error("--sample-from needs --sample D:N,...")
-            if a.sample.startswith("rows:"):
+            if a.sample.startswith("tail:"):
+                from coord.tail import design
+                if a.sample_by:
+                    p.error("tail requires no --sample-by")
+                sample = design(a.sample, a.sample_from, a.sample_seed)
+            elif a.sample.startswith("rows:"):
                 from coord.row_sample import design
                 if a.sample_by:
                     p.error("rows requires no --sample-by")

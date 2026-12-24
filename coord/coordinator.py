@@ -364,13 +364,20 @@ class Coordinator:
         if not level:
             self._candidate(st, u["uid"])
         t2 = time.time()
-        # A survey holds the cutoff fixed. Only a row comparison follows
-        # a bounded draw of the children, and only from its first level.
+        # Surveys hold the cutoff fixed. Row comparisons draw once, tail
+        # surveys draw again at each branching node down to the leaves.
         pending = st.nodes
         if level and pending:
             from .row_sample import followups
             survey = self.cfg["sample"]
-            pending = followups(st, survey) if survey.get("follow") and u["depth_min"] == level else []
+            depth = u["depth_min"]
+            if survey.get("tail"):
+                sizes = survey["tail"]
+                # sizes[0] was used at init for the source's existing children.
+                count = sizes[min(depth - level + 1, len(sizes) - 1)]
+                pending = followups(st, dict(survey, level=depth, follow=count))
+            else:
+                pending = followups(st, survey) if survey.get("follow") and depth == level else []
         if pending:
             made = self._make_units(pending, parent=u["uid"])
             if self.units_expected is not None:
@@ -682,7 +689,9 @@ class Coordinator:
             report = dives_report(estimate_run(self.b, self.run_id, log=lambda *_: None))
         else:
             report = self.report(p, wall)
-            if self.cfg.get("sample", {}).get("follow"):
+            if self.cfg.get("sample", {}).get("tail"):
+                report = "TAIL SURVEY ONLY. Unweighted sample totals. No optimality claim.\n" + report
+            elif self.cfg.get("sample", {}).get("follow"):
                 report = "LINE COMPARISON ONLY. Overlapping alternatives, sampled descendants.\n" + report
             elif self.cfg.get("sample", {}).get("level"):
                 report = "SINGLE-LEVEL SAMPLE ONLY. Descendants were not solved.\n" + report
@@ -925,13 +934,15 @@ def init_run(backend, run_id, instance, params, flags, env, ub, cfg, solver, fro
                 if src.get("guide") or env != src["solver"].get("env", {}):
                     raise SystemExit("level sample requires a guide-free source and unchanged environment")
                 row_plan = sample if sample.get("rows") or sample.get("lines") else None
+                tail_plan = sample if sample.get("tail") else None
                 if row_plan and flags:
                     raise SystemExit("rows: use an unrestricted source without extra flags")
                 frontier, picked, summary = level_frontier(backend, sample["src"], sample["level"],
                                                            sample.get("per_parent"), sample["seed"], tmp, record,
-                                                           log=log, row_plan=row_plan, problem=problem,
+                                                           log=log, row_plan=row_plan, tail_plan=tail_plan, problem=problem,
                                                            allow_legacy=allow_legacy)
-                cfg = dict(cfg, sample=dict(sample, by="rows" if row_plan else "parent", count=len(picked)))
+                by = "tail" if tail_plan else "rows" if row_plan else "parent"
+                cfg = dict(cfg, sample=dict(sample, by=by, count=len(picked)))
             else:
                 from .params_v1 import block_count, print_settings
                 frontier, picked, by = sample_frontier(backend, sample["src"], sample.get("by"), sample["plan"],

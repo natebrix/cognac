@@ -61,6 +61,7 @@ coord: solver
 	$(PYTHON) tests/level_sample_test.py
 	$(PYTHON) tests/dives_replay_test.py
 	$(PYTHON) tests/row_sample_test.py
+	$(PYTHON) tests/tail_sample_test.py
 
 # guided search order (coord/guide.py, QAP_GUIDE_FILE, prio lane)
 guide: solver

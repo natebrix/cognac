@@ -1,5 +1,14 @@
 # tai80b reduced-cost experiments
 
+## Count rows and the cost to finish, December 24
+
+The [second-level survey](../../../infra/phase1/runs/tai80b-hyper-depth2/depth2.txt)
+puts depth two at 3,873 CPU hours and its output at 60,397 depth-three
+nodes (sampling SE 6,410). The earlier recipe gave 6,277 hours and
+142,912 nodes. The [tail survey](tail.md) measures what it costs to
+finish a depth-three subtree, including all the work below it, and
+compares the forecast with one week on the current fleet.
+
 ## Branching studies, December 20–21
 
 The [NBEST comparison](choices/panel.md) on three high-gap parents

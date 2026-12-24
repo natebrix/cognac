@@ -97,7 +97,7 @@ fi
 # [:B[:SAMPLE[:unif|qpb]]] (coord/dives.py; FROM's own params and incumbent), or a sampled run of its open
 # nodes, SAMPLE=DEPTH:COUNT,... with PARAMS or ARMS (coord/sample.py: the arms of an A/B solve the same
 # nodes, side by side; SAMPLE_BY the dives run whose estimates size them, SAMPLE_SEED the draw's seed)
-FROM=${S_FROM:-}; DIVES=${S_DIVES:-}; SAMPLE=${S_SAMPLE:-}; LEVEL_SAMPLE=0
+FROM=${S_FROM:-}; DIVES=${S_DIVES:-}; SAMPLE=${S_SAMPLE:-}; LEVEL_SAMPLE=0; TAIL_SURVEY=""
 if [ -n "${S_REPLAY_DIVES:-}" ]; then
   [ -n "$DIVES" ] && [[ $S_REPLAY_DIVES =~ ^[A-Za-z0-9_-]{1,58}$ ]] \
     || { echo "REPLAY_DIVES needs DIVES and the name of a finished estimate"; exit 2; }
@@ -112,8 +112,13 @@ if [ -n "$FROM$DIVES$SAMPLE${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ]; then
       || { echo "$SPECREL: a dives run takes FROM's params and incumbent: no PARAMS, ARMS, INCUMBENT or SAMPLE_*"; exit 2; }
     [[ $DIVES =~ ^[0-9]+(:[ka]?[0-9.]+(:[0-9.]+(:(unif|qpb))?)?)?$ ]] || { echo "DIVES: DIVE_SECONDS[:B[:SAMPLE[:unif|qpb]]]"; exit 2; }
   else
-    if [[ $SAMPLE == level:* || $SAMPLE == rows:* ]]; then
-      if [[ $SAMPLE == rows:* ]]; then
+    [[ ${S_SAMPLE_SEED:-1} =~ ^[0-9]+$ ]] || { echo "SAMPLE_SEED: a whole number"; exit 2; }
+    if [[ $SAMPLE == level:* || $SAMPLE == rows:* || $SAMPLE == tail:* ]]; then
+      if [[ $SAMPLE == tail:* ]]; then
+        [ "${S_GUIDE:-none}" = none ] || { echo "A tail survey needs GUIDE=none"; exit 2; }
+        TAIL_SURVEY=$(python3 -B -c 'import sys; from coord.tail import design
+print(design(sys.argv[1], sys.argv[2], int(sys.argv[3]))["survey"])' "$SAMPLE" "$FROM" "${S_SAMPLE_SEED:-1}")
+      elif [[ $SAMPLE == rows:* ]]; then
         [[ $SAMPLE =~ ^rows:[0-9]+:[0-9]+(,[0-9]+)*:[0-9rc.,]+:[1-9][0-9]*$ ]] || { echo "SAMPLE needs rows:FIRST:COLUMNS:RIVALS:FOLLOW"; exit 2; }
         python3 -B -c 'import sys; from coord.row_sample import design; design(sys.argv[1], sys.argv[2], 1)' "$SAMPLE" "$FROM"
       else
@@ -125,7 +130,6 @@ if [ -n "$FROM$DIVES$SAMPLE${S_SAMPLE_BY:-}${S_SAMPLE_SEED:-}" ]; then
     else
       [[ $SAMPLE =~ ^[0-9]+:[0-9]+(,[0-9]+:[0-9]+)*$ ]] || { echo "SAMPLE: DEPTH:COUNT,... (e.g. 3:150,4:150)"; exit 2; }
     fi
-    [[ ${S_SAMPLE_SEED:-1} =~ ^[0-9]+$ ]] || { echo "SAMPLE_SEED: a whole number"; exit 2; }
     [[ ${S_SAMPLE_BY:-x} =~ ^[A-Za-z0-9_-]{1,60}$ ]] || { echo "SAMPLE_BY: a run name"; exit 2; }
   fi
 fi
@@ -293,6 +297,9 @@ if [ -n "$FROM" ]; then
     if [ -n "$LIVE" ] || [ "$DESIRED" != 0 ]; then
       echo "Wait for $FROM's scheduled shutdown, then retry when its instances are gone and its group wants zero workers."
       exit 1
+    fi
+    if [ -n "$TAIL_SURVEY" ] && [ "$(python3 "$D/bk.py" "$BK" status "$TAIL_SURVEY")" != finished ]; then
+      echo "A tail survey needs a finished depth-two survey ($TAIL_SURVEY)"; exit 1
     fi
   else
     case $FST in paused|stopped) ;; *) echo "FROM: run $FROM is $FST: a paused run (its units back, queued) is needed"; exit 1 ;; esac
@@ -603,7 +610,11 @@ if [ "$MODE" = new ]; then
   [ -n "$GUIDE" ] && note "guide      $GUIDE (path prioritized until incumbent reaches ${BEST:-target})"
   [ -n "$DIVES" ] && note "dives      run $RUN: $FROM's paused frontier dived again, $DIVES (DIVE_SECONDS[:B[:SAMPLE[:W]]])${EST_MORE:+, $EST_MORE}; $FROM is read, not changed"
   [ -n "${S_REPLAY_DIVES:-}" ] && note "replay     keep first attempts from $S_REPLAY_DIVES and repeat interrupted units with their original seeds"
-  if [[ $SAMPLE == rows:* ]]; then
+  if [ -n "$TAIL_SURVEY" ]; then
+    IFS=: read -r _ _ KNOWN REPLAY FOLLOW <<< "$SAMPLE"
+    note "sample     $FROM and $TAIL_SURVEY read only, seed ${S_SAMPLE_SEED:-1}"
+    note "           depth 3 up to $KNOWN per known parent and $REPLAY per replay, then $FOLLOW (last count repeats)"
+  elif [[ $SAMPLE == rows:* ]]; then
     IFS=: read -r _ FIRST COLUMNS_DRAW ROWS_DRAW FOLLOW <<< "$SAMPLE"
     note "sample     $FROM read only, lines $ROWS_DRAW under $FIRST:{$COLUMNS_DRAW}, all depth 2, up to $FOLLOW per survivor at depth 3, seed ${S_SAMPLE_SEED:-1}"
   elif [ "$LEVEL_SAMPLE" = 1 ]; then

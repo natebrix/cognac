@@ -259,7 +259,12 @@ class Worker:
         survey = self.cfg.get("sample", {})
         level = survey.get("level")
         follow = survey.get("follow") and unit["depth_min"] == level
-        if survey.get("follow") and not follow:
+        if survey.get("tail"):
+            # Each recursive draw measures one node and ships any survivors.
+            if unit["depth_min"] < level:
+                raise RuntimeError(f"tail: invalid depth for {uid}")
+            level, follow = unit["depth_min"], True
+        elif survey.get("follow") and not follow:
             level += 1
         missing = warm.fetch(self.b, self.run_id, inp, log=self.log)
         if level and (missing or unit["by_depth"] != {str(level): 1}):

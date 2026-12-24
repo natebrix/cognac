@@ -1,4 +1,4 @@
-"""A single-level survey from a stationary, traced solve, including expired leases.
+"""Surveys from a stationary, traced solve, including expired leases.
 
 Use merged outcomes exactly. For every other unit use its original input, even if
 it has a checkpoint or an attempt waiting to merge. The two sets must account
@@ -26,7 +26,7 @@ def _trace(b, key, depth, *, unchanged=False):
         f = line.split()
         if len(f) != 12 or f[0] != "node" or f[7] not in {"B", "C", "D", "E", "P", "Q"}:
             raise SystemExit(f"level: invalid node trace in {key}")
-        if int(f[1]) <= depth:
+        if depth is None or int(f[1]) <= depth:
             path = "" if f[2] == "-" else f[2]
             if int(f[1]) != (path.count(",") + 1 if path else 0):
                 raise SystemExit(f"level: inconsistent depth at {path}")
@@ -80,7 +80,7 @@ def _draw(rows, pending, depth, per_parent, seed):
 
 
 def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_plan=None, *,
-                   problem, allow_legacy=False):
+                   problem, allow_legacy=False, tail_plan=None):
     s = b.get_run(src)
     if (not s or s["status"] not in ("running", "paused", "stopped") or
             not s["config"].get("trace") or s["config"].get("sample") or s["config"].get("kind") == "dives"):
@@ -88,12 +88,16 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
     ub = s["solver"].get("ub")
     if ub is None or not math.isfinite(ub) or s["incumbent"]["obj"] != ub:
         raise SystemExit(f"level: {src} must have a fixed, unchanged incumbent")
-    if depth < 1 or (not row_plan and per_parent < 1):
+    if depth < 1 or (not row_plan and not tail_plan and per_parent < 1):
         raise SystemExit("level: depth and per-parent count must be positive")
     os.makedirs(tmp, exist_ok=True)
     units = b.all_units(src)
     unchanged = unchanged_returns(units)
-    units = [u for u in units if u["depth_min"] <= depth]
+    # A tail survey needs the original depth-two frame and every child of
+    # the known survivors. Check the entire ledger for work below that prefix.
+    trace_depth = None if tail_plan else depth
+    if not tail_plan:
+        units = [u for u in units if u["depth_min"] <= depth]
 
     def filename(uid):
         return os.path.join(tmp, "source-" + local_name(uid, ".state"))
@@ -110,7 +114,7 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
         uid = u["uid"]
         if u["status"] == "merged":
             key = unit_key(src, uid, f"a{u['attempt']}", "nodes.txt")
-            return _trace(b, key, depth, unchanged=uid in unchanged), []
+            return _trace(b, key, trace_depth, unchanged=uid in unchanged), []
         if u["depth_min"] < depth:
             raise SystemExit(f"level: {src} has unfinished work above depth {depth} in {uid}")
         if not b.get_file(u["in_key"], filename(uid)):
@@ -119,21 +123,30 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
         if not st.settings or st.settings[0] != record[0] or st.obj != ub:
             raise SystemExit(f"level: settings hash or incumbent mismatch in {uid}")
         counts = Counter(str(node_depth(node)) for node in st.nodes)
-        if counts != u["by_depth"] or str(depth) not in counts or len(st.nodes) != u["nodes"]:
+        if counts != u["by_depth"] or str(u["depth_min"]) not in counts or len(st.nodes) != u["nodes"]:
             raise SystemExit(f"level: inconsistent node counts in {uid}")
-        keys = [node_key(node[0], st.n) for node in st.nodes if node_depth(node) == depth]
-        if any(len(k.split(",")) != depth for k in keys):
-            raise SystemExit(f"level: inconsistent node depth in {uid}")
+        if tail_plan and not counts.keys() <= {"2", "3"}:
+            raise SystemExit(f"tail: unexpected pending depth in {uid}")
+        keys = []
+        for node in st.nodes:
+            d = node_depth(node)
+            if tail_plan or d == depth:
+                path = node_key(node[0], st.n)
+                if len(path.split(",")) != d:
+                    raise SystemExit(f"level: inconsistent node depth in {uid}")
+                keys.append(path)
         return [], keys
 
     rows, pending = {}, {}
     def add(records):
         for path, row in records:
+            if tail_plan and int(row[1]) > 2:
+                raise SystemExit(f"tail: source has merged work below depth 2 at {path}")
             if path in rows:
                 raise SystemExit(f"level: duplicate merged node {path}")
             rows[path] = row
 
-    add(_trace(b, run_key(src, "frontier", "nodes.txt"), depth))
+    add(_trace(b, run_key(src, "frontier", "nodes.txt"), trace_depth))
     # Cache small unit inputs on disk. Read the DNN matrices only for selected nodes.
     with ThreadPoolExecutor(16) as pool:
         for unit, (records, keys) in zip(units, pool.map(load, units)):
@@ -144,14 +157,20 @@ def level_frontier(b, src, depth, per_parent, seed, tmp, record, log=print, row_
                 pending[key] = unit["uid"]
     if rows.keys() & pending.keys():
         raise SystemExit("level: merged and pending nodes overlap")
-    _check(rows, pending, depth)
+    _check(rows, pending, 3 if tail_plan else depth)
     if row_plan:
         from .row_sample import frontier
         return frontier(b, row_plan, rows, pending, read_state, tmp, log)
-    picked, summary = _draw(rows, pending, depth, per_parent, seed)
+    if tail_plan:
+        from .tail import draw
+        picked, summary = draw(b, tail_plan, s, rows, pending)
+        log(f"tail: {sum(x['depth'] == 2 for x in picked)} replays, "
+            f"{sum(x['depth'] == 3 for x in picked)} direct children from {src}")
+    else:
+        picked, summary = _draw(rows, pending, depth, per_parent, seed)
+        log(f"level: {len(picked)} of {len(pending)} unmerged nodes at depth {depth} in {src}")
     if not picked:
         raise SystemExit(f"level: no pending nodes at depth {depth}")
-    log(f"level: {len(picked)} of {len(pending)} unmerged nodes at depth {depth} in {src}")
 
     selected = {}
     wanted = {x["key"] for x in picked}
