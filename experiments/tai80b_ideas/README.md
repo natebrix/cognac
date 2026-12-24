@@ -379,6 +379,34 @@ by side; `coarsecuts/impl/results/mac_tai80b_wide.txt`):**
   5:28 PM to Dec 21, 12:46 AM Pacific) hashes the unset `cut.swap` keys too: the current solver
   refuses it without `--allow-settings-change`. Children of such a root: keep that build's binary.
 
+**Six children of the root with the AWS recipe, on the session machine (Dec 23; each alone,
+`infra/phase1/recipes/tai80b_hyper.par`, `coarsecuts/impl/results/tai80b_hyper_kids.txt`),
+against the plain frontier's records of the same nodes (`tai80b-depth2/depth2.txt`):**
+
+| child | plain: short after its phase, children | with count rows from the root | closer by | CPU s |
+|---|---|---|---:|---:|
+| `6:66` | 3,251,453, 77 | **closed** at phase step 818 | | 8,624 |
+| `6:14` | 3,890,124, 78 | 97,286 short, **1 child** (`9:59`) | 3.79M | 10,284 |
+| `6:40` | 6,461,256, 79 on row 75 | 2,691,443 short, 78 on row 11 | 3.77M | 10,533 |
+| `6:79` | 9,621,077, 79 on row 11 | 5,924,603 short, 79 on row 11 | 3.70M | 9,352 |
+| `6:53` | 10,129,044, 79 on row 75 | 6,071,768 short, 79 on row 75 | 4.06M | 10,515 |
+| `6:49` | 13,664,854, 79 on row 9 | 9,127,580 short, 79 on row 9 | 4.54M | 10,242 |
+
+- The rows are worth 3.7M to 4.5M at depth one whatever the child's gap, most of the root's 4.64M,
+  and the Mac's 3.62M at `6:0`. The two children under 4M short in the plain run are finished or
+  all but finished at depth one; 14 of the plain frontier's 70 branching children were that close.
+- No child moves a band and a half: the 13.66M child is now where the plain run's 9M children were.
+  Read through the plain depth-two sample's rates by parent gap (a projection, not a measurement:
+  it takes a node with rows at a given gap to behave as a plain node at that gap, which the paired
+  depth-two children below test), a shift of 3.9M at every child leaves 4,423 depth-two nodes
+  instead of 5,457, about 3,550 CPU h at that level instead of 6,277, and about 62 thousand
+  depth-three nodes instead of 143 thousand. A factor of two or so on the tree below depth one,
+  not a different order of size.
+- Cost: 9,925 CPU s a node on average (first solve 2,300 to 2,700, the phase 6,000 to 8,000). Every
+  first solve ends below the root's bound again (803.4M to 811.1M under 806.63M), as on the Mac.
+- `6:53`, `6:79` and `6:49` branch on the plain run's row, so their children pair one for one with
+  the four the plain depth-two run drew under each.
+
 ### A child's first solve climbs back from far below (Dec 22)
 
 The trace gave only where a first solve stopped. With its value at every check
