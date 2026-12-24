@@ -2,7 +2,7 @@
 
 **RUNNING**: 777 of 5536 units merged
 
-- STALE: the coordinator last wrote its status 450 minutes ago (an interrupted coordinator? collect.sh shows the instances and why they stopped)
+- STALE: the coordinator last wrote its status 888 minutes ago (an interrupted coordinator? collect.sh shows the instances and why they stopped)
 
 ## The run
 

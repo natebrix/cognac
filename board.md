@@ -4,6 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
+| [tai80b-hyper-tail](runs/tai80b-hyper-tail/readout.md) | running | **RUNNING**: 916 of 994 units merged | - | 2026-12-24 15:40 | - |
 | [tai80b-hyper-depth2](runs/tai80b-hyper-depth2/readout.md) | finished | **COMPLETE**: measured 220 nodes at depth 2 from tai80b-hyper-frontier. Descendants remain outside this sample. | - | 2026-12-24 05:48 | 2026-12-24 10:10 |
 | [tai80b-hyper-frontier](runs/tai80b-hyper-frontier/readout.md) | running | **RUNNING**: 777 of 5536 units merged | STALE | 2026-12-23 14:41 | - |
 | [tai60b-hyper-on](runs/tai60b-hyper-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-23 07:31 | 2026-12-23 11:00 |
@@ -68,7 +69,6 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [wil50-tune-261125-noxl2](runs/wil50-tune-261125-noxl2/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of wil50-est-261124 asked (depth:count 4:150) to the end under wil50_d2r10_g150x.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-25 05:02 | 2026-11-25 07:58 |
 | [wil50-tune-261125-both](runs/wil50-tune-261125-both/readout.md) | finished | **COMPLETE**: the sample solved, 150 open nodes of wil50-est-261124 asked (depth:count 4:150) to the end under wil50_d2r10_g150xl2.par: not a solve of the problem (coord/sample.py; experiments/estimates_nov19/paired.py compares the arms) | - | 2026-11-25 05:01 | 2026-11-25 07:57 |
 | [wil50-est-261124](runs/wil50-est-261124/readout.md) | paused | **COMPLETE**: the estimate (wil50-est-261124-dives finished) | SETUP-BOUND | 2026-11-24 16:47 | - |
-| [sko42-261124](runs/sko42-261124/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-11-24 07:32 | 2026-11-24 12:45 |
 | [sko42-est-261121b](runs/sko42-est-261121b/readout.md) | paused | **COMPLETE**: the estimate (sko42-est-261121b-dives finished) | - | 2026-11-21 04:50 | - |
 | [tai50b-est-261119](runs/tai50b-est-261119/readout.md) | paused | **COMPLETE**: the estimate (tai50b-est-261119-dives finished) | HEAVY TAIL, FEW DIVES, SETUP-BOUND, WIDE | 2026-11-19 03:37 | - |
 | [tho40-est2-261119](runs/tho40-est2-261119/readout.md) | paused | **COMPLETE**: the estimate (tho40-est2-261119-dives finished) | - | 2026-11-19 02:26 | - |
