@@ -16,18 +16,18 @@
 | incumbent | 23388.0 |
 | slots | 295; units of 1200.0 CPU s, traced |
 | created | 2026-12-16 02:45 UTC |
-| status | paused |
+| status | running |
 | estimate | dives run sko49-est-rc-dives: a0.03, sample 1.0 (unif), QAP_EST_MIN_DIVES=2, QAP_EST_SAMPLE_DEPTHS=2:1,3:0.15,4:0.25,5:0.03,6:0.03,7:0.03,8:0.03,9:0.03,10:0.03,11:0.03,12:0.03 |
 
 ## The work
 
 | | |
 |---|---|
-| wall | 14 h 10 min |
-| nodes | 238,428 (238,427 DNN, 218,152 DNN-fathomed) |
-| CPU | 2,917.8 h |
-| units | merged 14078, queued 3305 |
-| status written | 2026-12-16 16:55 UTC |
+| wall | 220 h 26 min |
+| nodes | 426,161 (426,160 DNN, 389,983 DNN-fathomed) |
+| CPU | 4,921.4 h |
+| units | leased 489, merged 21406, queued 2747 |
+| status written | 2026-12-25 07:11 UTC |
 
 ## The estimate
 

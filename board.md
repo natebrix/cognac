@@ -4,7 +4,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 
 | run | status | verdict | warnings | created | ended |
 |---|---|---|---|---|---|
-| [tai80b-hyper-tail](runs/tai80b-hyper-tail/readout.md) | running | **RUNNING**: 1192 of 1193 units merged | - | 2026-12-24 15:40 | - |
+| [tai80b-hyper-tail](runs/tai80b-hyper-tail/readout.md) | finished | **COMPLETE** | - | 2026-12-24 15:40 | 2026-12-25 00:26 |
 | [tai80b-hyper-depth2](runs/tai80b-hyper-depth2/readout.md) | finished | **COMPLETE**: measured 220 nodes at depth 2 from tai80b-hyper-frontier. Descendants remain outside this sample. | - | 2026-12-24 05:48 | 2026-12-24 10:10 |
 | [tai80b-hyper-frontier](runs/tai80b-hyper-frontier/readout.md) | running | **RUNNING**: 777 of 5536 units merged | STALE | 2026-12-23 14:41 | - |
 | [tai60b-hyper-on](runs/tai60b-hyper-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-23 07:31 | 2026-12-23 11:00 |
@@ -18,7 +18,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [tai60b-geo-on](runs/tai60b-geo-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:17 | 2026-12-19 09:56 |
 | [tai60b-geo-base](runs/tai60b-geo-base/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:16 | 2026-12-19 09:57 |
 | [sko49-est-rc-replay](runs/sko49-est-rc-replay/readout.md) | finished | **COMPLETE**: the estimate (sko49-est-rc-replay finished) | HEAVY TAIL, SETUP-BOUND, WIDE | 2026-12-17 18:00 | 2026-12-19 00:48 |
-| [sko49-est-rc](runs/sko49-est-rc/readout.md) | paused | **COMPLETE**: the estimate (sko49-est-rc-dives finished) | HEAVY TAIL, SETUP-BOUND, DEEP TAIL, WIDE | 2026-12-16 02:45 | - |
+| [sko49-est-rc](runs/sko49-est-rc/readout.md) | running | **COMPLETE**: the estimate (sko49-est-rc-dives finished) | HEAVY TAIL, SETUP-BOUND, DEEP TAIL, WIDE | 2026-12-16 02:45 | - |
 | [tai60b-next-sweeps](runs/tai60b-next-sweeps/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:06 | 2026-12-15 21:39 |
 | [tai60b-next-compact](runs/tai60b-next-compact/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:04 | 2026-12-15 21:50 |
 | [tai60b-next-adaptive](runs/tai60b-next-adaptive/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:03 | 2026-12-15 22:04 |
