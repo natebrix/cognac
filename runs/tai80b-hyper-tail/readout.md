@@ -1,6 +1,6 @@
 # tai80b-hyper-tail
 
-**RUNNING**: 916 of 994 units merged
+**RUNNING**: 1192 of 1193 units merged
 
 ## The run
 
@@ -17,8 +17,8 @@
 
 | | |
 |---|---|
-| wall | 3 h 50 min |
-| nodes | 916 (916 DNN, 707 DNN-fathomed) |
-| CPU | 434.0 h |
-| units | done 1, leased 77, merged 916 |
-| status written | 2026-12-24 19:31 UTC |
+| wall | 8 h 19 min |
+| nodes | 1,192 (1,192 DNN, 866 DNN-fathomed) |
+| CPU | 643.9 h |
+| units | leased 1, merged 1192 |
+| status written | 2026-12-25 00:00 UTC |
