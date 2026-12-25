@@ -1,0 +1,27 @@
+tai80b-hyper-tail   2026-12-25T01:51:22Z   ledger finished   1193 units merged
+1193 DNN records, 0 cold starts.
+Survey only 645.44 node CPU h including 116.92 to replay depth 2.
+Depth    measured    with kids     est nodes     est CPU h
+    0           1            1             1           8.7
+    1          80           58            80         242.0
+    2         920          194         4,299       3,872.7
+    3         822           45        60,397      29,761.6
+    4         305            6       154,047      36,942.7
+    5          18            1        36,634      14,436.0
+    6           1            0         1,584         364.0
+Whole tree 257,042 nodes, 85,627.8 CPU h. Source completed 912.2 CPU h.
+Remaining 84,715.7 CPU h, sampling SE 16,047.0 h. Point estimate plus two SE 116,809.8 h.
+Depth 3 onward 81,504.4 CPU h, mean 81.0 CPU min per depth-3 subtree. Top ten draws carry 45.1% of this estimate.
+  6:12,11:19,9:58   7,963.5 weighted CPU h (9.8%)
+  6:12,11:33,9:19   7,759.3 weighted CPU h (9.5%)
+  6:42,9:44,11:79   3,896.4 weighted CPU h (4.8%)
+One week from the original frontier. Hours are useful solver CPU.
+slots   delivered   capacity h   days at point   days at +2 SE   min/subtree available
+  242         75%       30,492            19.4            26.8                    27.1
+  242         90%       36,590            16.2            22.3                    33.2
+  242        100%       40,656            14.6            20.1                    37.2
+  500        100%       84,000             7.1             9.7                    80.3
+Break-even 504.3 continuously productive slots, 695.3 at +2 SE.
+The +2 SE column is a stress test. Unseen large subtrees can defeat both numbers.
+Slots are solver processes. Current 480 Spot vCPUs supply 240 slots plus 2 on demand.
+The forecast assumes the same recipe and warm starts. The survey proves no optimum.
