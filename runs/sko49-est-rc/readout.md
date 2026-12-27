@@ -1,6 +1,6 @@
 # sko49-est-rc
 
-**COMPLETE**: the estimate (sko49-est-rc-dives finished)
+**COMPLETE**: solved, best objective 23386 (and its estimate, sko49-est-rc-dives, below)
 
 - HEAVY TAIL: the 10 largest dives make 65% of the rest's nodes and 61% of its CPU (the largest 32%, 32%): more dives where they come from
 - SETUP-BOUND: bounding the sampled open nodes took 877.2 CPU h, the dives 300.5 CPU h (sample fewer, or by depth: QAP_EST_SAMPLE_DEPTHS)
@@ -16,18 +16,27 @@
 | incumbent | 23388.0 |
 | slots | 295; units of 1200.0 CPU s, traced |
 | created | 2026-12-16 02:45 UTC |
-| status | running |
+| finished | 2026-12-27 13:08 UTC |
 | estimate | dives run sko49-est-rc-dives: a0.03, sample 1.0 (unif), QAP_EST_MIN_DIVES=2, QAP_EST_SAMPLE_DEPTHS=2:1,3:0.15,4:0.25,5:0.03,6:0.03,7:0.03,8:0.03,9:0.03,10:0.03,11:0.03,12:0.03 |
 
 ## The work
 
 | | |
 |---|---|
-| wall | 268 h 01 min |
-| nodes | 2,855,099 (2,855,098 DNN, 2,599,635 DNN-fathomed) |
-| CPU | 27,932.2 h |
-| units | done 1, leased 486, merged 110728, queued 582 |
-| status written | 2026-12-27 06:46 UTC |
+| wall | 274 h 23 min |
+| nodes | 3,208,076 (3,208,075 DNN, 2,916,766 DNN-fathomed) |
+| CPU | 30,922.0 h |
+| units | merged 150788 |
+| status written | 2026-12-27 13:08 UTC |
+
+## Results
+
+```
+Nodes: 3208076 / 3117981 / 1
+DNN bound: 3208075 nodes, 2916766 fathomed, 71388440.76 s
+coordinator: 295 slots, 150788 units, wall 987781.73 s, CPU 111319283.46 s (x112.70), slots busy 38.3%, best objective 23386
+Total Time: 111319283.461326 seconds
+```
 
 ## The estimate
 

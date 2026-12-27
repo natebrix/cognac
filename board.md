@@ -18,7 +18,7 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [tai60b-geo-on](runs/tai60b-geo-on/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:17 | 2026-12-19 09:56 |
 | [tai60b-geo-base](runs/tai60b-geo-base/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-19 06:16 | 2026-12-19 09:57 |
 | [sko49-est-rc-replay](runs/sko49-est-rc-replay/readout.md) | finished | **COMPLETE**: the estimate (sko49-est-rc-replay finished) | HEAVY TAIL, SETUP-BOUND, WIDE | 2026-12-17 18:00 | 2026-12-19 00:48 |
-| [sko49-est-rc](runs/sko49-est-rc/readout.md) | running | **COMPLETE**: the estimate (sko49-est-rc-dives finished) | HEAVY TAIL, SETUP-BOUND, DEEP TAIL, WIDE | 2026-12-16 02:45 | - |
+| [sko49-est-rc](runs/sko49-est-rc/readout.md) | finished | **COMPLETE**: solved, best objective 23386 (and its estimate, sko49-est-rc-dives, below) | HEAVY TAIL, SETUP-BOUND, DEEP TAIL, WIDE | 2026-12-16 02:45 | 2026-12-27 13:08 |
 | [tai60b-next-sweeps](runs/tai60b-next-sweeps/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:06 | 2026-12-15 21:39 |
 | [tai60b-next-compact](runs/tai60b-next-compact/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:04 | 2026-12-15 21:50 |
 | [tai60b-next-adaptive](runs/tai60b-next-adaptive/readout.md) | finished | **COMPLETE**: solved, best objective 608215054 | - | 2026-12-15 18:03 | 2026-12-15 22:04 |
