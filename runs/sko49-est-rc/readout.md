@@ -23,11 +23,11 @@
 
 | | |
 |---|---|
-| wall | 261 h 32 min |
-| nodes | 2,496,718 (2,496,717 DNN, 2,275,429 DNN-fathomed) |
-| CPU | 24,797.5 h |
-| units | done 2, leased 482, merged 94296, queued 592, returned 1 |
-| status written | 2026-12-27 00:18 UTC |
+| wall | 268 h 01 min |
+| nodes | 2,855,099 (2,855,098 DNN, 2,599,635 DNN-fathomed) |
+| CPU | 27,932.2 h |
+| units | done 1, leased 486, merged 110728, queued 582 |
+| status written | 2026-12-27 06:46 UTC |
 
 ## The estimate
 
