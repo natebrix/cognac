@@ -63,7 +63,6 @@ Every run of the last 30 days, newest first (`infra/phase1/readouts.py`); each r
 | [sko42-261202-base](runs/sko42-261202-base/readout.md) | finished | **COMPLETE**: solved, best objective 15812 | - | 2026-12-02 21:00 | 2026-12-03 03:07 |
 | [tai50b-261202-r12](runs/tai50b-261202-r12/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-02 02:08 | 2026-12-02 06:14 |
 | [tai50b-261202-r9](runs/tai50b-261202-r9/readout.md) | finished | **COMPLETE**: solved, best objective 458821517 | - | 2026-12-02 02:06 | 2026-12-02 06:16 |
-| [wil50-261126](runs/wil50-261126/readout.md) | finished | **COMPLETE**: solved, best objective 48816 | - | 2026-11-26 15:12 | 2026-12-01 20:26 |
 | [wil50-est-261124](runs/wil50-est-261124/readout.md) | paused | **COMPLETE**: the estimate (wil50-est-261124-dives finished) | SETUP-BOUND | 2026-11-24 16:47 | - |
 | [sko42-est-261121b](runs/sko42-est-261121b/readout.md) | paused | **COMPLETE**: the estimate (sko42-est-261121b-dives finished) | - | 2026-11-21 04:50 | - |
 | [tai50b-est-261119](runs/tai50b-est-261119/readout.md) | paused | **COMPLETE**: the estimate (tai50b-est-261119-dives finished) | HEAVY TAIL, FEW DIVES, SETUP-BOUND, WIDE | 2026-11-19 03:37 | - |
